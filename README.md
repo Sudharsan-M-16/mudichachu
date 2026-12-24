@@ -1,0 +1,61 @@
+# mudichachu. · முடிச்சாச்சு
+
+**Stop Procrastinating** · A request desk for the email you've been putting off.
+
+A student needs a certificate for an internship. An English follow-up that swaps the request date and deadline still contains both dates. Mudichachu checks which date belongs to each sentence. The student sees the source words, confirms the details, reviews the email and copies it. Nothing is sent.
+
+![Fictional corrected email with Tamil text and the sources for each date](docs/review-1440.png)
+
+### Try it locally
+
+Linux or WSL, Python 3.12, uv, a modern browser with a Tamil system font. The first sync needs the locked packages in cache or access to PyPI.
+
+```sh
+uv sync --locked
+MUDICHACHU_MODE=offline uv run --offline uvicorn app.main:app --host 127.0.0.1 --port 8000 --no-access-log
+```
+
+Open [the local desk](http://127.0.0.1:8000) in one tab. Use **Check details → Confirm & draft**. Choose **Internship application deadline**, type **January 15**, preview and confirm the retained year. Explain in Tamil, check the wording, approve and copy. Try exchanging the dates in Edit email. Both roles should conflict. Clear starts over.
+
+**Windows forwarding into WSL2**. If Windows forwards 127.0.0.1:8001 to WSL 127.0.0.1:8000, stop the prior process yourself before restarting. Launch from the project directory and open [the forwarded desk](http://127.0.0.1:8001).
+
+```sh
+MUDICHACHU_ORIGIN=http://127.0.0.1:8001 MUDICHACHU_MODE=offline uv run --offline uvicorn app.main:app --host 127.0.0.1 --port 8000 --no-access-log
+```
+
+Only the exact configured HTTP origin is accepted. The default is 127.0.0.1:8000. The sole alternative is 127.0.0.1:8001. Keep one tab and one server.
+
+Offline uses three fictional examples and supports edits to their date or amount values. Try “Ask my professor.” for clarification, then replace it with the recommendation example. Free composition, transcription and synthesized audio need live access. Offline Tamil is fixture text for the original recipe with current values. Arbitrary edits require English review or a facts-only fallback.
+
+### How it works
+
+[Browser](web/app.js) → [single-session FastAPI state and approval](app/main.py) → [provider boundary](app/provider.py) → [schema, rendering and full-message checks](app/domain.py) → [correction and readback](app/review.py). No database, external browser assets or mail access.
+
+* [Saaras v4](https://docs.sarvam.ai/api-reference/speech-to-text/transcribe) takes an explicitly shared recording or standard mono 16 kHz PCM16 WAV, up to 20 seconds and 1 MiB. Code-mixed transcript is editable.
+* [Sarvam 105B](https://docs.sarvam.ai/api-reference/chat/chat-completions-v2) extracts proposals, drafts around sentence slots, proposes spoken changes and explains the current masked email. [Prompts](app/prompts.py) and strict validators constrain outputs.
+* [Bulbul v3](https://docs.sarvam.ai/api-reference/text-to-speech/convert) uses [Ishita for Tamil](https://docs.sarvam.ai/api/api-guides-tutorials/text-to-speech/voices), the approved fallback. Playback is optional. Failed audio leaves text.
+
+**One fresh live workflow passed end to end.** A synthetic English recording reached Saaras, three 105B operations and Bulbul in one session without replay. The app decoded a 20.256-second Tamil WAV, returned the exact approved email and rejected stale copy after an edit. This was one known example. Physical microphone, playback and fluent Tamil review remain untested. See [operation-level evidence](eval/report.md) for successes, failures and remaining checks. Owner confirmed grant availability. Balance and spend were not measured. The [controlled evaluation](eval/report.md) caught two swapped dates and a wrong amount. This cannot establish real speech or translation accuracy.
+
+### Owner-only live pilot
+
+**Pilot closed. Do not run more live calls under this authorization.** The final gate exhausted its cumulative ceilings at 2 STT, 12 chat and 2 TTS. A new budget must preserve all counters. Check organizer permission, key access and enough remaining grant first. Never pay or enable recharge. Use a redacted case. Set only SARVAM_API_KEY in ignored .env. This workspace already has counters. Only a genuinely new installation with no previous usage should initialize them once with `uv run --offline python -m app.provider`. The command below assumes the Windows forward. Omit MUDICHACHU_ORIGIN for direct WSL access. Restore existing totals if missing, never reinitialize after attempts.
+
+```sh
+MUDICHACHU_ORIGIN=http://127.0.0.1:8001 MUDICHACHU_PILOT=1 MUDICHACHU_MODE=live GRANT_CONFIRMED=yes uv run --offline --env-file .env uvicorn app.main:app --host 127.0.0.1 --port 8000 --no-access-log
+```
+
+uv's offline flag governs package resolution. **Live sends data to Sarvam.** Only click Share & transcribe with consent. Check balance before and after one complete [pilot](docs/SUBMISSION.md). Inspect .local/calls.json. Attempts including failures count before dispatch. The continuation selected 2/11/2 and the separately approved final gate selected 2/12/2 using MUDICHACHU_CONTINUATION alongside the pilot flag. It never adds allowances at restart. Without that setting the pilot flag applies the stricter cumulative ceilings of 2 STT, 6 chat and 2 TTS to the same ledger across restarts. Unused capacity does not authorize calls. Event limits are 80 STT, 250 chat and 40 TTS. Stop on a cap, insufficient balance, access errors or unexpected charges. A 402 blocks subsequent calls. Pause on 429. No automatic retry.
+
+Use a trusted device. All tabs and other local clients share one session. Clear removes the in-memory work, not prior clipboard contents, provider records or attempt totals. Never expose this server. Use explicit years, English month names or ISO dates and explicit ₹, Rs or INR amounts. Spell out the role in voice corrections and change one value at a time. If transcription is ambiguous, edit the transcript or use a typed correction. A quote shows where a detail came from. Review its meaning, every other claim and Tamil wording yourself. General requests always need manual review.
+
+### Reproduce
+
+```sh
+uv run --offline pytest -q
+uv run --offline python -m eval.run --offline
+```
+
+[Acceptance evidence](docs/ACCEPTANCE.md) includes browser reproduction. [Phone view](docs/review-390.png) · [Owner recording and submission checklist](docs/SUBMISSION.md).
+
+Pre-event planning included discussions with ChatGPT and Claude. Codex assisted implementation, testing and documentation from those specifications. The owner must verify event eligibility and publication rights. No hosted deployment, organizer acceptance or license grant is implied.

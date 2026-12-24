@@ -1,0 +1,1 @@
+Students and professionals who defer office or academic requests can check a Tamil, Tanglish or English account against an English email before copying it. Preserve agency, expose source quotes, distinguish confirmed values from unchecked claims and make voice optional. No delivery or certification claims.

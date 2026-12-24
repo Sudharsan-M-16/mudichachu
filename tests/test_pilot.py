@@ -1,0 +1,152 @@
+import json
+
+import pytest
+from fastapi.testclient import TestClient
+
+from app.main import create
+from app.provider import Unavailable, reserve
+
+
+@pytest.mark.parametrize("port", [8000, 8001])
+def test_local_origin(monkeypatch, port):
+    origin = f"http://127.0.0.1:{port}"
+    other = f"http://127.0.0.1:{16001 - port}"
+    monkeypatch.delenv("MUDICHACHU_ORIGIN", raising=False)
+    if port == 8001:
+        monkeypatch.setenv("MUDICHACHU_ORIGIN", origin)
+    with TestClient(create(), base_url=origin) as client:
+        state = client.get("/api/state").json()
+        assert client.get(other + "/health").status_code == 403
+        headers = {"X-Nonce": state["nonce"]}
+        for value in [None, other, "null", origin + ".example.org", origin + "/"]:
+            response = client.post(
+                "/api/reset",
+                json={"revision": 0},
+                headers=headers | ({"Origin": value} if value else {}),
+            )
+            assert response.status_code == 403
+        assert (
+            client.post(
+                "/api/reset", json={"revision": 0}, headers=headers | {"Origin": origin}
+            ).status_code
+            == 200
+        )
+    for bad in [
+        "",
+        "*",
+        "http://0.0.0.0:8000",
+        origin + "/",
+        origin + "@evil.test",
+        "http://localhost:8001",
+    ]:
+        monkeypatch.setenv("MUDICHACHU_ORIGIN", bad)
+        with pytest.raises(ValueError):
+            create()
+
+
+def test_pilot_budget(tmp_path, monkeypatch):
+    path = tmp_path / "calls.json"
+    path.write_text('{"stt":0,"llm":0,"tts":0,"blocked":false}')
+    monkeypatch.setenv("MUDICHACHU_PILOT", "1")
+    for kind, limit in [("llm", 6), ("stt", 2), ("tts", 2)]:
+        for _ in range(limit):
+            reserve(path, kind)
+        with pytest.raises(Unavailable):
+            reserve(path, kind)
+    assert json.loads(path.read_text()) == {
+        "stt": 2,
+        "llm": 6,
+        "tts": 2,
+        "blocked": False,
+    }
+
+
+def test_pilot_reuses_provider_loop(tmp_path):
+    import asyncio
+
+    import httpx
+    from test_provider import audio
+
+    from app.fixtures import example, extract
+    from app.provider import Sarvam
+    from eval.pilot import session
+
+    loops = []
+
+    async def respond(request):
+        loop = asyncio.get_running_loop()
+        if loops and loop is not loops[0]:
+            raise RuntimeError("Event loop is closed")
+        loops.append(loop)
+        if request.url.path == "/speech-to-text":
+            return httpx.Response(200, json={"transcript": example})
+        data = extract({"text": example, "id": "s2"})
+        choice = {"finish_reason": "stop", "message": {"content": json.dumps(data)}}
+        return httpx.Response(200, json={"choices": [choice]})
+
+    ledger = tmp_path / "calls.json"
+    ledger.write_text('{"stt":0,"llm":0,"tts":0,"blocked":false}')
+    with session(Sarvam("dummy", ledger, httpx.MockTransport(respond))) as client:
+        state = client.get("/api/state").json()
+        client.headers["x-nonce"] = state["nonce"]
+        heard = client.post(
+            "/api/hear",
+            data={
+                "language": "en-IN",
+                "purpose": "source",
+                "consent": "yes",
+                "revision": 0,
+            },
+            files={"file": ("sample.wav", audio())},
+        ).json()
+        result = client.post(
+            "/api/interpret",
+            json={"text": heard["heard"]["text"], "revision": heard["revision"]},
+        )
+        assert result.status_code == 200 and result.json()["stage"] == "ready"
+        assert len(loops) == 2
+
+
+def test_continuation_is_absolute_and_opt_in(monkeypatch, tmp_path):
+    path = tmp_path / "calls.json"
+    initial = {"stt": 1, "llm": 6, "tts": 0, "blocked": False}
+    path.write_text(json.dumps(initial))
+    monkeypatch.setenv("MUDICHACHU_PILOT", "1")
+    monkeypatch.setenv("MUDICHACHU_CONTINUATION", "2:11:2")
+    for kind, additional in (("llm", 5), ("stt", 1), ("tts", 2)):
+        for _ in range(additional):
+            reserve(path, kind)
+        with pytest.raises(Unavailable):
+            reserve(path, kind)
+    assert json.loads(path.read_text()) == {**initial, "stt": 2, "llm": 11, "tts": 2}
+    for pilot, grant, baseline in [
+        ("1", "2:12:2", initial),
+        ("0", "2:11:2", initial),
+        ("1", "2:11:2", {**initial, "llm": 5}),
+    ]:
+        path.write_text(json.dumps(baseline))
+        monkeypatch.setenv("MUDICHACHU_PILOT", pilot)
+        monkeypatch.setenv("MUDICHACHU_CONTINUATION", grant)
+        with pytest.raises(Unavailable):
+            reserve(path, "tts")
+        assert json.loads(path.read_text()) == baseline
+
+
+def test_final_gate_cannot_replenish_attempts(monkeypatch, tmp_path):
+    path = tmp_path / "calls.json"
+    start = {"stt": 1, "llm": 9, "tts": 1, "blocked": False}
+    monkeypatch.setenv("MUDICHACHU_PILOT", "1")
+    monkeypatch.setenv("MUDICHACHU_CONTINUATION", "2:12:2")
+    for kind in ("stt", "llm", "tts"):
+        before = {**start, kind: start[kind] - 1}
+        path.write_text(json.dumps(before))
+        with pytest.raises(Unavailable):
+            reserve(path, "llm")
+        assert json.loads(path.read_text()) == before
+    path.write_text(json.dumps(start))
+    for kind in ("stt", "llm", "llm", "llm", "tts"):
+        reserve(path, kind)
+    for kind in ("stt", "llm", "tts"):
+        with pytest.raises(Unavailable):
+            reserve(path, kind)
+    assert json.loads(path.read_text()) == {**start, "stt": 2, "llm": 12, "tts": 2}

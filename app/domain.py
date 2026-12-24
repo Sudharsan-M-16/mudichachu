@@ -1,0 +1,303 @@
+import re
+from datetime import date, datetime
+from typing import Literal
+
+from pydantic import BaseModel, ConfigDict, Field, field_validator
+
+
+class Strict(BaseModel):
+    model_config = ConfigDict(extra="forbid", strict=True, str_max_length=2000)
+
+    @field_validator("*")
+    @classmethod
+    def visible(cls, value):
+        if isinstance(value, str):
+            require(
+                not re.search(
+                    r"[\x00-\x08\x0b-\x1f\x7f\u200b\u2028-\u202e\u2066-\u2069]", value
+                )
+            )
+        return value
+
+
+class Evidence(Strict):
+    source_id: str
+    quote: str = Field(min_length=1, max_length=500)
+
+
+class Fact(Evidence):
+    kind: Literal["date", "amount"]
+    role: Literal["request_date", "application_deadline", "amount", "other"]
+    label: str = Field(min_length=1, max_length=60)
+    value: str | int
+
+
+class Point(Evidence):
+    text: str = Field(min_length=1, max_length=300)
+
+
+class Extraction(Strict):
+    state: Literal["ready", "unsupported", "clarify"]
+    workflow: Literal["certificate", "reimbursement", "general", "unsupported"]
+    recipient: Literal["professor", "office"] | None
+    facts: list[Fact] = Field(max_length=12)
+    points: list[Point] = Field(max_length=12)
+    question: str | None
+
+
+class Draft(Strict):
+    subject: str = Field(min_length=1, max_length=140)
+    body: str = Field(min_length=1)
+
+
+class Caption(Strict):
+    text: str = Field(min_length=1, max_length=400)
+
+
+class Change(Evidence):
+    fact_id: str
+    value: str | int
+
+
+class Patch(Strict):
+    changes: list[Change] = Field(max_length=1)
+    point_change: None
+    question: str | None
+
+
+def require(ok):
+    if not ok:
+        raise ValueError("Invalid input")
+
+
+frames = {
+    "request_date": (
+        "I requested a bonafide certificate on {}.",
+        "{} அன்று bonafide certificate கேட்டீர்கள்.",
+    ),
+    "application_deadline": (
+        "My internship application deadline is {}.",
+        "Internship விண்ணப்பத்தின் கடைசி நாள் {}.",
+    ),
+    "amount": (
+        "I submitted a reimbursement claim for {}.",
+        "{} reimbursement claim சமர்ப்பித்துள்ளீர்கள்.",
+    ),
+}
+months = [
+    "January",
+    "February",
+    "March",
+    "April",
+    "May",
+    "June",
+    "July",
+    "August",
+    "September",
+    "October",
+    "November",
+    "December",
+]
+
+
+def scan(text):
+    words = [
+        "rs",
+        "inr",
+        "rupee",
+        "rupees",
+        "today",
+        "tomorrow",
+        "yesterday",
+        "tonight",
+        "half",
+        "double",
+        "zero",
+        "two",
+        "three",
+        "four",
+        "five",
+        "six",
+        "seven",
+        "eight",
+        "nine",
+        "ten",
+        "eleven",
+        "twelve",
+        "thirteen",
+        "fourteen",
+        "fifteen",
+        "sixteen",
+        "seventeen",
+        "eighteen",
+        "nineteen",
+        "twenty",
+        "thirty",
+        "forty",
+        "fifty",
+        "sixty",
+        "seventy",
+        "eighty",
+        "ninety",
+        "hundred",
+        "thousand",
+        "lakh",
+        "crore",
+        "first",
+        "second",
+        "third",
+        "fourth",
+        "fifth",
+        "sixth",
+        "seventh",
+        "eighth",
+        "ninth",
+        "tenth",
+        "monday",
+        "tuesday",
+        "wednesday",
+        "thursday",
+        "friday",
+        "saturday",
+        "sunday",
+    ] + months
+    words.remove("May")
+    return re.search(
+        r"\d|₹|\bMay\b|(?i:\b("
+        + "|".join(words)
+        + r"|(?:next|last|this)\s+(?:week|month|year))\b)|நாளை|இன்று|நேற்று|ரூபாய்|ஜனவரி|பிப்ரவரி|மார்ச்|ஏப்ரல்|ஜூன்|ஜூலை|ஆகஸ்ட்|செப்டம்பர்|அக்டோபர்|நவம்பர்|டிசம்பர்|ஒன்று|இரண்டு|மூன்று|நான்கு|ஐந்து|ஆறு|ஏழு|எட்டு|ஒன்பது|இருபது|திங்கள்|செவ்வாய்|புதன்|வியாழன்|வெள்ளி|சனி|ஞாயிறு|பத்து|நூறு|ஆயிரம்",
+        text,
+    )
+
+
+def validate_slots(body, tokens):
+    lines = body.splitlines()
+    require(all(lines.count(t) == 1 for t in tokens))
+    prose = "\n".join(l for l in lines if l not in tokens)
+    require(not re.search("[{}]", prose) and not scan(prose))
+
+
+def display(value):
+    if type(value) == int:
+        require(0 <= value <= 10**12)
+        return f"₹{value // 100:,}" + (f".{value % 100:02}" if value % 100 else "")
+    require(re.fullmatch(r"\d{4}-\d\d-\d\d", value))
+    return date.fromisoformat(value).strftime("%-d %B %Y")
+
+
+def amount(s):
+    match = re.fullmatch(
+        r"(?:₹|INR|Rs\.?)\s*(\d+|\d{1,3}(?:,\d{3})+)(?:\.(\d{1,2}))?", s, re.IGNORECASE
+    )
+    require(match)
+    return int(match[1].replace(",", "")) * 100 + int((match[2] or "").ljust(2, "0"))
+
+
+def clean_date(quote):
+    def strip_suffix(match):
+        n = int(match[1])
+        suffix = (
+            "th" if 11 <= n <= 13 else {1: "st", 2: "nd", 3: "rd"}.get(n % 10, "th")
+        )
+        require(suffix == match[2].lower())
+        return match[1]
+
+    return re.sub(
+        r"\b(\d{1,2})(st|nd|rd|th)\b", strip_suffix, quote, flags=re.IGNORECASE
+    )
+
+
+def verify(f, source, workflow):
+    require(f.quote.strip() and source.count(f.quote) == 1)
+    require(f.label.strip() and not re.search(r"[{}\d\n:]", f.label))
+    require((f.kind == "amount") == (type(f.value) == int))
+    display(f.value)
+    if f.role != "other":
+        money = f.role == "amount"
+        require(
+            money == (f.kind == "amount")
+            and workflow == ("reimbursement" if money else "certificate")
+        )
+    if f.role in ("request_date", "application_deadline"):
+        before = source.split(f.quote, 1)[0].lower()
+        clause = re.split(r"[.!?;\n]", before)[-1]
+        deadline = max(clause.rfind(word) for word in ("deadline", "கடைசி"))
+        request = max(
+            clause.rfind(word) for word in ("requested", "request date", "கேட்ட")
+        )
+        if deadline != request:
+            require((deadline > request) == (f.role == "application_deadline"))
+    if f.kind == "amount":
+        tail = source.split(f.quote, 1)[1]
+        require(not re.match(r"(?:[.,]?\d|\s+\d)", tail))
+        require(amount(f.quote) == f.value)
+    else:
+        day = date.fromisoformat(f.value)
+        require(
+            clean_date(f.quote).lower()
+            in [
+                day.strftime(fmt).lower()
+                for fmt in [
+                    "%Y-%m-%d",
+                    "%-d %B %Y",
+                    "%d %B %Y",
+                    "%B %-d, %Y",
+                    "%B %-d %Y",
+                    "%-d %b %Y",
+                ]
+            ]
+        )
+
+
+def decorate(f, id):
+    row = f.model_dump() | {
+        "id": id,
+        "token": "{{" + id + "}}",
+        "shown": display(f.value),
+    }
+    if f.role in frames:
+        row["label"] = {
+            "request_date": "Certificate request date",
+            "application_deadline": "Internship application deadline",
+            "amount": "Reimbursement amount",
+        }[f.role]
+    en, ta = frames.get(f.role, [f.label + ": {}."] * 2)
+    return row | {
+        "line": en.format(row["shown"]),
+        "ta": ta.format(row["shown"]),
+        "prefix": en.split("{}")[0],
+    }
+
+
+def check(subject, body, facts):
+    issues = []
+    lines = [" ".join(x.split()) for x in body.splitlines()]
+    masked = lines.copy()
+    for f in facts:
+        indices = [i for i, l in enumerate(lines) if l.startswith(f["prefix"])]
+        if len(indices) != 1:
+            issues.append("Restore exactly once · " + f["line"])
+            continue
+        i = indices[0]
+        raw = lines[i][len(f["prefix"]) : -1]
+        try:
+            require(lines[i].endswith("."))
+            actual = (
+                amount(raw)
+                if f["kind"] == "amount"
+                else datetime.strptime(raw, "%d %B %Y").date().isoformat()
+            )
+            require(actual == f["value"])
+            masked[i] = f["token"]
+        except ValueError:
+            issues.append(f"{f['role']} · expected {f['shown']}, found {lines[i]}")
+    tokens = {f["token"] for f in facts}
+    free = "\n".join(line for line in masked if line not in tokens)
+    return issues, bool(scan(subject + "\n" + free)), "\n".join(masked)
+
+
+def fill(text, facts, key):
+    validate_slots(text, [f["token"] for f in facts])
+    for f in facts:
+        text = text.replace(f["token"], f[key])
+    return text

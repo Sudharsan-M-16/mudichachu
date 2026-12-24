@@ -1,0 +1,67 @@
+async page=>{
+  const errors=[]
+  page.on('pageerror',e=>errors.push(e.message))
+  page.on('console',e=>{if(e.type()==='error')errors.push(e.text())})
+  const at=id=>page.locator('#'+id)
+  const click=id=>at(id).click({timeout:3000})
+  const fit=async()=>{
+    if(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth))throw Error('Overflow')
+  }
+  await page.context().grantPermissions(['clipboard-write','clipboard-read'])
+  for(const width of [1440,390,340]){
+    await page.setViewportSize({width,height:width>800?900:844})
+    await page.reload()
+    await page.getByText('Offline',{exact:true}).waitFor({timeout:3000})
+    await click('reset')
+    await page.waitForFunction(()=>document.querySelector("#example").selectedIndex===-1)
+    await at('example').selectOption({index:0})
+    await fit()
+    await at('source').focus()
+    await page.keyboard.press('Tab')
+    if(!await at('extract').evaluate(el=>el===document.activeElement))throw Error('Keyboard')
+    await page.keyboard.press('Enter')
+    await at('confirm').waitFor({timeout:3000})
+    await fit()
+    await click('confirm')
+    await at('repair').waitFor({timeout:3000})
+    await click('edit')
+    await at('body').waitFor({timeout:3000})
+    const original=await at('body').inputValue()
+    const swapped=original.replace(/12 December 2026|10 January 2027/g,
+      date=>date.startsWith('12')?'10 January 2027':'12 December 2026')
+    await at('body').fill(swapped)
+    await click('save')
+    await at('result').filter({hasText:'application_deadline'}).waitFor({timeout:3000})
+    if(!(await at('result').innerText()).includes('request_date') ||
+       await at('approve').isVisible() || await at('copy').isVisible())throw Error('Swap allowed')
+    await click('edit')
+    await at('body').fill(original)
+    await click('save')
+    await at('role').selectOption('fact_2')
+    await at('value').fill('January 15')
+    await click('propose')
+    await click('accept')
+    await click('speak')
+    await at('readback').getByText(/15 January 2027/).waitFor({timeout:3000})
+    await fit()
+    await click('reviewed')
+    await click('approve')
+    await click('copy')
+    await page.getByText('Copied. Nothing was sent.').waitFor({timeout:3000})
+    const ok=await page.evaluate(async()=>{
+      const s=await (await fetch('/api/state')).json()
+      return await navigator.clipboard.readText()==='Subject: '+s.subject+'\n\n'+s.body
+    })
+    if(!ok)throw Error('Clipboard mismatch')
+    if(await page.evaluate(()=>{const a=document.getElementById('status').getBoundingClientRect(),b=document.getElementById('paper').getBoundingClientRect();return a.bottom>b.top&&a.top<b.bottom}))throw Error('Copy status overlaps email')
+    await page.screenshot({path:'docs/review-'+width+'.png',fullPage:true})
+    await click('edit')
+    await at('subject').fill('<script>alert(1)</script>')
+    await click('save')
+    await at('paper').getByText(/alert/).waitFor({timeout:3000})
+    if(await at('copy').isVisible()||await at('readback').innerText())throw Error('Stale copy or caption')
+    await click('reset')
+    await page.waitForFunction(()=>document.querySelector("#example").selectedIndex===-1)
+  }
+  return errors
+}

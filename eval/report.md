@@ -1,0 +1,152 @@
+# Evaluation and evidence index
+
+2026-12-24 19:28 UTC / Dec 25 IST. Local staged snapshot, no commit or remote. Reproduce with README commands. Code paths in app/domain.py, app/main.py and app/review.py. Development evidence only.
+
+## Observed
+
+Two fictional requests ran through extraction, confirmation, draft and fixture caption using eval/run.py. One local run took 2.31 ms for the certificate and 0.43 ms for reimbursement, excluding browser, I/O and human interaction. Single observations, no service latency measured.
+
+|Complete email control|Expected|Observed|
+|---|---|---|
+|Certificate original|Clean|Clean|
+|Reordered protected lines|Clean|Clean|
+|Planted swap of December 12 and January 10|Two conflicts|Both request and application deadline conflicted|
+|Reimbursement original|Clean|Clean|
+|Planted ₹2,540 for ₹2,450|One conflict|Amount conflicted|
+
+All five checks behaved as expected on two constructed examples. Planted changes are read-only in the evaluation process. No sample export route. They were never model mistakes.
+
+28 automated tests passed, one Starlette TestClient deprecation warning. See docs/ACCEPTANCE.md. Three Chromium viewport runs used the same certificate example, one typed correction per run. Each completed exact clipboard comparison, and editing invalidated the old copy. See docs/review-1440.png, docs/review-390.png and docs/review-340.png. Microphone denial, clipboard denial and silent WAV preview were separate component checks. No hardware inference.
+
+Development failures included scanning slot IDs as digits, accepting extra approval fields, missing Tamil number terms, swapped extraction roles, partial currency evidence, hidden direction controls, nonstandard JSON constants, rejected ordinal dates, an obscuring status banner and a CSP-blocked local recording preview. Fixed and covered by regressions. Initial browser fallback check also raced reset. It now waits for the cleared selection. At this earlier checkpoint no provider was called.
+
+## Pre-pilot baseline (superseded by the live section below)
+
+|Stage|Real n|Status|
+|---|---:|---|
+|Saaras speech and spoken correction|0|BLOCKED pending owner consent and recordings|
+|105B extraction, drafting, correction, Tamil|0|BLOCKED pending grant and authorization|
+|Bulbul playback|0|BLOCKED pending grant and device|
+|Held-out and plain-model comparison|0 of 6|NOT RUN|
+|Fluent Tamil review|0 of 2|NOT RUN|
+|User trials and reported sends|0|NOT RUN|
+
+No production latency, accuracy, usage, adoption or win-rate estimate. No credit or spend verification. Source evidence can be wrong. Numeric scanning is conservative and incomplete. Free claims, translations and other roles require review.
+
+## Before first inference
+
+Freeze the release revision and prompts in app/prompts.py after pilot work. Settings in app/provider.py use saaras:v4 codemix, sarvam-105b temperature 0.1, low reasoning, 2048 tokens, and bulbul:v3 ishita ta-IN WAV. Six intended cases and labels in tasks.md have no inference results yet.
+
+With permission, use one plain-model call per applicable case with identical transcript, supplied clarification, correction and settings. Ask for a concise polite English subject and message preserving exact details and roles, or an essential question if ambiguous. Give neither approach expected answers. Compare C first on missing detail. Record any later resolution separately. Product receives human confirmation and additional calls. Separate unchanged-source and human-repaired results. Log stage n, wrong roles and values, unsupported additions, necessary clarification, preserved facts, interventions, completion, calls, elapsed time and every miss privately. Keep reused cases as development data.
+
+Owner to request one redacted noisy recording, two fluent reviews of meaning and spoken quantities, and 3–5 consenting trials. Ask what message was postponed and why, then record actual edits, completion, willingness to use and self-reported sending separately. No responses supplied. Publish only consented aggregates.
+
+## Live development pilot · Dec 25 IST
+
+Owner confirmed key and promotional grant. No balance API or payment used. One 16-second synthetic English certificate request, standard PCM16 mono 16 kHz WAV, two dated roles. Fictional speech generated with Sound, converted locally with ffmpeg. No participant or physical microphone. App routes exercised through FastAPI TestClient with production HTTPX adapters, host, origin, nonce and revision. Latencies below are monotonic application round trips, including validation. Counts are reservations before dispatch, not invoices.
+
+|Attempt by product|Operation|Upstream / app|Latency|Observation|
+|---|---|---|---|---|
+|STT 1|saaras:v4 codemix en-IN|200 / 200|411 ms|403 ms provider. Nonempty transcription preserved the office status request, certificate date Dec 12 2026 and internship deadline Jan 10 2027.|
+|LLM 1|sarvam-105b extract|No provider status / 500|4 ms|Pilot client opened a new event loop per route. Local HTTP/1.1 keepalive reproduction raised Event loop is closed. Provider receipt unknown. Counted.|
+|LLM 2|sarvam-105b extract after owner consent|200 / 422|3874 ms|3870 ms provider. 466 prompt, 2048 completion, 2514 total tokens. No usable message reached validation. No confirmation. Finish reason unavailable, exhaustion likely.|
+
+After the client failure, eval/pilot.py holds one TestClient context. The identical successful STT transcript was submitted as typed input in a new session. No secret, reasoning trace, raw response or audio retained in Git. The second attempt exhausted the requested ceiling. The original diagnostic observer accessed content before the schema validator, so an absent or null content field could also cause 422. The observer now tolerates missing content and reports finish status. A sanitized length-stop fixture exercises rejection without retries or state changes. The first fix increased extraction alone to 4096 tokens. See [Sarvam chat limits](https://docs.sarvam.ai/api-reference/chat/chat-completions-v2).
+
+|Attempt by product|Operation|Upstream / app|Latency|Observation|
+|---|---|---|---|---|
+|LLM 3|sarvam-105b extraction, authorized 4096 limit|200 / 200|8631 ms|8627 ms provider. 466 prompt, 2735 completion, 3201 total. Stop, 666 visible characters. Two correct supported dates with exact quotes, one office status request. Human-style operator confirmation via /api/confirm accepted in 3 ms.|
+|LLM 4|sarvam-105b draft, 2048 limit|200 / 200 rejected|8313 ms|8310 ms provider. 365 prompt, 2048 completion, 2413 total. Length stop with zero visible characters. No draft, approval or fallback. Confirmation preserved.|
+
+The first valid extraction required more than 2048 completion tokens. The draft directly reproduced token exhaustion. The candidate increases draft and explanation ceilings to 4096, retaining low reasoning effort and the 8000-byte input bound. Correction remains at 2048. The new mock regression checks that a length stop preserves confirmed facts, creates no draft and cannot trigger automatic retries.
+
+|Attempt by product|Operation|Upstream / app|Latency|Observation|
+|---|---|---|---|---|
+|LLM 5|sarvam-105b draft, authorized 4096 low|200 / 200 rejected|13895 ms|13892 ms provider. 365 prompt, 4096 completion, 4461 total. Length stop, zero visible characters. No usable draft.|
+|LLM 6|sarvam-105b draft, authorized 4096 with reasoning_effort JSON null|200 / 200|6018 ms|6012 ms provider. 365 prompt, 2625 completion, 2990 total. Stop, 211 visible characters. Strict subject/body JSON and both slots accepted.|
+
+Each failed call stopped that session. The owner separately approved attempts 2, 3, 5 and 6. For attempts 5 and 6, replayed the exact 666-character visible extraction from attempt 3 at the provider boundary. The application revalidated it against the same transcript, assigned role IDs and required a fresh confirm. No fabricated response or restored approval. The final replay took 6 ms and confirmation 10 ms. This was a resumed workflow. No uninterrupted live run succeeded.
+
+The final request used [Sarvam's documented off setting](https://docs.sarvam.ai/api/token-factory/how-to/adjust-the-models-thinking-level). No reasoning trace was inspected. The 2625 completion tokens reported for 211 visible characters do not establish whether the service actually disabled reasoning. No causal comparison from one success.
+
+The generated English subject referred to certificate status. The model put each expected token alone on its own line exactly once. The server filled December 12 as request date and January 10 as internship deadline with their correct years. No conflict or quantitative warning. The extra request for guidance about further steps was outside the original status request, a scope addition requiring manual review. No invented factual claim identified in this one example. Operator approved the fictional email for the exact-copy test. /api/approve and /api/copy both returned 200 in 3 ms each. Exact subject and full body matched. No real delivery or live OS clipboard test.
+
+**Final denominator**. One fictional English case. Saaras 1/1 usable. Extraction 1/3 attempts usable including the local client failure. Draft 1/3 usable. Two protected values correct in the accepted draft. Zero genuine Tamil explanations, Bulbul calls, spoken corrections, participants or hardware trials. Ledger 1 STT, 6 LLM, 0 TTS. Seven reservations total, six observed upstream HTTP 200s. Five chat responses reported 15,579 total tokens. No billing or balance measurement. Existing attempt counters remain in force. No further call authorized. Held-out tasks and baseline remain unrun.
+
+## Live completion continuation · Dec 25 IST
+
+Starting ledger 1 STT, 6 LLM, 0 TTS. Owner confirmed promotional credit availability. Incremental limits 1/5/2. No balance lookup or payment. Same fictional case, separate from holdouts. Exact prior 666-character visible extraction and 211-character visible draft were replayed at the provider boundary, then validated, explicitly reconfirmed and rendered normally. No direct state injection. English contains the original request for further guidance.
+
+|Cumulative attempt|Operation|HTTP|Provider ms|Input/output/total tokens|Finish and outcome|
+|---|---|---|---:|---|---|
+|LLM 7|Resumed Tamil, sarvam-105b|200|10969|272/4096/4368|length, zero visible characters. App returned 200 with retry notice after 10973 ms. No caption, TTS or approval.|
+
+The [105B model guide](https://docs.sarvam.ai/api/token-factory/models/sarvam-105b) and [chat documentation](https://docs.sarvam.ai/api/token-factory/chat-completions) describe null reasoning effort and strict JSON schemas. The first explanation already used null and a 4096 ceiling. Exhaustion is confirmed, the underlying cause is uncertain. No hidden reasoning was inspected. The proposed retry shortens only the Tamil prompt and requests a strict one-string object. Application checks still require valid finish, text, exact slots, quantitative scan and length. Extraction retains low effort, drafting null, both capped at 4096. Correction is unchanged at low/2048. Temperature 0.1, no streaming, no automatic retries.
+
+|Cumulative attempt|Operation|HTTP|Provider ms|Input/output/total tokens|Finish and outcome|
+|---|---|---|---:|---|---|
+|LLM 8|Resumed Tamil, sarvam-105b, structured retry|200|231|241/7/248|stop, zero reported reasoning tokens, 15 visible characters. App rejected after 235 ms. Too short for two required lines. No TTS.|
+|LLM 9|Resumed Tamil, sarvam-105b, explicit required lines|200|289|292/43/335|stop, zero reported reasoning tokens, 137 visible JSON characters. Both tokens exactly once. Caption passed.|
+|TTS 1|bulbul:v3, ishita, ta-IN, WAV|200|1592|212 input characters|Valid non-silent PCM16 mono, 22050 Hz, 375144 frames, 750332 bytes, 17.013 s.|
+
+Each development test began with the same confirmed fictional evidence. Attempts 8 and 9 each had separate owner authorization after offline regression. They are separate prompt versions, not automatic retries or a claim that the UI offers extra retries. Attempt 8 could not contain both slots even before JSON overhead. Copying an ellipsis example is plausible, not proven. The original short output was not retained. The offline test uses a representative short JSON. Attempt 9 removed that example and supplied the required lines directly from the masked current email. No relaxation of local validation. One success does not isolate the effect of any individual change.
+
+**Current explanation, fictional case**
+
+> இந்த மின்னஞ்சல் ஒரு சான்றிதழ் நிலையைப் பற்றிக் கேட்கிறது. மேலும் என்ன செய்ய வேண்டும் என்று கேட்கிறது.<br>
+> 12 December 2026 அன்று bonafide certificate கேட்டீர்கள்.<br>
+> Internship விண்ணப்பத்தின் கடைசி நாள் 10 January 2027.
+
+Automated checks and assistant inspection found the status inquiry, further-steps question and both correctly assigned dates. No verification claim was added. The English draft already asked about further steps. Human Tamil meaning, pronunciation, audibility and physical playback remain NOT RUN. The audio was decoded in memory and checked for nonzero samples. No private audio or provider traces were saved in Git.
+
+Final /api/speak completed in 11340 ms including an operator pause before synthesis. The two upstream requests took 1881 ms combined. App revision 3 and digest prefix 0c36e91212 matched the current email before and after readback. Explicit operator approval took 6 ms and exact API copy took 5 ms. A typed deadline proposal cleared audio, caption and approval at revision 4. Confirmation at revision 5 retained the year, and stale copy returned 409. Clipboard behavior was separately tested offline in Chromium.
+
+**Final continuation denominator**. Three Tamil attempts, one accepted. One TTS attempt, one valid decode. No new STT, extraction or drafting. 805 prompt and 4146 completion tokens, 4951 total. Across both pilots, one synthetic development case, 11 reservations, 10 observed provider HTTP 200s. STT 1/1 usable, extraction 1/3, drafting 1/3, Tamil 1/3, audio 1/1. Eight chat responses reported 20530 total tokens. One additional chat reservation had no provider response. No direct debit or balance measurement. Ledger 1/9/1 against 2/11/2. Fresh uninterrupted workflow BLOCKED before starting because two LLM calls remain and three are required. Zero fresh runs attempted. No new speaker, human trial, baseline or holdout result.
+
+Commands used the ignored local driver via timeout 485 bash .local/continue.sh resume, one process per explicitly authorized version, with eval/pilot.py providing the real application session. Manual steps were confirm, explain, then only on valid caption synthesize and approve. The isolated driver also checked copy and stale state. No automatic live reproduction. Offline reproduction is in docs/ACCEPTANCE.md.
+
+## Final live gate · 2026-12-25 IST (2026-12-24 20:08 UTC)
+
+**PASS for one uninterrupted development workflow.** One fresh application session, one persistent HTTPX client, five genuine provider responses, no replay, no retry, no model switch. Reused the same 16-second synthetic English recording as the prior pilot. This tests a fresh inference chain on a known scenario. No new participant, independent holdout or physical recording.
+
+Owner confirmed promotional grant. Existing ledger 1/9/1. The one-use cumulative setting MUDICHACHU_CONTINUATION=2:12:2 requires pilot mode and a ledger at least 1/9/1. Default pilot, prior continuation and event limits are unchanged. The ignored driver ran via timeout 485 bash .local/final_gate.sh using eval/pilot.py and the actual application routes. Explicit actions were transcribe with consent, extract, confirm, explain, synthesize after caption inspection, approve and copy. No stored response inputs. All upstream statuses were 200. Times use a monotonic clock.
+
+|Attempt|Operation|Provider ms|Prompt / completion / total|Reasoning within completion|Finish|Ledger after|
+|---|---|---:|---|---:|---|---|
+|STT 2|saaras:v4 codemix en-IN|435|16 s input|—|Transcript valid|2/9/1|
+|LLM 10|sarvam-105b extract|4233|474 / 2438 / 2912|2275|stop|2/10/1|
+|LLM 11|sarvam-105b draft|4868|337 / 2620 / 2957|2547|stop|2/11/1|
+|LLM 12|sarvam-105b explain|351|309 / 53 / 362|0|stop|2/12/1|
+|TTS 2|bulbul:v3 ishita ta-IN|2248|260 characters|—|Valid WAV|2/12/2|
+
+Provider time summed to 12.135 s, excluding operator pauses. Chat reported 1120 prompt and 5111 completion tokens, 6231 combined. Reasoning accounted for 4822 completion tokens. Earlier extraction and drafting failures remain above. Kept low effort on extraction and JSON null on drafting and explanation, 4096 maximum, temperature 0.1. Despite null, drafting reported 2547 reasoning tokens. Do not assume reasoning is disabled or infer a cause from this single success. No reasoning content inspected. The structured Tamil reply had zero reported reasoning tokens.
+
+### Fictional artifacts
+
+The new transcript was “I requested a bonafide certificate on December 12, 2026. My internship application deadline is January 10, 2027. Please ask the college office for a status update.” Exact evidence for request date, deadline and the office status request was present and confirmed.
+
+```text
+Subject: Status update inquiry for bonafide certificate
+
+Dear Office Team,
+
+I am writing to inquire about the status of my bonafide certificate request at the college office.
+I requested a bonafide certificate on 12 December 2026.
+I would appreciate any information regarding the processing of this document.
+My internship application deadline is 10 January 2027.
+Please let me know if additional details are needed.
+
+Thank you.
+```
+
+```text
+இந்த மின்னஞ்சல் கல்லூரி அலுவலகத்தில் போனாஃபைட் சான்றிதழ் கோரிக்கையின் நிலை குறித்து கேட்கிறது. கூடுதல் விவரங்கள் தேவைப்பட்டால் தெரிவிக்கச் சொல்கிறது.
+12 December 2026 அன்று bonafide certificate கேட்டீர்கள்.
+Internship விண்ணப்பத்தின் கடைசி நாள் 10 January 2027.
+```
+
+The two protected sentences occurred once each and matched the correct roles. No fallback, conflict or quantitative warning. Assistant inspection found no new factual assertion. The processing sentence repeats the status ask, and the closing asks about extra details beyond the source. The Tamil explanation reflects both requests and preserves dates and years in mixed Tamil and English. No human fluency or pronunciation assessment.
+
+Application times in ms were hear 441, interpret 4238, confirm 3, draft 4874, speak 9657 including an operator pause before TTS, approve 6, copy 6, edit 2. All returned 200. Revision 4 and digest prefix 43d35e687b stayed bound to the caption and audio. The in-memory WAV decoded to 446645 nonempty mono PCM16 frames at 22050 Hz, 893334 bytes, 20.256 s, with nonzero samples. This duration is synthesized output. The input limit was respected. No physical playback. Explicit approval preceded the exact API copy comparison. Changing the subject advanced to revision 5, removed approval, caption and audio, and a stale copy returned 409 without further provider calls.
+
+**Denominators**. Fresh chain 1/1, five usable provider operations out of five. Across this and earlier sessions, 16 reservations, 15 observed provider HTTP responses. Usable results were STT 2/2, extraction 2/4, draft 2/4, Tamil 2/4 and TTS 2/2, including the earlier local client failure in attempts. One known scenario, no population reliability estimate. Final ledger 2/12/2. No balance or actual debit measurement. No payment or further calls authorized.

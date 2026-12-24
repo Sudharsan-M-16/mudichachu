@@ -1,0 +1,219 @@
+import {recorder} from './recorder.js'
+const $=id=>document.getElementById(id)
+const show=(id,on)=>$(id).hidden=!on
+const say=text=>{
+  if(text.startsWith('Copied')||text.startsWith('Clipboard'))$('copy').after($('status'))
+  else $('desk').before($('status'))
+  $('status').textContent=text
+  $('status').classList.toggle('success',text.startsWith('Copied'))
+}
+const node=(name,text)=>Object.assign(document.createElement(name),{textContent:text})
+let s,epoch=0,busy=false,spoken=false,controller
+function lock(value){
+  busy=value
+  $('desk').inert=value
+}
+async function act(action,data={},next=render){
+  if(busy && action!=='reset')return
+  if(action==='reset')controller?.abort()
+  controller=new AbortController()
+  const ticket=++epoch
+  lock(true)
+  say(({speak:'Preparing Tamil readback…',hear:'Transcribing…',draft:'Drafting your email…',interpret:'Checking your request…'})[action]||'Working…')
+  try{
+    const headers={'X-Nonce':s.nonce}
+    let body=data
+    if(data instanceof FormData)data.append('revision',s.revision)
+    else{
+      headers['Content-Type']='application/json'
+      body=JSON.stringify({...data,revision:s.revision})
+    }
+    const response=await fetch('/api/'+action,{method:'POST',headers,body,signal:controller.signal})
+    const result=await response.json()
+    if(ticket!==epoch)return
+    if(!response.ok)throw Error(result.error?.message||'Reload and try again.')
+    if(action!=='reset' && (result.nonce!==s.nonce||result.revision<s.revision||
+       (data.digest && (result.digest!==data.digest||result.revision!==s.revision))))throw Error('Version changed. Reload to review.')
+    s=result
+    say(s.caption?'':s.notice||'')
+    lock(false)
+    await next(ticket)
+  }catch(e){
+    if(ticket===epoch){
+      say(e.message)
+      $('status').scrollIntoView({block:'nearest'})
+    }
+  }
+  finally{if(ticket===epoch)lock(false)}
+}
+const clearAudio=recorder($('audio'),data=>{
+  const correction=s.stage==='review'
+  data.append('purpose',correction?'correction':'source')
+  act('hear',data,()=>{
+    render()
+    if(correction){
+      spoken=true
+      $('value').value=s.heard.text
+      $('role').disabled=true
+      $('value').focus()
+      $('propose').textContent='Interpret voice correction'
+    }else $('source').value=s.heard.text
+  })
+})
+function render(){
+  clearAudio()
+  $('readback').querySelector('audio')?.pause()
+  $('readback').replaceChildren()
+  $('fallback').value=''
+  spoken=false
+  $('role').disabled=false
+  $('value').value=''
+  $('propose').textContent='Preview change'
+  const pending=s.stage==='pending'
+  const ready=s.stage==='ready', final=s.stage==='review', confirmed=s.stage==='confirmed'
+  const start=!pending&&!ready&&!final&&!confirmed
+  document.querySelectorAll('nav span').forEach((n,i)=>n.classList.toggle('active',i===(start?0:final?2:1)))
+  $('desk').classList.toggle('final',final)
+  show('request',start)
+  show('guide',!final)
+  show('review',final)
+  show('evidence',!start)
+  $('question').textContent=s.stage==='unsupported'?'Use an office follow-up or a request to a professor. In offline mode, choose a fictional example.':s.question||''
+  $('intent').textContent=(s.recipient||'')+' · '+s.workflow
+  $('factsTitle').textContent=pending?'Review the change':ready?'Check the details':'Confirmed details'
+  show('tip',ready)
+  $('items').replaceChildren()
+  for(const item of s.items){
+    const row=node('label','')
+    const box=Object.assign(document.createElement('input'),{type:'checkbox',checked:true,value:item.id,disabled:!ready})
+    row.id='source-'+item.id
+    if(ready)row.append(box)
+    row.append(' '+(item.role?item.label+' · '+item.shown:item.text),node('small','“'+item.quote+'”'))
+    $('items').append(row)
+  }
+  show('confirm',!final&&!pending)
+  show('pending',pending)
+  $('intent').textContent+=(ready?' · check before confirming':' · confirmed')
+  if(pending){
+    const c=s.pending
+    $('change').textContent=(c.spoken?'Spoken':'Typed')+' · '+c.old.label+' · '+c.old.shown+' → '+c.new.shown+' “'+c.new.quote+'”'+(c.retained?' · Keeps the previously confirmed year.':'')
+  }
+  const facts=s.items.filter(i=>i.role)
+  show('toRepair',final&&facts.length&&!s.issues.length)
+  show('repair',final&&facts.length&&!s.issues.length)
+  $('role').replaceChildren(...facts.map(i=>new Option(i.label,i.id)))
+  show('audio',s.mode==='live'&&(start||(final&&facts.length&&!s.issues.length)))
+  $(final?'spoken':'voice').append($('audio'))
+  $('summary').textContent=final?'Record or upload a correction':'Record or upload WAV'
+  $('confirm').textContent=confirmed?'Create draft':'Confirm & draft →'
+  if(final){
+    const blocked=s.issues.length>0
+    $('result').textContent=blocked?s.issues.join('\n'):s.warning?'Review extra numbers or timing':s.workflow==='general'||!s.items.some(i=>i.role)?'Review the details yourself':'Supported dates and amounts match'
+    $('result').className=blocked?'error':s.warning||s.workflow==='general'?'alert':''
+    $('paper').replaceChildren(node('b','Subject: '+s.subject+'\n\n'))
+    for(const line of s.body.split('\n')){
+      const el=node('div',line)
+      const item=facts.find(i=>i.line===line)
+      if(item){
+        el.className='lock'
+        const link=node('a',line)
+        link.href='#source-'+item.id
+        link.title='See source quote'
+        el.replaceChildren(link)
+      }
+      $('paper').append(el)
+    }
+    show('readback',true)
+    show('result',true)
+    show('speak',!blocked&&!s.warning&&!s.caption&&s.attempts<2)
+    $('speak').textContent=s.attempts?'Retry Tamil explanation':'Explain in Tamil'
+    if(s.caption){
+      $('readback').append(node('small',s.notice),Object.assign(node('p',s.caption),{lang:'ta'}))
+      if(s.audio)$('readback').append(Object.assign(node('audio',''),{controls:true,src:'data:audio/wav;base64,'+s.audio}))
+    }
+    show('editor',false)
+    show('paper',true)
+    show('edit',true)
+    show('fallback',false)
+    $('reviewed').checked=$('ack').checked=s.approved
+    $('reviewed').disabled=$('ack').disabled=s.approved
+    show('warning',s.warning)
+    show('approve',!blocked&&!s.approved)
+    show('copy',s.approved)
+    updateApproval()
+  }
+  const focus=$(start?'request':final?'review':'evidence')
+  focus.tabIndex=-1
+  focus.focus({preventScroll:true})
+  if(innerWidth<=760)focus.scrollIntoView({block:'start'})
+  if(final&&s.approved)$('copy').focus()
+  if(pending)$('accept').focus()
+  if(s.question)$('source').focus()
+}
+function updateApproval(){
+  $('approve').disabled=!$('reviewed').checked||(s.warning&&!$('ack').checked)
+}
+$('example').onchange=()=>$('source').value=s.examples[$('example').selectedIndex]
+$('reviewed').onchange=$('ack').onchange=updateApproval
+$('value').oninput=()=>{
+  spoken=false
+  $('role').disabled=false
+  $('propose').textContent='Preview typed change'
+}
+$('propose').onclick=()=>act('correct',{text:$('value').value,fact_id:$('role').value,spoken})
+$('accept').onclick=()=>act('accept')
+$('cancel').onclick=()=>act('cancel')
+$('speak').onclick=()=>act('speak',{digest:s.digest})
+$('reset').onclick=()=>{
+  clearAudio()
+  $('readback').querySelector('audio')?.pause()
+  act('reset',{},()=>{
+  for(const el of document.querySelectorAll('textarea,input'))el.value=''
+  $('paper').replaceChildren()
+  $('change').textContent=''
+  $('example').selectedIndex=-1
+  render()
+})
+}
+$('back').onclick=()=>act('reset')
+$('extract').onclick=()=>act('interpret',{text:$('source').value})
+$('confirm').onclick=async()=>{
+  if(s.stage==='ready')await act('confirm',{include:Array.from(document.querySelectorAll('#items :checked'),e=>e.value)})
+  if(s.stage==='confirmed')await act('draft')
+}
+$('edit').onclick=()=>act('edit',{subject:s.subject,body:s.body},()=>{
+  render()
+  $('subject').value=s.subject
+  $('body').value=s.body
+  for(const id of ['paper','edit','approve','copy','readback','result','repair','speak'])show(id,false)
+  show('editor',true)
+  $('subject').focus()
+})
+$('save').onclick=()=>act('edit',{subject:$('subject').value,body:$('body').value})
+$('approve').onclick=()=>act('approve',{digest:s.digest,review:$('reviewed').checked,ack:$('ack').checked})
+$('copy').onclick=()=>act('copy',{digest:s.digest},async ticket=>{
+  if(!s.approved || s.copy!=='Subject: '+s.subject+'\n\n'+s.body)return
+  lock(true)
+  $('reset').disabled=true
+  try{
+    await navigator.clipboard.writeText(s.copy)
+    if(ticket===epoch){say('Copied. Nothing was sent.');$('status').scrollIntoView({block:'nearest'})}
+  }catch{
+    show('fallback',true)
+    $('fallback').value=s.copy
+    lock(false)
+    $('fallback').select()
+    say('Clipboard blocked. Copy the selected email manually.')
+  }finally{$('reset').disabled=false}
+})
+async function init(){
+  s=await (await fetch('/api/state')).json()
+  const offline=s.mode==='offline'
+  $('mode').textContent=offline?'Offline':'Live'
+  show('examples',offline)
+  $('privacy').textContent=offline?'Offline uses fictional examples only. Change the dates or amount to try it. No data leaves this device.':'Requests go to Sarvam. Remove identifying details first.'
+  $('reset').disabled=$('extract').disabled=false
+  $('source').value=s.sources.findLast(x=>x.kind==='typed'||x.kind==='transcript')?.text??(offline?s.example:'')
+  render()
+}
+init().catch(()=>say('Could not load. Check the local server and reload.'))

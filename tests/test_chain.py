@@ -1,0 +1,432 @@
+import asyncio
+import base64
+import json
+from contextlib import contextmanager
+
+import httpx
+from fastapi.testclient import TestClient
+from test_provider import audio
+
+from app.fixtures import example, extract
+from app.main import ORIGIN, create
+from app.provider import Sarvam
+
+
+def proposal():
+    return extract({"text": example, "id": "s1"})
+
+
+def completion(data):
+    return {
+        "choices": [{"message": {"content": json.dumps(data)}, "finish_reason": "stop"}]
+    }
+
+
+recipe = {
+    "subject": "Certificate update",
+    "body": "{{fact_1}}\n{{fact_2}}\nCould you share an update?",
+}
+caption = {"text": "சான்றிதழ் நிலை என்ன?\n{{fact_1}}\n{{fact_2}}"}
+
+
+@contextmanager
+def chain(tmp_path, answers):
+    log = []
+    ledger = tmp_path / "calls.json"
+    ledger.write_text('{"stt":0,"llm":0,"tts":0,"blocked":false}')
+
+    def respond(r):
+        assert r.url.host == "api.sarvam.ai"
+        assert r.headers["api-subscription-key"] == "dummy"
+        log.append(r)
+        response = answers.pop(0)
+        if isinstance(response, Exception):
+            raise response
+        return (
+            response
+            if isinstance(response, httpx.Response)
+            else httpx.Response(200, json=response)
+        )
+
+    provider = Sarvam("dummy", ledger, httpx.MockTransport(respond))
+    with TestClient(
+        create(provider), base_url=ORIGIN, headers={"origin": ORIGIN}
+    ) as client:
+        state = client.get("/api/state").json()
+
+        def post(action, status=200, file=None, **data):
+            data["revision"] = state["revision"]
+            args = (
+                {"files": {"file": ("voice.wav", file)}, "data": data}
+                if file
+                else {"json": data}
+            )
+            r = client.post(
+                "/api/" + action, headers={"x-nonce": state["nonce"]}, **args
+            )
+            assert r.status_code == status, r.text
+            if status == 200:
+                state.update(r.json())
+            return r.json()
+
+        yield state, post, log
+    assert not answers
+
+
+def prepare(p):
+    p("interpret", text=example)
+    p("confirm", include=["fact_1", "fact_2", "p3"])
+    p("draft")
+
+
+def test_spoken(tmp_path):
+    voice = "Change the deadline to January 15"
+    change = {
+        "changes": [
+            {
+                "fact_id": "fact_2",
+                "value": "2027-01-15",
+                "quote": "January 15",
+                "source_id": "s2",
+            }
+        ],
+        "point_change": None,
+        "question": None,
+    }
+    answers = [
+        completion(proposal()),
+        completion(recipe),
+        {"transcript": voice},
+        completion(change),
+        completion(caption),
+        {"audios": [base64.b64encode(audio()).decode()]},
+    ]
+    with chain(tmp_path, answers) as (s, p, log):
+        prepare(p)
+        old = s["items"][0]
+        p("approve", digest=s["digest"], review=True)
+        for raw in [b"oops", audio(320001)]:
+            p(
+                "hear",
+                422,
+                file=raw,
+                language="ta-IN",
+                purpose="correction",
+                consent="yes",
+            )
+        p("hear", file=audio(), language="ta-IN", purpose="correction", consent="yes")
+        assert not s["approved"] and s["heard"]["text"] == voice
+        p("correct", spoken=True, text=voice)
+        assert s["pending"]["spoken"] and s["pending"]["retained"]
+        p("accept")
+        assert old == s["items"][0] and "15 January 2027" in s["body"]
+        p("speak", digest=s["digest"])
+        assert s["audio"] and "15 January 2027" in s["caption"]
+        p("speak", digest=s["digest"])
+        assert len(log) == 6 and b"saaras:v4" in log[2].content
+        assert b"15 January" not in log[4].content and b"sarvam-105b" in log[4].content
+        assert json.loads(log[-1].content)["text"] == s["caption"]
+        previous = s["digest"]
+        p("approve", digest=previous, review=True)
+        p("edit", subject="Updated enquiry", body=s["body"])
+        assert not s["approved"] and not s["caption"] and not s["audio"]
+        p("copy", 409, digest=previous)
+        assert len(log) == 6
+
+
+def test_tamil_fallback(tmp_path):
+    with chain(
+        tmp_path,
+        list(
+            map(
+                completion,
+                [
+                    proposal(),
+                    recipe,
+                    {"text": "நாளை"},
+                    {"text": caption["text"] + "\n{{fact_1}}"},
+                ],
+            )
+        ),
+    ) as (s, p, _log):
+        prepare(p)
+        p("speak", digest=s["digest"])
+        assert not s["caption"]
+        p("speak", digest=s["digest"])
+        assert "facts only" in s["notice"] and "2027" in s["caption"]
+        p("speak", 422, digest=s["digest"])
+
+
+def test_invalid_audio(tmp_path):
+    with chain(
+        tmp_path,
+        [
+            {"transcript": None},
+            completion(proposal()),
+            completion(recipe),
+            completion(caption),
+            {"audios": [".?"]},
+        ],
+    ) as (s, p, _log):
+        p("hear", 422, file=audio(), language="en-IN", purpose="source", consent="yes")
+        prepare(p)
+        p("speak", digest=s["digest"])
+        assert s["caption"] and not s["audio"]
+
+
+def test_untrusted(tmp_path):
+    answers = [
+        completion(proposal() | {"approved": True}),
+        {"choices": []},
+        {"choices": [{"message": {"content": "{"}, "finish_reason": "stop"}]},
+        {"choices": [{"message": {"content": "{}"}, "finish_reason": "length"}]},
+    ]
+    for bad in [
+        {"role": "amount"},
+        {"value": "2026-02-30"},
+        {"quote": "invented"},
+        {"source_id": "wrong"},
+    ]:
+        obj = proposal()
+        obj["facts"][0].update(bad)
+        answers.append(completion(obj))
+    with chain(tmp_path, answers) as (s, p, _log):
+        while answers:
+            p("interpret", 422, text=example)
+        assert s["stage"] == "input"
+
+
+def test_billing(tmp_path):
+    with chain(tmp_path, [httpx.ReadTimeout("private"), httpx.Response(402)]) as (
+        _s,
+        p,
+        log,
+    ):
+        for _ in range(3):
+            assert "private" not in str(p("interpret", 503, text=example))
+        assert len(log) == 2
+
+
+def test_delayed(tmp_path):
+    async def run():
+        started, release = asyncio.Event(), asyncio.Event()
+
+        async def handle(r):
+            started.set()
+            await release.wait()
+            return httpx.Response(200, json=completion(proposal()))
+
+        path = tmp_path / "calls.json"
+        path.write_text('{"stt":0,"llm":0,"tts":0,"blocked":false}')
+        app = create(Sarvam("dummy", path, httpx.MockTransport(handle)))
+        async with httpx.AsyncClient(
+            transport=httpx.ASGITransport(app=app),
+            base_url=ORIGIN,
+            headers={"origin": ORIGIN},
+        ) as client:
+            s = (await client.get("/api/state")).json()
+            client.headers["x-nonce"] = s["nonce"]
+
+            async def request():
+                return await client.post(
+                    "/api/interpret", json={"revision": 0, "text": example}
+                )
+
+            first = asyncio.create_task(request())
+            await asyncio.wait_for(started.wait(), 2)
+            assert (await request()).status_code == 429
+            assert (
+                await client.post("/api/reset", json={"revision": 0})
+            ).status_code == 200
+            release.set()
+            assert (await first).status_code == 409
+            assert not (await client.get("/api/state")).json()["items"]
+
+    asyncio.run(run())
+
+
+def test_bad_draft_retry(tmp_path):
+    with chain(
+        tmp_path,
+        [
+            completion(proposal()),
+            completion(recipe | {"subject": "{{fact_1}}"}),
+            completion(recipe | {"body": "By Friday"}),
+        ],
+    ) as (s, p, _log):
+        p("interpret", text=example)
+        p("confirm", include=["fact_1", "fact_2", "p3"])
+        p("draft")
+        assert s["stage"] == "confirmed" and not s["body"]
+        p("draft")
+        assert "fallback" in s["notice"] and "12 December 2026" in s["body"]
+        p("draft", 422)
+
+
+def test_swapped_evidence(tmp_path):
+    obj = proposal()
+    obj["facts"][0]["role"], obj["facts"][1]["role"] = (
+        "application_deadline",
+        "request_date",
+    )
+    with chain(tmp_path, [completion(obj)]) as (_s, p, _log):
+        p("interpret", 422, text=example)
+
+
+def test_delayed_readback(tmp_path):
+    async def run():
+        started, release = asyncio.Event(), asyncio.Event()
+        responses = iter([proposal(), recipe, caption])
+
+        async def handle(request):
+            data = next(responses)
+            if data == caption:
+                started.set()
+                await release.wait()
+            return httpx.Response(200, json=completion(data))
+
+        path = tmp_path / "calls.json"
+        path.write_text('{"stt":0,"llm":0,"tts":0,"blocked":false}')
+        app = create(Sarvam("dummy", path, httpx.MockTransport(handle)))
+        async with httpx.AsyncClient(
+            transport=httpx.ASGITransport(app=app),
+            base_url=ORIGIN,
+            headers={"origin": ORIGIN},
+        ) as client:
+            s = (await client.get("/api/state")).json()
+            client.headers["x-nonce"] = s["nonce"]
+
+            async def mutate(action, **data):
+                return await client.post(
+                    "/api/" + action, json=dict(revision=s["revision"], **data)
+                )
+
+            for a, b in [
+                ("interpret", {"text": example}),
+                ("confirm", {"include": ["fact_1", "fact_2", "p3"]}),
+                ("draft", {}),
+            ]:
+                s = (await mutate(a, **b)).json()
+            pending = asyncio.create_task(mutate("speak", digest=s["digest"]))
+            await asyncio.wait_for(started.wait(), 2)
+            assert (
+                await mutate("edit", subject="Updated", body=s["body"])
+            ).status_code == 200
+            release.set()
+            assert (await pending).status_code == 409
+            final = (await client.get("/api/state")).json()
+            assert final["subject"] == "Updated" and not final["caption"]
+            assert json.loads(path.read_text())["tts"] == 0
+
+    asyncio.run(run())
+
+
+def test_extraction_budget_exhaustion(tmp_path):
+    truncated = {
+        "choices": [{"finish_reason": "length", "message": {"content": None}}],
+        "usage": {"prompt_tokens": 466, "completion_tokens": 2048},
+    }
+    with chain(tmp_path, [truncated]) as (s, p, log):
+        result = p("interpret", 422, text=example)
+        assert result["error"]["code"] == "INCOMPLETE_EXTRACTION"
+        assert len(log) == 1 and s["stage"] == "input"
+        assert json.loads(log[0].content)["max_tokens"] == 4096
+
+
+def test_truncated_draft_preserves_confirmation(tmp_path):
+    incomplete = {
+        "choices": [{"finish_reason": "length", "message": {"content": ""}}],
+        "usage": {"prompt_tokens": 365, "completion_tokens": 2048},
+    }
+    with chain(tmp_path, [completion(proposal()), incomplete]) as (s, p, log):
+        p("interpret", text=example)
+        p("confirm", include=["fact_1", "fact_2", "p3"])
+        confirmed = s["items"]
+        p("draft")
+        assert s["stage"] == "confirmed" and s["items"] == confirmed
+        assert not s["body"] and not s["approved"]
+        assert len(log) == 2 and json.loads(log[-1].content)["max_tokens"] == 4096
+
+
+def test_draft_reasoning_and_second_length_stop(tmp_path):
+    exhausted = [
+        {
+            "choices": [{"finish_reason": "length", "message": {"content": ""}}],
+            "usage": {"prompt_tokens": 365, "completion_tokens": limit},
+        }
+        for limit in (2048, 4096)
+    ]
+    with chain(tmp_path, [completion(proposal()), *exhausted]) as (s, p, log):
+        p("interpret", text=example)
+        p("confirm", include=["fact_1", "fact_2", "p3"])
+        p("draft")
+        assert len(log) == 2 and s["stage"] == "confirmed"
+        p("draft")
+        assert len(log) == 3 and "fallback" in s["notice"]
+        assert not s["approved"] and "10 January 2027" in s["body"]
+        for request in log[1:]:
+            assert json.loads(request.content)["reasoning_effort"] is None
+
+
+def test_empty_explanation_never_synthesizes(tmp_path):
+    for message in [{}, {"content": None}, {"content": ""}, {"content": "   "}]:
+        empty = {"choices": [{"finish_reason": "stop", "message": message}]}
+        with chain(tmp_path, [completion(proposal()), completion(recipe), empty]) as (
+            s,
+            p,
+            log,
+        ):
+            prepare(p)
+            p("speak", digest=s["digest"])
+            assert s["attempts"] == 1 and not s["caption"] and not s["audio"]
+            assert (
+                len(log) == 3
+                and json.loads(log[-1].content)["reasoning_effort"] is None
+            )
+
+
+def test_tamil_length_stop_and_structured_output(tmp_path):
+    exhausted = {
+        "choices": [{"finish_reason": "length", "message": {"content": ""}}],
+        "usage": {
+            "prompt_tokens": 272,
+            "completion_tokens": 4096,
+            "total_tokens": 4368,
+        },
+    }
+    with chain(tmp_path, [completion(proposal()), completion(recipe), exhausted]) as (
+        s,
+        p,
+        log,
+    ):
+        prepare(p)
+        d = s["digest"]
+        p("speak", digest=d)
+        assert len(log) == 3 and not s["caption"] and not s["audio"]
+        assert s["attempts"] == 1 and s["digest"] == d and not s["approved"]
+        request = json.loads(log[-1].content)
+        assert request["reasoning_effort"] is None and request["max_tokens"] == 4096
+        fmt = request["response_format"]
+        assert fmt["type"] == "json_schema" and fmt["json_schema"]["strict"] is True
+        schema = fmt["json_schema"]["schema"]
+        assert (
+            schema["required"] == ["text"] and schema["additionalProperties"] is False
+        )
+
+
+def test_short_tamil_reply_cannot_discard_required_lines(tmp_path):
+    # Representative 15-character JSON. The real response was not retained.
+    short = completion({"text": "..."})
+    with chain(tmp_path, [completion(proposal()), completion(recipe), short]) as (
+        s,
+        p,
+        log,
+    ):
+        prepare(p)
+        p("speak", digest=s["digest"])
+        assert not s["caption"] and not s["audio"] and len(log) == 3
+        messages = json.loads(log[-1].content)["messages"]
+        packet = json.loads(messages[-1]["content"])
+        assert packet["required_lines"] == ["{{fact_1}}", "{{fact_2}}"]
+        assert '{"text":"..."}' not in messages[0]["content"]
+        assert "2026" not in packet["body"]

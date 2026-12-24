@@ -1,0 +1,250 @@
+import asyncio
+import base64
+import fcntl
+import io
+import json
+import os
+import wave
+from pathlib import Path
+
+import httpx
+
+from .domain import require
+from .prompts import PROMPTS, SYSTEM
+
+LEDGER = Path(".local/calls.json")
+FINAL_CAPS = {"stt": 2, "llm": 12, "tts": 2}
+CONTINUATION_CAPS = {"stt": 2, "llm": 11, "tts": 2}
+PILOT_CAPS = {"stt": 2, "llm": 6, "tts": 2}
+CAPS = {"stt": 80, "llm": 250, "tts": 40}
+
+
+class IncompleteExtraction(ValueError):
+    pass
+
+
+class Unavailable(Exception):
+    pass
+
+
+def strict(raw):
+    def unique(pairs):
+        result = dict(pairs)
+        require(len(pairs) == len(result))
+        return result
+
+    obj = json.loads(raw, object_pairs_hook=unique)
+    require(type(obj) == dict)
+    json.dumps(obj, ensure_ascii=False, allow_nan=False).encode()
+    return obj
+
+
+def wav(raw, upload=True):
+    require(
+        len(raw) <= (1048576 if upload else 6000000)
+        and int.from_bytes(raw[4:8], "little") == len(raw) - 8
+    )
+    try:
+        with wave.open(io.BytesIO(raw)) as f:
+            require(
+                f.getnchannels() == 1
+                and f.getsampwidth() == 2
+                and f.getcomptype() == "NONE"
+            )
+            require(
+                f.getframerate() == 16000
+                if upload
+                else 8000 <= f.getframerate() <= 48000
+            )
+            count = f.getnframes()
+            require(0 < count <= f.getframerate() * (20 if upload else 100))
+            require(len(f.readframes(count)) == count * 2)
+            if upload:
+                require(
+                    raw[36:40] == b"data"
+                    and len(raw) == 44 + count * 2
+                    and int.from_bytes(raw[40:44], "little") == count * 2
+                )
+    except (wave.Error, EOFError):
+        raise ValueError() from None
+
+
+def reserve(path, kind):
+    try:
+        with path.with_suffix(".lock").open("a") as lock:
+            fcntl.flock(lock, fcntl.LOCK_EX)
+            c = strict(path.read_bytes())
+            require(set(c) == set(CAPS) | {"blocked"} and c["blocked"] is False)
+            require(all(type(c[k]) == int and 0 <= c[k] <= v for k, v in CAPS.items()))
+            if kind:
+                require(c[kind] < CAPS[kind])
+                # Absolute ceilings survive restarts. Never add a grant to current counts.
+                pilot = os.getenv("MUDICHACHU_PILOT") == "1"
+                grant = os.getenv("MUDICHACHU_CONTINUATION")
+                if grant == "2:12:2":
+                    require(pilot and c["stt"] >= 1 and c["llm"] >= 9 and c["tts"] >= 1)
+                    require(c[kind] < FINAL_CAPS[kind])
+                elif grant is not None:
+                    require(pilot and grant == "2:11:2")
+                    require(c["stt"] >= 1 and c["llm"] >= 6)
+                    require(c[kind] < CONTINUATION_CAPS[kind])
+                elif pilot:
+                    require(c[kind] < PILOT_CAPS[kind])
+                c[kind] += 1
+            else:
+                c["blocked"] = True
+            tmp = path.with_suffix(".tmp")
+            tmp.write_text(json.dumps(c))
+            tmp.replace(path)
+    except (ValueError, OSError, RecursionError):
+        raise Unavailable(
+            "Calls paused. Check grant, attempt limits and ledger."
+        ) from None
+
+
+class Sarvam:
+    live = True
+
+    def __init__(self, key, path=LEDGER, transport=None):
+        if not key or not key.strip():
+            raise Unavailable("Live access unavailable.")
+        self.key, self.path = key, path
+        self.client = httpx.AsyncClient(
+            base_url="https://api.sarvam.ai",
+            transport=transport
+            if transport is not None
+            else httpx.AsyncHTTPTransport(retries=0, trust_env=False),
+            follow_redirects=False,
+            trust_env=False,
+            headers={"api-subscription-key": key, "accept-encoding": "identity"},
+        )
+
+    async def send(self, kind, path, **kwargs):
+        reserve(self.path, kind)
+        seconds = 60 if kind == "llm" else 45
+        try:
+            async with (
+                asyncio.timeout(seconds + 5),
+                self.client.stream(
+                    "POST", path, timeout=httpx.Timeout(seconds, connect=5), **kwargs
+                ) as r,
+            ):
+                if r.status_code == 402:
+                    reserve(self.path, None)
+                if r.status_code != 200:
+                    raise Unavailable(
+                        {
+                            402: "Billing stopped. Check the grant.",
+                            429: "Rate limited. Pause before retrying.",
+                            401: "Check account access.",
+                            403: "Check account access.",
+                        }.get(r.status_code, "Provider unavailable.")
+                    )
+                require(r.headers.get("content-encoding", "identity") == "identity")
+                raw = bytearray()
+                async for chunk in r.aiter_bytes():
+                    raw.extend(chunk)
+                    require(len(raw) <= (8200000 if kind == "tts" else 250000))
+                return strict(raw)
+        except (TimeoutError, httpx.HTTPError):
+            raise Unavailable(
+                "Connection failed or timed out. No retry made."
+            ) from None
+
+    async def chat(self, task, data):
+        messages = [
+            {"role": "system", "content": SYSTEM + "\n" + PROMPTS[task]},
+            {"role": "user", "content": json.dumps(data, ensure_ascii=False)},
+        ]
+        require(len(json.dumps(messages, ensure_ascii=False).encode()) <= 8000)
+        output = {}
+        if task == "explain":
+            output["response_format"] = {
+                "type": "json_schema",
+                "json_schema": {
+                    "name": "tamil_caption",
+                    "strict": True,
+                    "schema": {
+                        "type": "object",
+                        "properties": {"text": {"type": "string"}},
+                        "required": ["text"],
+                        "additionalProperties": False,
+                    },
+                },
+            }
+        response = await self.send(
+            "llm",
+            "/v2/chat/completions",
+            json={
+                "model": "sarvam-105b",
+                "messages": messages,
+                "temperature": 0.1,
+                "reasoning_effort": None if task in ("draft", "explain") else "low",
+                # Reasoning counts toward this limit. Live extraction and drafting exhausted 2048.
+                "max_tokens": 2048 if task == "correct" else 4096,
+                "stream": False,
+                **output,
+            },
+        )
+        choices = response["choices"]
+        require(type(choices) == list and len(choices) == 1)
+        choice = choices[0]
+        if task == "extract" and choice["finish_reason"] == "length":
+            raise IncompleteExtraction
+        msg = choice["message"]
+        require(
+            type(msg) == dict
+            and choice["finish_reason"] == "stop"
+            and isinstance(msg.get("content"), str)
+            and msg["content"].strip()
+            and not msg.get("tool_calls")
+            and not msg.get("function_call")
+        )
+        return strict(msg["content"])
+
+    async def hear(self, raw, language):
+        wav(raw)
+        require(language in ("ta-IN", "en-IN"))
+        result = await self.send(
+            "stt",
+            "/speech-to-text",
+            files={"file": ("capture.wav", raw, "audio/wav")},
+            data={"model": "saaras:v4", "mode": "codemix", "language_code": language},
+        )
+        text = result["transcript"]
+        require(type(text) == str and 0 < len(text.strip()) <= 2000)
+        return text
+
+    async def speak(self, text):
+        require(0 < len(text) <= 400)
+        result = await self.send(
+            "tts",
+            "/text-to-speech",
+            json={
+                "model": "bulbul:v3",
+                "speaker": "ishita",
+                "language_code": "ta-IN",
+                "text": text,
+                "output_audio_codec": "wav",
+            },
+        )
+        clips = result["audios"]
+        require(type(clips) == list and len(clips) == 1 and type(clips[0]) == str)
+        wav(base64.b64decode(clips[0], validate=True), False)
+        return clips[0]
+
+
+def configured():
+    if os.getenv("MUDICHACHU_MODE") == "live":
+        if os.getenv("GRANT_CONFIRMED") != "yes":
+            raise Unavailable("Confirm grant first.")
+        return Sarvam(os.getenv("SARVAM_API_KEY"))
+    from .fixtures import Offline
+
+    return Offline()
+
+
+if __name__ == "__main__":
+    LEDGER.parent.mkdir(exist_ok=True)
+    with LEDGER.open("x") as f:
+        json.dump({"stt": 0, "llm": 0, "tts": 0, "blocked": False}, f)
