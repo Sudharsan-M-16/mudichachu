@@ -48,7 +48,7 @@ class Meaning(Plan):
 
 # Detect clipping and lost qualifications without silently repairing model spans.
 PROTECTED = re.compile(
-    r"\d+(?:[.,:/-]\d+)*|₹|\b(?:INR|Rs|am|pm|not|never|no|don't|unless|except|without|only|before|after|by|until|if)\b|இல்லை|வேண்டாம்|n't\b",
+    r"\d+(?:[.,:/-]\d+)*|₹|\b(?:INR|Rs|am|pm|not|never|no|don't|unless|except|without|only|before|after|by|until|if)\b|இல்லை|வேண்டாம்|नहीं|मत|रुपये|n't\b",
     re.IGNORECASE,
 )
 
@@ -57,35 +57,25 @@ def evidence(model, raw, source):
     if isinstance(raw, dict) and raw.get("quotes") == []:
         raise Violation("empty", "quotes")
     data = model.model_validate(raw)
-    require(len(set(data.quotes)) == len(data.quotes), "evidence", "quotes")
+    if len(set(data.quotes)) != len(data.quotes):
+        raise Violation("evidence", "duplicate_quote")
     end = 0
     for q in data.quotes:
         at = source.find(q, end)
-        require(at >= 0 and q.strip() and len(q) <= 400, "evidence", "quotes")
+        if at < 0 or not q.strip() or len(q) > 400:
+            raise Violation("evidence", "out_of_order")
         end = at + len(q)
-        require(
-            not (at and source[at - 1].isalnum() and q[0].isalnum()),
-            "evidence",
-            "quotes",
-        )
-        require(
-            not (end < len(source) and source[end].isalnum() and q[-1].isalnum()),
-            "evidence",
-            "quotes",
-        )
-    require(
-        PROTECTED.findall(source) == PROTECTED.findall(" ".join(data.quotes)),
-        "evidence",
-        "quotes",
-    )
+        if (at and source[at - 1].isalnum() and q[0].isalnum()) or (
+            end < len(source) and source[end].isalnum() and q[-1].isalnum()
+        ):
+            raise Violation("evidence", "word_boundary")
+    if PROTECTED.findall(source) != PROTECTED.findall(" ".join(data.quotes)):
+        raise Violation("evidence", "missing_protected")
     if model is Meaning:
-        require(re.search("[஀-௿]", data.tamil), "translation", "tamil")
+        require(re.search("[\u0B80-\u0BFF]", data.tamil), "translation", "tamil")
         numbers = r"\d+(?:[.,:/-]\d+)*"
-        require(
-            re.findall(numbers, source) == re.findall(numbers, data.tamil),
-            "translation",
-            "tamil",
-        )
+        if re.findall(numbers, source) != re.findall(numbers, data.tamil):
+            raise Violation("translation", "missing_number")
     return data.model_dump()
 
 
@@ -108,6 +98,7 @@ async def infer(provider, op, text, diag):
             if e.category in ("malformed", "finish", "evidence", "translation", "empty")
             else "invalid"
         )
+        diag["detail"] = e.field
         raise
     finally:
         diag["elapsed_ms"] = round(1000 * (time.perf_counter() - start))

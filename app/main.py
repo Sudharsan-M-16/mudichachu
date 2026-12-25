@@ -12,7 +12,7 @@ from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
 
-from . import fixtures, tasks
+from . import extensions, fixtures, tasks
 from .composition import basic, suggestion
 from .domain import (
     Draft,
@@ -621,12 +621,20 @@ def create(provider=None, *, task_path=".local/tasks.sqlite3", clock=time.monoto
             request.state.visitor = visitor
         if request.method == "POST":
             size = request.headers.get("content-length", "")
+            upload_path = request.url.path in ("/api/hear", "/api/notice/analyze")
+            max_bytes = (
+                5_300_000
+                if request.url.path == "/api/notice/analyze"
+                else 1060000
+                if request.url.path == "/api/hear"
+                else 32000
+            )
             if (
                 len(request.headers.getlist("content-length")) != 1
                 or not size.isascii()
                 or not size.isdecimal()
                 or len(size) > 8
-                or int(size) > (1060000 if request.url.path == "/api/hear" else 32000)
+                or int(size) > max_bytes
                 or "transfer-encoding" in request.headers
             ):
                 return failure("SIZE", "Reduce the input size.", 413)
@@ -640,13 +648,16 @@ def create(provider=None, *, task_path=".local/tasks.sqlite3", clock=time.monoto
                     "Session expired or restarted. Reload to start again.",
                     403,
                 )
-            expected = (
-                "multipart/form-data"
-                if request.url.path == "/api/hear"
-                else "application/json"
-            )
             types = request.headers.getlist("content-type")
-            if len(types) != 1 or types[0].split(";")[0].strip().lower() != expected:
+            media = types[0].split(";")[0].strip().lower() if len(types) == 1 else ""
+            valid_media = (
+                media in ("multipart/form-data", "application/json")
+                if request.url.path == "/api/notice/analyze"
+                else media == "multipart/form-data"
+                if upload_path
+                else media == "application/json"
+            )
+            if not valid_media:
                 return failure("MEDIA", "Use the local form.", 415)
         response = await call_next(request)
         if issued:
@@ -687,6 +698,7 @@ def create(provider=None, *, task_path=".local/tasks.sqlite3", clock=time.monoto
     async def current(request: Request):
         return snapshot(request.state.visitor.state)
 
+    extensions.register(app, provider, public=public, facts_fn=facts)
     if not public:
         tasks.register(app, provider, task_path, clock, prepare_task)
 
