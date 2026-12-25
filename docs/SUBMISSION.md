@@ -50,11 +50,21 @@ Log each genuine attempt with elapsed time, model, outcome, intervention, counte
 - [ ] Record the correction and share separately. Verify the new deadline, retained year, unchanged request date and old/new source evidence before confirmation. A changed transcript is a manual repair. Confirm and check the regenerated wording.
 - [ ] Request Tamil for this version, play the whole clip, complete the review below and compare the approved copy in Notepad. Edit again and confirm the approval and audio are gone. Record an honest failure if any detail changes.
 
+### Obtain the two frozen clips separately
+
+In Windows Sound Recorder, record D and F as separate clips of at most 20 seconds. D says “Change the deadline to April 8.” For F, naturally ask the office in Tanglish about a submitted ₹865 claim with ordinary background noise. Avoid voices of other people. Do not include a student ID, names, contact details or real account data. Listen locally first. Use **Show in folder** and place copies named D.m4a and F.m4a in Downloads, retaining the actual extension if different. Confirm which is which and explicit permission to share with Sarvam. Local conversion can handle the original format. The device demo and student trials are separate from these two frozen cases.
+
 ## Participant test · no responses yet
 
 Recruit 3–5 consenting students. Let them opt out without consequence. Use fictional material, no personal accounts, no sending, and no saved recordings. Use the three local examples for an offline usability test. Test natural voice only under additional live consent and budget. Alternate whether users start with their usual method or Mudichachu, with comparable but different prompts. Keep modes separate.
 
 Time from seeing the task to a usable draft in a scratch editor. Count abandonment, clarification turns, manual repairs, help and exact-copy completion. Before revealing expected facts, ask the participant to describe the request, each date role or amount and any promised outcome. Score each against the task. Ask for confidence (1 unsure to 5 certain), effort (1 easy to 5 difficult), preferred method, why and willingness to use again. Record anonymous outcomes including failures and actual denominators. Do not infer use or sending from a copy. Record any voluntary self-reported prior sending separately.
+
+For each consenting student, ask “Have you put off a similar message before?” before showing the tool. Report only anonymous observations. Use one line per method and record missing observations as unknown.
+
+```text
+Trial code | mode | method and order | avoided before? | complete? | seconds to usable message | corrections | clarification turns | understood request and roles? | confidence 1–5 | effort 1–5 | preferred method and reason
+```
 
 ## Fluent Tamil review · 0 of 2
 

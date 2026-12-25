@@ -11,3 +11,7 @@ New work is offline only. Field and stage diagnostics distinguish malformed resp
 Ledger remains 2 STT / 29 LLM / 2 TTS. Zero new attempts or tokens. Do not reset. D and F BLOCKED pending two consenting redacted recordings, ≤20 seconds each, and explicit sharing confirmation. Frozen protocol allows up to two transcriptions, eight chat calls, 30,720 completion tokens and no TTS within 4/38/2. No repurposing, retries or demo spending. Balance unknown.
 
 Next priority is to complete those cases using eval/protocol.md and record safe field-level results. Reimbursement development probes require a separate grant. No new provider performance claims. Physical Windows mic, genuine spoken correction and playback, fluent review, participant testing, remote CI, license choice and eligibility remain outstanding. See docs/SUBMISSION.md.
+
+### Natural speech intake · Dec 25
+
+Rechecked 6042d7a against the private remote and its exact clean-clone results. No matching recording identified in Windows Downloads, Documents (including OneDrive) or Sound Recordings. D and F remain BLOCKED pending reviewed files and consent. No new provider attempts, model changes, physical trials or participant responses. Fresh offline INR 946.75 controls and six deliberately malformed or inconsistent variants behaved as expected. See eval/report.md. Use docs/SUBMISSION.md for device testing and the anonymized session record. Separate development and device authorizations requested, no calls assumed.
