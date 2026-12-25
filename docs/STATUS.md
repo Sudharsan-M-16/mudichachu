@@ -11,3 +11,5 @@ Separately authorized fictional development 1/5 operations passed. Both extracti
 Ledger 2/29/2 → 4/36/2 → 4/41/2. Both grants closed. No further provider authorization. Do not reset. New 25977 chat completion tokens including 25064 reasoning. Balance unknown. Windows device test deferred, fluent review and participant sessions NOT RUN. Next priority is an independent correction comparison with negations, ambiguity and unrelated facts before changing the default. Requires separate consent and budget for live inference.
 
 Use README locked offline commands and docs/ACCEPTANCE.md browser procedures. 80 tests, five factual controls, six offline widths and three mock voice widths. No hardware claims. Submission and recording guidance in docs/SUBMISSION.md. Verify Discord final instructions. Dec 29 is the last full build day IST. Public repository, license, demo, leaderboard approvals and submission remain owner decisions.
+
+Release candidate 45ceda86b7aec052bf7e5b54bccbe4b2caf29cbc passed the isolated locked clone, browser, lint and privacy checks. Only this verification record follows. No additional model calls. See docs/ACCEPTANCE.md.
