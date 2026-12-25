@@ -21,7 +21,7 @@ async function act(action,data={},next=render){
   controller=new AbortController()
   const ticket=++epoch
   lock(true)
-  say(({speak:'Preparing Tamil readback…',hear:'Transcribing…',draft:'Drafting your email…',interpret:'Checking your request…'})[action]||'Working…')
+  say(({speak:'Preparing Tamil readback…',hear:'Checking audio and requesting transcription…',correct:spoken?'Checking the spoken correction…':'Checking the new value…',draft:'Drafting your email…',interpret:'Checking your request…'})[action]||'Working…')
   try{
     const headers={'X-Nonce':s.nonce}
     let body=data
@@ -31,7 +31,7 @@ async function act(action,data={},next=render){
       body=JSON.stringify({...data,revision:s.revision})
     }
     const response=await fetch('/api/'+action,{method:'POST',headers,body,signal:controller.signal})
-    const result=await response.json()
+    const result=await response.json().catch(()=>{throw Error('Could not read the response. Reload to check your work.')})
     if(ticket!==epoch)return
     if(!response.ok)throw Error(result.error?.message||'Reload and try again.')
     if(action!=='reset' && (result.nonce!==s.nonce||result.revision<s.revision||
@@ -42,7 +42,7 @@ async function act(action,data={},next=render){
     await next(ticket)
   }catch(e){
     if(ticket===epoch){
-      say(e.message)
+      say(e instanceof TypeError?'Connection interrupted. Reload to check your work.':e.message)
       $('status').scrollIntoView({block:'nearest'})
     }
   }
@@ -59,7 +59,12 @@ const clearAudio=recorder($('audio'),data=>{
       $('role').disabled=true
       $('value').focus()
       $('propose').textContent='Interpret voice correction'
-    }else $('source').value=s.heard.text
+    }else{
+      $('source').value=s.heard.text
+      $('sourceLabel').textContent='Check your transcript'
+      $('source').focus()
+      say('Check names, dates and amounts before continuing.')
+    }
   })
 })
 function render(){
@@ -86,6 +91,7 @@ function render(){
   show('guide',start)
   show('review',final)
   show('evidence',!start)
+  $('sourceLabel').textContent=s.stage==='clarify'?'Add the answer to your request':'Your request'
   $('question').textContent=s.stage==='unsupported'?'Use an office follow-up or a request to a professor. In offline mode, choose a fictional example.':s.question||''
   $('intent').textContent=(s.recipient||'')+' · '+s.workflow
   $('factsTitle').textContent=pending?'Review the change':ready?'Check the details':'Confirmed details'
@@ -95,28 +101,32 @@ function render(){
     const row=node('label','')
     const box=Object.assign(document.createElement('input'),{type:'checkbox',checked:true,value:item.id,disabled:!ready})
     row.id='source-'+item.id
-    if(ready)row.append(box)
+    if(ready){box.dataset.point=String(!item.role);row.append(box)}
     row.append(' '+(item.role?item.label+' · '+item.shown:item.text),node('small','“'+item.quote+'”'))
     $('items').append(row)
   }
   show('confirm',!final&&!pending)
+  updateSelection()
   show('pending',pending)
-  $('intent').textContent+=(ready?' · check before confirming':' · confirmed')
+  $('intent').textContent+=(pending?' · proposed change':ready?' · check before confirming':' · confirmed')
   if(pending){
     const c=s.pending
-    $('change').textContent=(c.spoken?'Spoken':'Typed')+' · '+c.old.label+' · '+c.old.shown+' → '+c.new.shown+' “'+c.new.quote+'”'+(c.retained?' · Keeps the previously confirmed year.':'')
+    $('change').replaceChildren(node('small',(c.spoken?'Spoken':'Typed')+' correction · '+c.old.label),
+      node('del',c.old.shown),' → ',node('ins',c.new.shown),
+      node('small','“'+c.new.quote+'”'+(c.retained?' · Keeps the previously confirmed year.':'')))
   }
   const facts=s.items.filter(i=>i.role)
   show('toRepair',final&&facts.length&&!s.issues.length)
   show('repair',final&&facts.length&&!s.issues.length)
   $('role').replaceChildren(...facts.map(i=>new Option(i.label,i.id)))
+  updateValueHint()
   show('audio',s.mode==='live'&&(start||(final&&facts.length&&!s.issues.length)))
   $(final?'spoken':'voice').append($('audio'))
-  $('summary').textContent=final?'Record or upload a correction':'Record or upload WAV'
-  $('confirm').textContent=confirmed?'Create draft':'Confirm & draft →'
+  $('summary').textContent=final?'Say a correction or upload WAV':'Speak or upload WAV'
+  $('confirm').textContent=confirmed?(s.draft_errors?'Retry draft once':'Create draft'):'Confirm & draft →'
   if(final){
     const blocked=s.issues.length>0||s.needs_request
-    $('result').textContent=s.needs_request?'Edit the email to include your request before approval.':blocked?'Edit the email to restore these lines.\n'+s.issues.map(issue=>issue.replace('application_deadline','Internship deadline').replace('request_date','Certificate request date')).join('\n'):s.warning?'Check extra numbers, timing or claims before approving.':s.workflow==='general'||!s.items.some(i=>i.role)?'Review the details yourself':'Supported dates and amounts match'
+    $('result').textContent=s.needs_request?'Edit the email to include your request before approval.':blocked?'Edit the email to restore these lines.\n'+s.issues.map(issue=>issue.replace('application_deadline','Internship deadline').replace('request_date','Certificate request date')).join('\n'):s.warning?'Check extra numbers, timing, claims or praise. Edit anything you didn’t say.':s.workflow==='general'||!s.items.some(i=>i.role)?'Review the details yourself':'Highlighted lines match your confirmed details. Check the rest yourself.'
     $('result').className=blocked?'error':s.warning||s.workflow==='general'?'alert':''
     $('paper').replaceChildren(node('b','Subject: '+s.subject+'\n\n'))
     for(const line of s.body.split('\n')){
@@ -132,6 +142,7 @@ function render(){
       $('paper').append(el)
     }
     show('readback',true)
+    $('readback').tabIndex=-1
     show('result',true)
     show('speak',!blocked&&!s.warning&&!s.caption&&s.attempts<2)
     $('speak').textContent=s.attempts?'Retry Tamil explanation':'Explain in Tamil'
@@ -160,6 +171,20 @@ function render(){
   if(pending)$('accept').focus()
   if(s.question)$('source').focus()
 }
+function updateSelection(){
+  const missing=s.stage==='ready'&&!$('items').querySelector('input[data-point="true"]:checked')
+  $('confirm').disabled=missing
+  $('selectionHint').textContent=missing?'Choose a request before drafting.':''
+}
+function updateValueHint(){
+  const money=s.items.find(i=>i.id===$('role').value)?.kind==='amount'
+  $('value').placeholder=money?'₹2,450 or INR 2450':'15 January 2027'
+}
+$('items').onchange=updateSelection
+$('role').onchange=()=>{
+  $('value').value=''
+  updateValueHint()
+}
 function updateApproval(){
   $('approve').disabled=!$('reviewed').checked||(s.warning&&!$('ack').checked)
 }
@@ -173,7 +198,13 @@ $('value').oninput=()=>{
 $('propose').onclick=()=>act('correct',{text:$('value').value,fact_id:$('role').value,spoken})
 $('accept').onclick=()=>act('accept')
 $('cancel').onclick=()=>act('cancel')
-$('speak').onclick=()=>act('speak',{digest:s.digest})
+$('speak').onclick=()=>act('speak',{digest:s.digest},()=>{
+  render()
+  if(s.caption){
+    $('readback').focus()
+    $('readback').scrollIntoView({block:'nearest'})
+  }
+})
 $('reset').onclick=()=>{
   clearAudio()
   $('readback').querySelector('audio')?.pause()
@@ -230,7 +261,10 @@ async function init(){
   $('mode').classList.toggle('live',!offline)
   $('evidence').before($('review'))
   show('examples',offline)
-  $('privacy').textContent=offline?'Offline uses fictional examples only. Change the dates or amount to try it. No data leaves this device.':'Requests go to Sarvam. Remove identifying details first.'
+  $('privacy').textContent=offline?'Fictional examples only. Try changing a date or amount. No Sarvam calls, recording or audio in this demo.':'Sarvam processes your request, shared audio and draft. Leave out names and private details.'
+  if(!offline){
+    $('privacy').before(Object.assign(node('p','தமிழில் பேசலாம் அல்லது எழுதலாம்.'),{lang:'ta'}))
+  }
   $('reset').disabled=$('extract').disabled=false
   $('source').value=s.sources.findLast(x=>x.kind==='typed'||x.kind==='transcript')?.text??(offline?s.example:'')
   render()

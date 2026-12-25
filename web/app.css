@@ -55,7 +55,8 @@ label:has(input){cursor:pointer;padding:9px 0;margin:2px 0}
 #items label{padding:16px 0;border-top:1px solid var(--rule);margin:0;font-size:1rem}
 #items small{margin-top:5px;font-weight:400}
 #items label:target{background:#eaf4ee;outline:4px solid #eaf4ee}
-#intent{text-transform:capitalize;color:var(--green)}
+#intent{color:var(--green)}
+#intent::first-letter{text-transform:uppercase}
 #paper,#editor,details,#readback:not(:empty),#repair{border-top:1px solid var(--rule);padding:18px 0 4px;margin:18px 0}
 #paper{white-space:pre-wrap}
 #paper div{min-height:1em}
@@ -117,3 +118,14 @@ summary:after{content:"+";margin-left:auto}
 em{font-style:normal}
 #preview{scroll-margin:1rem}
 #status.busy:not(:empty){position:sticky;top:8px;z-index:1}
+h1{font-size:clamp(2.8rem,4.45vw,4.1rem);letter-spacing:-.04em;text-wrap:balance}
+#guide p[lang]{font-size:1rem;color:var(--green);line-height:1.9}
+#change small{margin:6px 0}
+#change{background:#fff2d9;color:#753e06}
+#change ins{color:var(--green)}
+#change del{color:#774234}
+#change ins{font-weight:700;text-decoration:none}
+#selectionHint:not(:empty){color:#794000;margin-bottom:10px}
+#mic{font-variant-numeric:tabular-nums}
+::placeholder{color:#586660;opacity:1}
+@media(max-width:850px){h1{font-size:clamp(2rem,7.7vw,3rem)}}
