@@ -140,11 +140,12 @@ def test_local_interpretation(text, role, expected):
     )
 
 
-def test_march_physical_grant(monkeypatch, tmp_path):
+@pytest.mark.parametrize("start,llm,grant", [(5, 69, "7:72:3"), (6, 70, "8:73:3")])
+def test_march_physical_grant(monkeypatch, tmp_path, start, llm, grant):
     monkeypatch.setenv("MUDICHACHU_PILOT", "1")
-    monkeypatch.setenv("MUDICHACHU_CONTINUATION", "7:72:3")
+    monkeypatch.setenv("MUDICHACHU_CONTINUATION", grant)
     path = tmp_path / "calls.json"
-    path.write_text('{"stt":5,"llm":69,"tts":2,"blocked":false}')
+    path.write_text(json.dumps({"stt": start, "llm": llm, "tts": 2, "blocked": False}))
     for op in ["stt", "extract", "draft", "stt", "explain", "tts"]:
         kind = op if op in ("stt", "tts") else "llm"
         with pytest.raises(Unavailable):
@@ -153,8 +154,8 @@ def test_march_physical_grant(monkeypatch, tmp_path):
         with pytest.raises(Unavailable):
             reserve(path, kind, op)
     assert json.loads(path.read_text()) == {
-        "stt": 7,
-        "llm": 72,
+        "stt": start + 2,
+        "llm": llm + 3,
         "tts": 3,
         "blocked": False,
     }

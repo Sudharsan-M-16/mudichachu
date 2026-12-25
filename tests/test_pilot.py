@@ -238,12 +238,13 @@ def test_device_session_cannot_retry_or_exchange_operations(tmp_path, monkeypatc
     }
 
 
-def test_retired_device_grant_cannot_resume(monkeypatch):
+@pytest.mark.parametrize("grant", ["6:65:3", "5:69:2", "7:72:3"])
+def test_retired_device_grant_cannot_resume(monkeypatch, grant):
     from app.provider import configured
 
     monkeypatch.setenv("MUDICHACHU_MODE", "live")
     monkeypatch.setenv("MUDICHACHU_PILOT", "1")
-    monkeypatch.setenv("MUDICHACHU_CONTINUATION", "6:65:3")
+    monkeypatch.setenv("MUDICHACHU_CONTINUATION", grant)
     monkeypatch.setenv("GRANT_CONFIRMED", "yes")
     monkeypatch.setenv("SARVAM_API_KEY", "dummy")
     with pytest.raises(Unavailable, match="closed"):

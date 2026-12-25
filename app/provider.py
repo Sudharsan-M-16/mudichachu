@@ -71,6 +71,15 @@ def wav(raw, upload=True):
         raise ValueError() from None
 
 
+FRESH_STEPS = {
+    (6, 70, 2): ("stt", "stt"),
+    (7, 70, 2): ("llm", "extract"),
+    (7, 71, 2): ("llm", "draft"),
+    (7, 72, 2): ("stt", "stt"),
+    (8, 72, 2): ("llm", "explain"),
+    (8, 73, 2): ("tts", "tts"),
+}
+
 MARCH_STEPS = {
     (5, 69, 2): ("stt", "stt"),
     (6, 69, 2): ("llm", "extract"),
@@ -103,7 +112,13 @@ def reserve(path, kind, operation=None):
                 # Absolute ceilings survive restarts. Never add a grant to current counts.
                 pilot = os.getenv("MUDICHACHU_PILOT") == "1"
                 grant = os.getenv("MUDICHACHU_CONTINUATION")
-                if grant == "7:72:3":
+                if grant == "8:73:3":
+                    require(
+                        pilot
+                        and FRESH_STEPS.get((c["stt"], c["llm"], c["tts"]))
+                        == (kind, operation)
+                    )
+                elif grant == "7:72:3":
                     require(
                         pilot
                         and MARCH_STEPS.get((c["stt"], c["llm"], c["tts"]))
@@ -326,8 +341,8 @@ class Sarvam:
 
 def configured():
     if os.getenv("MUDICHACHU_MODE") == "live":
-        if os.getenv("MUDICHACHU_CONTINUATION") in {"6:65:3", "5:69:2"}:
-            raise Unavailable("The Windows acceptance session has closed.")
+        if os.getenv("MUDICHACHU_CONTINUATION") in {"6:65:3", "5:69:2", "7:72:3"}:
+            raise Unavailable("This authorization has closed.")
         if os.getenv("GRANT_CONFIRMED") != "yes":
             raise Unavailable("Confirm grant first.")
         if os.getenv("MUDICHACHU_PILOT") != "1":

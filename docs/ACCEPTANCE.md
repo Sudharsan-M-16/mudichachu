@@ -159,3 +159,7 @@ Application 903c5bc, [frozen criteria](../eval/structured.md), [observed calls](
 |T11–T13, T15–T16|PASS local|Fresh credential-free clone, uv sync --locked --no-build with UV_OFFLINE=1, README checks, 102 tests, five factual controls, Ruff, index and history scan, B and voice browser suite. Windows and WSL startup both returned Live, ledger unchanged. External CI unverified.|
 
 For the speech boundary mock, start a separate credential-free server with `PYTHONPATH=. MUDICHACHU_MODE=offline uv run --offline uvicorn voice_app:app --app-dir tests --host 127.0.0.1 --port 8000 --no-access-log`. In a new Chromium session open the matching origin and run `playwright-cli run-code --filename tests/browser-voice.js` once, then close the session and stop this test server. The Live chip here belongs to the injected adapter with HTTP simulation. Never use real data.
+
+### March Windows acceptance 1
+
+T07/T12–13 PASS for this owner capture, unchanged transcription, intent, quotes and 2/2 date roles. T04/T08–10/T14 NOT RUN after interruption before confirmation. See [evidence](../eval/report.md). Grant closed. Before the fix a browser regression reproduced loss without confirmation on Revise. Chromium now defaults to Keep working and preserves evidence on Escape and explicit cancellation at 1440, 390 and 320. Clear requires deliberate confirmation when live work exists. Bypass via another trusted local API client remains outside the UI guarantee.

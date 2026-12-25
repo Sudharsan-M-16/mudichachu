@@ -29,6 +29,7 @@ async page=>{
     await page.reload()
     await page.getByText('Live',{exact:true}).waitFor({timeout:2500})
     await click('reset')
+    if(width!==1440)await click('discardWork')
     await page.waitForFunction(()=>document.querySelector('#example').selectedIndex===-1)
     await upload()
     await at('sourceLabel').filter({hasText:'transcript'}).waitFor({timeout:2500})
@@ -39,6 +40,17 @@ async page=>{
     if(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth))throw Error('Transcript overflow')
     await page.screenshot({path:'.playwright-cli/mock-transcript-'+width+'.png',fullPage:true})
     await click('extract')
+    await at('confirm').waitFor({timeout:2500})
+    for(const control of ['back','reset']){
+      await click(control)
+      await at('discardDialog').waitFor({timeout:2000})
+      if(!await at('keepWork').evaluate(e=>e===document.activeElement))throw Error('Unsafe default')
+      if(await page.evaluate(()=>document.querySelector('dialog').scrollWidth>document.querySelector('dialog').clientWidth))throw Error('Dialog overflow')
+      if(control==='back')await page.keyboard.press('Escape')
+      else await click('keepWork')
+      await at('discardDialog').waitFor({state:'hidden',timeout:1500})
+      if(!await at('confirm').isVisible())throw Error('Live work discarded without confirmation')
+    }
     await click('confirm')
     if(width===320){
       await at('recover').waitFor({timeout:2000})

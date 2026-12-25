@@ -374,3 +374,11 @@ Promote isolated drafting for protected requests only. This bundled prompt/schem
 ### Prospective owner gate · March scenario
 
 One Windows tab via forwarded port 8001. Natural fictional Tanglish office bonafide status request, requested 18 March 2032, internship application deadline 9 April 2032. Spoken “Internship deadline-a April 12-ku maathunga.” Expect only deadline → 12 April 2032 after reconfirmation. Owner reviews preview before each upload and reports transcript, evidence, English intent and additions, intervention, Tamil meaning, audible pronunciation and exact Notepad paste. Local edit must invalidate approval and audio. No sending. Score each first attempt separately from repair. No expectations passed to providers. Order STT, extract, draft, STT, local correction, explain, explicit TTS, local approve and copy. Separate consent required, ceiling 7/72/3 from 5/69/2, no retries. Stop for access, billing, credit or cost concerns.
+
+### Windows March attempt 1 · INTERRUPTED, grant retired
+
+Release 8f7b9cd. Owner confirmed microphone, clear private local preview, visible Discard/Share, sharing and correct recognition and extraction. Saaras v4 STT #6, 15.42 s WAV, HTTP 200, 450 ms. Sarvam 105B extraction #70, HTTP 200 stop, 5,543 ms, 468 input and 2,917 completion including 2,753 reported reasoning. No transcript repair or clarification. Server independently observed exact quotes, office, certificate status, 18 March 2032 request and 9 April 2032 deadline. The request point had no digits. Provider time 5,993 ms, elapsed user time unmeasured. Two successful reset requests before confirm cleared the shared session. Trigger unknown. No provider failure. No replay. Confirmation through copy NOT RUN. 5/69/2 → 6/70/2. Server stopped and 7/72/3 retired with unused capacity forfeited.
+
+### Windows March attempt 2 · protocol
+
+Fresh physical acceptance on the same fictional scenario, with a new recording and separate approval required. Same steps, roles, checks and inference settings. No reuse of provider outputs. This is a repeated scenario and cannot be counted as independent testing. 6/70/2 → at most 8/73/3, two 20-second uploads, three 4,096-token chats (≤8,000 UTF-8 message bytes each), one ≤400-character clip. No paid retry or new model experiments. Keep the same tab and decline destructive prompts.

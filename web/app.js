@@ -268,18 +268,39 @@ $('speak').onclick=()=>act('speak' ,{digest:s.digest},()=>{
     $('readback').scrollIntoView({block:'nearest'})
   }
 })
-$('reset').onclick=()=>{
+function clearWork(revise){
   clearAudio()
   $('readback').querySelector('audio')?.pause()
   act('reset',{},()=>{
-  for(const el of document.querySelectorAll('textarea,input'))el.value=''
-  $('paper').replaceChildren()
-  $('change').textContent=''
-  $('example').selectedIndex=-1
-  render()
-})
+    for(const el of document.querySelectorAll('textarea,input')){
+      if(!revise||el.id!=='source')el.value=''
+    }
+    $('paper').replaceChildren()
+    $('change').textContent=''
+    if(!revise)$('example').selectedIndex=-1
+    render()
+  })
 }
-$('back').onclick=()=>act('reset')
+function askToClear(revise){
+  if(s.mode!=='live'||(!s.sources.length&&!busy&&!$('source').value.trim()&&$('preview').hidden)){
+    clearWork(revise)
+    return
+  }
+  const dialog=$('discardDialog')
+  const session=s
+  $('discardTitle').textContent=revise?'Keep only the request text?':'Clear this request and all its details?'
+  $('discardWork').textContent=revise?'Discard details':'Clear request'
+  $('discardWork').onclick=()=>{
+    dialog.close()
+    if(s===session)clearWork(revise)
+    else say('Your request changed. Review it before clearing.')
+  }
+  dialog.showModal()
+}
+$('keepWork').onclick=()=>$('discardDialog').close()
+$('discardDialog').onclose=()=>{$('discardWork').onclick=null}
+$('reset').onclick=()=>askToClear(false)
+$('back').onclick=()=>askToClear(true)
 $('extract').onclick=()=>{
   if(!$('source').value.trim()){
     $('question').textContent='Enter your request first.'

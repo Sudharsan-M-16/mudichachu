@@ -5,6 +5,12 @@
 <body>
 <header><img src="/icon.svg" alt="" width="42" height="42"><div><strong>Mudichachu</strong><span lang="ta">முடிச்சாச்சு</span></div>
 <b id="mode">Loading</b><button id="reset" disabled>Clear</button></header>
+<dialog id="discardDialog" aria-labelledby="discardTitle" aria-describedby="discardCost">
+<h2 id="discardTitle">Clear this request?</h2>
+<p id="discardCost">You can’t undo this. Sarvam calls already used still count. You may need new permission to start again.</p>
+<button class="primary" autofocus id="keepWork">Keep working</button>
+<button id="discardWork">Clear request</button>
+</dialog>
 <main>
 <nav aria-label="Progress"><span><i>1</i> Request</span><span><i>2</i> Confirm</span><span><i>3</i> Review</span></nav>
 <p id="status" role="status"></p>

@@ -132,3 +132,7 @@ h1{font-size:clamp(2.8rem,4.45vw,4.1rem);letter-spacing:-.04em;text-wrap:balance
 #mic{font-variant-numeric:tabular-nums}
 ::placeholder{color:#586660;opacity:1}
 @media(max-width:850px){h1{font-size:clamp(2rem,7.7vw,3rem)}}
+
+#discardDialog{width:min(27rem,92vw);border:1px solid #bacfc3;border-radius:16px;padding:1.4rem;color:inherit;background:#fffdf8}
+#discardDialog::backdrop{background:rgba(12,36,30,.42)}
+#discardDialog button{margin:4px 0}
