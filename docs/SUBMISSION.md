@@ -3,7 +3,7 @@
 **Mudichachu — the follow-up you keep postponing**<br>
 Track · Stop Procrastinating<br>
 Stack · Python 3.12, uv, FastAPI, Pydantic, HTTPX, native browser modules<br>
-Repository · [private owner repository](https://github.com/Sudharsan-M-16/mudichachu) · replace with verified public link before submission<br>
+Repository · [public GitHub repository](https://github.com/Sudharsan-M-16/mudichachu)<br>
 Demo · [owner to supply signed-out link]
 
 Turn a Tamil, Tanglish or English account of a postponed office or academic request into a reviewed English email. Compare each protected value to its source and correct the intended role before copying. The checker found both conflicts in a deliberately swapped two-date example and accepted the same sentences reordered. Free wording and Tamil meaning still need human review.
@@ -99,14 +99,14 @@ The FAQ gives judging 90% and leaderboard 10%. Allow about three hours for appro
 |Item|Evidence and status|Owner action|
 |---|---|---|
 |Registration, track|UNVERIFIED. Stop Procrastinating intended|Confirm Luma entry, team and problem on final form|
-|Public repository and product scan|BLOCKED. Private main verified at 922353c. Genuine Saaras, 105B and Bulbul evidence in eval/report.md|Review license and history. Authorize final push and visibility separately before public scanning|
+|Public repository and product scan|PUBLIC. Verified signed out on main at 3df286d. Product credit UNVERIFIED. Genuine Saaras, 105B and Bulbul evidence in eval/report.md|Confirm product scan and organizer approval. No license selected|
 |Build days|UNVERIFIED. All current local main commits fall on Dec 25 IST. Later changes are unpublished|Check actual credited days after public scan. Never backdate|
 |Started, Building, Shipped|PENDING. Drafts only, no approved receipts|Submit accurate progress separately. Complete official final submission before claiming Shipped|
 |Social posts|PENDING. Two drafts, no approved links|Use both handles and hashtag above. Add each actual post URL and save approval|
 |Product feedback|PENDING. Official one-time opportunity of 10 points, no receipt|Review and submit once if appropriate|
-|Demo and submission|BLOCKED pending recording, publication decisions and Discord details|Check links signed out, save official receipt and then update progress|
+|Demo and submission|BLOCKED pending recording and Discord details|Check links signed out, save official receipt and then update progress|
 
-- [ ] Owner decides license, rights and publication permissions. No license selected. Review history, sensitive paths and exported screenshots before any visibility decision.
+- [ ] Owner decides license and video permissions. Public repository visibility approved. No license selected. Keep recordings and private materials out of Git.
 - [ ] Check registration, actual qualifying public commit dates, product scan and deadline on Discord. Verify repository and demo signed out. No paid hosting needed for this local walkthrough.
 - [ ] Record approved Started and Building receipts separately from drafts. Check both social links and one feedback receipt. None supplied.
 - [ ] Submit the official form, retain confirmation, then post Shipped. No accepted submission or score verified. Keep personal accounts and provider information private.

@@ -180,3 +180,5 @@ See [March attempt evidence](../eval/report.md). All grants closed, 8/73/3. No p
 ### GitHub check
 
 Owner authorized private main 922353c. Verified private visibility, remote equality and rendered README. [Actions 51765706672](https://github.com/Sudharsan-M-16/mudichachu/actions/runs/51765706672) FAIL, zero jobs. Local YAML parser rejected line 19 column 54 at the unquoted pip argument. Quoted the complete command. YAML parse, unchanged command string, nine-step structure and shell syntax PASS locally. Remote status must be checked per SHA.
+
+**Resolution.** [Actions 51765960127](https://github.com/Sudharsan-M-16/mudichachu/actions/runs/51765960127) PASS on 3df286dc322d9734da29b65c2422e6f98f3c0aa4. Owner authorized the second private push and then public visibility. Verified the private SHA first. After GitHub's brief migration notice, anonymous Git access, [main tree](https://github.com/Sudharsan-M-16/mudichachu/tree/main), rendered README and both desktop and mobile screenshot content passed signed-out checks. Publication grants no organizer credit by itself. No deployment or submission.
