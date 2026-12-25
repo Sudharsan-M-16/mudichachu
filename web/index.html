@@ -21,6 +21,7 @@
 <div id="examples"><label for="example">Try a fictional example</label><select id="example"><option>Certificate follow-up</option><option>Reimbursement</option><option>Recommendation</option></select></div>
 <div id="voice"></div>
 <label id="sourceLabel" for="source">Your request</label><textarea id="source" placeholder="Who are you writing to? What do you need? Include years with dates." rows="5" maxlength="2000" spellcheck="false"></textarea>
+<div id="heardValues" hidden></div>
 <p id="question" role="status"></p>
 <div class="actions"><small>You approve and copy. <br>No email is sent.</small><button class="primary" id="extract" disabled>Check details →</button></div>
 </section>
@@ -29,6 +30,7 @@
 <div id="items"></div><small id="selectionHint" role="status"></small>
 <button class="primary" id="confirm">Confirm &amp; draft →</button>
 <div id="repair">
+<p id="repairHint" role="status" hidden></p>
 <label for="role">Correct a value</label><select id="role"></select>
 <label for="value">New value</label><input id="value" maxlength="2000" placeholder="15 January 2027 or ₹2,450">
 <button id="propose">Preview change</button><div id="spoken"></div>

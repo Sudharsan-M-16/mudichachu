@@ -33,6 +33,21 @@ async function act(action,data={},next=render){
     const response=await fetch('/api/'+action,{method:'POST',headers,body,signal:controller.signal})
     const result=await response.json().catch(()=>{throw Error('Could not read the response. Reload to check your work.')})
     if(ticket!==epoch)return
+    if(!response.ok && action==='correct' && spoken &&
+       ['INCOMPLETE_CORRECTION','CORRECTION'].includes(result.error?.code)){
+      lock(false)
+      say('')
+      spoken=false
+      $('role').disabled=false
+      $('role').selectedIndex=-1
+      $('value').value=''
+      $('value').placeholder='Choose a detail first'
+      $('propose').textContent='Preview typed change'
+      show('repairHint',true)
+      $('repairHint').textContent=result.error.message
+      $('role').focus()
+      return
+    }
     if(!response.ok)throw Error(result.error?.message||'Reload and try again.')
     if(action!=='reset' && (result.nonce!==s.nonce||result.revision<s.revision||
        (data.digest && (result.digest!==data.digest||result.revision!==s.revision))))throw Error('Version changed. Reload to review.')
@@ -61,12 +76,32 @@ const clearAudio=recorder($('audio'),data=>{
       $('propose').textContent='Interpret voice correction'
     }else{
       $('source').value=s.heard.text
-      $('sourceLabel').textContent='Check your transcript'
+      highlightNumbers()
       $('source').focus()
       say('Check names, dates and amounts before continuing.')
     }
   })
 })
+function highlightNumbers(){
+  const box=$('heardValues'), source=$('source')
+  box.replaceChildren()
+  show('heardValues',false)
+  if(s.sources.at(-1)?.kind!=='transcript')return
+  $('sourceLabel').textContent='Check your transcript'
+  const matches=Array.from(source.value.matchAll(/(?:₹ *|INR +|Rs\.? +)?[0-9]+(?:[,.][0-9]+)*/gi))
+  if(!matches.length)return
+  box.append(node('small','Did you say these numbers? Select one to edit it in the transcript.'))
+  for(const match of matches.slice(0,12)){
+    const button=node('button',match[0])
+    button.onclick=()=>{
+      source.focus()
+      source.setSelectionRange(match.index,match.index+match[0].length)
+    }
+    box.append(button)
+  }
+  show('heardValues',true)
+}
+$('source').oninput=highlightNumbers
 function render(){
   show("desk",true)
   clearAudio()
@@ -76,6 +111,7 @@ function render(){
   spoken=false
   $('role').disabled=false
   $('value').value=''
+  show('repairHint',false)
   $('propose').textContent='Preview change'
   const pending=s.stage==='pending'
   const ready=s.stage==='ready', final=s.stage==='review', confirmed=s.stage==='confirmed'
@@ -92,6 +128,7 @@ function render(){
   show('review',final)
   show('evidence',!start)
   $('sourceLabel').textContent=s.stage==='clarify'?'Add the answer to your request':'Your request'
+  highlightNumbers()
   $('question').textContent=s.stage==='unsupported'?'Use an office follow-up or a request to a professor. In offline mode, choose a fictional example.':s.question||''
   $('intent').textContent=(s.recipient||'')+' · '+s.workflow
   $('factsTitle').textContent=pending?'Review the change':ready?'Check the details':'Confirmed details'
@@ -195,7 +232,15 @@ $('value').oninput=()=>{
   $('role').disabled=false
   $('propose').textContent='Preview typed change'
 }
-$('propose').onclick=()=>act('correct',{text:$('value').value,fact_id:$('role').value,spoken})
+$('propose').onclick=()=>{
+  if(!spoken&&(!$('role').value||!$('value').value.trim())){
+    show('repairHint',true)
+    $('repairHint').textContent='Choose a detail and enter its new value.'
+    $($('role').value?'value':'role').focus()
+    return
+  }
+  act('correct',{text:$('value').value,fact_id:$('role').value,spoken})
+}
 $('accept').onclick=()=>act('accept')
 $('cancel').onclick=()=>act('cancel')
 $('speak').onclick=()=>act('speak',{digest:s.digest},()=>{

@@ -66,7 +66,10 @@ label:has(input){cursor:pointer;padding:9px 0;margin:2px 0}
 .lock a{color:inherit;text-decoration:none}
 .lock a:hover,.lock a:focus-visible{text-decoration:underline}
 #result{font-size:.94rem}
-#result.alert,#status:not(:empty),#question:not(:empty){background:#fff0d4;color:#753e06;padding:12px;white-space:pre-line;overflow-wrap:anywhere}
+#heardValues{margin:10px 0}
+#heardValues small{display:block;color:inherit}
+#heardValues button{font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+#heardValues,#repairHint,#result.alert,#status:not(:empty),#question:not(:empty){background:#fff0d4;color:#753e06;padding:12px;white-space:pre-line;overflow-wrap:anywhere}
 #status:empty,#question:empty{margin:0}
 #status.success:not(:empty){background:#e5f1e9;color:#115339}
 #result.error{color:#8c2923;background:#ffebe5;white-space:pre-line}

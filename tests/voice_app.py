@@ -48,6 +48,10 @@ def respond(req):
         elif "required_lines" in packet:
             result = caption
         else:
+            if json.loads(path.read_text())["stt"] == 6:
+                return httpx.Response(
+                    200, json={"choices": [{"finish_reason": "length"}]}
+                )
             result = change
         data = completion(result)
     return httpx.Response(200, json=data)
