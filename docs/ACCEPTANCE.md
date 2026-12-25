@@ -163,3 +163,16 @@ For the speech boundary mock, start a separate credential-free server with `PYTH
 ### March Windows acceptance 1
 
 T07/T12–13 PASS for this owner capture, unchanged transcription, intent, quotes and 2/2 date roles. T04/T08–10/T14 NOT RUN after interruption before confirmation. See [evidence](../eval/report.md). Grant closed. Before the fix a browser regression reproduced loss without confirmation on Revise. Chromium now defaults to Keep working and preserves evidence on Escape and explicit cancellation at 1440, 390 and 320. Clear requires deliberate confirmation when live work exists. Bypass via another trusted local API client remains outside the UI guarantee.
+
+### March Windows acceptance 2 · actual owner device on 60bad8a
+
+|Gate|Outcome|Observed evidence|
+|---|---|---|
+|A–C, T07/T12/T13|PASS|Local preview, explicit sharing, unedited STT, correct office and status intent, 2/2 dates in role, no clarification.|
+|D, T04|PASS functional|Genuine first attempt, no basic recovery, repeated internal references hurt writing quality.|
+|E, T08|FAIL automatic, RECOVERED typed|STT correct, local parser abstained. Owner selected deadline, typed month and day, reconfirmed retained year. Only deadline changed.|
+|F/G, T14|PASS owner|Revision 8, both roles, owner heard natural, accurate playback but complicated Tamil. Independent review NOT RUN.|
+|H, T09/T10|PASS|Owner’s Windows Notepad paste matched the approved text. Saved edit at revision 10 removed caption, audio and approval.|
+|T01–16 release regression|PASS offline|5518535 clean clone, README commands and B, mocked voice, 108 tests, Ruff and five checker controls. One TestClient deprecation warning. No live retest of suffix or wording fixes. CI for local changes NOT RUN.|
+
+See [March attempt evidence](../eval/report.md). All grants closed, 8/73/3. No participant trial or independent Tamil review.

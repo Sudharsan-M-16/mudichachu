@@ -8,7 +8,7 @@ Demo · [owner to supply signed-out link]
 
 Turn a Tamil, Tanglish or English account of a postponed office or academic request into a reviewed English email. Compare each protected value to its source and correct the intended role before copying. The checker found both conflicts in a deliberately swapped two-date example and accepted the same sentences reordered. Free wording and Tamil meaning still need human review.
 
-Saaras v4, Sarvam 105B and Bulbul v3 adapters are implemented. After earlier resumed pilots, one fresh application session completed the synthetic English request through Tamil audio and exact approved API copy without replay. The first Windows session verified the microphone but stopped at a rejected draft. The live run used a known development example. Four typed tasks produced three assisted API copies and one rejected extraction. Two owner speech tasks failed to complete. No human review of synthesized audio yet.
+Saaras v4, Sarvam 105B and Bulbul v3 adapters are implemented. After earlier resumed pilots, one fresh application session completed the synthetic English request through Tamil audio and exact approved API copy without replay. The first Windows session verified the microphone but stopped at a rejected draft. The live run used a known development example. Four typed tasks produced three assisted API copies and one rejected extraction. Two owner speech tasks failed to complete. A later Windows session reached Notepad with a typed deadline repair after automatic interpretation failed. The owner confirmed natural speech and both dates but found the Tamil wording complicated. No independent fluent review.
 
 **Short pitch** · A student can ask in Tanglish, check the dates against what the app heard and understand the English in Tamil before deciding to copy.
 
@@ -21,7 +21,7 @@ No demo calls are authorized. Frozen evaluation and development budgets are clos
 1. Check grant, permission and ledger. Start the live command in README. Use a clean window without private tabs or notifications. Record the real mode chip and result. Open with “My internship deadline is approaching. I still haven’t asked the office about my certificate.”
 2. **0–18s** Record “Office-la December 12 2026 bonafide certificate ketten. Internship application deadline January 10 2027. Status mattum kelunga.” Preview, share, inspect the actual transcription. If needed, show repairs honestly.
 3. **18–35s** Check dates, quotes and request. Confirm and read the English. Scroll to correction.
-4. **35–55s** Record “Change the internship deadline to January 15.” Share, interpret, inspect January 10 → 15 and retained 2027. Confirm. Show December unchanged.
+4. **35–55s** Select Internship application deadline and type January 15. Label this typed repair. Inspect January 10 → 15 and retained 2027. Confirm. Show December unchanged.
 5. **55–73s** Explain in Tamil. Check the current caption, select Generate Tamil audio and play the clip. Review wording, explicitly approve, then copy. Paste into Windows Notepad and compare subject, blank line and complete body. Nothing sent.
 6. **73–80s** Show the saved offline checker output for the deliberately swapped dates, clearly labelled planted. Say “The checker catches the swap. I still review every other claim.” Keep below 90 seconds. Label compressed waiting time and any fallback. Do not disguise a failed step. If live is unavailable, record the README path as a fictional offline walkthrough with typed correction and no audio. Backup images in docs/review-1440.png and docs/review-390.png.
 
@@ -31,7 +31,7 @@ Log each genuine attempt with elapsed time, model, outcome, intervention, counte
 
 **Started** · I built a local desk for a postponed college-office email. Fictional inputs now reach a reviewed copy. A synthetic request reached English review through Saaras and 105B across resumed sessions. The same reviewed example now has Tamil text and decoded Bulbul audio across resumed sessions.
 
-**Building** · A student can now correct a deadline without changing the request date. I tested typed correction, Tamil fixture text and exact copy at six browser widths. An earlier real-device draft failed a quantity check. Local recovery now lets the student review the request without repeating inference.
+**Building** · A student can now correct a deadline without changing the request date. I tested typed correction, Tamil fixture text and exact copy at six browser widths. A later physical trial reached exact Notepad copy with typed recovery after automatic correction missed a mixed-script phrase.
 
 **Post one** · My hardest email is often a simple follow-up. I'm building Mudichachu so I can check what I meant before copying the English version. The local demo uses fictional requests. @SarvamAI @SarvamForDevs #SarvamYearEndHackathon
 
@@ -39,7 +39,7 @@ Log each genuine attempt with elapsed time, model, outcome, intervention, counte
 
 **Product feedback draft** · While building a student email assistant with sarvam-105b, we sent a short fictional certificate follow-up to /v2/chat/completions with stream false, temperature 0.1, max_tokens 4096 and reasoning_effort set to JSON null. The public [guide](https://docs.sarvam.ai/api/token-factory/chat-completions) led us to expect no reasoning tokens. Our successful draft reported 2,547. A separate direct request reported 4,095 and ended at length without a usable message. Our strict Tamil schema returned zero reported reasoning tokens. We could not isolate the effect of schema versus operation. Could the response expose the effective effort and explain this accounting? We currently check finish reason, reject unusable content and offer a reviewed local draft on composition rejection. In a fresh three-pair numeric-context probe, the isolated structured arm used 114 completion tokens across three successful drafts. The prior arm used 8,966 including one length stop. This changed both context and schema. No prompt, key or private trace is attached.
 
-**Additional feedback evidence** · On independent fictional development requests, two 105B extractions returned quoted digits instead of JSON integer paise for INR 1,246.50. Our schema permits strings for dates, so this is also a schema design issue. A structured draft returned the right token inline despite the own-line instruction. One strict correction returned the correct retained year in 235 ms. Please document supported conditional schemas and effective reasoning effort with examples for typed monetary values. A single code-mixed speech clip produced ₹867 against the owner's ₹865 brief. We now prompt for number review. We have no pronunciation rating. See [operation evidence](../eval/report.md#dec-25-utc--completed-frozen-evaluation). Share only redacted examples.
+**Additional feedback evidence** · On independent fictional development requests, two 105B extractions returned quoted digits instead of JSON integer paise for INR 1,246.50. Our schema permits strings for dates, so this is also a schema design issue. A structured draft returned the right token inline despite the own-line instruction. One strict correction returned the correct retained year in 235 ms. Please document supported conditional schemas and effective reasoning effort with examples for typed monetary values. A single code-mixed speech clip produced ₹867 against the owner's ₹865 brief. We now prompt for number review. One later owner reported both dates correctly pronounced. Independent review is still pending. See [operation evidence](../eval/report.md#dec-25-utc--completed-frozen-evaluation). Share only redacted examples.
 
 ## Owner acceptance checklist
 
@@ -49,7 +49,7 @@ Log each genuine attempt with elapsed time, model, outcome, intervention, counte
 - [ ] Swap the protected dates in Edit email. Save and verify two conflicts and no approval. Restore both. Correct only the deadline, preview the retained year and confirm. Request the text-only Tamil example.
 - [ ] Review the email, approve and copy. Paste in Notepad and compare the Subject line, blank line, greeting, every paragraph and closing. Edit after copy. The old readback and copy action must disappear. Windows can still retain its previous clipboard. Clear the session.
 
-**Device and genuine provider checks require a separate demo grant.** The frozen D/F budget cannot be used for these steps. The default pilot ceilings are already exhausted. Obtain explicit incremental authority and confirm promotional balance before enabling live mode. The minimum live demo uses two STT, three LLM and one TTS if the correction can refill the original draft. Stop on failure.
+**Device and genuine provider checks require a separate demo grant.** The frozen D/F budget cannot be used for these steps. The default pilot ceilings are already exhausted. Obtain explicit incremental authority and confirm promotional balance before enabling live mode. The typed-repair live storyboard uses one STT, three LLM and one TTS if the correction can refill the original draft. An additional spoken correction would need its own authorized upload. Stop on failure.
 
 - [ ] Check Windows microphone privacy settings, browser site permission and selected input/output on the forwarded loopback URL. In Live, choose Tamil / Tanglish, record, stop, listen locally and discard. Confirm the browser mic indicator clears. Test denied permission with typed fallback.
 - [ ] Record the redacted storyboard request naturally. Only choose Share & transcribe with permission. Inspect the transcript, log any repair, verify both dates and intended action, then confirm.
@@ -63,7 +63,7 @@ Log each genuine attempt with elapsed time, model, outcome, intervention, counte
 |0–6|“My internship deadline is coming up. I’ve put off asking about my certificate.”|A follow-up I’ve been avoiding|
 |6–18|Speak the Tanglish request above. Show preview, sharing and transcript.|Check what was heard|
 |18–35|“I asked in December. January is the application deadline. I want a status update.”|Two dates, two different jobs|
-|35–55|Speak the correction above. If accepted, say “The deadline changed. The request date stayed put.”|Check the year before confirming|
+|35–55|Show the typed correction above. If accepted, say “The deadline changed. The request date stayed put.”|Check the year before confirming|
 |55–65|Let the actual Tamil clip play without narration. Label a short excerpt.|What my English email means|
 |65–73|“I understand what I’m asking. I approve this version and copy it.”|Copied to Notepad · nothing sent|
 |73–80|“A date swap is flagged. I still check the rest.”|Controlled swap · offline test|
