@@ -134,13 +134,18 @@ function render(){
   $('factsTitle').textContent=pending?'Review the change':ready?'Check the details':'Confirmed details'
   show('tip',ready)
   $('items').replaceChildren()
+  const corrected=s.items.some(i=>i.role&&s.sources.some(src=>src.id===i.source_id&&['spoken','manual'].includes(src.kind)))
   for(const item of s.items){
     const row=node('label','')
     const box=Object.assign(document.createElement('input'),{type:'checkbox',checked:true,value:item.id,disabled:!ready})
     row.id='source-'+item.id
     if(ready){box.dataset.point=String(!item.role);row.append(box)}
     row.append(' '+(item.role?item.label+' · '+item.shown:item.text),node('small','“'+item.quote+'”'))
-    $('items').append(row)
+    if(corrected&&!item.role){
+      const original=node('details','')
+      original.append(node('summary','Original request · before correction'),row)
+      $('items').append(original)
+    }else $('items').append(row)
   }
   const recovery=confirmed&&s.draft_errors
   show('recovery',recovery)

@@ -71,6 +71,12 @@ async page=>{
     }
     await at('change').filter({hasText:width===320?'Typed':'Spoken'}).waitFor({timeout:2500})
     await click('accept')
+    const history=at('items').locator('details')
+    await history.locator('summary').filter({hasText:'before correction'}).waitFor({timeout:2000})
+    if(await history.locator('label').isVisible())throw Error('Old point shown as current')
+    await history.locator('summary').click()
+    if(!await history.locator('label').isVisible())throw Error('Original evidence lost')
+    await history.locator('summary').click()
     await click('speak')
     await at('listen').waitFor({timeout:2500})
     if(await at('readback').locator('audio').count())throw Error('Premature audio')

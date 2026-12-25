@@ -341,7 +341,12 @@ class Sarvam:
 
 def configured():
     if os.getenv("MUDICHACHU_MODE") == "live":
-        if os.getenv("MUDICHACHU_CONTINUATION") in {"6:65:3", "5:69:2", "7:72:3"}:
+        if os.getenv("MUDICHACHU_CONTINUATION") in {
+            "6:65:3",
+            "5:69:2",
+            "7:72:3",
+            "8:73:3",
+        }:
             raise Unavailable("This authorization has closed.")
         if os.getenv("GRANT_CONFIRMED") != "yes":
             raise Unavailable("Confirm grant first.")

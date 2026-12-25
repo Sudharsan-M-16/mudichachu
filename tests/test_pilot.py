@@ -238,7 +238,7 @@ def test_device_session_cannot_retry_or_exchange_operations(tmp_path, monkeypatc
     }
 
 
-@pytest.mark.parametrize("grant", ["6:65:3", "5:69:2", "7:72:3"])
+@pytest.mark.parametrize("grant", ["6:65:3", "5:69:2", "7:72:3", "8:73:3"])
 def test_retired_device_grant_cannot_resume(monkeypatch, grant):
     from app.provider import configured
 

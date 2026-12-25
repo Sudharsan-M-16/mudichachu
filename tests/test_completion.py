@@ -159,3 +159,41 @@ def test_march_physical_grant(monkeypatch, tmp_path, start, llm, grant):
         "tts": 3,
         "blocked": False,
     }
+
+
+def test_code_mixed_deadline_retains_evidence_and_requires_confirmation(tmp_path):
+    from test_chain import recipe
+    from test_provider import audio
+
+    voice = "Internship deadline-ஐ June 13-க்கு மாத்துங்க."
+    with chain(
+        tmp_path, [completion(proposal()), completion(recipe), {"transcript": voice}]
+    ) as (s, p, log):
+        prepare(p)
+        old = s["items"]
+        p("approve", review=True, digest=s["digest"])
+        p("hear", file=audio(), language="ta-IN", purpose="correction", consent="yes")
+        p("correct", spoken=True, text=voice)
+        assert s["pending"] and s["pending"]["retained"] and s["items"] == old
+        assert s["pending"]["new"]["quote"] == "June 13"
+        p("accept")
+        assert s["items"][0] == old[0] and s["items"][1]["value"] == "2027-06-13"
+        assert not s["approved"] and len(log) == 3
+
+
+def test_elide_repeated_role_references_after_validation():
+    from app.structured import assemble
+
+    slots = [
+        {"role": "request_date", "token": "{{fact_1}}"},
+        {"role": "application_deadline", "token": "{{fact_2}}"},
+    ]
+    ask = "I am following up on my certificate submitted on the confirmed request date. With the internship application deadline approaching on the confirmed application deadline, I would appreciate an update."
+    result = assemble({"subject": "Update", "request": ask}, slots)
+    assert (
+        result["body"]
+        == "{{fact_1}}\n{{fact_2}}\nI am following up on my certificate. I would appreciate an update."
+    )
+    assert assemble({"subject": "Update", "request": ask}, [])["body"] == ask
+    with pytest.raises(ValueError):
+        assemble({"subject": "Update", "request": ask + " by May 7."}, slots)

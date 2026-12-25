@@ -382,3 +382,24 @@ Release 8f7b9cd. Owner confirmed microphone, clear private local preview, visibl
 ### Windows March attempt 2 · protocol
 
 Fresh physical acceptance on the same fictional scenario, with a new recording and separate approval required. Same steps, roles, checks and inference settings. No reuse of provider outputs. This is a repeated scenario and cannot be counted as independent testing. 6/70/2 → at most 8/73/3, two 20-second uploads, three 4,096-token chats (≤8,000 UTF-8 message bytes each), one ≤400-character clip. No paid retry or new model experiments. Keep the same tab and decline destructive prompts.
+
+### Windows March attempt 2 · RECOVERED via typed correction
+
+On 60bad8a, a single fresh forwarded Windows session with new owner audio reached approval and copy. No replay. Same scenario as interrupted attempt 1. One owner, one guided acceptance task. All six calls HTTP 200. No retries. Times are server-observed provider boundary latency.
+
+|Stage|Attempt and model|ms|Input / completion / reasoning|Outcome|
+|---|---|---:|---|---|
+|A/B|STT 7 saaras:v4|478|15.78 s|PASS. Physical recording, local preview, consent, unedited transcript. Owner initially reported transcription while preview was still local. Confirmed zero uploads then verified the actual first upload.|
+|C|LLM 71 sarvam-105b|11181|468 / 3392 / 3178|stop PASS. Office, status only, both roles and exact quotations. One point containing digits. No clarification or repair.|
+|D|LLM 72 sarvam-105b|574|222 / 67 / 0|stop PASS functional first attempt. No basic draft. Awkward repeated references to the confirmed request date and confirmed application deadline.|
+|E1|STT 8 saaras:v4|308|6.00 s|PASS. Correct role and replacement date. Mixed Tamil suffixes on English words.|
+|F|LLM 73 sarvam-105b|295|314 / 43 / 0|stop PASS. Current status intent and both exact protected caption lines on revision 8. Owner found the Tamil complicated.|
+|G|TTS 3 bulbul:v3 ishita|1373|182 characters|PASS. Mono PCM16 WAV, 22050 Hz, 15.989 s, nonzero samples. Owner reported clear, audible, natural playback and correct date pronunciation.|
+
+E2 automatic correction FAIL, safe abstention. Local grammar missed the Tamil object suffix, date suffix and colloquial verb. No change applied, no correction model call. E3–4 RECOVERED. One manual field selection and replacement without year, preview, explicit confirmation. Request date stayed 18 March 2032. Deadline changed from 9 to 12 April 2032, retaining 2032. The email removed the old deadline. Original point still displayed the superseded date in the evidence area. H approval and copy returned HTTP 200. Owner-supplied paste matched the server's complete approved subject and body exactly as text, including blank lines.
+
+Ledger 6/70/2 → 8/73/3. Total 14,209 ms provider time, 1,004 input, 3,502 completion including 3,178 reported reasoning, 21.78 seconds STT. About ₹0.82 at published rates before rounding and taxes. No measured balance or uninterrupted user-time metric. Guided pauses, no independent participants or fluent reviewers. Successful assisted completion with one manual correction does not establish hands-free reliability.
+
+**H local edit PASS.** Owner confirmed Windows Notepad. Opening Edit and saving moved revision 8 through 9 to 10. Both saved facts remained correct. Approval, copy eligibility, caption and audio cleared without dispatch. The partial paragraph edit left awkward wording. No email sent by the application. Authorization exhausted and closed.
+
+**Separate post-session regressions.** Reproduced the missed mixed-script inflection offline on a different date, then extended only the explicit role and suffix grammar. Added narrow post-validation elision for the two redundant English phrases when both date roles are locked. Kept the same inference settings, original evidence and subject/body validation. Moved superseded request context into an expandable history row. No live rerun or retrospective change to E2. Neither general writing quality nor Tamil simplicity is guaranteed.

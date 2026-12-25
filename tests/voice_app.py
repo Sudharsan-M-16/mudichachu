@@ -27,7 +27,7 @@ def respond(req):
             else (
                 "Deadline January 37 please"
                 if json.loads(path.read_text())["stt"] == 6
-                else "Deadline January 17 please"
+                else "Internship deadline-ஐ January 17-க்கு மாத்துங்க."
             )
         }
     elif req.url.path == "/text-to-speech":

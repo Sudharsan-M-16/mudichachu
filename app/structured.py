@@ -56,14 +56,26 @@ def assemble(raw, slots):
     require(prose.request.strip(), "semantic", "request")
     validate_slots(prose.subject, [], "subject")
     validate_slots(prose.request, [], "request")
+    # Elide only redundant role references already rendered by the server.
+    # Never rewrite user edits or strip unvalidated quantities.
+    request = prose.request
+    roles = {s.get("role") for s in slots}
+    if {"request_date", "application_deadline"} <= roles:
+        request = request.replace(
+            "certificate submitted on the confirmed request date.", "certificate."
+        )
+        request = request.replace(
+            "With the internship application deadline approaching on the confirmed application deadline, I would appreciate ",
+            "I would appreciate ",
+        )
     return {
         "subject": prose.subject,
-        "body": "\n".join([s["token"] for s in slots] + [prose.request]),
+        "body": "\n".join([s["token"] for s in slots] + [request]),
     }
 
 
 def masked_points(points, facts):
-    """Candidate only. Withhold known values from prose generation, never alter evidence."""
+    """Withhold known values from prose generation while keeping evidence intact."""
     labels = {
         "request_date": "the confirmed request date",
         "application_deadline": "the confirmed application deadline",
