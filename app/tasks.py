@@ -8,13 +8,13 @@ import time
 from contextlib import closing
 from datetime import date
 from pathlib import Path
-from typing import Literal
 
 from fastapi import Request
 from fastapi.responses import JSONResponse
 from pydantic import Field
 
 from .domain import Strict, require
+from .insights import infer
 from .provider import Unavailable, strict
 
 TTL = 30 * 86400
@@ -30,22 +30,6 @@ class Command(Strict):
     digest: str = ""
     preview: str = ""
     part: int | None = Field(default=None, ge=0)
-
-
-class Plan(Strict):
-    quotes: list[str] = Field(min_length=1, max_length=5)
-
-
-class Meaning(Plan):
-    kind: Literal["accepted", "rejected", "delayed", "requires_action", "unclear"]
-    tamil: str = Field(min_length=1, max_length=450)
-
-
-def evidence(model, raw, source):
-    data = model.model_validate(raw)
-    require(len(set(data.quotes)) == len(data.quotes))
-    require(all(q.strip() and q in source and len(q) <= 400 for q in data.quotes))
-    return data.model_dump()
 
 
 def store(path, owner, version=None, items=None):
@@ -176,6 +160,7 @@ def register(app, provider, path, clock):
         if v.busy:
             return JSONResponse({"error": "Wait for the active request."}, 429)
         v.busy = True
+        diag = {}
         try:
             b = Command.model_validate(strict(await request.body()))
             raw = request.cookies.get(COOKIE)
@@ -190,7 +175,7 @@ def register(app, provider, path, clock):
                     raise Conflict()
                 previous = getattr(v, "proposal", None)
                 v.proposal = None
-                if b.op in ("plan", "suggest"):
+                if b.op in ("plan", "suggest", "lines"):
                     require(b.text.strip())
                     if b.op == "suggest":
                         require(
@@ -199,13 +184,10 @@ def register(app, provider, path, clock):
                             and items[b.index]["stage"] != "Completed"
                         )
                     else:
-                        require(b.index is None and b.ai)
+                        require(b.index is None and b.ai == (b.op == "plan"))
                     if b.ai:
                         require(provider.live)
-                        result = await provider.chat(b.op, {"source": b.text})
-                        data = evidence(
-                            Plan if b.op == "plan" else Meaning, result, b.text
-                        )
+                        data = await infer(provider, b.op, b.text, diag)
                     else:
                         data = {
                             "kind": "manual review",
@@ -217,6 +199,8 @@ def register(app, provider, path, clock):
                             "tamil": "",
                         }
                     require(1 <= len(data["quotes"]) <= 12)
+                    if b.op == "lines":
+                        data = {"quotes": data["quotes"]}
                     if clock() >= v.expires or v.state["nonce"] != request.headers.get(
                         "x-nonce"
                     ):
@@ -241,7 +225,12 @@ def register(app, provider, path, clock):
                         update(items, b, v.state, previous[2] if previous else None)
                     version, items = store(path, owner, version, items)
             response = JSONResponse(
-                {"items": items, "version": version, "proposal": proposal}
+                {
+                    "items": items,
+                    "version": version,
+                    "proposal": proposal,
+                    "diagnostic": diag or None,
+                }
             )
             if b.op == "erase":
                 response.delete_cookie(COOKIE)
@@ -255,10 +244,13 @@ def register(app, provider, path, clock):
                 {"error": "Task changed. Refresh the desk and review again."}, 409
             )
         except Unavailable as e:
-            return JSONResponse({"error": str(e)}, 503)
+            return JSONResponse({"error": str(e), "diagnostic": diag or None}, 503)
         except (ValueError, RecursionError, TypeError, KeyError):
             return JSONResponse(
-                {"error": "Check the input or use manual review. No changes saved."},
+                {
+                    "diagnostic": diag or None,
+                    "error": "Check the input or use manual review. No changes saved.",
+                },
                 422,
             )
         except (OSError, sqlite3.Error):

@@ -10,6 +10,7 @@ from pathlib import Path
 import httpx
 
 from .domain import Violation, require
+from .insights import observe_chat, observe_http
 from .prompts import PROMPTS, SYSTEM
 from .structured import INSTRUCTIONS, assemble, output_schema
 
@@ -227,6 +228,7 @@ class Sarvam:
                     "POST", path, timeout=httpx.Timeout(seconds, connect=5), **kwargs
                 ) as r,
             ):
+                observe_http(r.status_code)
                 if r.status_code in (401, 402, 403):
                     reserve(self.path, None)
                 if r.status_code != 200:
@@ -324,7 +326,7 @@ class Sarvam:
                 "messages": messages,
                 "temperature": 0.1,
                 "reasoning_effort": None
-                if structured or task in ("draft", "explain")
+                if structured or task in ("draft", "explain", "plan", "suggest")
                 else "low",
                 # Reasoning counts toward this limit. Live extraction and drafting exhausted 2048.
                 "max_tokens": 2048 if task == "correct" else 4096,
@@ -332,6 +334,7 @@ class Sarvam:
                 **output,
             },
         )
+        observe_chat(response)
         choices = response.get("choices")
         require(type(choices) == list and len(choices) == 1, "malformed", "choices")
         choice = choices[0]
