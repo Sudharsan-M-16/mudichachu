@@ -188,3 +188,35 @@ Client monotonic times in milliseconds include HTTP and JSON envelope parsing at
 * **A** matched both date roles and exact source spans. It added a polite question about further information. The plain completion exhausted its budget. **B** stopped before confirmation. The provider returned a normal stop, but application validation failed. Schema versus exact evidence is unresolved. The new offline tests separate these failure categories for future investigations. Plain repeated the amount in a question, asked for identity and submission details and missed the already supplied recipient. No payment assumption was observed. Across all three expected protected roles, assisted final emails preserved 2/3, plain final emails 0/3, counting absent emails as misses. Of emitted protected lines, assisted 2/2 correct, plain denominator zero.
 * **C** required clarification. Both asked (1/1 each). Assisted produced the reference request after the answer but added an unprovided personal sentiment valuing the professor’s guidance. Review or remove it. Plain requested further information in an email-shaped response. **E** assisted asked for a meeting without inventing a time, with some repetitive wording. Plain asked for names and scheduling preferences. No invented attachment, outcome or promise observed in the three assisted drafts. Plain produced no completed draft to score for additions. Under a conservative criterion rejecting even unprovided personal sentiment, only A and E are clean assisted tasks (2/4), plain 0/4. Neither a semantic guarantee nor a statistical comparison.
 * Assisted held-out workload took 47,532 ms across eight calls with 24,763 total tokens. Plain took 22,041 ms across five calls with 9,373 tokens. For completed assisted pairs, extraction plus drafting took 13,685 / 10,244 / 9,217 ms (A / C2 / E). C also required the initial 8,283 ms clarification. No pair reached four seconds. No new Tamil or end-to-end speech timing. Further work should localize rejections on **new development data** with stage-only diagnostics before proposing any new inference settings.
+
+## Dec 25 · audit of frozen results, no new inference
+
+Recomputed from rows 17–29 above. Frozen [inputs](tasks.md) and [protocol](protocol.md) unchanged. First turn means one source submission with any normal processing and mandatory confirmation, before answering a follow-up. Success requires an actual complete email. Exact API copy is additionally checked for Mudichachu. The operator acted on fictional cases, without independent participant ratings.
+
+|Metric|Mudichachu|Plain 105B|
+|---|---:|---:|
+|Complete on initial request|2/4 (A, E)|0/4|
+|Asked when essential detail missing|1/1 (C)|1/1 (C, plus optional questions)|
+|Complete after the required answer, C only|1/1|0/1|
+|Total complete after scripted clarification|3/4|0/4|
+|Unnecessary question instead of email on sufficient turns A, B, C2, E|0/4, one rejected response|3/4, one length stop|
+|Correct roles in final emails against expected dates and amount|2/3|0/3|
+|Unsupported personal sentiment in completed email|1/3|No completed emails|
+|Initial or clarified source submissions|5|5|
+|Extra confirmation / approval / copy actions|3 / 3 / 3|0 / 0 / 0|
+|Provider calls / rejected or truncated responses|8 / 1|5 / 1|
+|Input / completion / reported reasoning tokens|3,118 / 21,645 / 20,955|687 / 8,686 / 8,444|
+|Summed provider time across tasks|47.532 s|22.041 s|
+|Natural speech correction accuracy|NOT RUN|NOT RUN|
+
+Fourteen versus five scripted actions, excluding administrative resets. The first-turn comparison has a ceiling of 8,192 completion tokens for a completed assisted extract/draft pair versus 4,096 for the direct prompt. Extraction used low effort, while both draft and direct prompts requested null. The product had a confirmation opportunity, validators and deterministic rendering. The plain arm had no follow-up opportunity on unnecessary questions. It may have completed given more turns. No wall-clock user completion times, matched-compute trial, randomization, ChatGPT comparison or statistical claim. No assumption of payment was observed. The plain arm asking for identity and dates was an unnecessary clarification, not an invented outcome.
+
+### Reliability investigation and new offline checks
+
+Application 1f34d86. **New genuine provider operations 0, new provider tokens 0.** Reimbursement #21 and development #14 and #16 had HTTP 200 and normal stops. Prior traces contain no failing field. A strict JSON schema can accept a string amount because the shared value field also represents dates. It cannot prove integer paise, unique source quotation, role agreement or exact standalone slot positions. These are plausible rejection routes. None is established as the original cause.
+
+New fictional HTTP boundary probes in tests/test_chain.py used INR 682.40, separate from task B. Six malformed or inconsistent variants rejected (extra key, decimal number, invented quote, quote without currency, wrong paise and mismatched role). One valid proposal displayed ₹682.40. Additional tests distinguish malformed envelope, broken model JSON, missing draft slot, wrong correction ID, missing Tamil slots, audio refusal and an unexpected application exception. No provider response was reconstructed. The interface warns on some personal praise and asks for explicit review. A narrow guard replaces identifiable requests for personal details or multiple questions with one request for the task. These checks cannot certify meaning or measure model improvement.
+
+The [Sarvam guide](https://docs.sarvam.ai/api/token-factory/chat-completions) says low effort is the default and JSON null disables thinking. Completion accounting in the [v2 reference](https://docs.sarvam.ai/api-reference/chat/chat-completions-v2) includes reasoning. #19 reported 4,095 reasoning tokens of 4,096 completion tokens. This accounts for the missing usable output. Why reported reasoning persisted with null is unresolved. No change to payload settings, model or prompts. Keep the verified release configuration until a distinct, separately authorized development comparison improves usable responses.
+
+**Remaining allowance.** STT 2/4, LLM 29/38 and TTS 2/2. Prior incremental completion spend was 36,037 of 104,448 tokens. D and F together need at most eight chat calls (seven at 4,096, one correction at 2,048, hence 30,720 completion tokens), two shared transcriptions totaling at most 40 s and zero TTS. The ninth unused chat slot is unassigned. No development, retry or hardware demo authorization. Missing D and F audio and confirmed sharing consent remain blockers. Obtain the spoken April 8 correction and naturally noisy ₹865 submitted-claim follow-up separately. Record each result and intervention under the original scoring rule, never silently substitute typed evidence.

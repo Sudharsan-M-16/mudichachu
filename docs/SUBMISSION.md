@@ -27,13 +27,38 @@ Log each genuine attempt with elapsed time, model, outcome, intervention, counte
 
 **Started** · I built a local desk for a postponed college-office email. Fictional inputs now reach a reviewed copy. A synthetic request reached English review through Saaras and 105B across resumed sessions. The same reviewed example now has Tamil text and decoded Bulbul audio across resumed sessions.
 
-**Building** · A student can now correct a deadline without changing the request date. I tested typed correction, Tamil fixture text and exact copy at three browser widths. Real voice checks are pending.
+**Building** · A student can now correct a deadline without changing the request date. I tested typed correction, Tamil fixture text and exact copy at six browser widths. Real voice checks are pending.
 
 **Post one** · My hardest email is often a simple follow-up. I'm building Mudichachu so I can check what I meant before copying the English version. The local demo uses fictional requests. @SarvamAI @SarvamForDevs #SarvamYearEndHackathon
 
 **Post two** · An email can contain both correct dates and still get both wrong. I deliberately swapped a request date and deadline in a test. Mudichachu flagged both roles and accepted reordered sentences. @SarvamAI @SarvamForDevs #SarvamYearEndHackathon
 
-**Product feedback draft** · I wanted to pin a Tamil voice for a reproducible Bulbul pilot. In the public voice guide, compare the v4 Flash persona list with the v3 Tamil examples. I could verify Ishita for v3 but could not confidently select a Flash ID from the retrieved text. A downloadable model/language/speaker table with an API payload per row would help. Workaround used here is v3 with Ishita. No synthesis defect observed or claimed.
+**Product feedback draft** · While building a student email assistant with sarvam-105b, we sent a short fictional certificate follow-up to /v2/chat/completions with stream false, temperature 0.1, max_tokens 4096 and reasoning_effort set to JSON null. The public [guide](https://docs.sarvam.ai/api/token-factory/chat-completions) led us to expect no reasoning tokens. Our successful draft reported 2,547. A separate direct request reported 4,095 and ended at length without a usable message. Our strict Tamil schema returned zero reported reasoning tokens. We could not isolate the effect of schema versus operation. Could the response expose the effective effort and explain this accounting? We currently check finish reason, reject unusable content and require a deliberate retry. No prompt, key or private trace is attached.
+
+## Owner acceptance checklist
+
+**Offline now, no grant required**
+
+- [ ] Open the forwarded desk in Windows Edge or Chrome using the README offline command. Verify Offline and check the certificate example. Compare the exact quotes and both date roles, then confirm.
+- [ ] Swap the protected dates in Edit email. Save and verify two conflicts and no approval. Restore both. Correct only the deadline, preview the retained year and confirm. Request the text-only Tamil example.
+- [ ] Review the email, approve and copy. Paste in Notepad and compare the Subject line, blank line, greeting, every paragraph and closing. Edit after copy. The old readback and copy action must disappear. Windows can still retain its previous clipboard. Clear the session.
+
+**Device and genuine provider checks require a separate demo grant.** The frozen D/F budget cannot be used for these steps. The default pilot ceilings are already exhausted. Obtain explicit incremental authority and confirm promotional balance before enabling live mode. The minimum live demo uses two STT, four LLM and one TTS if the correction can refill the original draft. Stop on failure.
+
+- [ ] Check Windows microphone privacy settings, browser site permission and selected input/output on the forwarded loopback URL. In Live, choose Tamil / Tanglish, record, stop, listen locally and discard. Confirm the browser mic indicator clears. Test denied permission with typed fallback.
+- [ ] Record the redacted storyboard request naturally. Only choose Share & transcribe with permission. Inspect the transcript, log any repair, verify both dates and intended action, then confirm.
+- [ ] Record the correction and share separately. Verify the new deadline, retained year, unchanged request date and old/new source evidence before confirmation. A changed transcript is a manual repair. Confirm and check the regenerated wording.
+- [ ] Request Tamil for this version, play the whole clip, complete the review below and compare the approved copy in Notepad. Edit again and confirm the approval and audio are gone. Record an honest failure if any detail changes.
+
+## Participant test · no responses yet
+
+Recruit 3–5 consenting students. Let them opt out without consequence. Use fictional material, no personal accounts, no sending, and no saved recordings. Use the three local examples for an offline usability test. Test natural voice only under additional live consent and budget. Alternate whether users start with their usual method or Mudichachu, with comparable but different prompts. Keep modes separate.
+
+Time from seeing the task to a usable draft in a scratch editor. Count abandonment, clarification turns, manual repairs, help and exact-copy completion. Before revealing expected facts, ask the participant to describe the request, each date role or amount and any promised outcome. Score each against the task. Ask for confidence (1 unsure to 5 certain), effort (1 easy to 5 difficult), preferred method, why and willingness to use again. Record anonymous outcomes including failures and actual denominators. Do not infer use or sending from a copy. Record any voluntary self-reported prior sending separately.
+
+## Fluent Tamil review · 0 of 2
+
+Use two distinct redacted drafts, ideally one with corrected dates and one with an amount. For each, ask a fluent reviewer to paraphrase the Tamil before seeing the English. Compare recipient, request, negation, tone, omissions, invented claims, each date role, retained year and rupees/paise where present. Listen for intelligibility, pauses, pronunciation of numbers and code-switching. Confirm the caption and audio refer to the same revision. Mark each as accurate, minor wording issue, meaning-changing error or unavailable. Separate text-only results from listening. Stop the demo for changed amounts, dates or purpose.
 
 ## Submission control
 

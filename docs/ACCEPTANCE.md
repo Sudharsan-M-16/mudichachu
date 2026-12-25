@@ -81,3 +81,28 @@ High priority failures reproduced offline included duplicate origin acceptance, 
 Baseline 40 tests with 580/597 statements and 141/156 branches. Release 66 tests with 623/625 statements and 160/162 branches (98.77%). Uncovered defensive raises are unknown offline chat tasks and unreachable actions beyond the route allowlist. One TestClient deprecation warning remains. No exclusions added. Offline TestClient reset → interpret → confirm → draft → speak → approve → copy, 20 sequential examples, 13.73–27.32 ms with median 14.52 ms. Peak process RSS 47,100 KiB via Linux getrusage includes the client. No production memory estimate.
 
 Used git clone --local --no-hardlinks into a fresh temporary directory with no secrets, UV_OFFLINE=1, MUDICHACHU_MODE=offline and uv sync --locked --no-build, then README verification commands and B. Isolated browser server bound 127.0.0.1:18009 using the 8001 resolver mapping above. No owner server changes. First browser run regenerated a tracked screenshot. Test output now stays ignored. Pattern scan checks indexed files, with separate manual path review. A serial PyPI advisory lookup timed out. The bounded retry checked 26 locked registry versions against their version-specific PyPI JSON vulnerabilities arrays, with zero non-withdrawn entries returned. This limited check cannot rule out vulnerabilities. CI does not access the provider or perform the advisory lookup.
+
+## Dec 25 · final product and diagnostic pass
+
+Starting bf0e494, backend 5f5ff8d, application and screenshots 1f34d86. Earlier results above are historical. [Full journey](DESIGN.md), [evaluation denominators](../eval/report.md) and [owner procedure](SUBMISSION.md).
+
+|Gate|Status|Evidence and remaining action|
+|---|---|---|
+|T01–T07, T09–T11, T15 offline|PASS|README coverage run, 74 tests with one TestClient warning. E 5/5. Baseline rerun 66 tests. Protected values, endorsement warning, selection and stale authority verified.|
+|T04, T07, T08, T11–T12, T14–T15 mocked|PASS|tests/test_chain.py and test_security.py. Redacted schema paths, semantic role and evidence errors, invalid content type, unsafe question, wrong spoken ID, malformed JSON, missing slots, TTS refusal, application exception and release of busy state.|
+|T08–T10, T13–T16 browser|PASS|B scripts, six widths, no script errors. Additional mock voice procedure below at 1440 and 390. True hardware acceptance remains separate.|
+|Genuine provider improvement|NOT RUN|No new calls. Prior reimbursement and structured candidates remain FAIL. D and F BLOCKED pending recordings and permission.|
+|Hardware, fluent review and trials|NOT RUN|No results supplied. See owner checklist.|
+|T16 local clean checkout|PASS|Local no-hardlink clone, UV_OFFLINE=1, locked sync with no build, README commands and browser procedure. Credential-pattern scan and restricted path review passed. Remote CI and event acceptance NOT RUN.|
+
+Coverage 683/686 statements and 181/184 branches. Remaining paths are defensive unknown action and fixture task rejection and re-raising unexpected errors before action processing. No coverage exclusions. For rejected operations the diagnostic object reports stage, category and a bounded field path. It contains no submitted value. Recognized unsafe clarification requests are replaced, not answered automatically. Personal sentiment cues need human judgment.
+
+### Voice UI simulation only
+
+Stop the isolated B server first. In an isolated checkout with no credentials, start this test application instead of the normal one. The simulated server intentionally exercises the Live interface against HTTPX MockTransport. Never present its Live chip as genuine provider evidence. It uses a temporary test ledger and silent WAVs. The initial test launch omitted PYTHONPATH and failed to import app. Use the corrected command.
+
+```sh
+PYTHONPATH=. MUDICHACHU_MODE=offline uv run --offline uvicorn voice_app:app --app-dir tests --host 127.0.0.1 --port 8000 --no-access-log
+```
+
+Open the test URL with Playwright CLI. Run `playwright-cli run-code --filename tests/browser-voice.js` and `playwright-cli close`. Stop the isolated server. Tests check zero requests before explicit sharing, four uploads across two screens, transcript focus, correction, caption dates, audio loaded and stale removal. On this machine both B and the voice test used the previously documented isolated resolver mapping.

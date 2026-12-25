@@ -22,3 +22,19 @@ One clean local reload per width on application revision 4bc8bba. Load is naviga
 |1440|19|0.00011|26|
 
 A 320 px reload before deferring the desk until session initialization measured 0.246 early shift. Measurements are individual observations. Selected sRGB contrast ratios were 14.34 for ink on white, 5.89 for muted on paper, 8.02 for white on green, 7.63 for amber warning text, 5.47 for the focus outline on paper and 3.13 for input borders on white. Main buttons have a 46 CSS pixel minimum height. Checkboxes have surrounding clickable labels. Native audio targets and wrapped links were not independently measured. Screen-reader announcements, hardware audio, physical mobile browsers, full-page zoom, OS clipboard in Windows and formal WCAG conformance remain unverified.
+
+## Dec 25 refinement · 1f34d86
+
+|Fictional offline journey|Desktop|Mobile|
+|---|---|---|
+|Request|[1440](start-1440.png)|[390](start-390.png)|
+|Compare evidence|[1440](confirm-1440.png)|[390](confirm-390.png)|
+|Read the draft|[1440](draft-1440.png)|[390](draft-390.png)|
+|Deliberately swapped roles|[1440](conflict-1440.png)|[390](conflict-390.png)|
+|Review the typed correction|[1440](change-1440.png)|[390](change-390.png)|
+|Check current Tamil text|[1440](readback-1440.png)|[390](readback-390.png)|
+|Approved copy|[1440](review-1440.png)|[390](review-390.png)|
+
+The request area now explains the languages, date and amount check, Tamil readback and approval. Live mode adds Tamil guidance and Sarvam sharing details. The evidence screen prevents removing every request, explains the disabled action and separates a pending change in amber from confirmed values. Old and new values, source wording and the retained year appear together. Keyboard focus moves to a new transcript or caption. Approval and copy stay separate.
+
+The six-width run repeated the desktop and mobile journey. The additional five-width script observed load 16–18 ms, early shifts under 0.001 and fixture interaction 25–29 ms, one measurement per width under the conditions above. A separate browser run with mocked HTTP at 1440 and 390 tested nonempty upload, rejection of empty files, explicit consent, editable transcript, spoken correction semantics, audio loading and stale removal. Test WAVs were silent. No physical or linguistic claim. Warm paper retained intentionally.

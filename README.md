@@ -1,12 +1,14 @@
 # mudichachu. · முடிச்சாச்சு
 
-**Stop Procrastinating** · A request desk for the email you've been putting off.
+**Stop Procrastinating** · Say it your way. Get it done.
+
+Speak in Tamil, Tanglish or English. Turn an overdue academic request into a professional English email, check its dates and amounts, and review the meaning in Tamil before you copy it.
 
 A student needs a certificate for an internship. An English follow-up that swaps the request date and deadline still contains both dates. Mudichachu checks which date belongs to each sentence. The student sees the source words, confirms the details, reviews the email and copies it. Nothing is sent.
 
 ![Request desk with a fictional input](docs/start-1440.png)
 
-![Fictional corrected email with Tamil text and the sources for each date](docs/review-1440.png)
+[See the full desktop and mobile journey](docs/DESIGN.md) · [Corrected email and Tamil meaning](docs/review-1440.png) · [Planted date swap](docs/conflict-390.png)
 
 ### Try it locally
 
@@ -31,6 +33,26 @@ Offline uses three fictional examples and supports edits to their date or amount
 
 ### How it works
 
+```mermaid
+flowchart TD
+  A[Typed request or editable transcript] --> B[105B proposals and exact quotes]
+  V[Consented audio] --> S[Saaras v4]
+  S --> A
+  B --> C[Student checks and confirms]
+  C --> D[105B contextual prose and slots]
+  D --> E[Server renders and checks the full email]
+  S --> P[105B correction proposal]
+  P --> Q[Student confirms the change]
+  Q --> E
+  Q -->|Revise edited prose| D
+  E -->|Current revision| T[105B Tamil explanation with protected lines]
+  T --> U[Optional Bulbul v3 audio]
+  E --> R[Student reviews and approves]
+  R --> X[Exact copy]
+```
+
+This diagram shows live operation. A conflict blocks approval. A correction or edit invalidates the previous approval and readback. Offline mode uses local examples through the same rendering and approval gates.
+
 [Browser](web/app.js) → [single-session FastAPI state and approval](app/main.py) → [provider boundary](app/provider.py) → [schema, rendering and full-message checks](app/domain.py) → [correction and readback](app/review.py). No database, external browser assets or mail access.
 
 * [Saaras v4](https://docs.sarvam.ai/api-reference/speech-to-text/transcribe) takes an explicitly shared recording or standard mono 16 kHz PCM16 WAV, up to 20 seconds and 1 MiB. Code-mixed transcript is editable.
@@ -41,7 +63,7 @@ Offline uses three fictional examples and supports edits to their date or amount
 
 ### Release evidence · Dec 25
 
-**Local demo available, broader reliability degraded.** On four frozen typed tasks, three assisted requests reached approved exact API copy. One generated an unprovided expression of appreciation, and one reimbursement extraction failed validation. A plain 105B prompt produced no completed emails in the same four tasks. The assisted path used eight calls plus explicit confirmations versus five calls for plain. Two speech cases await recordings. Neither experimental schema passed, so the release keeps the demonstrated settings. See the [protocol](eval/protocol.md) and [per-call results](eval/report.md). These small samples cannot predict results on a new request.
+**Local demo available, broader reliability degraded.** On four frozen typed tasks, three assisted requests reached approved exact API copy. One generated an unprovided expression of appreciation, and one reimbursement extraction failed validation. A plain 105B prompt produced no completed emails in the same four tasks. Two assisted tasks completed on first input and one after clarification. The assisted path used eight calls plus explicit confirmations versus five calls for plain. The arms had different total budgets and intervention opportunities. Two speech cases await recordings. Neither experimental schema passed, so the release keeps the demonstrated settings. See the [protocol](eval/protocol.md) and [per-call results](eval/report.md). These small samples cannot predict results on a new request.
 
 ### Owner-only live pilot
 
@@ -56,6 +78,8 @@ uv's offline flag governs package resolution. **Live sends data to Sarvam.** Onl
 Use a trusted device. All tabs and other local clients share one session. Clear removes the in-memory work, not prior clipboard contents, provider records or attempt totals. Never expose this server. Use explicit years, English month names or ISO dates and explicit ₹, Rs or INR amounts. Spell out the role in voice corrections and change one value at a time. If transcription is ambiguous, edit the transcript or use a typed correction. A quote shows where a detail came from. Review its meaning, every other claim and Tamil wording yourself. General requests always need manual review.
 
 ### Reproduce
+
+The latest local pass ran 74 tests and five controlled checks. No additional model calls were used. The [evaluation audit](eval/report.md) separates observed provider failures from the new offline regressions.
 
 ```sh
 MUDICHACHU_MODE=offline uv run --offline coverage run --branch --source=app -m pytest -q
