@@ -99,7 +99,7 @@ The FAQ gives judging 90% and leaderboard 10%. Allow about three hours for appro
 |Item|Evidence and status|Owner action|
 |---|---|---|
 |Registration, track|UNVERIFIED. Stop Procrastinating intended|Confirm Luma entry, team and problem on final form|
-|Public repository and product scan|BLOCKED. Private main 4d5adf9. Genuine Saaras, 105B and Bulbul evidence in eval/report.md|Review license and history. Authorize final push and visibility separately before public scanning|
+|Public repository and product scan|BLOCKED. Private main verified at 922353c. Genuine Saaras, 105B and Bulbul evidence in eval/report.md|Review license and history. Authorize final push and visibility separately before public scanning|
 |Build days|UNVERIFIED. All current local main commits fall on Dec 25 IST. Later changes are unpublished|Check actual credited days after public scan. Never backdate|
 |Started, Building, Shipped|PENDING. Drafts only, no approved receipts|Submit accurate progress separately. Complete official final submission before claiming Shipped|
 |Social posts|PENDING. Two drafts, no approved links|Use both handles and hashtag above. Add each actual post URL and save approval|

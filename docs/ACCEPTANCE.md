@@ -176,3 +176,7 @@ T07/T12–13 PASS for this owner capture, unchanged transcription, intent, quote
 |T01–16 release regression|PASS offline|5518535 clean clone, README commands and B, mocked voice, 108 tests, Ruff and five checker controls. One TestClient deprecation warning. No live retest of suffix or wording fixes. CI for local changes NOT RUN.|
 
 See [March attempt evidence](../eval/report.md). All grants closed, 8/73/3. No participant trial or independent Tamil review.
+
+### GitHub check
+
+Owner authorized private main 922353c. Verified private visibility, remote equality and rendered README. [Actions 51765706672](https://github.com/Sudharsan-M-16/mudichachu/actions/runs/51765706672) FAIL, zero jobs. Local YAML parser rejected line 19 column 54 at the unquoted pip argument. Quoted the complete command. YAML parse, unchanged command string, nine-step structure and shell syntax PASS locally. Remote status must be checked per SHA.
