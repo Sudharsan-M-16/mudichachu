@@ -176,3 +176,23 @@ def test_evaluation_caps_and_counter_race(monkeypatch, tmp_path):
         for kind, allowed in (("llm", 26), ("stt", 2), ("tts", 0)):
             assert sum(pool.map(try_call, [kind] * (allowed + 3))) == allowed
     assert json.loads(path.read_text()) == {**base, "stt": 4, "llm": 38}
+
+
+def test_development_grant_uses_absolute_floor_and_ceiling(tmp_path, monkeypatch):
+    path = tmp_path / "calls.json"
+    monkeypatch.setenv("MUDICHACHU_PILOT", "1")
+    monkeypatch.setenv("MUDICHACHU_CONTINUATION", "4:41:2")
+    start = {"stt": 4, "llm": 36, "tts": 2, "blocked": False}
+    for kind in ("stt", "llm", "tts"):
+        prior = start | {kind: start[kind] - 1}
+        path.write_text(json.dumps(prior))
+        with pytest.raises(Unavailable):
+            reserve(path, "llm")
+        assert json.loads(path.read_text()) == prior
+    path.write_text(json.dumps(start))
+    for _ in range(5):
+        reserve(path, "llm")
+    for kind in ("llm", "stt", "tts"):
+        with pytest.raises(Unavailable):
+            reserve(path, kind)
+    assert json.loads(path.read_text()) == start | {"llm": 41}

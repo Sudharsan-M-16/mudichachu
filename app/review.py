@@ -11,6 +11,7 @@ from .domain import (
     decorate,
     diagnostic,
     fill,
+    quoted_amount,
     require,
     scan,
     verify,
@@ -23,7 +24,9 @@ INVALID = (ValueError, TypeError, IndexError, KeyError, RecursionError)
 
 def parsed(old, quote):
     if old["kind"] == "amount":
-        return amount(quote), False
+        return (
+            quoted_amount(quote) if old["role"] == "amount" else amount(quote)
+        ), False
     quote = clean_date(quote)
     year = date.fromisoformat(old["value"]).year
     for fmt in ("%Y-%m-%d", "%B %d, %Y", "%B %d %Y", "%d %B %Y", "%B %d", "%d %B"):

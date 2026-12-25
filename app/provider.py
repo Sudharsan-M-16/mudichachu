@@ -82,7 +82,15 @@ def reserve(path, kind):
                 # Absolute ceilings survive restarts. Never add a grant to current counts.
                 pilot = os.getenv("MUDICHACHU_PILOT") == "1"
                 grant = os.getenv("MUDICHACHU_CONTINUATION")
-                if grant == "4:38:2":
+                if grant == "4:41:2":
+                    require(
+                        pilot
+                        and kind == "llm"
+                        and c["stt"] == 4
+                        and c["tts"] == 2
+                        and 36 <= c["llm"] < 41
+                    )
+                elif grant == "4:38:2":
                     require(
                         pilot and c["stt"] >= 2 and c["llm"] >= 12 and c["tts"] >= 2
                     )
@@ -253,6 +261,8 @@ def configured():
     if os.getenv("MUDICHACHU_MODE") == "live":
         if os.getenv("GRANT_CONFIRMED") != "yes":
             raise Unavailable("Confirm grant first.")
+        if os.getenv("MUDICHACHU_PILOT") != "1":
+            raise Unavailable("Explicit bounded pilot required.")
         return Sarvam(os.getenv("SARVAM_API_KEY"))
     from .fixtures import Offline
 

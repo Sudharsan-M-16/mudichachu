@@ -642,6 +642,7 @@ def test_reimbursement_diagnostics_are_specific_and_redacted(tmp_path):
     cases = [
         ({"private_external_key": "sensitive"}, "schema", "facts.0.unknown"),
         ({"value": 682.4}, "schema", "facts.0.value"),
+        ({"value": "68240"}, "schema", "facts.0.value"),
         ({"quote": "sensitive"}, "evidence", "facts.0.quote"),
         ({"quote": "682.40"}, "evidence", "facts.0.quote"),
         ({"value": 682}, "evidence", "facts.0.value"),
@@ -804,3 +805,84 @@ def test_wrong_spoken_fact_cannot_replace_confirmed_value(tmp_path):
         }
         p("accept", 422)
         assert len(log) == 4 and old == s["items"] and not s["approved"]
+
+
+def test_amount_phrase_preserves_whole_quote_and_paise(tmp_path):
+    quote = "₹1,028.50 reimbursement claim"
+    text = "Office-la " + quote + " submit panninen. Status kelunga."
+    proposed = {
+        "state": "ready",
+        "workflow": "reimbursement",
+        "recipient": "office",
+        "question": None,
+        "facts": [
+            {
+                "kind": "amount",
+                "role": "amount",
+                "label": "Amount",
+                "quote": quote,
+                "value": 102850,
+                "source_id": "s1",
+            }
+        ],
+        "points": [
+            {
+                "quote": "Status kelunga.",
+                "text": "Ask for the processing status",
+                "source_id": "s1",
+            }
+        ],
+    }
+    response = {
+        "body": "{{fact_1}}\nCould you please let me know the status?",
+        "subject": "Claim status",
+    }
+    with chain(tmp_path, [completion(proposed), completion(response)]) as (s, p, log):
+        p("interpret", text=text)
+        assert s["items"][0]["quote"] == quote and s["items"][0]["shown"] == "₹1,028.50"
+        p("draft", 422)
+        p("confirm", include=["fact_1", "p2"])
+        p("draft")
+        assert "₹1,028.50." in s["body"] and not s["issues"] and not s["approved"]
+        p("approve", digest=s["digest"], review=True)
+        result = p("copy", digest=s["digest"])
+        assert (
+            result["copy"] == "Subject: " + s["subject"] + "\n\n" + s["body"]
+            and len(log) == 2
+        )
+
+
+def test_spoken_length_stop_offers_manual_repair(tmp_path):
+    voice = "Please move the deadline to August 12"
+    stop = {"choices": [{"finish_reason": "length", "message": {"content": ""}}]}
+    with chain(
+        tmp_path,
+        [completion(proposal()), completion(recipe), {"transcript": voice}, stop],
+    ) as (s, p, log):
+        prepare(p)
+        original = s["items"][0]
+        p("approve", review=True, digest=s["digest"])
+        p("hear", file=audio(), purpose="correction", language="en-IN", consent="yes")
+        error = p("correct", 422, spoken=True, text=voice)["error"]
+        assert (
+            error["code"] == "INCOMPLETE_CORRECTION"
+            and error["diagnostic"]["category"] == "finish"
+        )
+        p("copy", 422, digest=s["digest"])
+        p("correct", fact_id="fact_2", spoken=False, text="August 12")
+        assert s["pending"]["retained"] and not s["pending"]["spoken"]
+        p("accept")
+        assert s["items"][0] == original and "12 August 2027" in s["body"]
+        assert not s["approved"] and len(log) == 4
+
+
+def test_inline_only_slot_is_diagnosed_before_fallback(tmp_path):
+    resp = recipe | {"body": "Please review. {{fact_1}} Then advise. {{fact_2}}"}
+    with chain(tmp_path, [completion(proposal()), completion(resp)]) as (s, p, log):
+        prepare(p)
+        assert s["diagnostic"] == {
+            "stage": "draft",
+            "category": "inline_slot",
+            "field": "body",
+        }
+        assert s["stage"] == "confirmed" and not s["body"] and len(log) == 2

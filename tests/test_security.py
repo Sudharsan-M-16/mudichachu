@@ -10,8 +10,18 @@ def test_missing_grant_and_key(monkeypatch):
     monkeypatch.delenv("GRANT_CONFIRMED", raising=False)
     with pytest.raises(Unavailable):
         configured()
+    monkeypatch.setenv("MUDICHACHU_PILOT", "1")
     monkeypatch.delenv("SARVAM_API_KEY", raising=False)
     monkeypatch.setenv("GRANT_CONFIRMED", "yes")
+    with pytest.raises(Unavailable):
+        configured()
+
+
+def test_missing_pilot_flag_cannot_open_event_budget(monkeypatch):
+    monkeypatch.setenv("MUDICHACHU_MODE", "live")
+    monkeypatch.setenv("SARVAM_API_KEY", "dummy")
+    monkeypatch.setenv("GRANT_CONFIRMED", "yes")
+    monkeypatch.delenv("MUDICHACHU_PILOT", raising=False)
     with pytest.raises(Unavailable):
         configured()
 
@@ -162,3 +172,41 @@ def test_no_content_type_confusion():
             == 415
         )
         assert client.get("/api/state").json() == state
+
+
+def test_currency_words_are_explicit_and_bounded():
+    base = Fact(
+        label="Claim",
+        kind="amount",
+        role="amount",
+        source_id="s1",
+        value=75900,
+        quote="₹759",
+    )
+    for quote in [
+        "759 rupees",
+        "759 ரூபாய்",
+        "INR 759 claim",
+        "₹759 reimbursement claim",
+    ]:
+        verify(base.model_copy(update={"quote": quote}), quote, "reimbursement")
+    for bad in [
+        "759 claim",
+        "₹759000 claim",
+        "₹759 reimbursement claim or ₹820",
+        "₹759.10 claim",
+        "₹7590 rupees",
+        "759 cents",
+        "₹759 pending approval",
+        "₹759 claim 2",
+    ]:
+        with pytest.raises(ValueError):
+            verify(base.model_copy(update={"quote": bad}), bad, "reimbursement")
+    # A suffix with its own currency word must not hide more significant digits.
+    for left in ("1,", "3.", "12 ", "₹1,"):
+        with pytest.raises(ValueError):
+            verify(
+                base.model_copy(update={"quote": "759 rupees"}),
+                left + "759 rupees",
+                "reimbursement",
+            )

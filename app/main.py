@@ -234,13 +234,14 @@ async def apply(s, a, b, provider, current):
 
         def render(d):
             validate_slots(d.subject, [], "subject")
+            filled = fill(d.body, fs, "line")
             require(
                 len(d.body.split()) < 100
                 and any(
                     line.strip() and "{" not in line for line in d.body.splitlines()
                 )
             )
-            body = greeting + "\n\n" + fill(d.body, fs, "line") + "\n\nThank you."
+            body = greeting + "\n\n" + filled + "\n\nThank you."
             issues, warning, _ = check(d.subject, body, fs)
             require(not issues and not warning)
             install(s, d.subject, body)
@@ -490,10 +491,17 @@ def create(provider=None):
                     diagnostic=info,
                 )
             if processing and action == "correct" and b.get("spoken") is True:
+                info = diagnostic("correct", error, "changes")
+                if info["category"] == "finish":
+                    return failure(
+                        "INCOMPLETE_CORRECTION",
+                        "The spoken change was incomplete. Your email is unchanged. Select a detail and type only its new value.",
+                        diagnostic=info,
+                    )
                 return failure(
                     "CORRECTION",
                     "Check the transcript. Name one detail and its replacement, or enter the value yourself.",
-                    diagnostic=diagnostic("correct", error, "changes"),
+                    diagnostic=info,
                 )
             return failure(
                 "INVALID",

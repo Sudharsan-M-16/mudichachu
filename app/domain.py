@@ -227,6 +227,7 @@ def validate_slots(body, tokens, field="body"):
     lines = body.splitlines()
     for token in tokens:
         count = lines.count(token)
+        require(count == body.count(token), "inline_slot", field)
         require(count == 1, "repeated_slot" if count else "missing_slot", field)
     prose = "\n".join(l for l in lines if l not in tokens)
     require(not re.search("[{}]", prose), "unexpected_slot", field)
@@ -247,6 +248,13 @@ def amount(s):
     )
     require(match)
     return int(match[1].replace(",", "")) * 100 + int((match[2] or "").ljust(2, "0"))
+
+
+def quoted_amount(quote):
+    """Parse one explicit currency value. Retain the verbatim quote for review."""
+    value = re.sub(r" (?:reimbursement )?claim\Z", "", quote, flags=re.IGNORECASE)
+    spoken = re.fullmatch(r"([0-9][0-9,.]*) (?:rupees?|ரூபாய்)", value, re.IGNORECASE)
+    return amount("₹" + spoken[1] if spoken else value)
 
 
 def clean_date(quote):
@@ -274,7 +282,7 @@ def verify(f, source, workflow, path="fact"):
         "semantic",
         path + ".label",
     )
-    require((f.kind == "amount") == (type(f.value) == int), "semantic", path + ".value")
+    require((f.kind == "amount") == (type(f.value) == int), "schema", path + ".value")
     try:
         display(f.value)
     except ValueError:
@@ -301,10 +309,16 @@ def verify(f, source, workflow, path="fact"):
                 path + ".role",
             )
     if f.kind == "amount":
-        tail = source.split(f.quote, 1)[1]
+        if f.quote[0].isdigit():
+            require(
+                not re.search(r"[\d₹.,+-]\s*\Z", left),
+                "evidence",
+                path + ".quote",
+            )
+        tail = right
         require(not re.match(r"(?:[.,]?\d|\s+\d)", tail), "evidence", path + ".quote")
         try:
-            parsed = amount(f.quote)
+            parsed = quoted_amount(f.quote) if f.role == "amount" else amount(f.quote)
         except ValueError:
             raise Violation("evidence", path + ".quote") from None
         require(parsed == f.value, "evidence", path + ".value")
