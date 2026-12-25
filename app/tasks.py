@@ -2,6 +2,7 @@
 
 import hashlib
 import json
+import re
 import secrets
 import sqlite3
 import time
@@ -19,6 +20,10 @@ from .provider import Unavailable, strict
 
 TTL = 30 * 86400
 COOKIE = "desk_owner"
+SCHEMA_VERSION = 1
+CATEGORIES = frozenset(
+    {"academic", "hr", "finance", "operations", "customer", "project"}
+)
 
 
 class Command(Strict):
@@ -29,7 +34,21 @@ class Command(Strict):
     ai: bool = False
     digest: str = ""
     preview: str = ""
+    revision: int | None = None
     part: int | None = Field(default=None, ge=0)
+    category: str = Field(default="", max_length=24)
+    priority: bool | None = None
+
+
+def ensure_schema(db):
+    current = db.execute("PRAGMA user_version").fetchone()[0]
+    if current > SCHEMA_VERSION:
+        raise sqlite3.DatabaseError("Unsupported task database schema version")
+    db.execute(
+        "CREATE TABLE IF NOT EXISTS desks(owner TEXT PRIMARY KEY,version INTEGER,items TEXT,expires INTEGER)"
+    )
+    if current < SCHEMA_VERSION:
+        db.execute(f"PRAGMA user_version = {SCHEMA_VERSION}")
 
 
 def store(path, owner, version=None, items=None):
@@ -39,16 +58,17 @@ def store(path, owner, version=None, items=None):
     path.touch(mode=0o600, exist_ok=True)
     with closing(sqlite3.connect(path, timeout=1)) as db, db:
         db.execute("PRAGMA secure_delete=ON")
-        db.execute(
-            "CREATE TABLE IF NOT EXISTS desks(owner TEXT PRIMARY KEY,version INTEGER,items TEXT,expires INTEGER)"
-        )
+        ensure_schema(db)
         db.execute("DELETE FROM desks WHERE expires<=?", (time.time(),))
         row = db.execute(
             "SELECT version,items FROM desks WHERE owner=?", (owner,)
         ).fetchone()
         current = row[0] if row else 0
         if version is None:
-            return current, json.loads(row[1]) if row else []
+            parsed = json.loads(row[1]) if row else []
+            if not isinstance(parsed, list):
+                raise sqlite3.DatabaseError("Corrupt task payload")
+            return current, parsed
         if version != current:
             raise Conflict()
         if items is None:
@@ -67,16 +87,66 @@ def store(path, owner, version=None, items=None):
         return current + 1, items
 
 
+def export_desk(items):
+    """Return a clean, versioned snapshot without credentials or owner hashes."""
+    return {
+        "schema_version": SCHEMA_VERSION,
+        "exported_at": int(time.time()),
+        "count": len(items),
+        "items": items,
+    }
+
+
+def follow_up_status(task, today=None):
+    """Deterministic follow-up state without sending or scheduling externally."""
+    today = today or date.today().isoformat()
+    stage = task.get("stage", "Open")
+    due = task.get("due", "")
+    deadline = task.get("deadline", "")
+    if stage == "Completed":
+        return {"state": "completed", "suppressed": True, "reason": "Task completed"}
+    if stage == "Archived":
+        return {"state": "archived", "suppressed": True, "reason": "Task archived"}
+    if task.get("outstanding") or any(not c for c in task.get("checked", [])):
+        return {
+            "state": "action_required",
+            "suppressed": True,
+            "reason": "Resolve checklist items before sending another follow-up",
+        }
+    if deadline and deadline < today:
+        return {"state": "deadline_passed", "suppressed": False, "reason": "Deadline passed"}
+    if due and due <= today:
+        return {"state": "due_now", "suppressed": False, "reason": "Follow-up date reached"}
+    if due:
+        return {"state": "scheduled", "suppressed": True, "reason": f"Next check on {due}"}
+    if stage == "Waiting":
+        recent = [
+            e for e in task.get("history", []) if e.get("event") in ("waiting", "saved approved response")
+        ]
+        if recent and time.time() - recent[-1].get("time", 0) < 86400:
+            return {
+                "state": "recently_sent",
+                "suppressed": True,
+                "reason": "Follow-up suppressed within 24 hours of sending",
+            }
+    return {"state": "ready", "suppressed": False, "reason": "Ready to schedule or follow up"}
+
+
 class Conflict(Exception):
     pass
 
 
-def item(text):
+def item(text, category="academic", priority=False):
     require(text.strip())
+    cat = category if category in CATEGORIES else "academic"
     return {
         "text": text.strip(),
         "stage": "Open",
         "due": "",
+        "deadline": "",
+        "category": cat,
+        "priority": bool(priority),
+        "archived": False,
         "reply": None,
         "history": [],
     }
@@ -84,14 +154,33 @@ def item(text):
 
 def update(items, b, state, proposal):
     if b.op == "add":
-        items.append(item(b.text))
+        items.append(item(b.text, b.category or "academic", bool(b.priority)))
     elif b.op == "save":
         require(state["approved"] and b.digest and b.digest == state["digest"])
+        if "linked" in state:
+            link = state["linked"]
+            if link["version"] != b.version or link["index"] >= len(items):
+                raise Conflict()
+            task = items[link["index"]]
+            require(task["stage"] != "Completed")
+            messages = task.setdefault("messages", [])
+            require(
+                len(messages) < 10
+                and not any(m["digest"] == b.digest for m in messages)
+            )
+            messages.append({k: state[k] for k in ("subject", "body", "digest")})
+            task["history"] = (
+                task["history"]
+                + [{"event": "saved approved response", "time": int(time.time())}]
+            )[-30:]
+            return
         require(not any(i.get("digest") == b.digest for i in items))
         items.append(
             {
                 **item(state["subject"]),
                 "body": state["body"],
+                "recipient": state["recipient"],
+                "workflow": state["workflow"],
                 "digest": b.digest,
                 "facts": [
                     {
@@ -99,6 +188,8 @@ def update(items, b, state, proposal):
                         "value": f["value"],
                         "line": f["line"],
                         "quote": f["quote"],
+                        "kind": f["kind"],
+                        "label": f["label"],
                     }
                     for f in state["items"]
                     if f.get("role")
@@ -116,12 +207,35 @@ def update(items, b, state, proposal):
         if b.op == "delete":
             items.pop(index)
             return
+        if b.op == "archive":
+            require(task["stage"] == "Completed" or task.get("archived"))
+            task["archived"] = not task.get("archived", False)
+            task["history"] = (
+                task["history"] + [{"event": "archive", "time": int(time.time())}]
+            )[-30:]
+            return
         require(task["stage"] != "Completed")
-        if b.op == "schedule":
+        if b.op == "priority":
+            task["priority"] = not task.get("priority", False)
+        elif b.op == "category":
+            require(b.category in CATEGORIES)
+            task["category"] = b.category
+        elif b.op in ("schedule", "deadline"):
             require(not b.text or date.fromisoformat(b.text).isoformat() == b.text)
-            task["due"] = b.text
+            task["due" if b.op == "schedule" else "deadline"] = b.text
+            require(
+                not (task["due"] and task.get("deadline"))
+                or task["due"] <= task["deadline"]
+            )
+        elif b.op == "resolve":
+            require(b.part is not None and b.part < len(task.get("outstanding", [])))
+            task["outstanding"].pop(b.part)
         elif b.op == "waiting":
-            require(task["stage"] != "Waiting" and all(task.get("checked", [])))
+            require(
+                task["stage"] != "Waiting"
+                and not task.get("outstanding")
+                and all(task.get("checked", []))
+            )
             task["stage"] = "Waiting"
         elif b.op == "check":
             require(
@@ -131,12 +245,23 @@ def update(items, b, state, proposal):
             )
             task["checked"][b.part] = not task["checked"][b.part]
         elif b.op == "complete":
-            require(all(task.get("checked", [])))
+            require(not task.get("outstanding") and all(task.get("checked", [])))
             task.update(stage="Completed", due="")
         elif b.op == "accept":
             stage = "Clarify" if proposal["kind"] == "unclear" else "Action required"
             proposal.pop("preview")
             if task["reply"]:
+                pending = [
+                    q
+                    for q, closed in zip(
+                        task["reply"]["quotes"], task["checked"], strict=True
+                    )
+                    if not closed
+                ]
+                task["outstanding"] = list(
+                    dict.fromkeys(task.get("outstanding", []) + pending)
+                )
+                require(len(task["outstanding"]) <= 36)
                 task["prior"] = (task.get("prior", []) + [task["reply"]])[-4:]
             task.update(
                 stage=stage,
@@ -151,7 +276,23 @@ def update(items, b, state, proposal):
         )[-30:]
 
 
-def register(app, provider, path, clock):
+def identity(token):
+    return hashlib.sha256(token.encode()).hexdigest()
+
+
+def linked_current(request, path, link):
+    try:
+        key = request.cookies.get(COOKIE, "")
+        return (
+            bool(key)
+            and identity(key) == request.state.visitor.desk_binding
+            and store(Path(path), identity(key))[0] == link["version"]
+        )
+    except (AttributeError, sqlite3.Error, OSError, ValueError):
+        return False
+
+
+def register(app, provider, path, clock, prepare):
     path = Path(path)
 
     @app.post("/api/tasks")
@@ -164,18 +305,34 @@ def register(app, provider, path, clock):
         try:
             b = Command.model_validate(strict(await request.body()))
             raw = request.cookies.get(COOKIE)
+            previous = getattr(v, "proposal", None)
+            raw = raw if raw and re.fullmatch(r"[a-zA-Z0-9_-]{43}", raw) else None
+            version, items = store(path, identity(raw)) if raw else (0, [])
+            # Only a server-created pending preview can own an empty desk cookie.
+            if not version and not (raw and previous and previous[0] == identity(raw)):
+                raw = None
             token = raw or secrets.token_urlsafe(32)
-            owner = hashlib.sha256(token.encode()).hexdigest()
-            version, items = store(path, owner) if raw else (0, [])
+            owner = identity(token)
             proposal = None
             if b.op == "discard":
                 v.proposal = None
+            elif b.op == "export":
+                return JSONResponse(export_desk(items))
             elif b.op != "list":
                 if b.version != version:
                     raise Conflict()
-                previous = getattr(v, "proposal", None)
                 v.proposal = None
-                if b.op in ("plan", "suggest", "lines"):
+                if b.op == "prepare":
+                    if b.revision != v.state["revision"]:
+                        raise Conflict()
+                    require(b.index is not None and b.index < len(items))
+                    task = items[b.index]
+                    require(task["stage"] != "Completed")
+                    v.state = prepare(
+                        v.state, task, {"version": version, "index": b.index}
+                    )
+                    v.desk_binding = owner
+                elif b.op in ("plan", "suggest", "lines"):
                     require(b.text.strip())
                     if b.op == "suggest":
                         require(
@@ -222,19 +379,34 @@ def register(app, provider, path, clock):
                     if b.op == "erase":
                         items = None
                     else:
+                        if (
+                            b.op == "save"
+                            and "linked" in v.state
+                            and getattr(v, "desk_binding", None) != owner
+                        ):
+                            raise Conflict()
                         update(items, b, v.state, previous[2] if previous else None)
                     version, items = store(path, owner, version, items)
+                    if b.op == "save" and "linked" in v.state:
+                        v.state["linked"]["version"] = version
+            decorated = [
+                {**entry, "follow_up": follow_up_status(entry)}
+                if isinstance(entry, dict)
+                else entry
+                for entry in items
+            ]
             response = JSONResponse(
                 {
-                    "items": items,
+                    "items": decorated,
                     "version": version,
                     "proposal": proposal,
                     "diagnostic": diag or None,
+                    "schema_version": SCHEMA_VERSION,
                 }
             )
             if b.op == "erase":
                 response.delete_cookie(COOKIE)
-            elif b.op != "list":
+            elif b.op not in ("list", "discard"):
                 response.set_cookie(
                     COOKIE, token, httponly=True, samesite="strict", max_age=TTL
                 )

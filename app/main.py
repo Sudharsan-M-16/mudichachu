@@ -467,6 +467,79 @@ async def apply(s, a, b, provider, current):
         raise ValueError()
 
 
+def prepare_task(old, task, link):
+    """Reconstruct reviewable fact lines, never restore approval or readback."""
+    s = initial()
+    reply = task.get("reply")
+    responding = bool(reply and task["stage"] != "Waiting")
+    recipient = task.get("recipient")
+    if recipient not in ("professor", "office", None):
+        recipient = None
+    s.update(
+        nonce=old["nonce"],
+        revision=old["revision"] + 1,
+        linked=link,
+        workflow=task.get("workflow", "general"),
+        recipient=recipient,
+        nudge=True,
+        composition="local",
+        context=task["text"] + ("\n" + reply["source"] if reply else ""),
+    )
+    for pos, f in enumerate(task.get("facts", []), 1):
+        src = source(s, f["quote"], "snapshot")
+        role = f["role"]
+        require(role != "other" or "label" in f)
+        fact = Fact(
+            kind=f.get("kind", "amount" if role == "amount" else "date"),
+            role=role,
+            label=f.get("label", role),
+            value=f["value"],
+            source_id=src["id"],
+            quote=f["quote"],
+        )
+        row = decorate(fact, "fact_" + str(pos))
+        require(row["line"] == f["line"])
+        s["items"].append(row)
+    s["serial"] = len(s["items"])
+    greeting = {"professor": "Dear Professor,", "office": "Dear Office Team,"}.get(
+        recipient, "Hello,"
+    )
+    if responding:
+        intro = "Thank you for your reply."
+        ask = {
+            "unclear": "Could you clarify what I need to provide and when?",
+            "delayed": "When would be a good time to check back?",
+            "accepted": "Could you confirm whether I need to do anything else?",
+            "rejected": "Could you let me know whether I can revise my request?",
+        }.get(
+            reply["kind"],
+            "Could you confirm how I should provide the requested information?",
+        )
+    else:
+        intro = "I am following up on my earlier request."
+        ask = "Could you please let me know its current status?"
+    fallback_subject = "Request for clarification" if responding else "Request for an update"
+    raw_title = " ".join(task["text"].splitlines()).strip()
+    candidate = (("Re: " if responding else "Follow-up on ") + raw_title) if task.get("body") else fallback_subject
+    safe_subject = (
+        candidate
+        if 0 < len(candidate) <= 140
+        and not set("{}") & set(candidate)
+        and not any(ord(c) < 32 for c in candidate)
+        else fallback_subject
+    )
+    body = "\n\n".join(
+        [greeting, intro, *[f["line"] for f in facts(s)], ask, "Thank you."]
+    )
+    install(s, safe_subject, body)
+    s.update(
+        original=s["body"],
+        original_subject=s["subject"],
+        notice="Local draft. Check the topic, recipient and wording before approval.",
+    )
+    return s
+
+
 def create(provider=None, *, task_path=".local/tasks.sqlite3", clock=time.monotonic):
     origin = local_origin()
     provider = provider or fixtures.Offline()
@@ -615,7 +688,7 @@ def create(provider=None, *, task_path=".local/tasks.sqlite3", clock=time.monoto
         return snapshot(request.state.visitor.state)
 
     if not public:
-        tasks.register(app, provider, task_path, clock)
+        tasks.register(app, provider, task_path, clock, prepare_task)
 
     @app.post("/api/{action}")
     async def mutate(action: str, request: Request):
@@ -637,6 +710,16 @@ def create(provider=None, *, task_path=".local/tasks.sqlite3", clock=time.monoto
                 b = strict(await request.body())
             require(action in FIELDS and set(b) - {"revision"} <= FIELDS[action])
             old = visitor.state
+            if (
+                "linked" in old
+                and action != "reset"
+                and not tasks.linked_current(request, task_path, old["linked"])
+            ):
+                return failure(
+                    "STALE_TASK",
+                    "The saved task changed. Reopen it in Pending Desk.",
+                    409,
+                )
             if (
                 request.headers.get("x-nonce") != old["nonce"]
                 or type(b["revision"]) != int
@@ -665,6 +748,10 @@ def create(provider=None, *, task_path=".local/tasks.sqlite3", clock=time.monoto
                 lambda: visitor.state is old and clock() < visitor.expires,
             )
             if visitor.state is not old or clock() >= visitor.expires:
+                return stale
+            if "linked" in new and not tasks.linked_current(
+                request, task_path, new["linked"]
+            ):
                 return stale
             visitor.state = new
             result = snapshot(new)
