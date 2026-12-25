@@ -139,3 +139,12 @@ Application 903c5bc, [frozen criteria](../eval/structured.md), [observed calls](
 |T08 structured correction|FAIL genuine chat on simulated transcripts|0/4 actionable independent proposals, 2/2 abstentions. Keep original settings. No claim of natural speech verification.|
 |T01–T16 local regression|PASS offline and mocked boundaries|Local no-hardlink clone of 903c5bc, locked offline sync, README tests, Ruff, restricted index scan, eval.run 5/5, browser B and voice procedures. 86 passed, one TestClient deprecation warning. No credentials, real ledger or clone changes.|
 |T11 session safety|PASS offline|tests/test_pilot.py ordered device grant. Only one STT, extract, draft, STT, correct, explain, TTS sequence. Counts persist across restarts. No live dispatch on startup or health.|
+
+### Windows outcome and final override
+
+|Gate|Status|Evidence|
+|---|---|---|
+|T07, T12–T13 genuine Windows|PASS for this capture|Owner heard local preview and verified exact transcription, quotes, both date roles and intent. One recording.|
+|T04 promoted draft, first device attempt|FAIL|LLM 63 normal stop, request quantity detector rejected prose. Confirmed facts preserved. No retry. See [diagnosis](../eval/report.md#windows-acceptance--first-attempt-failed).|
+|T08–T10, T14 device completion|NOT RUN|Stopped before correction, playback, approval, copy or stale edit. New authorization required.|
+|T04, T11, T15–T16 release rollback|PASS offline|4bd4787 restored baseline inference settings. tests/test_candidate.py and tests/test_chain.py cover masking, unrelated numbers, ambiguous dates and output rejection. Retired device grant cannot reopen. Fresh locked clone with no credentials passed 89 tests, five controls, Ruff, index scan and B plus mock voice. One deprecation warning.|
