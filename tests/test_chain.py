@@ -25,7 +25,7 @@ def completion(data):
 
 recipe = {
     "subject": "Certificate update",
-    "body": "{{fact_1}}\n{{fact_2}}\nCould you share an update?",
+    "request": "Could you share an update?",
 }
 caption = {"text": "சான்றிதழ் நிலை என்ன?\n{{fact_1}}\n{{fact_2}}"}
 
@@ -252,7 +252,7 @@ def test_bad_draft_retry(tmp_path):
         [
             completion(proposal()),
             completion(recipe | {"subject": "{{fact_1}}"}),
-            completion(recipe | {"body": "By Friday"}),
+            completion(recipe | {"request": "By Friday"}),
         ],
     ) as (s, p, _log):
         p("interpret", text=example)
@@ -507,7 +507,8 @@ def test_conflicting_speech_never_applied(tmp_path, voice):
         p("accept", 422)
 
 
-def test_tanglish_amount_change(tmp_path):
+@pytest.mark.parametrize("value", [300025, "300025"])
+def test_tanglish_amount_change(tmp_path, value):
     from app.fixtures import refund
 
     voice = "Thogai ₹3,000.25 nu maathunga"
@@ -515,7 +516,7 @@ def test_tanglish_amount_change(tmp_path):
         "changes": [
             {
                 "fact_id": "fact_1",
-                "value": 300025,
+                "value": value,
                 "quote": "₹3,000.25",
                 "source_id": "s2",
             }
@@ -527,7 +528,7 @@ def test_tanglish_amount_change(tmp_path):
         tmp_path,
         [
             completion(extract({"text": refund, "id": "s1"})),
-            completion({"subject": "Claim", "body": "{{fact_1}}\nPlease advise."}),
+            completion({"subject": "Claim", "request": "Please advise."}),
             {"transcript": voice},
             completion(change),
         ],
@@ -552,7 +553,7 @@ def test_invented_claim_requires_explicit_warning(tmp_path):
             tmp_path,
             [
                 completion(proposal()),
-                completion(recipe | {"body": recipe["body"] + "\n" + claim}),
+                completion(recipe | {"request": recipe["request"] + "\n" + claim}),
             ],
         ) as (s, p, _log):
             prepare(p)
@@ -682,7 +683,10 @@ def test_reimbursement_diagnostics_are_specific_and_redacted(tmp_path):
         assert s["items"][0]["shown"] == "₹682.40" and len(log) == len(cases) + 1
 
 
-def test_malformed_content_and_slot_failures(tmp_path):
+def test_malformed_content_and_slot_failures(tmp_path, monkeypatch):
+    # Exercise the original slot contract retained for untested workflows.
+    monkeypatch.setattr(Sarvam, "structured_tasks", frozenset())
+    legacy = {"subject": "Update", "body": "{{fact_1}}\n{{fact_2}}\nPlease advise."}
     invalid = {
         "choices": [{"finish_reason": "stop", "message": {"content": "{private"}}]
     }
@@ -692,8 +696,8 @@ def test_malformed_content_and_slot_failures(tmp_path):
             httpx.Response(200, content=b'{"private":'),
             invalid,
             completion(proposal()),
-            completion(recipe | {"body": "{{fact_2}}\nPlease advise."}),
-            completion(recipe),
+            completion(legacy | {"body": "{{fact_2}}\nPlease advise."}),
+            completion(legacy),
         ],
     ) as (s, p, _):
         envelope = p("interpret", 422, text=example)["error"]
@@ -723,7 +727,8 @@ def test_personal_endorsement_needs_review(tmp_path):
         [
             completion(proposal()),
             completion(
-                recipe | {"body": recipe["body"] + "\nI deeply admire your expertise."}
+                recipe
+                | {"request": recipe["request"] + "\nI deeply admire your expertise."}
             ),
         ],
     ) as (s, p, _):
@@ -851,7 +856,7 @@ def test_amount_phrase_preserves_whole_quote_and_paise(tmp_path):
         ],
     }
     response = {
-        "body": "{{fact_1}}\nCould you please let me know the status?",
+        "request": "Could you please let me know the status?",
         "subject": "Claim status",
     }
     with chain(tmp_path, [completion(proposed), completion(response)]) as (s, p, log):
@@ -893,8 +898,11 @@ def test_spoken_length_stop_offers_manual_repair(tmp_path):
         assert not s["approved"] and len(log) == 4
 
 
-def test_inline_only_slot_is_diagnosed_before_fallback(tmp_path):
-    resp = recipe | {"body": "Please review. {{fact_1}} Then advise. {{fact_2}}"}
+def test_inline_only_slot_is_diagnosed_before_fallback(tmp_path, monkeypatch):
+    monkeypatch.setattr(Sarvam, "structured_tasks", frozenset())
+    resp = {"subject": "Update"} | {
+        "body": "Please review. {{fact_1}} Then advise. {{fact_2}}"
+    }
     with chain(tmp_path, [completion(proposal()), completion(resp)]) as (s, p, log):
         prepare(p)
         assert s["diagnostic"] == {
@@ -903,3 +911,33 @@ def test_inline_only_slot_is_diagnosed_before_fallback(tmp_path):
             "field": "body",
         }
         assert s["stage"] == "confirmed" and not s["body"] and len(log) == 2
+
+
+def test_protected_draft_is_assembled_from_server_slots(tmp_path):
+    prose = {
+        "subject": "Progress inquiry",
+        "request": "Could you update me on my certificate?",
+    }
+    with chain(tmp_path, [completion(proposal()), completion(prose)]) as (s, p, log):
+        prepare(p)
+        packet = json.loads(log[-1].content)
+        schema = packet["response_format"]["json_schema"]
+        assert schema["strict"] and set(schema["schema"]["properties"]) == {
+            "subject",
+            "request",
+        }
+        assert packet["reasoning_effort"] is None
+        assert json.loads(packet["messages"][1]["content"])["slots"] == [
+            "request_date",
+            "application_deadline",
+        ]
+        assert (
+            s["body"]
+            == "Dear Office Team,\n\nI requested a bonafide certificate on 12 December 2026.\nMy internship application deadline is 10 January 2027.\nCould you update me on my certificate?\n\nThank you."
+        )
+        p("copy", 422, digest=s["digest"])
+        p("approve", review=True, digest=s["digest"])
+        assert (
+            p("copy", digest=s["digest"])["copy"]
+            == "Subject: Progress inquiry\n\n" + s["body"]
+        )

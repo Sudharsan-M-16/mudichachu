@@ -126,7 +126,7 @@ def reserve(path, kind):
 
 
 class Sarvam:
-    structured_tasks = frozenset()
+    structured_tasks = frozenset({"draft"})
     live = True
 
     def __init__(self, key, path=LEDGER, transport=None):
@@ -179,7 +179,13 @@ class Sarvam:
             ) from None
 
     async def chat(self, task, data):
-        structured = task in self.structured_tasks
+        structured = task in self.structured_tasks and (
+            task != "draft"
+            or (
+                data.get("workflow") in ("certificate", "reimbursement")
+                and bool(data.get("slots"))
+            )
+        )
         instructions = INSTRUCTIONS[task] if structured else PROMPTS[task]
         payload = data
         if structured and task == "draft":
