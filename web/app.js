@@ -1,3 +1,4 @@
+import {mountTasks} from './tasks.js'
 import {recorder} from './recorder.js'
 const $=id=>document.getElementById(id)
 const show=(id,on)=>$(id).hidden=!on
@@ -374,6 +375,7 @@ $('copy').onclick=()=>act('copy',{digest:s.digest},async ticket=>{
 })
 async function init(){
   s=await (await fetch('/api/state')).json()
+  if(location.protocol==="http:")mountTasks(()=>s)
   const offline=s.mode==='offline'
   $('mode').textContent=offline?'Offline':'Live'
   $('mode').classList.toggle('live',!offline)

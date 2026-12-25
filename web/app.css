@@ -145,3 +145,13 @@ h1{font-size:clamp(2.8rem,4.45vw,4.1rem);letter-spacing:-.04em;text-wrap:balance
 #comparison summary{background:transparent;color:var(--green);padding:10px 0;text-decoration:underline}
 #decision{background:#fff2d9;color:#663500;border-left:3px solid #b86a11;padding:16px}
 #sources{white-space:pre-line}
+#taskDesk{margin:24px 0 60px;padding:16px clamp(12px,3vw,32px);border:1px solid var(--rule);background:#f1f3eb;border-radius:18px;overflow-wrap:anywhere}
+#taskDesk summary{background:transparent;color:var(--green);padding:12px 0;cursor:pointer;min-height:44px}
+#taskDesk>summary{font:600 1.3rem var(--serif)}
+#taskDesk article,#proposal:not(:empty){padding:clamp(12px,3vw,28px);background:white;border:1px solid var(--rule);border-radius:16px;margin:16px 0}
+#taskDesk h3{font:600 1.4rem/1.25 var(--serif);margin:10px 0}
+#taskDesk blockquote{margin:14px 0;padding:14px;border-left:3px solid var(--green);background:#e8f1e9;white-space:pre-line}
+#taskDesk button{margin:5px 5px 5px 0;max-width:100%;white-space:normal}
+#taskDesk label,#taskDesk small{display:block;margin:12px 0}
+#taskDesk textarea,#taskDesk input[type=date]{max-width:100%;min-width:0}
+#taskDesk p{white-space:pre-line}

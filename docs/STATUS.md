@@ -1,17 +1,13 @@
-# Mudichachu · 25 December 2026 · Pages release
+# Mudichachu · 25 December 2026
 
-[Previous publication and failures](DEC25-PUBLICATION.md) · [Acceptance](ACCEPTANCE.md) · [Pilot](PILOT.md) · [Hosting](RUNBOOK.md)
+[Public offline story](https://sudharsan-m-16.github.io/mudichachu/) · [Earlier publication](DEC25-PUBLICATION.md) · [Historical checks](ACCEPTANCE.md) · [Task evaluation](../eval/task-pilot.md)
 
-**PASS offline.** Clean working-file export, locked sync, 125 tests with one TestClient deprecation warning, Ruff, Node syntax checks and five controlled checks. Playwright CLI verified the main flow at six widths from 320 to 1440. At 320, 390 and 1440 the pasted internship deadline comparison blocked drafting until a source was chosen. Gmail and WhatsApp URL payloads matched the approved message with navigation intercepted. Calendar download, independent follow-up approval and edit invalidation passed. Voice used a mock transport.
+**Local backend.** Explicit SQLite saves survive restart. Approved snapshots include protected evidence. Profiles, stale versions, superseded proposals and checklist completion have regression coverage. The editor still expires after 30 minutes. The local database is plaintext. Use fictional inputs.
 
-**PASS locally.** A read-only 512 MB Docker run with a simulated HTTPS origin passed isolation, comparison, Tamil fixture text and approved copy. Development ceilings support typed and spoken paths on temporary ledgers. DynamoDB reservation logic has a fake-client test only. Hosted mode rejects live providers.
+**Verified offline.** 133 Python tests passed with one Starlette deprecation warning. Playwright saved corrected dates, isolated another browser context, recovered after a server restart and completed a manual checklist at mobile widths. A separate simulated model run exercised an unclear reply and a two-step reply. GitHub Pages remains an independent fictional browser sample.
 
-**Earlier live failure.** A typed correction skipped the transcription step expected by the recording allowance. Tamil review was blocked locally. The earlier owner session reached playback after manual recovery. New prompts and spoken correction have no fresh live evidence. Separate live excerpt and offline sample clips are private.
+**Live.** All seven authorized attempts used. One synthetic English recording reached AI draft, Tamil text, decoded audio, automated approval, exact API copy and SQLite save. A separate reply proposal identified a required student ID and 4 PM. Multi-intent planning returned application HTTP 422. No token totals or raw outputs retained. No further authorization remains.
 
-**Pages sample PASS locally.** Six Node tests. Playwright Chromium at seven widths from 320 to 1440 exercised correction, date conflicts, approval, copy, calendar, simulated reply, completion and export recovery. Axe reported no violations on the initial desktop and mobile views. Pending Desk is a separate browser-local fictional simulation.
+**Earlier failures.** A physical voice correction needed typed recovery. A later recording stopped at a local grant mismatch. No new physical microphone, playback or independent student verification.
 
-**NOT RUN.** Hosted backend, provider billing integration, external mail or chat clients, physical phone, independent trials, document upload, additional languages and Prism. No new provider calls or credits spent.
-
-**Published.** [Public browser sample](https://sudharsan-m-16.github.io/mudichachu/) verified signed out on d9d684e. All 17 assets matched and the seven-width workflow passed. The player was tested with an intercepted embed.
-
-**Next.** Add a captioned video URL after owner review and test the public story on mobile data.
+**Next.** Instrument usage and validation categories before another authorized run. Verify ambiguity and reply completion live, retest real speech, conduct student trials and Tamil review. Document AI, Mayura, Hindi, Prism and public live backend remain unverified. No cloud deployment.

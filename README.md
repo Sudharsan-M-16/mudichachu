@@ -31,6 +31,18 @@ You choose the recipient and press send. The public website never calls Sarvam. 
 |---|---|---|
 | ![Fictional certificate example](docs/start-390.png) | ![Pasted notice and request disagree](docs/notice-390.png) | ![Separate correction example with Tamil review](docs/review-390.png) |
 
+### Local Pending Desk
+
+The local app now stores tasks in SQLite. Open **Pending Desk** below the editor, type a task and select **Save one task**. Or approve a draft and choose **Save approved snapshot**. A snapshot preserves the reviewed message and protected facts. Correcting or following up creates a separate draft needing approval. Saved versions remain read-only.
+
+1. After sending the message yourself, choose **I sent it · waiting**. Set a date to see when a follow-up is due. The desk shows suggestions when opened. No background messages or notifications run.
+2. Paste a fictional reply. In offline mode put each step on its own line, preview the manual checklist and confirm. In an authorized live session you can explicitly share a reply with Sarvam 105B to propose a classification, source excerpts and Tamil explanation. Verify each excerpt and any omitted conditions. Unclear replies need clarification.
+3. Accepting a reply clears the old reminder. Check off each resolved item and choose **Complete task**. The server rejects stale versions and superseded proposals.
+
+Live multi-intent planning is experimental. The first real attempt failed validation. Save one task at a time as a fallback.
+
+**[Latest evaluation](eval/task-pilot.md)** · One known synthetic speech request reached exact approved copy and SQLite save. One separate live reply preserved the ID requirement and 4 PM cutoff. Only manual and simulated replies went through checklist completion in the browser. No independent student trials yet.
+
 ### Public story and Pending Desk
 
 [Desktop preview](docs/pages-1440.png) · [Mobile preview](docs/pages-390.png) · [Sample checks](eval/pages-protocol.md)
@@ -138,7 +150,7 @@ Try swapping both dates in the email without changing their values. The [planted
 
 [Owner-only live pilot and attempt controls](docs/PILOT.md) · [Latest verification](docs/STATUS.md)
 
-Each browser profile has an in-memory session lasting at most 30 minutes. Tabs in that profile share work. Restarting clears server state. Use fictional data. The app sends text or explicitly shared audio to Sarvam in live mode. Opening Gmail or WhatsApp passes the approved text in a URL to the chosen service and may leave it in history. Check the actual draft for truncation. A reminder file contains a generic event. Import it into your calendar to activate it.
+Each browser profile has an in-memory session lasting at most 30 minutes. Tabs in that profile share work. Restarting clears in-progress drafts and unconfirmed proposals. Explicitly saved tasks persist in a local plaintext SQLite database under the ignored local directory. A separate HttpOnly browser cookie gives access for up to 30 days after a write. Expired rows are removed on subsequent database access. Browser profiles are separate, but tabs share access. This is for trusted loopback use only. Delete saved tasks in the desk before clearing cookies. Clear in the editor does not erase the desk. Keep up to 40 tasks, the last four earlier replies per task and 30 recent change events. Use fictional data. The app sends text or explicitly shared audio to Sarvam in live mode. Opening Gmail or WhatsApp passes the approved text in a URL to the chosen service and may leave it in history. Check the actual draft for truncation. A reminder file contains a generic event. Import it into your calendar to activate it.
 
 Use a trusted device. Clear removes the in-memory work, not prior clipboard contents, provider records or attempt totals. Keep the live pilot on loopback. Use explicit years, English month names or ISO dates and explicit ₹, Rs or INR amounts. Spell out the role in voice corrections and change one value at a time. If transcription is ambiguous, edit the transcript or use a typed correction. A quote shows where a detail came from. Review its meaning, every other claim and Tamil wording yourself. General requests always need manual review.
 

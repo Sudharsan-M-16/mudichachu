@@ -1,0 +1,38 @@
+async page=>{
+  const at=id=>page.locator('#'+id)
+  const click=id=>at(id).click({timeout:4000})
+  const button=name=>page.getByRole('button',{name,exact:true})
+  const doIt=name=>button(name).click({timeout:3500})
+  const see=text=>at('tasks').getByText(text,{exact:false}).first().waitFor({timeout:3500})
+  const fits=async()=>{if(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth))throw Error('Horizontal scroll')}
+  await page.setViewportSize({width:1440,height:990})
+  await click('extract')
+  await click('confirm')
+  await at('role').selectOption('fact_2')
+  await at('value').fill('January 15')
+  await click('propose')
+  await click('accept')
+  await click('reviewed')
+  await click('approve')
+  await click('track')
+  await see('Open')
+  await at('tasks').locator('summary').first().click()
+  await see('15 January 2027')
+  await see('12 December 2026')
+  await doIt('I sent it · waiting')
+  await see('Waiting')
+  await at('tasks').locator('input[type=date]').fill('2027-01-07')
+  await doIt('Save reminder date')
+  await see('2027-01-07')
+  await fits()
+  await page.screenshot({path:'.playwright-cli/tasks-desktop.png'})
+  const peer=await page.context().browser().newContext()
+  try{
+    const other=await peer.newPage()
+    await other.goto(page.url())
+    await other.locator('#taskDesk>summary').click({timeout:4000})
+    await other.getByText('0 saved · Nothing sent').waitFor({timeout:3500})
+    if(await other.locator('#tasks article').count())throw Error('leak')
+  }finally{await peer.close()}
+  return 'PASS saved corrected dates and isolated second profile'
+}

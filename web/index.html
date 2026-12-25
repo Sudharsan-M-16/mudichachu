@@ -85,6 +85,7 @@
 <details><summary>Remind me</summary>
 <label for="when">Follow-up date</label><input type="date" id="when" required>
 <button id="calendar">Download reminder (.ics)</button></details>
+<button id="track" hidden>Save approved snapshot to Pending Desk</button>
 <button id="nudge">Draft a follow-up</button>
 <small id="nudgeHelp">Copy this email first. A new draft replaces it and needs separate approval.</small>
 </div>
@@ -98,4 +99,17 @@
 <button id="record">Start recording</button><button id="stop" hidden>Stop</button><button id="discard">Discard</button>
 <p id="mic" role="status"></p><audio controls aria-label="Local preview" id="preview" hidden></audio>
 <button id="sendAudio" hidden>Share &amp; transcribe</button></details>
+<details id="taskDesk" hidden>
+<summary>Pending Desk · Tasks and replies</summary>
+<p>Save only fictional details on this computer. Anyone using this browser profile can view them. Tasks persist after Clear and restart. Delete them here before clearing cookies.</p>
+<label for="capture">New task or several requests</label>
+<textarea id="capture" rows="2" maxlength="1200"></textarea>
+<button id="taskAdd">Save one task</button>
+<button id="fromSource">Use request text</button>
+<button id="taskSplit" hidden>Share with Sarvam to propose tasks</button>
+<button id="refreshTasks">Refresh desk</button>
+<p role="status" id="taskStatus"></p>
+<div id="proposal"></div><div id="tasks"></div>
+<button id="eraseTasks">Delete all saved tasks</button>
+</details>
 </main></body></html>

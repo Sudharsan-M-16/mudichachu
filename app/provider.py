@@ -126,7 +126,9 @@ def reserve(path, kind, operation=None):
                     require(
                         operation
                         in (
-                            {"extract", "draft", "explain"} if kind == "llm" else {kind}
+                            {"extract", "draft", "explain", "plan", "suggest"}
+                            if kind == "llm"
+                            else {kind}
                         )
                     )
                 elif grant == "8:73:3":
@@ -270,6 +272,35 @@ class Sarvam:
         output = {}
         if structured:
             output["response_format"] = output_schema(task)
+        elif task in ("plan", "suggest"):
+            fields = {"quotes": {"type": "array", "items": {"type": "string"}}}
+            if task == "suggest":
+                fields.update(
+                    kind={
+                        "type": "string",
+                        "enum": [
+                            "accepted",
+                            "rejected",
+                            "delayed",
+                            "requires_action",
+                            "unclear",
+                        ],
+                    },
+                    tamil={"type": "string"},
+                )
+            output["response_format"] = {
+                "type": "json_schema",
+                "json_schema": {
+                    "name": task,
+                    "strict": True,
+                    "schema": {
+                        "type": "object",
+                        "properties": fields,
+                        "required": list(fields),
+                        "additionalProperties": False,
+                    },
+                },
+            }
         elif task == "explain":
             output["response_format"] = {
                 "type": "json_schema",

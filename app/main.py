@@ -12,7 +12,7 @@ from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
 
-from . import fixtures
+from . import fixtures, tasks
 from .composition import basic, suggestion
 from .domain import (
     Draft,
@@ -467,7 +467,7 @@ async def apply(s, a, b, provider, current):
         raise ValueError()
 
 
-def create(provider=None, *, clock=time.monotonic):
+def create(provider=None, *, task_path=".local/tasks.sqlite3", clock=time.monotonic):
     origin = local_origin()
     provider = provider or fixtures.Offline()
     public = origin.startswith("https://")
@@ -613,6 +613,9 @@ def create(provider=None, *, clock=time.monotonic):
     @app.get("/api/state")
     async def current(request: Request):
         return snapshot(request.state.visitor.state)
+
+    if not public:
+        tasks.register(app, provider, task_path, clock)
 
     @app.post("/api/{action}")
     async def mutate(action: str, request: Request):
