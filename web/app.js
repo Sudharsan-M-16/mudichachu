@@ -50,7 +50,8 @@ async function act(action,data={},next=render){
     }
     if(!response.ok)throw Error(result.error?.message||'Reload and try again.')
     if(action!=='reset' && (result.nonce!==s.nonce||result.revision<s.revision||
-       (data.digest && (result.digest!==data.digest||result.revision!==s.revision))))throw Error('Version changed. Reload to review.')
+       (action==='nudge' && result.revision!==s.revision+1)||
+       (action!=='nudge' && data.digest && (result.digest!==data.digest||result.revision!==s.revision))))throw Error('Version changed. Reload to review.')
     s=result
     say(s.caption?'':s.notice||'')
     lock(false)
@@ -133,20 +134,34 @@ function render(){
   $('intent').textContent=(s.recipient||'')+' · '+s.workflow
   $('factsTitle').textContent=pending?'Review the change':ready?'Check the details':'Confirmed details'
   show('tip',ready)
+  show('comparison',ready&&s.items.some(i=>i.role==='application_deadline'))
+  show('compareForm',!s.comparison)
+  show('decision',!!s.comparison)
+  show('useRequest',s.conflict)
+  show('useNotice',s.conflict)
+  $('compareForm').open=false
+  $('sources').textContent=''
+  if(s.comparison){
+    const {request,notice}=s.comparison
+    $('difference').textContent=s.conflict?'These deadlines differ. Which should I use?':
+      s.decision==='match'?'Both dates match.':s.decision==='notice'?'Using the notice date.':'Using your date.'
+    $('sources').textContent='Your request · “'+request.quote+'”\nNotice · “'+notice.quote+'”'
+  }
   $('items').replaceChildren()
-  const corrected=s.items.some(i=>i.role&&s.sources.some(src=>src.id===i.source_id&&['spoken','manual'].includes(src.kind)))
+  const corrected=s.items.some(i=>i.role&&s.sources.some(src=>src.id===i.source_id&&['spoken','manual','notice'].includes(src.kind)))
+  const original=corrected?node('details',''):null
+  if(original) original.append(node('summary','Original request · before correction'))
   for(const item of s.items){
     const row=node('label','')
     const box=Object.assign(document.createElement('input'),{type:'checkbox',checked:true,value:item.id,disabled:!ready})
     row.id='source-'+item.id
     if(ready){box.dataset.point=String(!item.role);row.append(box)}
-    row.append(' '+(item.role?item.label+' · '+item.shown:item.text),node('small','“'+item.quote+'”'))
-    if(corrected&&!item.role){
-      const original=node('details','')
-      original.append(node('summary','Original request · before correction'),row)
-      $('items').append(original)
+    row.append(' '+(item.role?item.label+' · '+item.shown:item.text),node('small',(s.sources.find(src=>src.id===item.source_id)?.kind==='notice'?'Notice · ':'')+'“'+item.quote+'”'))
+    if(original&&!item.role&&!ready){
+      original.append(row)
     }else $('items').append(row)
   }
+  if(original&&original.children.length>1) $('items').append(original)
   const recovery=confirmed&&s.draft_errors
   show('recovery',recovery)
   $('basicRequest').value=recovery?s.suggestion||'':''
@@ -206,7 +221,15 @@ function render(){
     show('consent',!blocked)
     show('warning',s.warning)
     show('approve',!blocked&&!s.approved)
+    show('finish',s.approved)
     show('copy',s.approved)
+    show('nudge',!s.nudge)
+    show('nudgeHelp',!s.nudge)
+    $('delivery').textContent=''
+    $('when').value=''
+    $('finish').querySelector('details').open=false
+    $('review').querySelector('h2').textContent=s.nudge?'Your follow-up':'Your email'
+    if(s.nudge && s.mode==='offline')show('speak',false)
     if(s.caption)$('readback').querySelector('audio')?.setAttribute('aria-label','Tamil explanation')
     updateApproval()
   }
@@ -227,13 +250,18 @@ function render(){
 }
 function updateSelection(){
   const missing=s.stage==='ready'&&!$('items').querySelector('input[data-point="true"]:checked')
-  $('confirm').disabled=missing
-  $('selectionHint').textContent=missing?'Choose a request before drafting.':''
+  const unchecked=!$('comparison').hidden&&!s.comparison&&$('noticeLine').value.trim()
+  $('confirm').disabled=!!(missing||s.conflict||unchecked)
+  $('selectionHint').textContent=missing?'Choose a request before drafting.':unchecked?'Compare the notice or clear the line before drafting.':''
 }
 function updateValueHint(){
   const money=s.items.find(i=>i.id===$('role').value)?.kind==='amount'
   $('value').placeholder=money?'₹2,450 or INR 2450':'15 January 2027'
 }
+$('noticeLine').oninput=updateSelection
+$('compare').onclick=()=>act('compare',{text:$('noticeLine').value})
+$('useNotice').onclick=()=>act('resolve',{choice:'notice'})
+$('useRequest').onclick=()=>act('resolve',{choice:'request'})
 $('items').onchange=updateSelection
 $('role').onchange=()=>{
   $('value').value=''
@@ -280,6 +308,7 @@ function clearWork(revise){
     for(const el of document.querySelectorAll('textarea,input')){
       if(!revise||el.id!=='source')el.value=''
     }
+    $('noticeLine').value=''
     $('paper').replaceChildren()
     $('change').textContent=''
     if(!revise)$('example').selectedIndex=-1
@@ -322,7 +351,7 @@ $('edit').onclick=()=>act('edit',{subject:s.subject,body:s.body},()=>{
   render()
   $('subject').value=s.subject
   $('body').value=s.body
-  for(const id of ['paper','edit','approve','copy','readback','result','repair','speak','listen','consent','toRepair'])show(id,false)
+  for(const id of ['paper','edit','approve','finish','copy','readback','result','repair','speak','listen','consent','toRepair'])show(id,false)
   show('editor',true)
   $('subject').focus()
 })
@@ -354,8 +383,51 @@ async function init(){
   if(!offline){
     $('privacy').before(Object.assign(node('p','தமிழில் பேசலாம் அல்லது எழுதலாம்.'),{lang:'ta'}))
   }
+  if(location.protocol==='https:')$('privacy').append(' Use fictional details. Your session ends after 30 minutes or a server restart.')
   $('reset').disabled=$('extract').disabled=false
   $('source').value=s.sources.findLast(x=>x.kind==='typed'||x.kind==='transcript')?.text??(offline?s.example:'')
   render()
 }
 init().catch(()=>say('Could not load. Check the local server and reload.'))
+
+$('nudge').onclick=()=>act('nudge',{digest:s.digest})
+for(const target of ['gmail','mail','whatsapp','calendar']){
+  $(target).onclick=async()=>{
+    if(busy||!s.approved||$('finish').hidden)return
+    const day=$('when').value
+    if(target==='calendar'&&(!$('when').reportValidity()||!/^\d{4}-\d{2}-\d{2}$/.test(day)))return
+    const popup=['gmail','whatsapp'].includes(target)
+    const tab=popup?window.open('about:blank','_blank'):null
+    if(popup&&!tab){
+      $('delivery').textContent='Pop-up blocked. Copy the email instead.'
+      return
+    }
+    if(tab)tab.opener=null
+    let opened=false
+    await act('copy',{digest:s.digest},()=>{
+      if(!s.approved||s.copy!=='Subject: '+s.subject+'\n\n'+s.body)return
+      if(target==='calendar'){
+        const stamp=new Date().toISOString().replace(/[-:]/g,'').split('.')[0]+'Z'
+        const ics=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Mudichachu//Follow up//EN',
+          'BEGIN:VEVENT','UID:'+crypto.randomUUID()+'@mudichachu.local','DTSTAMP:'+stamp,
+          'DTSTART;VALUE=DATE:'+day.replaceAll('-',''),'SUMMARY:Follow up on my request',
+          'BEGIN:VALARM','TRIGGER:PT9H','ACTION:DISPLAY','DESCRIPTION:Follow up on my request',
+          'END:VALARM','END:VEVENT','END:VCALENDAR',''].join('\r\n')
+        const url=URL.createObjectURL(new Blob([ics],{type:'text/calendar;charset=utf-8'}))
+        Object.assign(document.createElement('a'),{href:url,download:'follow-up.ics'}).click()
+        setTimeout(()=>URL.revokeObjectURL(url),10000)
+        $('delivery').textContent='Import the downloaded file into your calendar.'
+        return
+      }
+      const enc=encodeURIComponent
+      const query=enc(s.subject)+'&body='+enc(s.body)
+      if(target==='mail')location.assign('mailto:?subject='+query)
+      else{
+        tab.location.replace(target==='gmail'?'https://mail.google.com/mail/?view=cm&fs=1&su='+query:'https://wa.me/?text='+enc(s.copy))
+        opened=true
+      }
+      $('delivery').textContent='Draft requested. Check the text in the other app before sending.'
+    })
+    if(tab&&!opened)tab.close()
+  }
+}

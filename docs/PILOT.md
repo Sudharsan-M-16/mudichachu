@@ -1,0 +1,12 @@
+### Owner-only live pilot
+
+**No remaining authorization.** See [current ledger checkpoint](STATUS.md) for totals. Frozen evaluation and separate development windows have closed. A new budget must preserve all counters. Check organizer permission, key access and enough remaining grant first. Never pay or enable recharge. Use a redacted case. Set only SARVAM_API_KEY in ignored .env. This workspace already has counters. Only a genuinely new installation with no previous usage should initialize them once with `uv run --offline python -m app.provider`. The command below is for a new, authorized pilot only. It intentionally cannot spend against this exhausted default pilot. It assumes the Windows forward. Omit MUDICHACHU_ORIGIN for direct WSL access. Restore existing totals if missing, never reinitialize after attempts.
+
+```sh
+MUDICHACHU_ORIGIN=http://127.0.0.1:8001 MUDICHACHU_PILOT=1 MUDICHACHU_MODE=live GRANT_CONFIRMED=yes uv run --offline --env-file .env uvicorn app.main:app --host 127.0.0.1 --port 8000 --no-access-log
+```
+
+uv's offline flag governs package resolution. **Live sends data to Sarvam.** Only click Share & transcribe with consent. Check balance before and after one complete [pilot](SUBMISSION.md). Inspect .local/calls.json. Attempts including failures count before dispatch. The optional MUDICHACHU_CONTINUATION selects a separately authorized allowance. The earlier Windows window closed at 8 STT, 73 chat and 3 TTS. The later recording reached 9, 75 and 3. All prior grants are spent or retired. It never adds allowances at restart. Live configuration requires the pilot flag. Without a continuation it applies the stricter cumulative ceilings of 2 STT, 6 chat and 2 TTS to the same ledger across restarts. Unused capacity does not authorize calls. Event limits are 80 STT, 250 chat and 40 TTS. Stop on a cap, insufficient balance, access errors or unexpected charges. A 401, 402 or 403 persistently blocks subsequent calls. Do not clear the ledger. Pause on 429. No automatic retry.
+
+
+For a new local development window only, set MUDICHACHU_CONTINUATION to development and MUDICHACHU_DEV_CEILING to three explicit cumulative attempt ceilings in speech:chat:audio order. No default exists for that mode. The grant counts attempts, not billed credits. Require separate owner approval and verified maximum credit exposure before enabling it. Typed correction consumes no transcription attempt. Never run the live pilot in the public container.

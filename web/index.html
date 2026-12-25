@@ -12,7 +12,7 @@
 <button id="discardWork">Clear request</button>
 </dialog>
 <main>
-<nav aria-label="Progress"><span><i>1</i> Request</span><span><i>2</i> Confirm</span><span><i>3</i> Review</span></nav>
+<nav aria-label="Progress"><span><i>1</i> Say it</span><span><i>2</i> Check it</span><span><i>3</i> Send it</span></nav>
 <p id="status" role="status"></p>
 <div id="desk" hidden>
 <section id="guide">
@@ -20,7 +20,7 @@
 <path stroke-dasharray="4 5" stroke-width="1.5" d="M2 59C46 79 114 6 75 10C51 12 69 93 144 40"/>
 <path stroke-width="2" fill="#dce9d9" d="M141 29 207 6 174 63 168 42Z"/>
 <path stroke-width="2" d="m168 42 39-36-51 31 1 19 11-14" fill="#fffdf8"/></svg>
-<h1>Say it your way.<br> <em>Get it done.</em></h1>
+<h1>What have you been <em>putting off?</em></h1>
 <p>Speak or type in Tamil, Tanglish or English. Check the dates and amounts in your email, then review its meaning in Tamil.</p>
 <small id="privacy"></small></section>
 <section id="request">
@@ -33,6 +33,15 @@
 </section>
 <section id="evidence" hidden><h2 id="factsTitle">Check the details</h2>
 <p id="intent"></p><p id="tip">Compare each detail with the quote below it. Uncheck anything you want to leave out. Keep at least one request.</p>
+<div id="comparison" hidden>
+<details id="compareForm"><summary>Check against a notice</summary>
+<label for="noticeLine">Paste one internship deadline line with the year</label>
+<input id="noticeLine" maxlength="120" placeholder="Internship deadline: 12 January 2027">
+<small>Local comparison only. Use the format above.</small>
+<button id="compare">Compare dates</button></details>
+<div id="decision" role="status"><strong id="difference"></strong>
+<p id="sources"></p>
+<button id="useRequest">Use my date</button><button id="useNotice">Use notice date</button></div></div>
 <div id="items"></div><small id="selectionHint" role="status"></small>
 <button class="primary" id="confirm">Confirm &amp; draft →</button>
 <div id="recovery" hidden>
@@ -65,7 +74,20 @@
 <div id="consent"><label><input type="checkbox" id="reviewed"> I reviewed the English wording and any claims outside the highlighted lines.</label>
 <label id="warning"><input type="checkbox" id="ack"> I checked any extra numbers, timing, claims or personal opinions.</label></div>
 <button class="primary" id="approve">Approve email</button>
+<div id="finish" hidden>
+<h2 lang="ta">முடிச்சாச்சு!</h2>
+<p>Approved. Choose a recipient and send it yourself. Opening a draft shares the text with that app and may leave it in browser history.</p>
 <button class="primary" id="copy">Copy email</button>
+<button id="gmail">Open in Gmail</button>
+<button id="mail">Open mail app</button>
+<button id="whatsapp">Share on WhatsApp</button>
+<p id="delivery" role="status"></p>
+<details><summary>Remind me</summary>
+<label for="when">Follow-up date</label><input type="date" id="when" required>
+<button id="calendar">Download reminder (.ics)</button></details>
+<button id="nudge">Draft a follow-up</button>
+<small id="nudgeHelp">Copy this email first. A new draft replaces it and needs separate approval.</small>
+</div>
 <textarea id="fallback" readonly hidden aria-label="Approved email"></textarea>
 </section>
 </div>

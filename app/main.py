@@ -1,8 +1,12 @@
+import asyncio
 import copy
 import hashlib
 import json
 import os
+import re
 import secrets
+import time
+from contextlib import asynccontextmanager, suppress
 
 from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
@@ -13,10 +17,12 @@ from .composition import basic, suggestion
 from .domain import (
     Draft,
     Extraction,
+    Fact,
     check,
     claim_risk,
     decorate,
     diagnostic,
+    explicit_value,
     fill,
     require,
     safe_question,
@@ -26,9 +32,12 @@ from .domain import (
 from .provider import IncompleteExtraction, Unavailable, configured, strict
 from .review import INVALID, explain, listen, propose
 from .structured import masked_points
+from .visitors import TTL, Visitors
 
 FIELDS = {
     "interpret": {"text"},
+    "compare": {"text"},
+    "resolve": {"choice"},
     "confirm": {"include"},
     "draft": set(),
     "recover": {"request"},
@@ -36,6 +45,7 @@ FIELDS = {
     "speak": {"digest"},
     "listen": {"digest"},
     "copy": {"digest"},
+    "nudge": {"digest"},
     "approve": {"review", "digest", "ack"},
     "correct": {"text", "spoken", "fact_id"},
     "reset": set(),
@@ -47,8 +57,12 @@ FIELDS = {
 
 def local_origin():
     value = os.environ.get("MUDICHACHU_ORIGIN", "http://127.0.0.1:8000")
+    if re.fullmatch(
+        r"https://(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}", value
+    ):
+        return value
     if value not in ("http://127.0.0.1:8000", "http://127.0.0.1:8001"):
-        raise ValueError("Expected a supported loopback origin")
+        raise ValueError("Expected a loopback origin or exact HTTPS origin")
     return value
 
 
@@ -77,6 +91,9 @@ def initial():
         "workflow": "",
         "recipient": "",
         "pending": None,
+        "comparison": None,
+        "conflict": False,
+        "decision": "",
         "attempts": 0,
         "questions": 0,
         "serial": 0,
@@ -177,7 +194,10 @@ async def apply(s, a, b, provider, current):
         if purpose == "correction":
             install(s, s["subject"], s["body"])
     elif a == "interpret":
-        require(stage in ("input", "clarify", "unsupported", "ready"))
+        require(
+            stage in ("input", "clarify", "unsupported", "ready")
+            and not s["comparison"]
+        )
         src = source(s, b["text"], "typed")
         if len(s["sources"]) > 1:
             src["supersedes"] = s["sources"][-2]["id"]
@@ -228,7 +248,43 @@ async def apply(s, a, b, provider, current):
                 require(p.text.strip(), "semantic", path + ".text")
                 s["serial"] += 1
                 s["items"].append(p.model_dump() | {"id": "p" + str(s["serial"])})
+    elif a == "compare":
+        require(stage == "ready" and not s["comparison"])
+        deadline = [item for item in facts(s) if item["role"] == "application_deadline"]
+        require(len(deadline) == 1)
+        old = deadline[0]
+        src = source(s, b["text"], "notice")
+        match = re.fullmatch(
+            r"Internship (?:application )?deadline: ([^\r\n]+)",
+            src["text"].strip(),
+            re.IGNORECASE,
+        )
+        require(match)
+        quote = match[1].strip().removesuffix(".")
+        candidate = Fact(
+            kind="date",
+            role=old["role"],
+            label=old["label"],
+            source_id=src["id"],
+            quote=quote,
+            value=explicit_value(quote),
+        )
+        verify(candidate, src["text"], s["workflow"])
+        conflict = candidate.value != old["value"]
+        s.update(
+            comparison={"request": old, "notice": decorate(candidate, old["id"])},
+            conflict=conflict,
+            decision="" if conflict else "match",
+        )
+    elif a == "resolve":
+        require(
+            stage == "ready" and s["conflict"] and b["choice"] in ("request", "notice")
+        )
+        chosen = s["comparison"][b["choice"]]
+        s["items"] = [chosen if i["id"] == chosen["id"] else i for i in s["items"]]
+        s.update(conflict=False, decision=b["choice"])
     elif a == "confirm":
+        require(not s["conflict"])
         require(stage == "ready" and type(b["include"]) == list)
         items = [i for i in s["items"] if i["id"] in b["include"]]
         require(len(items) == len(b["include"]) and any("text" in i for i in items))
@@ -254,7 +310,22 @@ async def apply(s, a, b, provider, current):
             tokens = [f["token"] for f in fs]
             validate_slots(d.body, tokens)
             prose = [line for line in d.body.splitlines() if line not in tokens]
-            filled = fill("\n".join(tokens + prose), fs, "line")
+            request = "\n".join(prose).strip()
+            opening = {
+                "certificate": "I am following up on my certificate request.",
+                "reimbursement": "I am following up on my reimbursement claim.",
+            }.get(s["workflow"], "")
+            if request.lower().startswith(
+                ("i am following up", "i'm following up", "i am writing")
+            ):
+                first, separator, rest = request.partition(". ")
+                opening, request = (first + ".", rest) if separator else (request, "")
+            lines = fill("\n".join(tokens), fs, "line") if tokens else ""
+            filled = (
+                "\n\n".join(filter(None, (opening, lines, request)))
+                if tokens
+                else "\n".join(prose)
+            )
             require(
                 len(d.body.split()) < 100
                 and any(
@@ -276,7 +347,14 @@ async def apply(s, a, b, provider, current):
         else:
             try:
                 if "draft" in getattr(provider, "structured_tasks", ()) and fs:
-                    data["points"] = masked_points(data["points"], fs)
+                    context = [
+                        s["comparison"]["request"]
+                        if s["decision"] == "notice"
+                        and f["role"] == "application_deadline"
+                        else f
+                        for f in fs
+                    ]
+                    data["points"] = masked_points(data["points"], context)
                 render(Draft.model_validate(await provider.chat("draft", data)))
             except INVALID as error:
                 s["diagnostic"] = diagnostic("draft", error, "body")
@@ -338,7 +416,7 @@ async def apply(s, a, b, provider, current):
         s.pop("heard", None)
         require(stage == "review")
         install(s, b["subject"], b["body"])
-    elif a in ("approve", "copy"):
+    elif a in ("approve", "copy", "nudge"):
         require(
             stage == "review"
             and not s["needs_request"]
@@ -350,6 +428,38 @@ async def apply(s, a, b, provider, current):
                 b.get("review") is True and (not s["warning"] or b.get("ack") is True)
             )
             s["approved"] = True
+        elif a == "nudge":
+            require(s["approved"] and not s.get("nudge"))
+            greeting = (
+                "Dear Professor,"
+                if s["recipient"] == "professor"
+                else "Dear Office Team,"
+            )
+            lines = "\n".join(item["line"] for item in facts(s))
+            body = "\n\n".join(
+                filter(
+                    None,
+                    (
+                        greeting,
+                        "I wanted to check in about my request.",
+                        lines,
+                        "Could you let me know if there is an update?",
+                        "Thank you.",
+                    ),
+                )
+            )
+            subject = (
+                "Follow-up on " + s["subject"]
+                if len(s["subject"]) <= 127
+                else s["subject"]
+            )
+            install(s, subject, body)
+            s.update(
+                nudge=True,
+                original=body,
+                original_subject=subject,
+                notice="Follow-up draft. Edit the wording and review it separately.",
+            )
         else:
             require(s["approved"])
             s["copy"] = "Subject: " + s["subject"] + "\n\n" + s["body"]
@@ -357,23 +467,85 @@ async def apply(s, a, b, provider, current):
         raise ValueError()
 
 
-def create(provider=None):
+def create(provider=None, *, clock=time.monotonic):
     origin = local_origin()
     provider = provider or fixtures.Offline()
-    app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None)
-    state = initial()
-    busy = False
+    public = origin.startswith("https://")
+    if public and provider.live:
+        raise ValueError("Hosted demo requires offline sample mode")
+    cookie = "__Host-mudichachu" if public else "mudichachu"
+    visitors = Visitors(clock, initial)
+
+    async def reap():
+        while True:
+            await asyncio.sleep(15)
+            visitors.expire()
+
+    @asynccontextmanager
+    async def lifespan(app):
+        task = asyncio.create_task(reap())
+        try:
+            yield
+        finally:
+            task.cancel()
+            with suppress(asyncio.CancelledError):
+                await task
+
+    app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None, lifespan=lifespan)
 
     @app.middleware("http")
     async def guard(request, call_next):
+        started = clock()
+        response = await guarded(request, call_next)
+        if public:
+            response.headers["Strict-Transport-Security"] = "max-age=31536000"
+            path = request.url.path
+            operation = path.removeprefix("/api/")
+            if path.startswith("/api/"):
+                print(
+                    json.dumps(
+                        {
+                            "request_id": secrets.token_hex(8),
+                            "operation": operation
+                            if operation in FIELDS or operation == "state"
+                            else "unknown",
+                            "status": response.status_code,
+                            "latency_ms": round((clock() - started) * 1000),
+                            "estimated_credits": 0,
+                        }
+                    ),
+                    flush=True,
+                )
+        return response
+
+    async def guarded(request, call_next):
+        # Internal probes may carry a private host. No session or content here.
+        if (
+            public
+            and request.method == "GET"
+            and request.url.path == "/health"
+            and "origin" not in request.headers
+        ):
+            return JSONResponse(health())
         if (
             len(request.headers.getlist("origin")) > 1
             or len(request.headers.getlist("host")) != 1
             or len(request.headers.getlist("x-nonce")) > 1
-            or request.headers.get("host") != origin[7:]
+            or request.headers.get("host") != origin.split("://")[1]
             or request.headers.get("origin", origin) != origin
         ):
             return failure("ORIGIN", "Use the local workspace.", 403)
+        issued = None
+        if request.url.path.startswith("/api/") or request.method == "POST":
+            if public and visitors.limited(
+                request.client.host if request.client else "unknown"
+            ):
+                return failure("RATE", "Please wait a minute.", 429)
+            issue = request.method == "GET" and request.url.path == "/api/state"
+            visitor, issued = visitors.find(request.cookies.get(cookie), issue)
+            if visitor is None and issue:
+                return failure("FULL", "Sample busy. Please try later.", 503)
+            request.state.visitor = visitor
         if request.method == "POST":
             size = request.headers.get("content-length", "")
             if (
@@ -387,9 +559,14 @@ def create(provider=None):
                 return failure("SIZE", "Reduce the input size.", 413)
             if (
                 request.headers.get("origin") != origin
-                or request.headers.get("x-nonce") != state["nonce"]
+                or visitor is None
+                or request.headers.get("x-nonce") != visitor.state["nonce"]
             ):
-                return failure("SESSION", "Reload the local workspace.", 403)
+                return failure(
+                    "SESSION",
+                    "Session expired or restarted. Reload to start again.",
+                    403,
+                )
             expected = (
                 "multipart/form-data"
                 if request.url.path == "/api/hear"
@@ -399,6 +576,16 @@ def create(provider=None):
             if len(types) != 1 or types[0].split(";")[0].strip().lower() != expected:
                 return failure("MEDIA", "Use the local form.", 415)
         response = await call_next(request)
+        if issued:
+            response.set_cookie(
+                cookie,
+                issued,
+                max_age=TTL,
+                secure=public,
+                httponly=True,
+                samesite="strict",
+            )
+        response.headers["Referrer-Policy"] = "no-referrer"
         response.headers.update(
             {
                 "Cache-Control": "no-store",
@@ -408,11 +595,12 @@ def create(provider=None):
         )
         return response
 
+    @app.get("/ready")
     @app.get("/health")
     def health():
         return {"ok": True, "mode": "live" if provider.live else "offline"}
 
-    def snapshot():
+    def snapshot(state):
         result = state | health()
         if result["digest"]:
             result["binding"] = {
@@ -423,12 +611,12 @@ def create(provider=None):
         return result
 
     @app.get("/api/state")
-    async def current():
-        return snapshot()
+    async def current(request: Request):
+        return snapshot(request.state.visitor.state)
 
     @app.post("/api/{action}")
     async def mutate(action: str, request: Request):
-        nonlocal state, busy
+        visitor = request.state.visitor
         reserved = False
         processing = False
         stale = failure("STALE_REVISION", "Review the current version.", 409)
@@ -445,7 +633,7 @@ def create(provider=None):
             else:
                 b = strict(await request.body())
             require(action in FIELDS and set(b) - {"revision"} <= FIELDS[action])
-            old = state
+            old = visitor.state
             if (
                 request.headers.get("x-nonce") != old["nonce"]
                 or type(b["revision"]) != int
@@ -453,25 +641,31 @@ def create(provider=None):
             ):
                 return stale
             if (
-                action in ("approve", "copy", "speak", "listen")
+                action in ("approve", "copy", "speak", "listen", "nudge")
                 and b.get("digest") != old["digest"]
             ):
                 return stale
             if action in ("interpret", "draft", "speak", "hear", "listen"):
-                if busy:
+                if visitor.busy:
                     return failure("BUSY", "Wait for the current request.", 429)
-                busy = reserved = True
+                visitor.busy = reserved = True
             new = copy.deepcopy(old)
             new["diagnostic"] = None
             if action not in ("approve", "copy", "speak", "listen"):
                 new["revision"] += 1
             processing = True
-            await apply(new, action, b, provider, lambda: state is old)
-            if state is not old:
+            await apply(
+                new,
+                action,
+                b,
+                provider,
+                lambda: visitor.state is old and clock() < visitor.expires,
+            )
+            if visitor.state is not old or clock() >= visitor.expires:
                 return stale
-            state = new
-            result = snapshot()
-            state.pop("copy", None)
+            visitor.state = new
+            result = snapshot(new)
+            new.pop("copy", None)
             return result
         except IncompleteExtraction:
             return failure(
@@ -512,6 +706,11 @@ def create(provider=None):
                     "Check the source wording, dates with years and INR amounts. Nothing was confirmed.",
                     diagnostic=info,
                 )
+            if processing and action == "compare":
+                return failure(
+                    "NOTICE",
+                    "Paste only the internship deadline line with its full date and year. For example, Internship deadline: 12 January 2027.",
+                )
             if processing and action == "correct" and b.get("spoken") is True:
                 info = diagnostic("correct", error, "changes")
                 if info["category"] == "finish":
@@ -546,7 +745,7 @@ def create(provider=None):
             )
         finally:
             if reserved:
-                busy = False
+                visitor.busy = False
 
     app.mount("/", StaticFiles(directory="web", html=True))
     return app

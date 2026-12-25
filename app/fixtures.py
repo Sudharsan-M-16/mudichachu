@@ -10,7 +10,7 @@ requests = {
     "certificate": (
         "Bonafide certificate follow-up",
         "Could you please update me on the status of my bonafide certificate request?",
-        "உங்கள் bonafide certificate கோரிக்கையின் நிலையை அலுவலகத்திடம் கேட்கிறீர்கள்.",
+        "நீங்க கேட்ட bonafide certificate என்ன ஆச்சுன்னு ஆபீஸ்ல கேக்குறீங்க.",
     ),
     "reimbursement": (
         "Reimbursement status",

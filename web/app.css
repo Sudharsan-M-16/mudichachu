@@ -137,3 +137,11 @@ h1{font-size:clamp(2.8rem,4.45vw,4.1rem);letter-spacing:-.04em;text-wrap:balance
 #discardDialog::backdrop{background:rgba(12,36,30,.42)}
 #discardDialog button{margin:4px 0}
 #items details summary{display:flex;background:transparent;color:var(--green);font-size:.95rem;padding:12px 0}
+#finish{border-top:1px solid var(--rule);margin-top:1.4rem;padding-top:1.4rem}
+#finish h2{font-size:clamp(1.25rem,4vw,1.8rem);color:var(--green);overflow-wrap:anywhere}
+#finish summary{background:transparent;color:var(--green);padding:12px 0;text-decoration:underline}
+#finish #delivery:empty{display:none}
+#voice summary{min-height:64px}
+#comparison summary{background:transparent;color:var(--green);padding:10px 0;text-decoration:underline}
+#decision{background:#fff2d9;color:#663500;border-left:3px solid #b86a11;padding:16px}
+#sources{white-space:pre-line}

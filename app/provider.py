@@ -112,7 +112,24 @@ def reserve(path, kind, operation=None):
                 # Absolute ceilings survive restarts. Never add a grant to current counts.
                 pilot = os.getenv("MUDICHACHU_PILOT") == "1"
                 grant = os.getenv("MUDICHACHU_CONTINUATION")
-                if grant == "8:73:3":
+                if grant == "development":
+                    # Absolute per-service attempt ceilings, never a restartable delta.
+                    require(pilot)
+                    limits = os.getenv("MUDICHACHU_DEV_CEILING", "").split(":")
+                    require(
+                        len(limits) == 3
+                        and all(v.isascii() and v.isdecimal() for v in limits)
+                    )
+                    bounds = dict(zip(("stt", "llm", "tts"), map(int, limits)))
+                    require(all(c[k] <= bounds[k] <= CAPS[k] for k in CAPS))
+                    require(c[kind] < bounds[kind])
+                    require(
+                        operation
+                        in (
+                            {"extract", "draft", "explain"} if kind == "llm" else {kind}
+                        )
+                    )
+                elif grant == "8:73:3":
                     require(
                         pilot
                         and FRESH_STEPS.get((c["stt"], c["llm"], c["tts"]))
@@ -181,7 +198,8 @@ class Sarvam:
     structured_tasks = frozenset({"draft"})
     live = True
 
-    def __init__(self, key, path=LEDGER, transport=None):
+    def __init__(self, key, path=LEDGER, transport=None, *, budget=None):
+        self.budget = budget
         if not key or not key.strip():
             raise Unavailable("Live access unavailable.")
         self.key, self.path = key, path
@@ -196,6 +214,8 @@ class Sarvam:
         )
 
     async def send(self, kind, path, *, operation=None, **kwargs):
+        if self.budget is not None:
+            await asyncio.to_thread(self.budget.reserve, kind)
         reserve(self.path, kind, operation or kind)
         seconds = 60 if kind == "llm" else 45
         try:

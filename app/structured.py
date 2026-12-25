@@ -1,5 +1,7 @@
 """Operation-specific 105B contracts. Application checks still apply after parsing."""
 
+import re
+
 from pydantic import Field
 
 from .domain import (
@@ -31,7 +33,14 @@ Clarify only missing essentials with one question. Out of scope is unsupported."
     "draft": """Write a concise English email subject and one polite request paragraph using the confirmed points.
 The server separately supplies greeting, complete fact sentences, and closing. Name the specific topic and requested action.
 No placeholders, braces, dates, numbers, currency or time expressions. Never add praise, commitments, attachments, names or outcomes.
-Do not repeat the protected sentences. Return only subject and request.""",
+Do not repeat the protected sentences or paraphrase their dates or amounts.
+Never write 'the confirmed request date', 'the confirmed application deadline',
+or 'the confirmed amount'. Those are internal context markers, not email wording.
+Focus on the actual requested action and relevant non-numeric context.
+Use natural, professional English, preferably one or two short sentences.
+Avoid redundant phrases such as 'I am writing to politely inquire'.
+Preserve the user's exclusions and actual intent.
+Return only subject and request.""",
     "correct": """Return one minimal change only for an explicit, unambiguous replacement of a named role.
 Copy the matching fact_id and the new source_id. Quote only the exact replacement date or currency amount from the new source.
 Use ISO date with the same confirmed year if omitted, or integer paise for explicit INR. Set point_change and question null.
@@ -67,6 +76,15 @@ def assemble(raw, slots):
         request = request.replace(
             "With the internship application deadline approaching on the confirmed application deadline, I would appreciate ",
             "I would appreciate ",
+        )
+    if slots:
+        require(
+            not re.search(
+                r"(?i:\bthe confirmed\b)|, (?:Could|Would|Please)\b",
+                prose.subject + "\n" + request,
+            ),
+            "semantic",
+            "request",
         )
     return {
         "subject": prose.subject,

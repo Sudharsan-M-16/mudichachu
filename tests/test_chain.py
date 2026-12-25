@@ -857,7 +857,7 @@ def test_protected_draft_is_assembled_from_server_slots(tmp_path, monkeypatch):
         ]
         assert (
             s["body"]
-            == "Dear Office Team,\n\nI requested a bonafide certificate on 12 December 2026.\nMy internship application deadline is 10 January 2027.\nCould you update me on my certificate?\n\nThank you."
+            == "Dear Office Team,\n\nI am following up on my certificate request.\n\nI requested a bonafide certificate on 12 December 2026.\nMy internship application deadline is 10 January 2027.\n\nCould you update me on my certificate?\n\nThank you."
         )
         p("copy", 422, digest=s["digest"])
         p("approve", review=True, digest=s["digest"])

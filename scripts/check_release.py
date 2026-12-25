@@ -16,9 +16,17 @@ for raw in files:
     path = PurePosixPath(name.lower())
     if (
         path.name.startswith((".env", "build.md", "build ("))
-        or path.name in {"calls.json", "calls.lock", "calls.tmp"}
+        or path.name
+        in {
+            "mudichachu-final-plan.md",
+            "mudichachu-win-plan.md",
+            "calls.json",
+            "calls.lock",
+            "calls.tmp",
+        }
         or set(path.parts) & {".local", ".playwright-cli", "private"}
-        or path.suffix in {".pem", ".key", ".wav", ".mp3", ".webm", ".m4a", ".log"}
+        or path.suffix
+        in {".pem", ".key", ".wav", ".mp3", ".webm", ".mkv", ".mp4", ".m4a", ".log"}
         or credential.search(subprocess.check_output(["git", "show", ":" + name]))
     ):
         sys.exit(

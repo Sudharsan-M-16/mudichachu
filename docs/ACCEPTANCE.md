@@ -182,3 +182,9 @@ See [March attempt evidence](../eval/report.md). All grants closed, 8/73/3. No p
 Owner authorized private main 922353c. Verified private visibility, remote equality and rendered README. [Actions 51765706672](https://github.com/Sudharsan-M-16/mudichachu/actions/runs/51765706672) FAIL, zero jobs. Local YAML parser rejected line 19 column 54 at the unquoted pip argument. Quoted the complete command. YAML parse, unchanged command string, nine-step structure and shell syntax PASS locally. Remote status must be checked per SHA.
 
 **Resolution.** [Actions 51765960127](https://github.com/Sudharsan-M-16/mudichachu/actions/runs/51765960127) PASS on 3df286dc322d9734da29b65c2422e6f98f3c0aa4. Owner authorized the second private push and then public visibility. Verified the private SHA first. After GitHub's brief migration notice, anonymous Git access, [main tree](https://github.com/Sudharsan-M-16/mudichachu/tree/main), rendered README and both desktop and mobile screenshot content passed signed-out checks. Publication grants no organizer credit by itself. No deployment or submission.
+
+### Local candidate after publication
+
+Clean candidate export via a temporary index, without credentials or the owner ledger. Run the README checks, then the browser procedure above plus `tests/browser-notice.js` and `tests/browser-handoff.js` against the offline server. The latter intercepts window opening before navigation. Inspect [desktop](notice-1440.png) and [phone layout](notice-390.png) for the planted deadline conflict.
+
+The original code failed the new tests for the spoken suffix, unfinished masking, email order, flexible allowance, separate follow-up, notice choice and visitor isolation. A first comparison parser rejected valid dates because of an overescaped character class. The corrected parser passed matching, conflicting and invalid lines. The final candidate passed 125 tests. [Status and outstanding gates](STATUS.md).

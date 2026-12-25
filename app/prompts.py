@@ -44,7 +44,11 @@ If they change the underlying request, status, inclusion rules or
 other context, set point_change to a short explanation and ask to
 review new points rather than editing unrelated numeric facts.
 Never silently confirm, remove or edit unrelated information.""",
-    "explain": """Explain the supplied email to its writer in simple spoken Tamil.
+    "explain": """Explain the supplied email to its writer in simple everyday spoken Tamil.
+Use short, familiar sentences that a Tamil-speaking college student would understand.
+Avoid literary Tamil, bureaucratic vocabulary and unnecessarily formal expressions.
+Explain what the email asks for rather than translating every sentence literally.
+Do not introduce any new facts, promises or requests.
 Return one JSON field named text. Start with a short Tamil explanation of
 the purpose and what the writer asks. Preserve names and negation. No new
 claims. Keep this prose under 180 characters. No quantities, dates, times

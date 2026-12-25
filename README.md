@@ -1,16 +1,26 @@
-# mudichachu. · முடிச்சாச்சு
+# Mudichachu · முடிச்சாச்சு
 
-**Stop Procrastinating** · Say it your way. Get it done.
+**Say what you’ve been putting off. Check the facts. Send it yourself.**
 
-Speak in Tamil, Tanglish or English. Turn an overdue academic request into a professional English email, check its dates and amounts, and review the meaning in Tamil before you copy it.
+A student needs a bonafide certificate for an internship. They remember the deadline as **10 January**. The notice says **12 January**. Mudichachu shows both sources and waits for a choice. The date the student asked for the certificate stays put.
 
-A student needs a certificate for an internship. An English follow-up that swaps the request date and deadline still contains both dates. Mudichachu checks which date belongs to each sentence. The student sees the source words, confirms the details, reviews the email and copies it. Nothing is sent.
+[Try the local sample](#try-it-locally) · [How the checks work](#how-it-works) · [Measured results and failures](#release-evidence--dec-25)
 
-**Local release · DEGRADED.** [Try the fictional offline walkthrough](#try-it-locally) · [Evidence and limitations](#release-evidence--dec-25) · Demo video pending owner recording.
+| Check the request | Resolve the mismatch | Review and approve |
+|---|---|---|
+| ![Fictional certificate example](docs/start-390.png) | ![Pasted notice and request disagree](docs/notice-390.png) | ![Separate correction example with Tamil review](docs/review-390.png) |
 
-![Request desk with a fictional input](docs/start-1440.png)
+### Try a sample in 30 seconds
 
-[See the full desktop and mobile journey](docs/DESIGN.md) · [Corrected email and Tamil meaning](docs/review-1440.png) · [Planted date swap](docs/conflict-390.png)
+Once the [local desk](#try-it-locally) is open, use **Check details → Check against a notice**. Paste this fictional line.
+
+> Internship deadline: 12 January 2027
+
+Choose **Compare dates**. Drafting stays locked until you choose a source. Select **Use notice date → Confirm & draft**. Check the two highlighted sentences, then **Explain in Tamil**. Review the wording before approving.
+
+The sample compares one pasted English deadline line with an explicit year. It does not read files. It uses fixed examples and Tamil text, with no provider calls. Live speech, free-form requests and audio need a separately authorized local session.
+
+After approval, copy the message, open a prefilled Gmail or mail app draft, share through WhatsApp or download a calendar reminder. Only you can send. **Draft a follow-up** replaces the current draft with an editable status enquiry using the confirmed facts. Copy the original first. The follow-up requires a new review and approval.
 
 ### Try it locally
 
@@ -29,7 +39,7 @@ Open [the local desk](http://127.0.0.1:8000) in one tab. Use **Check details →
 MUDICHACHU_ORIGIN=http://127.0.0.1:8001 MUDICHACHU_MODE=offline uv run --offline uvicorn app.main:app --host 127.0.0.1 --port 8000 --no-access-log
 ```
 
-Only the exact configured HTTP origin is accepted. The default is 127.0.0.1:8000. The sole alternative is 127.0.0.1:8001. Keep one tab and one server.
+Local mode accepts the configured loopback address on port 8000 or 8001. For a single-process, keyless HTTPS sample see the [deployment runbook](docs/RUNBOOK.md).
 
 Offline uses three fictional examples and supports edits to their date or amount values. Try “Ask my professor.” for clarification, then replace it with the recommendation example. Free composition, transcription and synthesized audio need live access. Offline Tamil is fixture text for the original recipe with current values. Arbitrary edits require English review or a facts-only fallback.
 
@@ -59,13 +69,15 @@ flowchart TD
 
 This diagram shows live operation. A conflict blocks approval. A correction or edit invalidates the previous approval and readback. Offline mode uses local examples through the same rendering and approval gates.
 
-[Browser](web/app.js) → [single-session FastAPI state and approval](app/main.py) → [provider boundary](app/provider.py) → [schema, rendering and full-message checks](app/domain.py) → [correction and readback](app/review.py). No database, external browser assets or mail access.
+[Browser](web/app.js) → [FastAPI session and approval](app/main.py) → [provider boundary](app/provider.py) → [schema, rendering and full-message checks](app/domain.py) → [correction and readback](app/review.py). No database, external browser assets or mail access.
 
 * [Saaras v4](https://docs.sarvam.ai/api-reference/speech-to-text/transcribe) takes an explicitly shared recording or standard mono 16 kHz PCM16 WAV, up to 20 seconds and 1 MiB. Code-mixed transcript is editable.
 * [Sarvam 105B](https://docs.sarvam.ai/api-reference/chat/chat-completions-v2) extracts proposals, drafts from confirmed context and explains the current masked email. [Prompts](app/prompts.py) and strict validators constrain outputs.
 * [Bulbul v3](https://docs.sarvam.ai/api-reference/text-to-speech/convert) uses [Ishita for Tamil](https://docs.sarvam.ai/api/api-guides-tutorials/text-to-speech/voices), with separate generation and playback controls. Failed audio leaves text.
 
 **One owner completed a real Windows workflow with manual recovery.** Both Tanglish recordings were transcribed correctly. The initial draft kept both dates but repeated awkward wording. Automatic interpretation missed a mixed-script correction. Selecting the deadline and entering April 12 preserved the request date and year. The owner heard the correct Tamil explanation, found the speech natural but the language complicated, and pasted the exact approved email into Notepad. A subsequent edit cleared approval and readback. The follow-up parser and wording changes have only offline verification. [See all attempts](eval/report.md).
+
+Try swapping both dates in the email without changing their values. The [planted swap](docs/conflict-390.png) triggers two role errors. Any edit cancels approval and clears the Tamil review. The surrounding prose still needs human review.
 
 ### Release evidence · Dec 25
 
@@ -83,17 +95,13 @@ This diagram shows live operation. A conflict blocks approval. A correction or e
 
 **Check what was heard.** Select a number to edit the transcript before extraction. Source quotes can faithfully reproduce a recognition error. A canonical paise digit string is converted losslessly to an integer only for an amount. Exact INR evidence must independently match. For protected requests, [structured drafting](app/structured.py) replaces uniquely matched values with role references. The server places the confirmed lines. Unmatched quantities or rejected output lead to a [basic draft](app/composition.py) after you review or write the request locally. Requests without protected facts use the original prose contract. Spoken corrections use local rules after transcription. Try “Change the internship deadline to April 8.” Check the retained year before confirming. If a spoken change is incomplete, choose the field and type only the replacement. The original six tasks have never been rescored. Independent checks of spoken edits and simpler Tamil explanations are the next priorities. See [protocol](eval/protocol.md) and [per-operation results](eval/report.md#dec-25-utc--completed-frozen-evaluation).
 
-### Owner-only live pilot
+### Privacy and limits
 
-**No remaining authorization.** See [current ledger checkpoint](docs/STATUS.md) for totals. Frozen evaluation and separate development windows have closed. A new budget must preserve all counters. Check organizer permission, key access and enough remaining grant first. Never pay or enable recharge. Use a redacted case. Set only SARVAM_API_KEY in ignored .env. This workspace already has counters. Only a genuinely new installation with no previous usage should initialize them once with `uv run --offline python -m app.provider`. The command below is for a new, authorized pilot only. It intentionally cannot spend against this exhausted default pilot. It assumes the Windows forward. Omit MUDICHACHU_ORIGIN for direct WSL access. Restore existing totals if missing, never reinitialize after attempts.
+[Owner-only live pilot and attempt controls](docs/PILOT.md) · [Latest verification](docs/STATUS.md)
 
-```sh
-MUDICHACHU_ORIGIN=http://127.0.0.1:8001 MUDICHACHU_PILOT=1 MUDICHACHU_MODE=live GRANT_CONFIRMED=yes uv run --offline --env-file .env uvicorn app.main:app --host 127.0.0.1 --port 8000 --no-access-log
-```
+Each browser profile has an in-memory session lasting at most 30 minutes. Tabs in that profile share work. Restarting clears server state. Use fictional data. The app sends text or explicitly shared audio to Sarvam in live mode. Opening Gmail or WhatsApp passes the approved text in a URL to the chosen service and may leave it in history. Check the actual draft for truncation. A reminder file contains a generic event. Import it into your calendar to activate it.
 
-uv's offline flag governs package resolution. **Live sends data to Sarvam.** Only click Share & transcribe with consent. Check balance before and after one complete [pilot](docs/SUBMISSION.md). Inspect .local/calls.json. Attempts including failures count before dispatch. The optional MUDICHACHU_CONTINUATION selects a separately authorized fixed sequence. The latest Windows window closed at 8 STT, 73 chat and 3 TTS. All prior grants are spent or retired. It never adds allowances at restart. Live configuration requires the pilot flag. Without a continuation it applies the stricter cumulative ceilings of 2 STT, 6 chat and 2 TTS to the same ledger across restarts. Unused capacity does not authorize calls. Event limits are 80 STT, 250 chat and 40 TTS. Stop on a cap, insufficient balance, access errors or unexpected charges. A 401, 402 or 403 persistently blocks subsequent calls. Do not clear the ledger. Pause on 429. No automatic retry.
-
-Use a trusted device. All tabs and other local clients share one session. Clear removes the in-memory work, not prior clipboard contents, provider records or attempt totals. Never expose this server. Use explicit years, English month names or ISO dates and explicit ₹, Rs or INR amounts. Spell out the role in voice corrections and change one value at a time. If transcription is ambiguous, edit the transcript or use a typed correction. A quote shows where a detail came from. Review its meaning, every other claim and Tamil wording yourself. General requests always need manual review.
+Use a trusted device. Clear removes the in-memory work, not prior clipboard contents, provider records or attempt totals. Keep the live pilot on loopback. Use explicit years, English month names or ISO dates and explicit ₹, Rs or INR amounts. Spell out the role in voice corrections and change one value at a time. If transcription is ambiguous, edit the transcript or use a typed correction. A quote shows where a detail came from. Review its meaning, every other claim and Tamil wording yourself. General requests always need manual review.
 
 ### Reproduce
 

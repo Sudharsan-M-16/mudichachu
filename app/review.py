@@ -52,7 +52,7 @@ def spoken_value(text):
     for role, cue in ROLES.items():
         match = re.fullmatch(
             rf"(?:(?:please )?(?:change|move|update) (?:the )?{cue} to (.+?)|"
-            rf"{cue}(?:[- ](?:a|ஐ))? (.+?)(?:[- ](?:ku|க்கு)| nu| ஆக)? (?:maathunga|mathunga|மாற்றவும்|மாத்துங்க|please))[.]?",
+            rf"{cue}(?:[- ](?:ah?|ஐ))? (.+?)(?:[- ](?:ku|க்கு)| nu| ஆக)? (?:maathunga|mathunga|மாற்றவும்|மாத்துங்க|please))[.]?",
             text.strip(),
             re.IGNORECASE,
         )
