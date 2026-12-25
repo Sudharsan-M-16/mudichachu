@@ -9,7 +9,7 @@ from pathlib import Path
 
 import httpx
 
-from .domain import require
+from .domain import Violation, require
 from .prompts import PROMPTS, SYSTEM
 
 LEDGER = Path(".local/calls.json")
@@ -151,7 +151,10 @@ class Sarvam:
                 async for chunk in r.aiter_bytes():
                     raw.extend(chunk)
                     require(len(raw) <= (8200000 if kind == "tts" else 250000))
-                return strict(raw)
+                try:
+                    return strict(raw)
+                except (ValueError, RecursionError):
+                    raise Violation("malformed", "response") from None
         except (TimeoutError, httpx.HTTPError):
             raise Unavailable(
                 "Connection failed or timed out. No retry made."
@@ -192,21 +195,27 @@ class Sarvam:
                 **output,
             },
         )
-        choices = response["choices"]
-        require(type(choices) == list and len(choices) == 1)
+        choices = response.get("choices")
+        require(type(choices) == list and len(choices) == 1, "malformed", "choices")
         choice = choices[0]
-        if task == "extract" and choice["finish_reason"] == "length":
+        require(type(choice) == dict, "malformed", "choices")
+        if task == "extract" and choice.get("finish_reason") == "length":
             raise IncompleteExtraction
-        msg = choice["message"]
+        require(choice.get("finish_reason") == "stop", "finish", "finish_reason")
+        msg = choice.get("message")
         require(
             type(msg) == dict
-            and choice["finish_reason"] == "stop"
             and isinstance(msg.get("content"), str)
             and msg["content"].strip()
             and not msg.get("tool_calls")
-            and not msg.get("function_call")
+            and not msg.get("function_call"),
+            "malformed",
+            "content",
         )
-        return strict(msg["content"])
+        try:
+            return strict(msg["content"])
+        except (ValueError, RecursionError):
+            raise Violation("malformed", "content") from None
 
     async def hear(self, raw, language):
         wav(raw)

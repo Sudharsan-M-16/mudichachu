@@ -2,7 +2,7 @@ import re
 from datetime import date, datetime
 from typing import Literal
 
-from pydantic import BaseModel, ConfigDict, Field, field_validator
+from pydantic import BaseModel, ConfigDict, Field, ValidationError, field_validator
 
 
 class Strict(BaseModel):
@@ -65,8 +65,50 @@ class Patch(Strict):
     question: str | None
 
 
-def require(ok):
+class Violation(ValueError):
+    """Only static validator labels and local indices may cross the API boundary."""
+
+    def __init__(self, category, field):
+        super().__init__("Invalid input")
+        self.category = category
+        self.field = field
+
+
+def diagnostic(stage, error, default="response"):
+    category, field = "semantic", default
+    if isinstance(error, Violation):
+        category, field = error.category, error.field
+    elif isinstance(error, ValidationError):
+        # Extra keys in Pydantic locations are attacker-controlled.
+        item = error.errors(
+            include_input=False, include_context=False, include_url=False
+        )[0]
+        path = list(item["loc"])
+        if item["type"] == "extra_forbidden":
+            path[-1:] = ["unknown"]
+        if "value" in path:
+            path = path[: path.index("value") + 1]
+        fields = {
+            name
+            for model in (Extraction, Fact, Point, Draft, Caption, Patch, Change)
+            for name in model.model_fields
+        }
+        category = "schema"
+        field = (
+            ".".join(
+                str(part) if isinstance(part, int) or part in fields else "unknown"
+                for part in path
+                if part not in ("str", "int")
+            )
+            or default
+        )
+    return {"stage": stage, "category": category, "field": field}
+
+
+def require(ok, category=None, field=None):
     if not ok:
+        if category:
+            raise Violation(category, field)
         raise ValueError("Invalid input")
 
 
@@ -181,11 +223,14 @@ def scan(text):
     )
 
 
-def validate_slots(body, tokens):
+def validate_slots(body, tokens, field="body"):
     lines = body.splitlines()
-    require(all(lines.count(t) == 1 for t in tokens))
+    for token in tokens:
+        count = lines.count(token)
+        require(count == 1, "repeated_slot" if count else "missing_slot", field)
     prose = "\n".join(l for l in lines if l not in tokens)
-    require(not re.search("[{}]", prose) and not scan(prose))
+    require(not re.search("[{}]", prose), "unexpected_slot", field)
+    require(not scan(prose), "unprotected_quantity", field)
 
 
 def display(value):
@@ -218,18 +263,29 @@ def clean_date(quote):
     )
 
 
-def verify(f, source, workflow):
-    require(f.quote.strip() and source.count(f.quote) == 1)
+def verify(f, source, workflow, path="fact"):
+    require(f.quote.strip() and source.count(f.quote) == 1, "evidence", path + ".quote")
     left, _, right = source.partition(f.quote)
-    require(not (left[-1:].isdigit() or right[:1].isdigit()))
-    require(f.label.strip() and not re.search(r"[{}\d\n:]", f.label))
-    require((f.kind == "amount") == (type(f.value) == int))
-    display(f.value)
+    require(
+        not (left[-1:].isdigit() or right[:1].isdigit()), "evidence", path + ".quote"
+    )
+    require(
+        f.label.strip() and not re.search(r"[{}\d\n:]", f.label),
+        "semantic",
+        path + ".label",
+    )
+    require((f.kind == "amount") == (type(f.value) == int), "semantic", path + ".value")
+    try:
+        display(f.value)
+    except ValueError:
+        raise Violation("semantic", path + ".value") from None
     if f.role != "other":
         money = f.role == "amount"
         require(
             money == (f.kind == "amount")
-            and workflow == ("reimbursement" if money else "certificate")
+            and workflow == ("reimbursement" if money else "certificate"),
+            "semantic",
+            path + ".role",
         )
     if f.role in ("request_date", "application_deadline"):
         before = source.split(f.quote, 1)[0].lower()
@@ -239,11 +295,19 @@ def verify(f, source, workflow):
             clause.rfind(word) for word in ("requested", "request date", "கேட்ட")
         )
         if deadline != request:
-            require((deadline > request) == (f.role == "application_deadline"))
+            require(
+                (deadline > request) == (f.role == "application_deadline"),
+                "semantic",
+                path + ".role",
+            )
     if f.kind == "amount":
         tail = source.split(f.quote, 1)[1]
-        require(not re.match(r"(?:[.,]?\d|\s+\d)", tail))
-        require(amount(f.quote) == f.value)
+        require(not re.match(r"(?:[.,]?\d|\s+\d)", tail), "evidence", path + ".quote")
+        try:
+            parsed = amount(f.quote)
+        except ValueError:
+            raise Violation("evidence", path + ".quote") from None
+        require(parsed == f.value, "evidence", path + ".value")
     else:
         day = date.fromisoformat(f.value)
         require(
@@ -258,7 +322,9 @@ def verify(f, source, workflow):
                     "%B %-d %Y",
                     "%-d %b %Y",
                 ]
-            ]
+            ],
+            "evidence",
+            path + ".value",
         )
 
 
@@ -282,11 +348,25 @@ def decorate(f, id):
     }
 
 
+def safe_question(question):
+    require(question and question.strip(), "semantic", "question")
+    # Do not solicit identifying information or a list of optional details.
+    if question.count("?") > 1 or re.search(
+        r"\b(?:full name|student id|employee id|roll number|phone number|password|email address)\b|முழு பெயர்|தொலைபேசி எண்",
+        question,
+        re.IGNORECASE,
+    ):
+        return (
+            "What would you like to request? Leave out names, IDs and contact details."
+        )
+    return question
+
+
 def claim_risk(subject, body):
     """Conservative cues only. No inference about truth or evidence."""
     return bool(
         re.search(
-            r"\b(?:attached|enclosed|approved|granted|guarantee[ds]?|promis(?:e|ed)|already paid|will pay)\b",
+            r"\b(?:attached|enclosed|approved|granted|guarantee[ds]?|promis(?:e|ed)|already paid|will pay|I (?:deeply |greatly |truly )?(?:admire|value|appreciate) your (?:expertise|mentorship|guidance|wisdom|leadership))\b",
             subject + "\n" + body,
             re.IGNORECASE,
         )

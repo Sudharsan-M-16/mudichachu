@@ -614,3 +614,193 @@ def test_general_fallback_does_not_invent_request(tmp_path):
         p("draft")
         assert "fallback" in s["notice"] and "recommendation" not in s["body"]
         p("approve", 422, digest=s["digest"], review=True)
+
+
+def test_reimbursement_diagnostics_are_specific_and_redacted(tmp_path):
+    text = "Please check the processing status of my submitted claim for INR 682.40."
+    fact = {
+        "role": "amount",
+        "kind": "amount",
+        "value": 68240,
+        "source_id": "s1",
+        "quote": "INR 682.40",
+        "label": "Claim",
+    }
+    proposal = {
+        "state": "ready",
+        "workflow": "reimbursement",
+        "recipient": "office",
+        "question": None,
+        "points": [
+            {
+                "source_id": "s1",
+                "quote": "processing status",
+                "text": "Ask for processing status",
+            }
+        ],
+    }
+    cases = [
+        ({"private_external_key": "sensitive"}, "schema", "facts.0.unknown"),
+        ({"value": 682.4}, "schema", "facts.0.value"),
+        ({"quote": "sensitive"}, "evidence", "facts.0.quote"),
+        ({"quote": "682.40"}, "evidence", "facts.0.quote"),
+        ({"value": 682}, "evidence", "facts.0.value"),
+        ({"role": "request_date"}, "semantic", "facts.0.role"),
+    ]
+    answers = [completion(dict(proposal, facts=[fact | bad])) for bad, _, _ in cases]
+    answers.append(completion(dict(proposal, facts=[fact])))
+    with chain(tmp_path, answers) as (s, p, log):
+        for _, category, field in cases:
+            err = p("interpret", 422, text=text)["error"]
+            assert err["diagnostic"] == {
+                "stage": "extract",
+                "category": category,
+                "field": field,
+            }
+            assert all(
+                x not in str(err) for x in ("private_external_key", "sensitive", "682")
+            )
+        p("interpret", text=text)
+        assert s["items"][0]["shown"] == "₹682.40" and len(log) == len(cases) + 1
+
+
+def test_malformed_content_and_slot_failures(tmp_path):
+    invalid = {
+        "choices": [{"finish_reason": "stop", "message": {"content": "{private"}}]
+    }
+    with chain(
+        tmp_path,
+        [
+            httpx.Response(200, content=b'{"private":'),
+            invalid,
+            completion(proposal()),
+            completion(recipe | {"body": "{{fact_2}}\nPlease advise."}),
+            completion(recipe),
+        ],
+    ) as (s, p, _):
+        envelope = p("interpret", 422, text=example)["error"]
+        assert envelope["diagnostic"]["field"] == "response" and "private" not in str(
+            envelope
+        )
+        err = p("interpret", 422, text=example)["error"]
+        assert err["diagnostic"] == {
+            "stage": "extract",
+            "category": "malformed",
+            "field": "content",
+        }
+        assert "private" not in str(err)
+        prepare(p)
+        assert s["diagnostic"] == {
+            "stage": "draft",
+            "category": "missing_slot",
+            "field": "body",
+        }
+        p("draft")
+        assert not s["diagnostic"] and not s["issues"]
+
+
+def test_personal_endorsement_needs_review(tmp_path):
+    with chain(
+        tmp_path,
+        [
+            completion(proposal()),
+            completion(
+                recipe | {"body": recipe["body"] + "\nI deeply admire your expertise."}
+            ),
+        ],
+    ) as (s, p, _):
+        prepare(p)
+        assert s["warning"]
+        p("approve", 422, digest=s["digest"], review=True)
+
+
+def test_provider_question_guard(tmp_path):
+    unsafe = {
+        "state": "clarify",
+        "workflow": "general",
+        "recipient": "professor",
+        "facts": [],
+        "points": [],
+        "question": "Please provide your full name and student ID.",
+    }
+    with chain(tmp_path, [completion(unsafe)]) as (s, p, _):
+        p("interpret", text="Please ask my professor something.")
+        assert s["stage"] == "clarify" and "student ID" not in s["question"]
+        assert "request" in s["question"]
+
+
+def test_unexpected_failure_is_private_and_releases_request(tmp_path):
+    with chain(tmp_path, [RuntimeError("sensitive"), completion(proposal())]) as (
+        s,
+        p,
+        log,
+    ):
+        err = p("interpret", 500, text=example)["error"]
+        assert err["diagnostic"]["category"] == "application"
+        assert "sensitive" not in str(err) and err["retryable"] is False
+        assert len(log) == 1
+        p("interpret", text=example)
+        assert s["stage"] == "ready"
+
+
+def test_explanation_and_audio_report_different_failures(tmp_path):
+    with chain(
+        tmp_path,
+        [
+            completion(proposal()),
+            completion(recipe),
+            completion({"text": "சரி"}),
+            completion(caption),
+            httpx.Response(429),
+        ],
+    ) as (s, p, log):
+        prepare(p)
+        p("speak", digest=s["digest"])
+        assert s["diagnostic"] == {
+            "stage": "explain",
+            "category": "missing_slot",
+            "field": "text",
+        }
+        p("speak", digest=s["digest"])
+        assert s["diagnostic"] == {
+            "stage": "tts",
+            "category": "provider",
+            "field": "audios",
+        }
+        assert s["caption"] and not s["audio"] and len(log) == 5
+
+
+def test_wrong_spoken_fact_cannot_replace_confirmed_value(tmp_path):
+    voice = "Change the deadline to August 9"
+    bad = {
+        "changes": [
+            {
+                "fact_id": "fact_99",
+                "value": "2027-08-09",
+                "source_id": "s2",
+                "quote": "August 9",
+            }
+        ],
+        "point_change": None,
+        "question": None,
+    }
+    with chain(
+        tmp_path,
+        [
+            completion(proposal()),
+            completion(recipe),
+            {"transcript": voice},
+            completion(bad),
+        ],
+    ) as (s, p, log):
+        prepare(p)
+        old = s["items"]
+        p("hear", file=audio(), language="en-IN", purpose="correction", consent="yes")
+        err = p("correct", 422, spoken=True, text=voice)["error"]
+        assert err["diagnostic"] == {
+            "stage": "correct",
+            "category": "semantic",
+            "field": "changes.fact_id",
+        }
+        p("accept", 422)
+        assert len(log) == 4 and old == s["items"] and not s["approved"]

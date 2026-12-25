@@ -9,6 +9,7 @@ from .domain import (
     check,
     clean_date,
     decorate,
+    diagnostic,
     fill,
     require,
     scan,
@@ -47,12 +48,13 @@ async def propose(fs, src, b, provider, workflow):
         if patch.question or not patch.changes:
             return None
         c = patch.changes[0]
-        require(c.source_id == src["id"] and src["text"].count(c.quote) == 1)
+        require(c.source_id == src["id"], "evidence", "changes.source_id")
+        require(src["text"].count(c.quote) == 1, "evidence", "changes.quote")
         key, quote = c.fact_id, c.quote
     else:
         key, quote = b["fact_id"], src["text"]
     matches = [f for f in fs if f["id"] == key]
-    require(len(matches) == 1)
+    require(len(matches) == 1, "semantic", "changes.fact_id")
     old = matches[0]
     if spoken:
         cues = {
@@ -118,7 +120,9 @@ async def explain(s, fs, provider, current):
         require(re.search("[஀-௿]", text))
         caption = fill(text, fs, "ta")
         require(len(caption) <= 400)
-    except INVALID:
+    except INVALID as error:
+        s["diagnostic"] = diagnostic("explain", error, "text")
+        s["diagnostic"]["field"] = "text"
         s["attempts"] += 1
         s["notice"] = "Explanation unavailable. Retry once or review in English."
         if s["attempts"] == 2:
@@ -132,5 +136,12 @@ async def explain(s, fs, provider, current):
                 audio=await provider.speak(caption),
                 notice="AI explanation · check meaning against English",
             )
-        except (*INVALID, Unavailable):
+        except (*INVALID, Unavailable) as error:
+            s["diagnostic"] = {
+                "stage": "tts",
+                "category": "provider"
+                if isinstance(error, Unavailable)
+                else "malformed",
+                "field": "audios",
+            }
             s["notice"] = "Tamil text only. Audio unavailable."

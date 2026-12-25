@@ -15,8 +15,10 @@ from .domain import (
     check,
     claim_risk,
     decorate,
+    diagnostic,
     fill,
     require,
+    safe_question,
     validate_slots,
     verify,
 )
@@ -74,18 +76,16 @@ def initial():
         "attempts": 0,
         "questions": 0,
         "serial": 0,
+        "diagnostic": None,
         "draft_errors": 0,
         "needs_request": False,
     }
 
 
-class ExtractionSchemaError(ValueError):
-    pass
-
-
-def failure(code, message, status=422):
+def failure(code, message, status=422, **details):
     return JSONResponse(
-        {"error": {"code": code, "message": message, "retryable": False}}, status
+        {"error": {"code": code, "message": message, "retryable": False, **details}},
+        status,
     )
 
 
@@ -167,15 +167,10 @@ async def apply(s, a, b, provider, current):
         src = source(s, b["text"], "typed")
         if len(s["sources"]) > 1:
             src["supersedes"] = s["sources"][-2]["id"]
-        try:
-            response = await provider.chat(
-                "extract", {"sources": [src], "clarification_count": s["questions"]}
-            )
-            e = Extraction.model_validate(response)
-        except IncompleteExtraction:
-            raise
-        except INVALID:
-            raise ExtractionSchemaError from None
+        response = await provider.chat(
+            "extract", {"sources": [src], "clarification_count": s["questions"]}
+        )
+        e = Extraction.model_validate(response)
         invalidate(s)
         s.update(
             stage=e.state,
@@ -189,6 +184,7 @@ async def apply(s, a, b, provider, current):
         )
         if e.state == "clarify":
             require(e.question and s["questions"] < 2)
+            s["question"] = safe_question(e.question)
             s["questions"] += 1
         elif e.state == "ready":
             require(
@@ -198,21 +194,24 @@ async def apply(s, a, b, provider, current):
                 and not e.question
             )
             roles = set()
-            for f in e.facts:
-                require(f.source_id == src["id"])
-                verify(f, src["text"], e.workflow)
+            for index, f in enumerate(e.facts):
+                path = f"facts.{index}"
+                require(f.source_id == src["id"], "evidence", path + ".source_id")
+                verify(f, src["text"], e.workflow, path)
                 role = f.role if f.role != "other" else f.label.lower()
-                require(role not in roles)
+                require(role not in roles, "semantic", path + ".role")
                 roles.add(role)
                 s["serial"] += 1
                 s["items"].append(decorate(f, "fact_" + str(s["serial"])))
-            for p in e.points:
+            for index, p in enumerate(e.points):
+                path = f"points.{index}"
+                require(p.source_id == src["id"], "evidence", path + ".source_id")
                 require(
-                    p.source_id == src["id"]
-                    and p.quote.strip()
-                    and src["text"].count(p.quote) == 1
-                    and p.text.strip()
+                    p.quote.strip() and src["text"].count(p.quote) == 1,
+                    "evidence",
+                    path + ".quote",
                 )
+                require(p.text.strip(), "semantic", path + ".text")
                 s["serial"] += 1
                 s["items"].append(p.model_dump() | {"id": "p" + str(s["serial"])})
     elif a == "confirm":
@@ -234,7 +233,7 @@ async def apply(s, a, b, provider, current):
         )
 
         def render(d):
-            validate_slots(d.subject, [])
+            validate_slots(d.subject, [], "subject")
             require(
                 len(d.body.split()) < 100
                 and any(
@@ -248,7 +247,8 @@ async def apply(s, a, b, provider, current):
 
         try:
             render(Draft.model_validate(await provider.chat("draft", data)))
-        except INVALID:
+        except INVALID as error:
+            s["diagnostic"] = diagnostic("draft", error, "body")
             s["draft_errors"] += 1
             if s["draft_errors"] == 1:
                 s["notice"] = (
@@ -367,6 +367,14 @@ def create(provider=None):
                 or request.headers.get("x-nonce") != state["nonce"]
             ):
                 return failure("SESSION", "Reload the local workspace.", 403)
+            expected = (
+                "multipart/form-data"
+                if request.url.path == "/api/hear"
+                else "application/json"
+            )
+            types = request.headers.getlist("content-type")
+            if len(types) != 1 or types[0].split(";")[0].strip().lower() != expected:
+                return failure("MEDIA", "Use the local form.", 415)
         response = await call_next(request)
         response.headers.update(
             {
@@ -399,13 +407,14 @@ def create(provider=None):
     async def mutate(action: str, request: Request):
         nonlocal state, busy
         reserved = False
-        interpreting = False
+        processing = False
         stale = failure("STALE_REVISION", "Review the current version.", 409)
         try:
             if action == "hear":
                 async with request.form(
                     max_files=1, max_fields=4, max_part_size=1024
                 ) as form:
+                    require(len(form.multi_items()) == len(form))
                     b = dict(form)
                     b["revision"] = int(b["revision"])
                     require(hasattr(b["file"], "read"))
@@ -430,9 +439,10 @@ def create(provider=None):
                     return failure("BUSY", "Wait for the current request.", 429)
                 busy = reserved = True
             new = copy.deepcopy(old)
+            new["diagnostic"] = None
             if action not in ("approve", "copy", "speak"):
                 new["revision"] += 1
-            interpreting = action == "interpret"
+            processing = True
             await apply(new, action, b, provider, lambda: state is old)
             if state is not old:
                 return stale
@@ -444,23 +454,65 @@ def create(provider=None):
             return failure(
                 "INCOMPLETE_EXTRACTION",
                 "The model ran out of space. No facts were accepted. Shorten the request before trying again.",
-            )
-        except ExtractionSchemaError:
-            return failure(
-                "EXTRACTION_SCHEMA",
-                "Could not read the proposed details. Nothing was confirmed.",
+                diagnostic={
+                    "stage": "extract",
+                    "category": "finish",
+                    "field": "finish_reason",
+                },
             )
         except Unavailable as error:
-            return failure("PROVIDER", str(error), 503)
-        except INVALID:
-            if interpreting and len(new["sources"]) > len(old["sources"]):
+            return failure(
+                "PROVIDER",
+                str(error),
+                503,
+                diagnostic={
+                    "stage": action,
+                    "category": "provider",
+                    "field": "transport",
+                },
+            )
+        except INVALID as error:
+            if (
+                processing
+                and action == "interpret"
+                and len(new["sources"]) > len(old["sources"])
+            ):
+                info = diagnostic("extract", error)
+                if info["category"] in ("schema", "malformed", "finish"):
+                    return failure(
+                        "EXTRACTION_SCHEMA",
+                        "Could not read the proposed details. Nothing was confirmed.",
+                        diagnostic=info,
+                    )
                 return failure(
                     "EXTRACTION_EVIDENCE",
-                    "The proposed details could not be matched to your request. Check the wording, dates and INR amounts.",
+                    "Check the source wording, dates with years and INR amounts. Nothing was confirmed.",
+                    diagnostic=info,
+                )
+            if processing and action == "correct" and b.get("spoken") is True:
+                return failure(
+                    "CORRECTION",
+                    "Check the transcript. Name one detail and its replacement, or enter the value yourself.",
+                    diagnostic=diagnostic("correct", error, "changes"),
                 )
             return failure(
                 "INVALID",
                 "Check the details, dates and selected request. Use explicit dates with years and INR amounts.",
+            )
+        except Exception:
+            # Do not allow runtime exceptions containing provider data to reach
+            # server logs. Input parsing errors outside the action keep their status.
+            if not processing:
+                raise
+            return failure(
+                "APPLICATION",
+                "The operation stopped. Reload to check the current version.",
+                500,
+                diagnostic={
+                    "stage": action,
+                    "category": "application",
+                    "field": "operation",
+                },
             )
         finally:
             if reserved:

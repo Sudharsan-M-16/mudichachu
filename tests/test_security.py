@@ -148,3 +148,17 @@ def test_ledger_initializer_refuses_overwrite(tmp_path, monkeypatch):
     ):
         runpy.run_module("app.provider", run_name="__main__")
     assert path.read_bytes() == b"prior ledger"
+
+
+def test_no_content_type_confusion():
+    from app.fixtures import Offline
+    from eval.pilot import session
+
+    with session(Offline()) as client:
+        state = client.get("/api/state").json()
+        h = {"x-nonce": state["nonce"], "content-type": "text/plain"}
+        assert (
+            client.post("/api/reset", content='{"revision":0}', headers=h).status_code
+            == 415
+        )
+        assert client.get("/api/state").json() == state
