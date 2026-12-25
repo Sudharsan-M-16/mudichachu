@@ -1,26 +1,51 @@
-"""Copy the exact public allowlist into an empty project directory."""
+"""Copy the exact public allowlist (including canonical shared frontend core) into dist/mudichachu."""
+
 import shutil
 from pathlib import Path
 
 root = Path(__file__).resolve().parents[1]
 target = root / "dist/mudichachu"
-sources = {
-    "site": "index.html style.css config.mjs story.mjs app.mjs social.png",
-    "site/fonts": (
-        "fraunces-latin-wght-italic.woff2 fraunces-latin-wght-normal.woff2 "
-        "manrope-latin-wght-normal.woff2 noto-sans-tamil-tamil-wght-normal.woff2 "
-        "fraunces.txt manrope.txt noto-sans-tamil.txt"
-    ),
-    "web": "icon.svg",
-    "docs": "start-1440.png notice-390.png review-1440.png",
-}
-files = [root / base / name for base, names in sources.items() for name in names.split()]
+
+# (source_path_relative_to_root, destination_relative_to_dist_mudichachu)
+ASSETS = [
+    ("site/index.html", "index.html"),
+    ("site/style.css", "style.css"),
+    ("site/config.mjs", "config.mjs"),
+    ("site/app.mjs", "app.mjs"),
+    ("site/social.png", "social.png"),
+    ("web/core/demo-story.mjs", "story.mjs"),
+    ("web/core/demo-story.mjs", "core/demo-story.mjs"),
+    ("web/core/tokens.css", "core/tokens.css"),
+    ("web/core/model.mjs", "core/model.mjs"),
+    ("web/core/runtime.mjs", "core/runtime.mjs"),
+    ("web/core/demo-adapter.mjs", "core/demo-adapter.mjs"),
+    ("web/core/live-adapter.mjs", "core/live-adapter.mjs"),
+    ("web/core/desk-ui.mjs", "core/desk-ui.mjs"),
+    ("web/fonts/fraunces-latin-wght-italic.woff2", "fonts/fraunces-latin-wght-italic.woff2"),
+    ("web/fonts/fraunces-latin-wght-normal.woff2", "fonts/fraunces-latin-wght-normal.woff2"),
+    ("web/fonts/manrope-latin-wght-normal.woff2", "fonts/manrope-latin-wght-normal.woff2"),
+    ("web/fonts/noto-sans-tamil-tamil-wght-normal.woff2", "fonts/noto-sans-tamil-tamil-wght-normal.woff2"),
+    ("web/fonts/fraunces.txt", "fonts/fraunces.txt"),
+    ("web/fonts/manrope.txt", "fonts/manrope.txt"),
+    ("web/fonts/noto-sans-tamil.txt", "fonts/noto-sans-tamil.txt"),
+    ("web/icon.svg", "icon.svg"),
+    ("docs/start-1440.png", "start-1440.png"),
+    ("docs/notice-390.png", "notice-390.png"),
+    ("docs/review-1440.png", "review-1440.png"),
+]
+
+if target.exists():
+    shutil.rmtree(target)
 target.mkdir(parents=True, exist_ok=True)
-if target.resolve() != target or set(target.iterdir()) - {target / p.name for p in files}:
-    raise SystemExit("Unexpected Pages output. Review dist/mudichachu.")
-for file in files:
-    dest = target / file.name
-    if file.resolve() != file or dest.is_symlink():
-        raise SystemExit("Refusing linked Pages asset")
-    shutil.copyfile(file, dest)
-print(f"Built {len(files)} public assets.")
+
+for src_rel, dst_rel in ASSETS:
+    src = root / src_rel
+    dst = target / dst_rel
+    if src.resolve() != src or not src.is_file():
+        raise SystemExit(f"Missing or linked Pages asset: {src_rel}")
+    dst.parent.mkdir(parents=True, exist_ok=True)
+    if dst.is_symlink():
+        raise SystemExit(f"Refusing linked destination: {dst_rel}")
+    shutil.copyfile(src, dst)
+
+print(f"Built {len(ASSETS)} public assets.")

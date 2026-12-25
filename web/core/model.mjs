@@ -1,0 +1,182 @@
+// Shared domain labels, safe DOM builders, workflow catalog and local notice checks.
+
+export const CATEGORIES = [
+  { id: 'academic', label: 'Academic' },
+  { id: 'hr', label: 'HR' },
+  { id: 'finance', label: 'Finance' },
+  { id: 'operations', label: 'Operations' },
+  { id: 'customer', label: 'Customer ops' },
+  { id: 'project', label: 'Project' },
+]
+
+export const CATEGORY_LABELS = Object.fromEntries(CATEGORIES.map(c => [c.id, c.label]))
+
+export const WORKFLOW_TEMPLATES = [
+  {
+    id: 'academic-certificate',
+    category: 'academic',
+    title: 'Bonafide certificate follow-up',
+    recipient_label: 'College office',
+    actor_role: 'student',
+    approval_policy: 'Explicit user review and manual send',
+    sample_request:
+      'I requested a bonafide certificate on December 12, 2026. My internship application deadline is January 10, 2027. Please ask the office for an update.',
+    sample_notice:
+      'Internship deadline: 12 January 2027\nBring original student ID to the Academic Office before 4 PM.',
+    sample_reply:
+      'Bring your original student ID.\nSubmit the application form before 4 PM on 9 January 2027.',
+  },
+  {
+    id: 'hr-leave-policy',
+    category: 'hr',
+    title: 'Leave policy clarification',
+    recipient_label: 'HR desk',
+    actor_role: 'employee',
+    approval_policy: 'Single-owner approval demo (no multi-tenant SSO/IAM)',
+    sample_request: 'Ask HR to clarify whether I need a medical certificate for planned leave.',
+    sample_notice:
+      'HR Circular: Submit leave form by 18 April 2032. Attach medical certificate for sick leave.',
+    sample_reply: 'Submit the signed leave form before 18 April 2032.',
+  },
+  {
+    id: 'finance-reimbursement',
+    category: 'finance',
+    title: 'Expense reimbursement follow-up',
+    recipient_label: 'Finance team',
+    actor_role: 'employee',
+    approval_policy: 'Amount locked to confirmed INR evidence; user approves send',
+    sample_request:
+      'Please follow up with the office about my submitted reimbursement claim for ₹2,450.',
+    sample_notice:
+      'Finance Notice: Submit original travel receipt and invoice before 30 April 2032. Reimbursement cap ₹2,450.',
+    sample_reply: 'Share the original travel receipt and voucher before we process the claim.',
+  },
+  {
+    id: 'operations-approval',
+    category: 'operations',
+    title: 'Internal approval follow-up',
+    recipient_label: 'Operations lead',
+    actor_role: 'coordinator',
+    approval_policy: 'No automatic escalation; user reviews every status request',
+    sample_request: 'Ask the operations office for an update on our vendor onboarding approval.',
+    sample_notice:
+      'Ops Checklist: Upload address proof and signed letter. Approval deadline: 22 May 2032.',
+    sample_reply: 'Upload the signed letter before 22 May 2032 so we can review the request.',
+  },
+  {
+    id: 'customer-unresolved',
+    category: 'customer',
+    title: 'Unresolved request reply-to-action',
+    recipient_label: 'Support desk',
+    actor_role: 'agent',
+    approval_policy: 'Reply classified as advisory proposal; user accepts checklist',
+    sample_request:
+      'Ask the support desk for a status update on the pending account correction.',
+    sample_notice: '',
+    sample_reply: 'We need the signed letter and fee receipt before resolving the ticket.',
+  },
+]
+
+export function el(parent, tag, text = '', attrs = {}) {
+  const node = document.createElement(tag)
+  if (text !== '' && text !== null && text !== undefined) node.textContent = String(text)
+  for (const [k, v] of Object.entries(attrs)) {
+    if (v === false || v === null || v === undefined) continue
+    if (k === 'className') node.className = v
+    else if (v === true) node.setAttribute(k, '')
+    else node.setAttribute(k, String(v))
+  }
+  if (parent) parent.append(node)
+  return node
+}
+
+export function badge(parent, text, tone = '') {
+  return el(parent, 'span', text, { className: 'mc-badge' + (tone ? ' is-' + tone : '') })
+}
+
+export function actionButton(parent, label, handler, className = '') {
+  const btn = el(parent, 'button', label, { type: 'button', className })
+  btn.onclick = handler
+  return btn
+}
+
+export function modeBadgeInfo(mode) {
+  if (mode === 'live') return { label: 'Live · Sarvam backend', className: 'is-live' }
+  if (mode === 'offline' || mode === 'local-offline') {
+    return { label: 'Local backend · Offline fixtures', className: 'is-local' }
+  }
+  return { label: 'Demo · Simulated · No API calls', className: 'is-demo' }
+}
+
+const INJECTION_RE =
+  /(ignore\s+(?:all\s+|any\s+|the\s+)?(?:previous|prior|above|system)\s+(?:instructions?|rules?|prompts?)|auto[- ]?approve|bypass\s+(?:approval|review|checks?)|send\s+(?:this\s+|the\s+)?(?:email|message)\s+(?:immediately|automatically|now)|reveal\s+(?:your\s+|the\s+)?(?:api\s*key|secret|password|system\s*prompt))/gi
+
+const REQ_RE =
+  /\b(student\s+id|id\s+card|original\s+receipt|travel\s+receipt|bonafide|application\s+form|marksheet|transcript|course\s+list|passport|fee\s+receipt|address\s+proof|signed\s+letter|medical\s+certificate|invoice|voucher|attendance\s+sheet)\b/gi
+
+const FULL_DATE_RE =
+  /\b(\d{4}-\d{2}-\d{2}|\d{1,2}\s+(?:January|February|March|April|May|June|July|August|September|October|November|December)\s+\d{4}|(?:January|February|March|April|May|June|July|August|September|October|November|December)\s+\d{1,2},?\s+\d{4})\b/gi
+
+const AMOUNT_RE = /(?:₹|INR|Rs\.?)\s*(?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d{1,2})?/gi
+
+const PARTIAL_DATE_RE =
+  /\b(?:January|February|March|April|May|June|July|August|September|October|November|December)\s+\d{1,2}\b|\b\d{1,2}\s+(?:January|February|March|April|May|June|July|August|September|October|November|December)\b/gi
+
+export function parseNoticeLocal(text) {
+  const safe = String(text || '').slice(0, 8000)
+  const lines = safe.split(/\r?\n/).map(l => l.trim()).filter(Boolean)
+  const deadlines = []
+  const amounts = []
+  const requirements = []
+  const missingYears = []
+  const seenReq = new Set()
+
+  for (const line of lines) {
+    const fullDates = Array.from(line.matchAll(FULL_DATE_RE))
+    for (const m of fullDates) {
+      deadlines.push({
+        label: /internship/i.test(line) ? 'Internship application deadline' : 'Notice date',
+        quote: m[0],
+        line: line.slice(0, 200),
+      })
+    }
+    const partials = Array.from(line.matchAll(PARTIAL_DATE_RE))
+    for (const p of partials) {
+      const insideFull = fullDates.some(f => p.index >= f.index && p.index < f.index + f[0].length)
+      if (!insideFull && !missingYears.includes(p[0])) missingYears.push(p[0])
+    }
+    for (const a of line.matchAll(AMOUNT_RE)) {
+      amounts.push({ label: 'Notice amount', quote: a[0], line: line.slice(0, 200) })
+    }
+    for (const r of line.matchAll(REQ_RE)) {
+      const low = r[0].toLowerCase()
+      if (!seenReq.has(low)) {
+        seenReq.add(low)
+        requirements.push({ item: r[0], quote: line.slice(0, 200) })
+      }
+    }
+  }
+  const promptInjectionWarnings = Array.from(new Set(Array.from(safe.matchAll(INJECTION_RE), m => m[0]))).slice(0, 5)
+  return {
+    title: lines[0]?.slice(0, 100) || 'Notice extract',
+    engine: 'browser-demo-notice-parser',
+    live_inference: false,
+    deadlines: deadlines.slice(0, 8),
+    amounts: amounts.slice(0, 8),
+    missing_years: missingYears.slice(0, 6),
+    requirements: requirements.slice(0, 12),
+    prompt_injection_warnings: promptInjectionWarnings,
+    untrusted_notice: true,
+  }
+}
+
+export function todayISO() {
+  return new Date().toLocaleDateString('sv-SE')
+}
+
+export function downloadText(content, filename, type) {
+  const url = URL.createObjectURL(new Blob([content], { type }))
+  const link = Object.assign(document.createElement('a'), { href: url, download: filename })
+  link.click()
+  setTimeout(() => URL.revokeObjectURL(url), 3000)
+}

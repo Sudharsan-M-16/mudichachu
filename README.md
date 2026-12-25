@@ -2,7 +2,7 @@
 
 **Say it your way. Get it done.**
 
-[**Try the interactive demo →**](https://sudharsan-m-16.github.io/mudichachu/) · [Run locally](#try-it-locally) · [Architecture](#how-it-works) · [Evaluation](eval/report.md)
+[**Try the interactive demo →**](https://sudharsan-m-16.github.io/mudichachu/) · [Run locally](#try-it-locally) · [Architecture](docs/ARCHITECTURE.md) · [Evaluation](eval/report.md)
 
 Mudichachu helps students finish formal requests they keep putting off. Speak in Tamil or Tanglish, check the dates and amounts against your own words, then hear what the English email means in Tamil before deciding whether to send it.
 

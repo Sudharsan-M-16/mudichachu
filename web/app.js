@@ -1,5 +1,7 @@
 import {mountTasks} from './tasks.js'
 import {recorder} from './recorder.js'
+import {createRuntime,detectMode} from './core/runtime.mjs'
+import {renderAdvisory,renderCapabilities,renderNoticeAnalysis,renderWorkflowCatalog} from './core/desk-ui.mjs'
 const $=id=>document.getElementById(id)
 const show=(id,on)=>$(id).hidden=!on
 const say=text=>{
@@ -222,6 +224,8 @@ function render(){
     show('consent',!blocked)
     show('warning',s.warning)
     show('approve',!blocked&&!s.approved)
+    show('advisoryBtn',!blocked&&runtimeMode!=='demo')
+    $('advisoryOut').replaceChildren()
     show('finish',s.approved)
     show('copy',s.approved)
     show('nudge',!s.nudge)
@@ -373,9 +377,83 @@ $('copy').onclick=()=>act('copy',{digest:s.digest},async ticket=>{
     say('Clipboard blocked. Copy the selected email manually.')
   }finally{$('reset').disabled=false}
 })
+let runtimeMode='local-offline',activeRuntime=null
 async function init(){
+  const requestedMode=detectMode(location.search,'auto')
+  if(requestedMode==='demo'){
+    runtimeMode='demo'
+    activeRuntime=createRuntime({mode:'demo'})
+    $('mode').textContent='Demo'
+    $('mode').classList.add('mc-mode-pill','is-demo')
+    $('modeSwitch').textContent='Exit Demo'
+    $('modeSwitch').href='/'
+    $('modeSwitch').hidden=false
+    $('reset').hidden=true
+    $('taskDesk').hidden=false
+    $('taskDesk').open=true
+    $('noticeLab').hidden=false
+    $('workflowDrawer').hidden=false
+    $('capDrawer').hidden=false
+    $('privacy').textContent='Demo mode · Isolated browser-local storage · No backend writes or Sarvam calls.'
+    renderCapabilities($('capGrid'),await activeRuntime.capabilities())
+    const wf=await activeRuntime.workflows()
+    renderWorkflowCatalog($('workflowCatalog'),wf.workflows,tpl=>{
+      $('capture').value=tpl.sample_request
+      $('noticeDocText').value=tpl.sample_notice
+      $('taskDesk').open=true
+      $('capture').focus()
+    })
+    const {mountUnifiedDesk}=await import('./core/desk-ui.mjs')
+    mountUnifiedDesk({runtime:activeRuntime,getState:()=>({mode:'demo',approved:false,nonce:'',revision:0})})
+    $('analyzeNoticeBtn').onclick=async()=>{
+      const out=await activeRuntime.analyzeNotice($('noticeDocText').value)
+      renderNoticeAnalysis($('noticeLabOut'),out)
+      $('noticeLabStatus').textContent='Local browser demo analysis complete.'
+    }
+    say('Demo mode active. Data stays in separate browser-local storage and never touches the backend.')
+    return
+  }
   s=await (await fetch('/api/state')).json()
-  if(location.protocol==="http:")mountTasks(()=>s)
+  runtimeMode=s.mode==='live'?'live':'local-offline'
+  if(location.protocol==="http:"){
+    const mounted=mountTasks(()=>s,async result=>{
+      s=await (await fetch('/api/state')).json()
+      render()
+      say('Linked draft opened for fresh review.')
+    })
+    activeRuntime=mounted.runtime
+    $('noticeLab').hidden=$('workflowDrawer').hidden=$('capDrawer').hidden=false
+    $('modeSwitch').hidden=false
+    activeRuntime.capabilities().then(c=>renderCapabilities($('capGrid'),c)).catch(()=>{})
+    activeRuntime.workflows().then(w=>renderWorkflowCatalog($('workflowCatalog'),w.workflows,tpl=>{
+      $('source').value=tpl.sample_request
+      $('noticeDocText').value=tpl.sample_notice
+      $('workflowDrawer').open=false
+      $('source').focus()
+      say('Loaded fictional template. Review before clicking Check details.')
+    })).catch(()=>{})
+    $('analyzeNoticeBtn').onclick=async()=>{
+      const file=$('noticeDocFile').files?.[0]
+      try{
+        let payload=$('noticeDocText').value
+        if(file){const fd=new FormData();fd.append('file',file);payload=fd}
+        const out=await activeRuntime.analyzeNotice(payload)
+        renderNoticeAnalysis($('noticeLabOut'),out)
+        $('noticeLabStatus').textContent='Notice analyzed locally. Review conflicts and requirements.'
+      }catch(err){
+        $('noticeLabStatus').textContent=err.message
+        $('noticeLabOut').replaceChildren()
+      }
+    }
+    $('advisoryBtn').onclick=async()=>{
+      try{
+        const adv=await activeRuntime.advisoryCheck(s.subject,s.body)
+        renderAdvisory($('advisoryOut'),adv)
+      }catch(err){
+        $('advisoryOut').textContent=err.message
+      }
+    }
+  }
   const offline=s.mode==='offline'
   $('mode').textContent=offline?'Offline':'Live'
   $('mode').classList.toggle('live',!offline)

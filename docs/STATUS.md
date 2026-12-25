@@ -1,13 +1,20 @@
-# Mudichachu · 25 December 2026
+# Mudichachu · 25 December 2026 (`feat/unified-platform`)
 
-[Public offline story](https://sudharsan-m-16.github.io/mudichachu/) · [Earlier publication](DEC25-PUBLICATION.md) · [Historical checks](ACCEPTANCE.md) · [Task evaluation](../eval/task-pilot.md)
+[Public offline story](https://sudharsan-m-16.github.io/mudichachu/) · [Architecture](ARCHITECTURE.md) · [Historical checks](ACCEPTANCE.md) · [Task evaluation](../eval/task-pilot.md)
 
-**Local backend.** Explicit SQLite saves survive restart. Approved snapshots include protected evidence. Profiles, stale versions, superseded proposals and checklist completion have regression coverage. The editor still expires after 30 minutes. The local database is plaintext. Use fictional inputs.
+**Branch status.** Local branch `feat/unified-platform` consolidates the interactive frontend into `web/core/` (shared design tokens, self-hosted fonts in `web/fonts/`, runtime adapter contract, Demo and Live adapters, and unified Pending Desk / notice / workflow / capability components) while keeping `main` unchanged and unpushed.
 
-**Verified offline.** 133 Python tests passed with one Starlette deprecation warning. Playwright saved corrected dates, isolated another browser context, recovered after a server restart and completed a manual checklist at mobile widths. A separate simulated model run exercised an unclear reply and a two-step reply. GitHub Pages remains an independent fictional browser sample.
+**Verified offline.**
+- Python: **159 passed**, 1 Starlette deprecation warning, **95%** combined statement/branch coverage (`ruff` clean).
+- Node frontend: **11 passed** (`tests/pages.test.mjs`, `tests/unified_frontend.test.mjs`); strict `connect-src 'none'` CSP and zero inline scripts on Pages.
+- Evaluations: `eval.run --offline` **5/5**; `eval.workflow_eval --write` **11/11** evidence cases (`naive_false_accepts: 8` vs `verbatim_false_accepts: 0`), **3/3** notice cases, Mayura round-trip and Prism deterministic advisory PASS.
+- Pages build & release scan: **24** public assets built (`scripts/build_pages.py`); **111** indexed files scanned cleanly (`scripts/check_release.py`).
+- Real Chromium Playwright: `browser-pages.js` (7 widths), `browser-access.js` (5 widths, 200% zoom, CLS ≤ 0.041), `browser.js` (6 widths, swap conflict, correction, Tamil explanation, clipboard equality, XSS escaping), `browser-unified.js` (capabilities, workflows, notice analyzer, prompt-injection guard, `/?mode=demo` isolation), `browser-tasks.js` + real FastAPI restart + `browser-resume.js` all **PASS**.
 
-**Live.** All seven authorized attempts used. One synthetic English recording reached AI draft, Tamil text, decoded audio, automated approval, exact API copy and SQLite save. A separate reply proposal identified a required student ID and 4 PM. Multi-intent planning returned application HTTP 422. No token totals or raw outputs retained. No further authorization remains.
+**Sarvam integrations.**
+- Previously live-verified (no new calls made; all 7 prior pilot attempts exhausted): Saaras v4, Sarvam 105B (note: multi-intent `plan` returned HTTP 422 on live pilot), Bulbul v3.
+- Offline contract-ready only (`verified_live: false`): Document AI (`/doc-ai/v1/job/extract` async flow; local text notice parser + upload magic-byte guard active), Mayura (`mayura:v1` `/translate` with placeholder masking and Hindi script checks), Prism (`sarvam-prism` `/v2/systemone` `noul` advisory check; deterministic cues active).
 
-**Earlier failures.** A physical voice correction needed typed recovery. A later recording stopped at a local grant mismatch. No new physical microphone, playback or independent student verification.
+**Enterprise scope.** Single-owner workflow demonstration templates (Academic, HR, Finance, Operations, Customer ops, Project). Not multi-tenant SSO/IAM production deployment.
 
-**Next.** Instrument usage and validation categories before another authorized run. Verify ambiguity and reply completion live, retest real speech, conduct student trials and Tamil review. Document AI, Mayura, Hindi, Prism and public live backend remain unverified. No cloud deployment.
+**Remaining owner actions.** Separate authorization before any live Sarvam call (especially multi-intent `plan` retest, Document AI, Mayura, Hindi, Prism, and fresh replies), physical microphone/playback check, independent student trials and fluent Tamil review, and approval before pushing/merging `feat/unified-platform` or deploying any cloud backend.

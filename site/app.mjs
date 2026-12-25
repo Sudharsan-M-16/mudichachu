@@ -1,5 +1,7 @@
 import {cases,stages,start,step,facts,draft,message,tamil,conflicts,restore,reminder} from './story.mjs'
 import {youtubeURL} from './config.mjs'
+import {createRuntime} from './core/runtime.mjs'
+import {renderCapabilities,renderNoticeAnalysis,renderWorkflowCatalog} from './core/desk-ui.mjs'
 const $=id=>document.getElementById(id)
 function menu(open){
  $('nav').classList.toggle('open',open)
@@ -165,4 +167,14 @@ $('plan').onclick=()=>{
  $('search').value=''
  $('filter').value='Priority'
  render();persist()
+}
+// Mount canonical shared modules in Demo mode (zero backend or network calls).
+const demoRuntime=createRuntime({mode:'demo'})
+demoRuntime.capabilities().then(data=>renderCapabilities($('sharedCaps'),data))
+demoRuntime.workflows().then(data=>renderWorkflowCatalog($('sharedWorkflows'),data.workflows,tpl=>{
+ $('siteNoticeText').value=tpl.sample_notice||tpl.sample_request
+ $('siteNoticeText').focus()
+}))
+$('siteNoticeBtn').onclick=async()=>{
+ renderNoticeAnalysis($('siteNoticeOut'),await demoRuntime.analyzeNotice($('siteNoticeText').value))
 }

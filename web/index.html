@@ -1,10 +1,10 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<link rel="icon" href="/icon.svg"><title>Mudichachu · Request desk</title><link rel="stylesheet" href="/app.css">
+<link rel="icon" href="/icon.svg"><title>Mudichachu · Request desk</title><link rel="stylesheet" href="/core/tokens.css"><link rel="stylesheet" href="/app.css">
 <script type="module" src="/app.js"></script></head>
 <body>
 <header><img src="/icon.svg" alt="" width="42" height="42"><div><strong>Mudichachu</strong><span lang="ta">முடிச்சாச்சு</span></div>
-<b id="mode">Loading</b><button id="reset" disabled>Clear</button></header>
+<b id="mode">Loading</b><span id="modeSub" hidden></span><a id="modeSwitch" class="mc-mode-pill is-demo" href="/?mode=demo" hidden>Switch to Demo</a><button id="reset" disabled>Clear</button></header>
 <dialog id="discardDialog" aria-labelledby="discardTitle" aria-describedby="discardCost">
 <h2 id="discardTitle">Clear this request?</h2>
 <p id="discardCost">You can’t undo this. Sarvam calls already used still count. You may need new permission to start again.</p>
@@ -74,6 +74,8 @@
 <div id="consent"><label><input type="checkbox" id="reviewed"> I reviewed the English wording and any claims outside the highlighted lines.</label>
 <label id="warning"><input type="checkbox" id="ack"> I checked any extra numbers, timing, claims or personal opinions.</label></div>
 <button class="primary" id="approve">Approve email</button>
+<button id="advisoryBtn" type="button" hidden>Check added claims (advisory)</button>
+<div id="advisoryOut"></div>
 <div id="finish" hidden>
 <h2 lang="ta">முடிச்சாச்சு!</h2>
 <p>Approved. Choose a recipient and send it yourself. Opening a draft shares the text with that app and may leave it in browser history.</p>
@@ -105,11 +107,33 @@
 <label for="capture">New task or several requests</label>
 <textarea id="capture" rows="2" maxlength="1200"></textarea>
 <button id="taskAdd">Save one task</button>
+<button id="taskLines" type="button">Split lines for review</button>
 <button id="fromSource">Use request text</button>
 <button id="taskSplit" hidden>Share with Sarvam to propose tasks</button>
 <button id="refreshTasks">Refresh desk</button>
 <p role="status" id="taskStatus"></p>
 <div id="proposal"></div><div id="tasks"></div>
 <button id="eraseTasks">Delete all saved tasks</button>
+</details>
+<details id="noticeLab" hidden>
+<summary>Notice &amp; document analyzer</summary>
+<p>Paste a circular or upload a text extract to spot deadlines with years, missing years, INR fees, required documents and prompt-injection text. Binary PDF/PNG/JPEG uploads validate magic bytes locally; live Sarvam Document AI remains gated without owner authorization.</p>
+<label for="noticeDocText">Notice text</label>
+<textarea id="noticeDocText" rows="4" maxlength="8000" placeholder="Internship deadline: 12 January 2027&#10;Bring original student ID."></textarea>
+<label for="noticeDocFile">Or upload notice (.txt, .pdf, .png, .jpg)</label>
+<input id="noticeDocFile" type="file" accept=".txt,.pdf,.png,.jpg,.jpeg">
+<button id="analyzeNoticeBtn" type="button">Analyze notice</button>
+<p id="noticeLabStatus" role="status"></p>
+<div id="noticeLabOut"></div>
+</details>
+<details id="workflowDrawer" hidden>
+<summary>Workflow templates · Academic &amp; Enterprise demo</summary>
+<p>Single-owner demonstration templates reusing the same confirmation, approval and audit steps. Selecting a template fills the request box without calling Sarvam.</p>
+<div id="workflowCatalog"></div>
+</details>
+<details id="capDrawer" hidden>
+<summary>Sarvam integrations &amp; runtime capabilities</summary>
+<p>Honest status reported by the active runtime. Unverified extensions never display as live.</p>
+<div id="capGrid"></div>
 </details>
 </main></body></html>

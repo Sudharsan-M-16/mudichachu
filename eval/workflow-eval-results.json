@@ -1,0 +1,110 @@
+{
+  "mode": "offline-synthetic",
+  "evidence_cases_total": 11,
+  "verbatim_correct": 11,
+  "naive_false_accepts": 8,
+  "verbatim_false_accepts": 0,
+  "notice_cases_total": 3,
+  "notice_correct": 3,
+  "mayura_roundtrip_pass": true,
+  "advisory_flag_pass": true,
+  "evidence_details": [
+    {
+      "case": "clipped_amount",
+      "expected": false,
+      "naive_accepts": true,
+      "verbatim_accepts": false,
+      "detail": "word_boundary"
+    },
+    {
+      "case": "dropped_negation_en",
+      "expected": false,
+      "naive_accepts": true,
+      "verbatim_accepts": false,
+      "detail": "missing_protected"
+    },
+    {
+      "case": "dropped_deadline",
+      "expected": false,
+      "naive_accepts": true,
+      "verbatim_accepts": false,
+      "detail": "missing_protected"
+    },
+    {
+      "case": "out_of_order_clauses",
+      "expected": false,
+      "naive_accepts": true,
+      "verbatim_accepts": false,
+      "detail": "out_of_order"
+    },
+    {
+      "case": "duplicate_quote",
+      "expected": false,
+      "naive_accepts": true,
+      "verbatim_accepts": false,
+      "detail": "duplicate_quote"
+    },
+    {
+      "case": "dropped_negation_ta",
+      "expected": false,
+      "naive_accepts": true,
+      "verbatim_accepts": false,
+      "detail": "missing_protected"
+    },
+    {
+      "case": "dropped_negation_hi",
+      "expected": false,
+      "naive_accepts": true,
+      "verbatim_accepts": false,
+      "detail": "missing_protected"
+    },
+    {
+      "case": "valid_multi_clause",
+      "expected": true,
+      "naive_accepts": true,
+      "verbatim_accepts": true,
+      "detail": "validated"
+    },
+    {
+      "case": "valid_amount_clause",
+      "expected": true,
+      "naive_accepts": true,
+      "verbatim_accepts": true,
+      "detail": "validated"
+    },
+    {
+      "case": "reply_invented_time",
+      "expected": false,
+      "naive_accepts": true,
+      "verbatim_accepts": false,
+      "detail": "missing_number"
+    },
+    {
+      "case": "reply_preserved_time",
+      "expected": true,
+      "naive_accepts": true,
+      "verbatim_accepts": true,
+      "detail": "validated"
+    }
+  ],
+  "notice_details": [
+    {
+      "case": "conflict_and_injection",
+      "conflict": true,
+      "injection_flagged": true,
+      "pass": true
+    },
+    {
+      "case": "matching_deadline_clean",
+      "conflict": false,
+      "injection_flagged": false,
+      "pass": true
+    },
+    {
+      "case": "amount_conflict_no_injection",
+      "conflict": true,
+      "injection_flagged": false,
+      "pass": true
+    }
+  ]
+}

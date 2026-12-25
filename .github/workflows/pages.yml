@@ -20,7 +20,7 @@ jobs:
         with:
           node-version: 22
       - run: python3 scripts/check_release.py
-      - run: node --check site/app.mjs && node --test tests/pages.test.mjs
+      - run: node --check site/app.mjs && node --check web/core/model.mjs && node --check web/core/runtime.mjs && node --check web/core/demo-adapter.mjs && node --check web/core/live-adapter.mjs && node --check web/core/desk-ui.mjs && node --check web/core/demo-story.mjs && node --test tests/pages.test.mjs tests/unified_frontend.test.mjs
       - run: python3 scripts/build_pages.py
       - uses: actions/upload-pages-artifact@v3
         with:

@@ -1,8 +1,4 @@
-@font-face{font-family:Fraunces;src:url(fraunces-latin-wght-normal.woff2);font-weight:100 900;font-display:swap}
-@font-face{font-family:Fraunces;src:url(fraunces-latin-wght-italic.woff2);font-weight:100 900;font-style:italic;font-display:swap}
-@font-face{font-family:Manrope;src:url(manrope-latin-wght-normal.woff2);font-weight:200 800;font-display:swap}
-@font-face{font-family:Tamil;src:url(noto-sans-tamil-tamil-wght-normal.woff2);font-weight:100 900;font-display:swap}
-:root{--cream:#f8f6ef;--wash:#efefe5;--paper:#fff;--green:#155746;--ink:#173c30;--leaf:#28745b;--muted:#53695e;--mint:#e8f1e9;--amber:#f5e8cc;--line:#dadfd5;--red:#91391f;--gold:#e4b55b;--display:Fraunces,Georgia,serif}
+/* Base tokens and self-hosted @font-face declarations come from core/tokens.css. */
 *{box-sizing:border-box}
 body{margin:0;background:var(--cream);color:var(--ink);font:500 16px/1.65 Manrope,Tamil,sans-serif;overflow-wrap:anywhere}
 [lang=ta]{font-family:Tamil,sans-serif;line-height:1.95}

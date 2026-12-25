@@ -15,7 +15,8 @@
 <meta property="og:url" content="https://sudharsan-m-16.github.io/mudichachu/">
 <link rel="canonical" href="https://sudharsan-m-16.github.io/mudichachu/">
 <link rel="icon" href="icon.svg">
-<link rel="preload" href="fraunces-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/fraunces-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="core/tokens.css">
 <link rel="stylesheet" href="style.css">
 <script type="module" src="app.mjs"></script>
 </head>
@@ -60,6 +61,7 @@
 <h2>Try the <em>story.</em></h2>
 <p>Pick a request. Check what changes, approve the wording and see what comes back. Everything here runs in your browser with fixed examples.</p>
 <noscript>Enable JavaScript to use the fictional sample.</noscript>
+<div class="mc-mode-banner"><span><strong class="mc-mode-pill is-demo">Demo · Simulated · No API calls</strong> Shared components with the local FastAPI backend. No credentials or live calls on Pages.</span><a href="#source">Run Live locally →</a></div>
 <div class="desk">
 <aside><h3>Pending Desk</h3><label>Find a task<input id="search" type="search" maxlength="45" autocomplete="off"></label>
 <select id="filter" aria-label="Filter tasks"><option>All tasks</option><option>Open</option><option>Priority</option><option>Waiting</option><option>Completed</option><option>Archived</option></select>
@@ -99,6 +101,8 @@
 <p>These integrations run in separately enabled local live sessions. This page uses scripted examples and written Tamil only.</p>
 <div class="stats"><div><strong>133</strong>Offline Python tests</div><div><strong>3</strong>Local Sarvam integrations</div><div><strong>5/5</strong>Controlled factual checks</div></div>
 <details><summary>What the tests tell us</summary><p>Five controlled cases include clean examples and planted errors. The earlier assisted evaluation completed 3 of 6 cases with uneven budgets. In an owner microphone trial, spoken correction failed and typed recovery led to Tamil playback. The owner found the Tamil complicated. The voice fix still needs a live retest. Independent student trials and fluent reviews are pending.</p><a href="https://github.com/Sudharsan-M-16/mudichachu/blob/main/eval/report.md">Read the evaluation ↗</a></details>
+<details><summary>Live capability status (shared runtime contract)</summary><div id="sharedCaps"></div></details>
+<details><summary>Notice analyzer &amp; enterprise workflows (offline demo)</summary><p>Try the same local notice parser and single-owner workflow catalog used in the backend app. Flags missing years, INR fees, document checklists and prompt-injection text without executing document instructions.</p><label for="siteNoticeText">Paste a fictional notice</label><textarea id="siteNoticeText" rows="3" maxlength="8000" placeholder="Internship deadline: 12 January 2027&#10;Bring original student ID."></textarea><button type="button" id="siteNoticeBtn">Analyze notice</button><div id="siteNoticeOut"></div><div id="sharedWorkflows"></div></details>
 </section>
 <section class="wash" id="demo" tabindex="-1"><div class="wrap pair">
 <div><div class="label">Product demonstration</div><h2>See Mudichachu <em>in action.</em></h2><p id="caption">The narrated video is coming soon. Explore the actual review screen or walk through the fictional request now.</p><a class="btn" href="#experience">Try the story →</a></div>

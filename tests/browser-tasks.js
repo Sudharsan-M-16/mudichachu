@@ -21,7 +21,7 @@ async page=>{
   await see('12 December 2026')
   await doIt('I sent it · waiting')
   await see('Waiting')
-  await at('tasks').locator('input[type=date]').fill('2027-01-07')
+  await at('tasks').getByLabel('Check again on').fill('2027-01-07')
   await doIt('Save reminder date')
   await see('2027-01-07')
   await fits()
