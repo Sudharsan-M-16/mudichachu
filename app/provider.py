@@ -11,6 +11,7 @@ import httpx
 
 from .domain import Violation, require
 from .prompts import PROMPTS, SYSTEM
+from .structured import INSTRUCTIONS, assemble, output_schema
 
 LEDGER = Path(".local/calls.json")
 EVAL_CAPS = {"stt": 4, "llm": 38, "tts": 2}
@@ -82,7 +83,15 @@ def reserve(path, kind):
                 # Absolute ceilings survive restarts. Never add a grant to current counts.
                 pilot = os.getenv("MUDICHACHU_PILOT") == "1"
                 grant = os.getenv("MUDICHACHU_CONTINUATION")
-                if grant == "4:41:2":
+                if grant == "4:61:2":
+                    require(
+                        pilot
+                        and kind == "llm"
+                        and c["stt"] == 4
+                        and c["tts"] == 2
+                        and 41 <= c["llm"] < 61
+                    )
+                elif grant == "4:41:2":
                     require(
                         pilot
                         and kind == "llm"
@@ -117,6 +126,7 @@ def reserve(path, kind):
 
 
 class Sarvam:
+    structured_tasks = frozenset()
     live = True
 
     def __init__(self, key, path=LEDGER, transport=None):
@@ -169,13 +179,20 @@ class Sarvam:
             ) from None
 
     async def chat(self, task, data):
+        structured = task in self.structured_tasks
+        instructions = INSTRUCTIONS[task] if structured else PROMPTS[task]
+        payload = data
+        if structured and task == "draft":
+            payload = {**data, "slots": [slot["role"] for slot in data["slots"]]}
         messages = [
-            {"role": "system", "content": SYSTEM + "\n" + PROMPTS[task]},
-            {"role": "user", "content": json.dumps(data, ensure_ascii=False)},
+            {"role": "system", "content": SYSTEM + "\n" + instructions},
+            {"role": "user", "content": json.dumps(payload, ensure_ascii=False)},
         ]
         require(len(json.dumps(messages, ensure_ascii=False).encode()) <= 8000)
         output = {}
-        if task == "explain":
+        if structured:
+            output["response_format"] = output_schema(task)
+        elif task == "explain":
             output["response_format"] = {
                 "type": "json_schema",
                 "json_schema": {
@@ -196,7 +213,9 @@ class Sarvam:
                 "model": "sarvam-105b",
                 "messages": messages,
                 "temperature": 0.1,
-                "reasoning_effort": None if task in ("draft", "explain") else "low",
+                "reasoning_effort": None
+                if structured or task in ("draft", "explain")
+                else "low",
                 # Reasoning counts toward this limit. Live extraction and drafting exhausted 2048.
                 "max_tokens": 2048 if task == "correct" else 4096,
                 "stream": False,
@@ -221,9 +240,13 @@ class Sarvam:
             "content",
         )
         try:
-            return strict(msg["content"])
+            parsed = strict(msg["content"])
         except (ValueError, RecursionError):
             raise Violation("malformed", "content") from None
+
+        if structured and task == "draft":
+            return assemble(parsed, data["slots"])
+        return parsed
 
     async def hear(self, raw, language):
         wav(raw)

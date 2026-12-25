@@ -1,0 +1,53 @@
+"""Operation-specific 105B contracts. Application checks still apply after parsing."""
+
+from pydantic import Field
+
+from .domain import Extraction, Patch, Strict, require, validate_slots
+
+
+class Prose(Strict):
+    subject: str = Field(min_length=1, max_length=140)
+    request: str = Field(min_length=1, max_length=900)
+
+
+INSTRUCTIONS = {
+    "extract": """Extract an academic request to an office or professor. Only use supplied evidence.
+Use certificate for bonafide, reimbursement for a submitted claim, general for other academic requests.
+For a complete request return ready, recipient, workflow, question null and at least one concise point covering the purpose and context.
+For every point and fact copy an exact unique source quote and source_id.
+For each explicit INR claim use kind amount, role amount, integer paise (rupees times 100), quote just the currency and number.
+For certificate dates use role request_date or application_deadline (internship), kind date, ISO value, quote just the date including year.
+Use short labels without numbers. Never infer dates, year, money, names, approvals or promises.
+Clarify only missing essentials with one question. Out of scope is unsupported.""",
+    "draft": """Write a concise English email subject and one polite request paragraph using the confirmed points.
+The server separately supplies greeting, complete fact sentences, and closing. Name the specific topic and requested action.
+No placeholders, braces, dates, numbers, currency or time expressions. Never add praise, commitments, attachments, names or outcomes.
+Do not repeat the protected sentences. Return only subject and request.""",
+    "correct": """Return one minimal change only for an explicit, unambiguous replacement of a named role.
+Copy the matching fact_id and the new source_id. Quote only the exact replacement date or currency amount from the new source.
+Use ISO date with the same confirmed year if omitted, or integer paise for explicit INR. Set point_change and question null.
+For negation, cancellation, unclear role, multiple changes or conflicting values return empty changes and one clarifying question. Never guess.""",
+}
+
+
+def output_schema(task):
+    model = {"draft": Prose, "extract": Extraction, "correct": Patch}[task]
+    return {
+        "type": "json_schema",
+        "json_schema": {
+            "name": task,
+            "strict": True,
+            "schema": model.model_json_schema(),
+        },
+    }
+
+
+def assemble(raw, slots):
+    prose = Prose.model_validate(raw)
+    require(prose.request.strip(), "semantic", "request")
+    validate_slots(prose.subject, [], "subject")
+    validate_slots(prose.request, [], "request")
+    return {
+        "subject": prose.subject,
+        "body": "\n".join([s["token"] for s in slots] + [prose.request]),
+    }

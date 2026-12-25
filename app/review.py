@@ -11,6 +11,7 @@ from .domain import (
     decorate,
     diagnostic,
     fill,
+    paise,
     quoted_amount,
     require,
     scan,
@@ -82,7 +83,10 @@ async def propose(fs, src, b, provider, workflow):
         ):
             return None
     value, retained = parsed(old, quote)
-    require(value != old["value"] and (not spoken or c.value == value))
+    require(value != old["value"])
+    if spoken:
+        proposed = paise(c.value) if old["kind"] == "amount" else c.value
+        require(proposed == value, "evidence", "changes.value")
     f = Fact(
         role=old["role"],
         kind=old["kind"],

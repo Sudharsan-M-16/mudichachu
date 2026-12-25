@@ -17,3 +17,23 @@ def test_candidate_does_not_change_production():
             and data["model"] == "sarvam-105b"
         )
         assert json.loads(json.dumps(data)) == data
+
+
+def test_prose_cannot_select_slots_or_insert_numbers():
+    import pytest
+
+    from app.structured import assemble
+
+    slots = [{"token": "{{fact_2}}"}, {"token": "{{fact_4}}"}]
+    good = {"subject": "Claim status", "request": "Could you check the travel claim?"}
+    assert assemble(good, slots)["body"] == "{{fact_2}}\n{{fact_4}}\n" + good["request"]
+    assert assemble(good, [])["body"] == good["request"]
+    for bad in (
+        {"request": "inline {{fact_2}}"},
+        {"subject": "₹12"},
+        {"request": "By Friday."},
+        {"request": " "},
+        {"body": "extra"},
+    ):
+        with pytest.raises(ValueError):
+            assemble(good | bad, slots)

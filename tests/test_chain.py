@@ -642,14 +642,31 @@ def test_reimbursement_diagnostics_are_specific_and_redacted(tmp_path):
     cases = [
         ({"private_external_key": "sensitive"}, "schema", "facts.0.unknown"),
         ({"value": 682.4}, "schema", "facts.0.value"),
-        ({"value": "68240"}, "schema", "facts.0.value"),
+        *[
+            ({"value": value}, "schema", "facts.0.value")
+            for value in (
+                "068240",
+                " 68240",
+                "+68240",
+                "-68240",
+                "68240.0",
+                "6.824e4",
+                "68,240",
+                "６８２４０",
+                "68240\n",
+                True,
+                False,
+                "1000000000001",
+            )
+        ],
+        ({"value": "68241"}, "evidence", "facts.0.value"),
         ({"quote": "sensitive"}, "evidence", "facts.0.quote"),
         ({"quote": "682.40"}, "evidence", "facts.0.quote"),
         ({"value": 682}, "evidence", "facts.0.value"),
         ({"role": "request_date"}, "semantic", "facts.0.role"),
     ]
     answers = [completion(dict(proposal, facts=[fact | bad])) for bad, _, _ in cases]
-    answers.append(completion(dict(proposal, facts=[fact])))
+    answers.append(completion(dict(proposal, facts=[fact | {"value": "68240"}])))
     with chain(tmp_path, answers) as (s, p, log):
         for _, category, field in cases:
             err = p("interpret", 422, text=text)["error"]

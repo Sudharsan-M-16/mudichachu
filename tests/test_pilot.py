@@ -196,3 +196,21 @@ def test_development_grant_uses_absolute_floor_and_ceiling(tmp_path, monkeypatch
         with pytest.raises(Unavailable):
             reserve(path, kind)
     assert json.loads(path.read_text()) == start | {"llm": 41}
+
+
+def test_structured_grant(tmp_path, monkeypatch):
+    monkeypatch.setenv("MUDICHACHU_PILOT", "1")
+    monkeypatch.setenv("MUDICHACHU_CONTINUATION", "4:61:2")
+    path = tmp_path / "calls.json"
+    base = {"stt": 4, "llm": 41, "tts": 2, "blocked": False}
+    for key in ("llm", "stt", "tts"):
+        path.write_text(json.dumps(base | {key: base[key] - 1}))
+        with pytest.raises(Unavailable):
+            reserve(path, "llm")
+    path.write_text(json.dumps(base))
+    for _ in range(20):
+        reserve(path, "llm")
+    for k in ("llm", "stt", "tts"):
+        with pytest.raises(Unavailable):
+            reserve(path, k)
+    assert json.loads(path.read_text()) == base | {"llm": 61}

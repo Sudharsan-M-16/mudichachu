@@ -25,11 +25,24 @@ class Evidence(Strict):
     quote: str = Field(min_length=1, max_length=500)
 
 
+def paise(value):
+    """Accept canonical decimal digits only. Never infer a rupees conversion."""
+    if type(value) is str and re.fullmatch(r"0|[1-9][0-9]{0,12}", value):
+        value = int(value)
+    require(type(value) is int and 0 <= value <= 10**12)
+    return value
+
+
 class Fact(Evidence):
     kind: Literal["date", "amount"]
     role: Literal["request_date", "application_deadline", "amount", "other"]
     label: str = Field(min_length=1, max_length=60)
     value: str | int
+
+    @field_validator("value")
+    @classmethod
+    def canonical_amount(cls, value, info):
+        return paise(value) if info.data.get("kind") == "amount" else value
 
 
 class Point(Evidence):
