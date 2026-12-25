@@ -24,6 +24,7 @@ from .domain import (
 )
 from .provider import IncompleteExtraction, Unavailable, configured, strict
 from .review import INVALID, explain, propose
+from .structured import masked_points
 
 FIELDS = {
     "interpret": {"text"},
@@ -247,6 +248,12 @@ async def apply(s, a, b, provider, current):
             install(s, d.subject, body)
 
         try:
+            if (
+                "draft" in getattr(provider, "structured_tasks", ())
+                and fs
+                and s["workflow"] in ("certificate", "reimbursement")
+            ):
+                data["points"] = masked_points(data["points"], fs)
             render(Draft.model_validate(await provider.chat("draft", data)))
         except INVALID as error:
             s["diagnostic"] = diagnostic("draft", error, "body")

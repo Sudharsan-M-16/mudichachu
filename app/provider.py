@@ -140,7 +140,7 @@ def reserve(path, kind, operation=None):
 
 
 class Sarvam:
-    structured_tasks = frozenset({"draft"})
+    structured_tasks = frozenset()
     live = True
 
     def __init__(self, key, path=LEDGER, transport=None):
@@ -303,6 +303,8 @@ class Sarvam:
 
 def configured():
     if os.getenv("MUDICHACHU_MODE") == "live":
+        if os.getenv("MUDICHACHU_CONTINUATION") == "6:65:3":
+            raise Unavailable("The Windows acceptance session has closed.")
         if os.getenv("GRANT_CONFIRMED") != "yes":
             raise Unavailable("Confirm grant first.")
         if os.getenv("MUDICHACHU_PILOT") != "1":

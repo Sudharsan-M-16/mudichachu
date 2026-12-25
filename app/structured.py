@@ -1,8 +1,10 @@
 """Operation-specific 105B contracts. Application checks still apply after parsing."""
 
+import re
+
 from pydantic import Field
 
-from .domain import Extraction, Patch, Strict, require, validate_slots
+from .domain import Extraction, Patch, Strict, require, scan, validate_slots
 
 
 class Prose(Strict):
@@ -51,3 +53,32 @@ def assemble(raw, slots):
         "subject": prose.subject,
         "body": "\n".join([s["token"] for s in slots] + [prose.request]),
     }
+
+
+def masked_points(points, facts):
+    """Candidate only. Withhold known values from prose generation, never alter evidence."""
+    labels = {
+        "request_date": "the confirmed request date",
+        "application_deadline": "the confirmed application deadline",
+        "amount": "the confirmed amount",
+    }
+    spans = {}
+    for fact in facts:
+        role = fact["role"]
+        if role in labels:
+            for text in {fact["quote"], fact["shown"]}:
+                spans.setdefault(text, set()).add(role)
+
+    def replace(match):
+        roles = spans[match.group()]
+        require(len(roles) == 1, "semantic", "points")
+        return labels[next(iter(roles))]
+
+    pattern = re.compile(
+        r"(?<!\w)(?:"
+        + "|".join(map(re.escape, sorted(spans, key=len, reverse=True)))
+        + r")(?!\w|[.,]\d)"
+    )
+    result = [pattern.sub(replace, point) if spans else point for point in points]
+    require(not any(map(scan, result)), "unprotected_quantity", "points")
+    return result

@@ -25,7 +25,7 @@ def completion(data):
 
 recipe = {
     "subject": "Certificate update",
-    "request": "Could you share an update?",
+    "body": "{{fact_1}}\n{{fact_2}}\nCould you share an update?",
 }
 caption = {"text": "சான்றிதழ் நிலை என்ன?\n{{fact_1}}\n{{fact_2}}"}
 
@@ -252,7 +252,7 @@ def test_bad_draft_retry(tmp_path):
         [
             completion(proposal()),
             completion(recipe | {"subject": "{{fact_1}}"}),
-            completion(recipe | {"request": "By Friday"}),
+            completion(recipe | {"body": "By Friday"}),
         ],
     ) as (s, p, _log):
         p("interpret", text=example)
@@ -528,7 +528,7 @@ def test_tanglish_amount_change(tmp_path, value):
         tmp_path,
         [
             completion(extract({"text": refund, "id": "s1"})),
-            completion({"subject": "Claim", "request": "Please advise."}),
+            completion({"subject": "Claim", "body": "{{fact_1}}\nPlease advise."}),
             {"transcript": voice},
             completion(change),
         ],
@@ -553,7 +553,7 @@ def test_invented_claim_requires_explicit_warning(tmp_path):
             tmp_path,
             [
                 completion(proposal()),
-                completion(recipe | {"request": recipe["request"] + "\n" + claim}),
+                completion(recipe | {"body": recipe["body"] + "\n" + claim}),
             ],
         ) as (s, p, _log):
             prepare(p)
@@ -683,9 +683,7 @@ def test_reimbursement_diagnostics_are_specific_and_redacted(tmp_path):
         assert s["items"][0]["shown"] == "₹682.40" and len(log) == len(cases) + 1
 
 
-def test_malformed_content_and_slot_failures(tmp_path, monkeypatch):
-    # Exercise the original slot contract retained for untested workflows.
-    monkeypatch.setattr(Sarvam, "structured_tasks", frozenset())
+def test_malformed_content_and_slot_failures(tmp_path):
     legacy = {"subject": "Update", "body": "{{fact_1}}\n{{fact_2}}\nPlease advise."}
     invalid = {
         "choices": [{"finish_reason": "stop", "message": {"content": "{private"}}]
@@ -727,8 +725,7 @@ def test_personal_endorsement_needs_review(tmp_path):
         [
             completion(proposal()),
             completion(
-                recipe
-                | {"request": recipe["request"] + "\nI deeply admire your expertise."}
+                recipe | {"body": recipe["body"] + "\nI deeply admire your expertise."}
             ),
         ],
     ) as (s, p, _):
@@ -856,7 +853,7 @@ def test_amount_phrase_preserves_whole_quote_and_paise(tmp_path):
         ],
     }
     response = {
-        "request": "Could you please let me know the status?",
+        "body": "{{fact_1}}\nCould you please let me know the status?",
         "subject": "Claim status",
     }
     with chain(tmp_path, [completion(proposed), completion(response)]) as (s, p, log):
@@ -898,8 +895,7 @@ def test_spoken_length_stop_offers_manual_repair(tmp_path):
         assert not s["approved"] and len(log) == 4
 
 
-def test_inline_only_slot_is_diagnosed_before_fallback(tmp_path, monkeypatch):
-    monkeypatch.setattr(Sarvam, "structured_tasks", frozenset())
+def test_inline_only_slot_is_diagnosed_before_fallback(tmp_path):
     resp = {"subject": "Update"} | {
         "body": "Please review. {{fact_1}} Then advise. {{fact_2}}"
     }
@@ -913,7 +909,8 @@ def test_inline_only_slot_is_diagnosed_before_fallback(tmp_path, monkeypatch):
         assert s["stage"] == "confirmed" and not s["body"] and len(log) == 2
 
 
-def test_protected_draft_is_assembled_from_server_slots(tmp_path):
+def test_protected_draft_is_assembled_from_server_slots(tmp_path, monkeypatch):
+    monkeypatch.setattr(Sarvam, "structured_tasks", frozenset({"draft"}))
     prose = {
         "subject": "Progress inquiry",
         "request": "Could you update me on my certificate?",
@@ -953,3 +950,29 @@ def test_empty_clarification_reports_missing_question(tmp_path):
             "field": "question",
         }
         assert s["stage"] == "input" and not s["items"] and len(log) == 1
+
+
+def test_quantity_in_candidate_prose_blocks_export_even_after_masking(
+    tmp_path, monkeypatch
+):
+    monkeypatch.setattr(Sarvam, "structured_tasks", frozenset({"draft"}))
+    extracted = proposal()
+    extracted["points"][0]["text"] = (
+        "Check the certificate requested on December 12, 2026."
+    )
+    reply = {
+        "subject": "Office enquiry",
+        "request": "Could you update me about December 12, 2026?",
+    }
+    with chain(tmp_path, [completion(extracted), completion(reply)]) as (s, p, log):
+        prepare(p)
+        assert s["stage"] == "confirmed" and not s["approved"] and not s["body"]
+        assert s["diagnostic"] == {
+            "stage": "draft",
+            "category": "unprotected_quantity",
+            "field": "request",
+        }
+        assert s["items"][0]["value"] == "2026-12-12"
+        p("approve", 422, digest=s["digest"], review=True)
+        p("copy", 422, digest=s["digest"])
+        assert len(log) == 2 and b"2026" not in log[-1].content

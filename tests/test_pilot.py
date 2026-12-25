@@ -236,3 +236,15 @@ def test_device_session_cannot_retry_or_exchange_operations(tmp_path, monkeypatc
         "tts": 3,
         "blocked": False,
     }
+
+
+def test_retired_device_grant_cannot_resume(monkeypatch):
+    from app.provider import configured
+
+    monkeypatch.setenv("MUDICHACHU_MODE", "live")
+    monkeypatch.setenv("MUDICHACHU_PILOT", "1")
+    monkeypatch.setenv("MUDICHACHU_CONTINUATION", "6:65:3")
+    monkeypatch.setenv("GRANT_CONFIRMED", "yes")
+    monkeypatch.setenv("SARVAM_API_KEY", "dummy")
+    with pytest.raises(Unavailable, match="closed"):
+        configured()
