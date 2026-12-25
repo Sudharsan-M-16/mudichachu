@@ -183,7 +183,7 @@ async def apply(s, a, b, provider, current):
             body="",
         )
         if e.state == "clarify":
-            require(e.question and s["questions"] < 2)
+            require(e.question and s["questions"] < 2, "semantic", "question")
             s["question"] = safe_question(e.question)
             s["questions"] += 1
         elif e.state == "ready":

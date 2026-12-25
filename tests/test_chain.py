@@ -941,3 +941,15 @@ def test_protected_draft_is_assembled_from_server_slots(tmp_path):
             p("copy", digest=s["digest"])["copy"]
             == "Subject: Progress inquiry\n\n" + s["body"]
         )
+
+
+def test_empty_clarification_reports_missing_question(tmp_path):
+    answer = proposal() | {"state": "clarify", "question": None}
+    with chain(tmp_path, [completion(answer)]) as (s, p, log):
+        err = p("interpret", 422, text=example)["error"]
+        assert err["diagnostic"] == {
+            "stage": "extract",
+            "category": "semantic",
+            "field": "question",
+        }
+        assert s["stage"] == "input" and not s["items"] and len(log) == 1
