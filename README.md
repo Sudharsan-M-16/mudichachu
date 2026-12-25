@@ -1,10 +1,31 @@
 # Mudichachu · முடிச்சாச்சு
 
-**Say what you’ve been putting off. Check the facts. Send it yourself.**
+**Say it your way. Get it done.**
 
-A student needs a bonafide certificate for an internship. They remember the deadline as **10 January**. The notice says **12 January**. Mudichachu shows both sources and waits for a choice. The date the student asked for the certificate stays put.
+[**Try the interactive demo →**](https://sudharsan-m-16.github.io/mudichachu/) · [Run locally](#try-it-locally) · [Architecture](#how-it-works) · [Evaluation](eval/report.md)
 
-[Try the interactive story](https://sudharsan-m-16.github.io/mudichachu/) · [Try the local sample](#try-it-locally) · [How the checks work](#how-it-works) · [Measured results and failures](#release-evidence--dec-25)
+Mudichachu helps students finish formal requests they keep putting off. Speak in Tamil or Tanglish, check the dates and amounts against your own words, then hear what the English email means in Tamil before deciding whether to send it.
+
+[![Open the interactive Mudichachu sample](docs/pages-1440.png)](https://sudharsan-m-16.github.io/mudichachu/)
+
+## Try a two-minute story
+
+You asked for a certificate on **18 March**. You remember the internship deadline as **15 April**, but the notice says **12 April**. Which date goes into the email?
+
+1. Open [**Pending Desk**](https://sudharsan-m-16.github.io/mudichachu/#experience) and select **Conflicting deadline**. Compare the two sources and choose the deadline. Check that the request date stays on 18 March.
+2. Confirm the details. Expand a highlighted sentence to see its source. Read the Tamil explanation before approving.
+3. Simulate the handoff, download a reminder, load the office reply and check off the final action.
+4. [Swap both dates on purpose](https://sudharsan-m-16.github.io/mudichachu/#trust). A check that only looks for the right numbers would miss both errors.
+
+| Experience | What runs | What you need |
+|---|---|---|
+| [Public website](https://sudharsan-m-16.github.io/mudichachu/) | Interactive fictional tasks, written Tamil, simulated replies and local browser history | A browser |
+| Local offline app | FastAPI, example requests, pasted notice comparison, review, real draft handoffs and calendar files | Python 3.12 and uv |
+| Local live app | Saaras speech recognition, Sarvam 105B extraction and drafting, Bulbul Tamil audio | Separate [live authorization and limits](docs/PILOT.md) |
+
+You choose the recipient and press send. The public website never calls Sarvam. A highlighted sentence confirms only the checked details. Review the rest of the wording yourself.
+
+## Inside the local app
 
 | Check the request | Resolve the mismatch | Review and approve |
 |---|---|---|
@@ -135,4 +156,4 @@ uv run --offline python scripts/check_release.py
 
 [Acceptance evidence](docs/ACCEPTANCE.md) includes browser reproduction. [Phone view](docs/review-390.png) · [Design and browser findings](docs/DESIGN.md) · [Owner recording and submission checklist](docs/SUBMISSION.md).
 
-Pre-event planning included discussions with ChatGPT and Claude. Codex assisted implementation, testing and documentation from those specifications. The owner must verify event eligibility and publication rights. No hosted deployment, organizer acceptance or license grant is implied.
+Pre-event planning included discussions with ChatGPT and Claude. Codex assisted implementation, testing and documentation from those specifications. The owner must verify event eligibility and publication rights. GitHub Pages hosts the browser sample only. Organizer acceptance and licensing are separate.
