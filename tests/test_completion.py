@@ -1,0 +1,99 @@
+import json
+from pathlib import Path
+
+import pytest
+from test_chain import chain, completion, prepare, proposal
+
+from app.domain import Fact, decorate, scan, verify
+from app.provider import Unavailable, reserve
+from app.structured import masked_points
+
+
+def test_quantity_labels():
+    labels = json.loads(Path("eval/quantities.json").read_text())
+    assert [s for s in labels["clear"] if scan(s)] == []
+    assert [s for s in labels["flag"] if not scan(s)] == []
+
+
+def test_extended_evidence_and_equivalent_context():
+    for role, kind, value, quote, variants in [
+        (
+            "request_date",
+            "date",
+            "2033-11-24",
+            "I requested my certificate on November 24th, 2033.",
+            ["24 November 2033", "2033-11-24", "November 24, 2033", "24th Nov 2033"],
+        ),
+        (
+            "amount",
+            "amount",
+            274560,
+            "I submitted a reimbursement claim for ₹2,745.60.",
+            ["Rs. 2745.60", "INR 2,745.60", "₹2745.60", "2745.60 rupees"],
+        ),
+    ]:
+        f = Fact(
+            kind=kind,
+            role=role,
+            value=value,
+            source_id="s1",
+            quote=quote,
+            label="Value",
+        )
+        workflow = "certificate" if kind == "date" else "reimbursement"
+        verify(f, quote, workflow)
+        item = decorate(f, "fact_1")
+        assert item["quote"] == quote
+        for v in variants:
+            assert masked_points(["Ask about (" + v + ")."], [item]) == [
+                "Ask about (the confirmed " + role.replace("_", " ") + ")."
+            ]
+        for bad in [
+            quote + quote,
+            quote + " or ₹91",
+            quote + " and May 9.",
+            quote.replace("I ", "I never "),
+        ]:
+            with pytest.raises(ValueError):
+                verify(f.model_copy(update={"quote": bad}), bad, workflow)
+        with pytest.raises(ValueError):
+            verify(
+                f.model_copy(update={"quote": quote.replace("I ", "They ")}),
+                quote,
+                workflow,
+            )
+        for bad in [
+            "11/24/2033",
+            "2033-11-240",
+            "₹2745.601",
+            "₹2,745.61",
+            "11-24-2033",
+        ]:
+            with pytest.raises(ValueError):
+                masked_points([bad], [item])
+
+
+def test_no_draft_grant_exchange(monkeypatch, tmp_path):
+    monkeypatch.setenv("MUDICHACHU_PILOT", "1")
+    monkeypatch.setenv("MUDICHACHU_CONTINUATION", "5:69:2")
+    path = tmp_path / "calls.json"
+    path.write_text('{"stt":5,"llm":63,"tts":2,"blocked":false}')
+    for k, op in [("stt", "stt"), ("llm", "extract"), ("tts", "tts")]:
+        with pytest.raises(Unavailable):
+            reserve(path, k, op)
+    for _ in range(6):
+        reserve(path, "llm", "draft")
+    with pytest.raises(Unavailable):
+        reserve(path, "llm", "draft")
+
+
+def test_basic_draft_after_failure_without_retry(tmp_path):
+    with chain(tmp_path, [completion(proposal()), completion({})]) as (s, p, log):
+        prepare(p)
+        assert s["stage"] == "confirmed" and "status" in s["suggestion"]
+        p("recover", request=s["suggestion"])
+        assert s["composition"] == "basic" and len(log) == 2 and not s["approved"]
+        assert "status" in s["body"] and "10 January 2027" in s["body"]
+        p("copy", 422, digest=s["digest"])
+        p("approve", review=True, digest=s["digest"])
+        assert p("copy", digest=s["digest"])["copy"].endswith(s["body"])

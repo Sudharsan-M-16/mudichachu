@@ -156,6 +156,21 @@ months = [
 
 
 def scan(text):
+    # Only remove a sentence-opening modal, still scan the whole remaining request.
+    text = re.sub(
+        r"(?m)(^|[.!?] +)May (?=I (?:request|ask|have|receive|know|check|follow)\b)",
+        r"\1",
+        text,
+    )
+    regional = re.search(
+        r"மே மாதம்|வரும் (?:வாரம்|மாதம்)|அரை (?:மணி|நாள்)|"
+        r"\b(?:naalaikku|naalai|indru|netru|roobai|rooba|rupai|"
+        r"(?:oru|onnu|rendu|irandu|moonu|naalu|anju|aaru|ezhu|ettu|onbadhu|pathu) (?:naal|vaaram|maasam|mani|days?))\b",
+        text,
+        re.IGNORECASE,
+    )
+    if regional:
+        return regional
     words = [
         "rs",
         "inr",
@@ -284,9 +299,61 @@ def clean_date(quote):
     )
 
 
+# Match whole explicit values only. Slash dates have no locale contract.
+_MONTH = "(?:" + "|".join(months + [m[:3] for m in months]) + ")"
+_DAY = r"[0-9]{1,2}(?:st|nd|rd|th)?"
+_NUMBER = r"(?:[0-9]{1,3}(?:,[0-9]{3})+|[0-9]+)(?:\.[0-9]{1,2})?"
+VALUE = re.compile(
+    rf"(?<![\w+\-])(?:[0-9]{{4}}-[0-9]{{2}}-[0-9]{{2}}|{_DAY} {_MONTH} [0-9]{{4}}|"
+    rf"{_MONTH} {_DAY},? [0-9]{{4}}|(?:₹|Rs\.?|INR) *{_NUMBER}|{_NUMBER} (?:rupees?|ரூபாய்))(?!\w|[.,][0-9])",
+    re.IGNORECASE,
+)
+
+
+def explicit_value(text):
+    if re.search(r"₹|INR|Rs\.?|rupees?|ரூபாய்", text, re.IGNORECASE):
+        return quoted_amount(text)
+    clean = clean_date(text).replace(",", "")
+    for fmt in ("%Y-%m-%d", "%d %B %Y", "%B %d %Y", "%d %b %Y", "%b %d %Y"):
+        try:
+            return datetime.strptime(clean, fmt).date().isoformat()
+        except ValueError:
+            pass
+    raise ValueError("Unsupported explicit date")
+
+
+def evidence_span(f):
+    """Keep the source quote intact. Resolve longer spans only in bounded positive frames."""
+    matches = list(VALUE.finditer(f.quote))
+    if len(matches) != 1:
+        return f.quote
+    match = matches[0]
+    if match[0] == f.quote:
+        return f.quote
+    frames = {
+        "amount": r"(?:i )?(?:submitted (?:a |my )?)?(?:travel |book |bus fare |lab supplies )?reimbursement claim (?:for|of) VALUE",
+        "request_date": r"(?:i )?requested (?:a |my |the )?(?:bonafide )?certificate on VALUE",
+        "application_deadline": r"(?:my )?internship (?:application )?deadline(?: is| was|:)? VALUE",
+    }
+    frame = f.quote[: match.start()] + "VALUE" + f.quote[match.end() :]
+    if f.role in frames and re.fullmatch(frames[f.role] + r"[.]?", frame, re.IGNORECASE):
+        return match[0]
+    return f.quote
+
+
 def verify(f, source, workflow, path="fact"):
     require(f.quote.strip() and source.count(f.quote) == 1, "evidence", path + ".quote")
-    left, _, right = source.partition(f.quote)
+    span = evidence_span(f)
+    require(source.count(span) == 1, "evidence", path + ".quote")
+    left, _, right = source.partition(span)
+    if span != f.quote:
+        require(
+            not re.search(
+                r"\b(?:not|never|cancelled|wrong|no)\b", left.split(".")[-1], re.IGNORECASE
+            ),
+            "evidence",
+            path + ".quote",
+        )
     require(
         not (left[-1:].isdigit() or right[:1].isdigit()), "evidence", path + ".quote"
     )
@@ -309,7 +376,7 @@ def verify(f, source, workflow, path="fact"):
             path + ".role",
         )
     if f.role in ("request_date", "application_deadline"):
-        before = source.split(f.quote, 1)[0].lower()
+        before = left.lower()
         clause = re.split(r"[.!?;\n]", before)[-1]
         deadline = max(clause.rfind(word) for word in ("deadline", "கடைசி"))
         request = max(
@@ -322,7 +389,7 @@ def verify(f, source, workflow, path="fact"):
                 path + ".role",
             )
     if f.kind == "amount":
-        if f.quote[0].isdigit():
+        if span[0].isdigit():
             require(
                 not re.search(r"[\d₹.,+-]\s*\Z", left),
                 "evidence",
@@ -331,28 +398,15 @@ def verify(f, source, workflow, path="fact"):
         tail = right
         require(not re.match(r"(?:[.,]?\d|\s+\d)", tail), "evidence", path + ".quote")
         try:
-            parsed = quoted_amount(f.quote) if f.role == "amount" else amount(f.quote)
+            parsed = quoted_amount(span) if f.role == "amount" else amount(span)
         except ValueError:
             raise Violation("evidence", path + ".quote") from None
         require(parsed == f.value, "evidence", path + ".value")
     else:
-        day = date.fromisoformat(f.value)
-        require(
-            clean_date(f.quote).lower()
-            in [
-                day.strftime(fmt).lower()
-                for fmt in [
-                    "%Y-%m-%d",
-                    "%-d %B %Y",
-                    "%d %B %Y",
-                    "%B %-d, %Y",
-                    "%B %-d %Y",
-                    "%-d %b %Y",
-                ]
-            ],
-            "evidence",
-            path + ".value",
-        )
+        try:
+            require(VALUE.fullmatch(span) and explicit_value(span) == f.value)
+        except ValueError:
+            raise Violation("evidence", path + ".value") from None
 
 
 def decorate(f, id):
@@ -361,6 +415,9 @@ def decorate(f, id):
         "token": "{{" + id + "}}",
         "shown": display(f.value),
     }
+    span = evidence_span(f)
+    if span != f.quote:
+        row["value_quote"] = span
     if f.role in frames:
         row["label"] = {
             "request_date": "Certificate request date",

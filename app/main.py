@@ -9,6 +9,7 @@ from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
 
 from . import fixtures
+from .composition import basic, suggestion
 from .domain import (
     Draft,
     Extraction,
@@ -30,6 +31,7 @@ FIELDS = {
     "interpret": {"text"},
     "confirm": {"include"},
     "draft": set(),
+    "recover": {"request"},
     "edit": {"subject", "body"},
     "speak": {"digest"},
     "copy": {"digest"},
@@ -79,6 +81,8 @@ def initial():
         "serial": 0,
         "diagnostic": None,
         "draft_errors": 0,
+        "composition": "",
+        "suggestion": "",
         "needs_request": False,
     }
 
@@ -220,8 +224,10 @@ async def apply(s, a, b, provider, current):
         items = [i for i in s["items"] if i["id"] in b["include"]]
         require(len(items) == len(b["include"]) and any("text" in i for i in items))
         s.update(items=items, stage="confirmed", draft_errors=0)
-    elif a == "draft":
+    elif a in ("draft", "recover"):
         require(stage == "confirmed")
+        recover = a == "recover"
+        require(bool(s["draft_errors"]) == recover)
         fs = facts(s)
         data = {
             "workflow": s["workflow"],
@@ -235,7 +241,11 @@ async def apply(s, a, b, provider, current):
 
         def render(d):
             validate_slots(d.subject, [], "subject")
-            filled = fill(d.body, fs, "line")
+            # Validate any legacy model tokens before discarding their placement.
+            tokens = [f["token"] for f in fs]
+            validate_slots(d.body, tokens)
+            prose = [line for line in d.body.splitlines() if line not in tokens]
+            filled = fill("\n".join(tokens + prose), fs, "line")
             require(
                 len(d.body.split()) < 100
                 and any(
@@ -247,34 +257,27 @@ async def apply(s, a, b, provider, current):
             require(not issues and not warning)
             install(s, d.subject, body)
 
-        try:
-            if (
-                "draft" in getattr(provider, "structured_tasks", ())
-                and fs
-                and s["workflow"] in ("certificate", "reimbursement")
-            ):
-                data["points"] = masked_points(data["points"], fs)
-            render(Draft.model_validate(await provider.chat("draft", data)))
-        except INVALID as error:
-            s["diagnostic"] = diagnostic("draft", error, "body")
-            s["draft_errors"] += 1
-            if s["draft_errors"] == 1:
-                s["notice"] = (
-                    "Draft rejected. Retry once for a checked draft or fallback."
+        if recover:
+            render(basic(s["workflow"], b["request"], fs))
+            source(s, b["request"], "manual")
+            s.update(
+                composition="basic",
+                notice="Basic draft · check your request before approval.",
+            )
+        else:
+            try:
+                if "draft" in getattr(provider, "structured_tasks", ()) and fs:
+                    data["points"] = masked_points(data["points"], fs)
+                render(Draft.model_validate(await provider.chat("draft", data)))
+            except INVALID as error:
+                s["diagnostic"] = diagnostic("draft", error, "body")
+                s.update(
+                    draft_errors=1,
+                    suggestion=suggestion(s["workflow"], data["points"]),
+                    notice="Draft rejected. Your details are safe. Check the request below to build a basic email locally.",
                 )
                 return
-            subject, ask, _ = fixtures.requests[s["workflow"]]
-            if s["workflow"] == "general":
-                subject, ask = "Request for assistance", "Could you please advise me?"
-            render(
-                Draft(subject=subject, body="\n".join([f["token"] for f in fs] + [ask]))
-            )
-            if s["workflow"] == "general":
-                s["neutral_body"] = s["body"]
-                s["needs_request"] = True
-            s["notice"] = (
-                "Neutral fallback. Edit the wording to include your request before approval."
-            )
+            s["composition"] = "ai" if provider.live else "fixture"
         s["original"] = s["body"]
         s["original_subject"] = s["subject"]
     elif a == "speak":

@@ -94,7 +94,15 @@ def reserve(path, kind, operation=None):
                 # Absolute ceilings survive restarts. Never add a grant to current counts.
                 pilot = os.getenv("MUDICHACHU_PILOT") == "1"
                 grant = os.getenv("MUDICHACHU_CONTINUATION")
-                if grant == "6:65:3":
+                if grant == "5:69:2":
+                    require(
+                        pilot
+                        and (kind, operation) == ("llm", "draft")
+                        and c["stt"] == 5
+                        and c["tts"] == 2
+                        and 63 <= c["llm"] < 69
+                    )
+                elif grant == "6:65:3":
                     position = (c["stt"], c["llm"], c["tts"])
                     require(pilot and DEVICE_STEPS.get(position) == (kind, operation))
                 elif grant == "4:61:2":
@@ -196,7 +204,7 @@ class Sarvam:
         structured = task in self.structured_tasks and (
             task != "draft"
             or (
-                data.get("workflow") in ("certificate", "reimbursement")
+                data.get("workflow") in ("certificate", "reimbursement", "general")
                 and bool(data.get("slots"))
             )
         )

@@ -246,21 +246,22 @@ def test_delayed(tmp_path):
     asyncio.run(run())
 
 
-def test_bad_draft_retry(tmp_path):
+@pytest.mark.parametrize("bad", [{"subject": "{{fact_1}}"}, {"body": "By Friday"}])
+def test_bad_draft_local_recovery(tmp_path, bad):
     with chain(
         tmp_path,
         [
             completion(proposal()),
-            completion(recipe | {"subject": "{{fact_1}}"}),
-            completion(recipe | {"body": "By Friday"}),
+            completion(recipe | bad),
         ],
     ) as (s, p, _log):
         p("interpret", text=example)
         p("confirm", include=["fact_1", "fact_2", "p3"])
         p("draft")
         assert s["stage"] == "confirmed" and not s["body"]
-        p("draft")
-        assert "fallback" in s["notice"] and "12 December 2026" in s["body"]
+        p("draft", 422)
+        p("recover", request=s["suggestion"])
+        assert s["composition"] == "basic" and "12 December 2026" in s["body"]
         p("draft", 422)
 
 
@@ -349,21 +350,22 @@ def test_truncated_draft_preserves_confirmation(tmp_path):
         assert len(log) == 2 and json.loads(log[-1].content)["max_tokens"] == 4096
 
 
-def test_draft_reasoning_and_second_length_stop(tmp_path):
+@pytest.mark.parametrize("limit", [2048, 4096])
+def test_draft_reasoning_and_length_stop(tmp_path, limit):
     exhausted = [
         {
             "choices": [{"finish_reason": "length", "message": {"content": ""}}],
             "usage": {"prompt_tokens": 365, "completion_tokens": limit},
         }
-        for limit in (2048, 4096)
     ]
     with chain(tmp_path, [completion(proposal()), *exhausted]) as (s, p, log):
         p("interpret", text=example)
         p("confirm", include=["fact_1", "fact_2", "p3"])
         p("draft")
         assert len(log) == 2 and s["stage"] == "confirmed"
-        p("draft")
-        assert len(log) == 3 and "fallback" in s["notice"]
+        p("draft", 422)
+        p("recover", request=s["suggestion"])
+        assert len(log) == 2 and s["composition"] == "basic"
         assert not s["approved"] and "10 January 2027" in s["body"]
         for request in log[1:]:
             assert json.loads(request.content)["reasoning_effort"] is None
@@ -606,14 +608,14 @@ def test_general_fallback_does_not_invent_request(tmp_path):
         [
             completion(extract({"text": general, "id": "s1"})),
             completion({}),
-            completion({}),
         ],
     ) as (s, p, _):
         p("interpret", text=general)
         p("confirm", include=["p1"])
         p("draft")
-        p("draft")
-        assert "fallback" in s["notice"] and "recommendation" not in s["body"]
+        p("recover", 422, request="")
+        p("recover", 422, request="Please respond by Monday.")
+        assert not s["body"] and not s["suggestion"]
         p("approve", 422, digest=s["digest"], review=True)
 
 
@@ -695,7 +697,6 @@ def test_malformed_content_and_slot_failures(tmp_path):
             invalid,
             completion(proposal()),
             completion(legacy | {"body": "{{fact_2}}\nPlease advise."}),
-            completion(legacy),
         ],
     ) as (s, p, _):
         envelope = p("interpret", 422, text=example)["error"]
@@ -715,7 +716,7 @@ def test_malformed_content_and_slot_failures(tmp_path):
             "category": "missing_slot",
             "field": "body",
         }
-        p("draft")
+        p("recover", request=s["suggestion"])
         assert not s["diagnostic"] and not s["issues"]
 
 

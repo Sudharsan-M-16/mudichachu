@@ -1,10 +1,17 @@
 """Operation-specific 105B contracts. Application checks still apply after parsing."""
 
-import re
-
 from pydantic import Field
 
-from .domain import Extraction, Patch, Strict, require, scan, validate_slots
+from .domain import (
+    VALUE,
+    Extraction,
+    Patch,
+    Strict,
+    explicit_value,
+    require,
+    scan,
+    validate_slots,
+)
 
 
 class Prose(Strict):
@@ -62,23 +69,20 @@ def masked_points(points, facts):
         "application_deadline": "the confirmed application deadline",
         "amount": "the confirmed amount",
     }
-    spans = {}
+    by_value = {}
     for fact in facts:
-        role = fact["role"]
-        if role in labels:
-            for text in {fact["quote"], fact["shown"]}:
-                spans.setdefault(text, set()).add(role)
+        by_value.setdefault(fact["value"], []).append(fact)
 
     def replace(match):
-        roles = spans[match.group()]
-        require(len(roles) == 1, "semantic", "points")
-        return labels[next(iter(roles))]
+        matches = by_value.get(explicit_value(match[0]), [])
+        require(len(matches) == 1, "semantic", "points")
+        fact = matches[0]
+        return (
+            labels[fact["role"]]
+            if fact["role"] in labels
+            else "the confirmed " + fact["label"]
+        )
 
-    pattern = re.compile(
-        r"(?<!\w)(?:"
-        + "|".join(map(re.escape, sorted(spans, key=len, reverse=True)))
-        + r")(?!\w|[.,]\d)"
-    )
-    result = [pattern.sub(replace, point) if spans else point for point in points]
+    result = [VALUE.sub(replace, point) for point in points]
     require(not any(map(scan, result)), "unprotected_quantity", "points")
     return result
