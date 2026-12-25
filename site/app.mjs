@@ -140,10 +140,10 @@ $('erase').onclick=()=>{
  try{localStorage.removeItem(key);say('All sample history cleared.')}catch{say('Clear site storage in browser settings.')}
 }
 if(youtubeURL){
- const link=new URL(youtubeURL)
+ const link=new URL(youtubeURL,location.href)
  const id=link.hostname==='youtu.be'?link.pathname.slice(1):['www.youtube.com','youtube.com'].includes(link.hostname)?link.searchParams.get('v'):''
  if(/^[a-zA-Z0-9_-]{11}$/.test(id)){
- $('caption').textContent='A real voice. A real task. A complete workflow. Play to connect to YouTube.'
+ $('caption').textContent='Watch the narrated walkthrough. Play to connect to YouTube.'
  const b=document.createElement('button')
  b.textContent='Play demo'
  $('video').append(b)

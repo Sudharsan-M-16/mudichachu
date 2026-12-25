@@ -1,4 +1,4 @@
-# Mudichachu · 25 December 2026 · Pages release candidate
+# Mudichachu · 25 December 2026 · Pages release
 
 [Previous publication and failures](DEC25-PUBLICATION.md) · [Acceptance](ACCEPTANCE.md) · [Pilot](PILOT.md) · [Hosting](RUNBOOK.md)
 
@@ -12,4 +12,6 @@
 
 **NOT RUN.** Hosted backend, provider billing integration, external mail or chat clients, physical phone, independent trials, document upload, additional languages and Prism. No new provider calls or credits spent.
 
-**Next.** Verify Pages deployment, add a captioned video URL after owner review and test the public story on mobile data.
+**Published.** [Public browser sample](https://sudharsan-m-16.github.io/mudichachu/) verified signed out on d9d684e. All 17 assets matched and the seven-width workflow passed. The player was tested with an intercepted embed.
+
+**Next.** Add a captioned video URL after owner review and test the public story on mobile data.
