@@ -71,7 +71,18 @@ def wav(raw, upload=True):
         raise ValueError() from None
 
 
-def reserve(path, kind):
+DEVICE_STEPS = {
+    (4, 61, 2): ("stt", "stt"),
+    (5, 61, 2): ("llm", "extract"),
+    (5, 62, 2): ("llm", "draft"),
+    (5, 63, 2): ("stt", "stt"),
+    (6, 63, 2): ("llm", "correct"),
+    (6, 64, 2): ("llm", "explain"),
+    (6, 65, 2): ("tts", "tts"),
+}
+
+
+def reserve(path, kind, operation=None):
     try:
         with path.with_suffix(".lock").open("a") as lock:
             fcntl.flock(lock, fcntl.LOCK_EX)
@@ -83,7 +94,10 @@ def reserve(path, kind):
                 # Absolute ceilings survive restarts. Never add a grant to current counts.
                 pilot = os.getenv("MUDICHACHU_PILOT") == "1"
                 grant = os.getenv("MUDICHACHU_CONTINUATION")
-                if grant == "4:61:2":
+                if grant == "6:65:3":
+                    position = (c["stt"], c["llm"], c["tts"])
+                    require(pilot and DEVICE_STEPS.get(position) == (kind, operation))
+                elif grant == "4:61:2":
                     require(
                         pilot
                         and kind == "llm"
@@ -143,8 +157,8 @@ class Sarvam:
             headers={"api-subscription-key": key, "accept-encoding": "identity"},
         )
 
-    async def send(self, kind, path, **kwargs):
-        reserve(self.path, kind)
+    async def send(self, kind, path, *, operation=None, **kwargs):
+        reserve(self.path, kind, operation or kind)
         seconds = 60 if kind == "llm" else 45
         try:
             async with (
@@ -215,6 +229,7 @@ class Sarvam:
         response = await self.send(
             "llm",
             "/v2/chat/completions",
+            operation=task,
             json={
                 "model": "sarvam-105b",
                 "messages": messages,

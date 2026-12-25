@@ -214,3 +214,25 @@ def test_structured_grant(tmp_path, monkeypatch):
         with pytest.raises(Unavailable):
             reserve(path, k)
     assert json.loads(path.read_text()) == base | {"llm": 61}
+
+
+def test_device_session_cannot_retry_or_exchange_operations(tmp_path, monkeypatch):
+    monkeypatch.setenv("MUDICHACHU_PILOT", "1")
+    monkeypatch.setenv("MUDICHACHU_CONTINUATION", "6:65:3")
+    path = tmp_path / "calls.json"
+    path.write_text('{"stt":4,"llm":61,"tts":2,"blocked":false}')
+    for operation in ("stt", "extract", "draft", "stt", "correct", "explain", "tts"):
+        kind = operation if operation in ("stt", "tts") else "llm"
+        before = path.read_bytes()
+        with pytest.raises(Unavailable):
+            reserve(path, "llm", "draft" if operation != "draft" else "extract")
+        assert path.read_bytes() == before
+        reserve(path, kind, operation)
+        with pytest.raises(Unavailable):
+            reserve(path, kind, operation)
+    assert json.loads(path.read_bytes()) == {
+        "stt": 6,
+        "llm": 65,
+        "tts": 3,
+        "blocked": False,
+    }
