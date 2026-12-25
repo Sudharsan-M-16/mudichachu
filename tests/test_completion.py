@@ -97,3 +97,64 @@ def test_basic_draft_after_failure_without_retry(tmp_path):
         p("copy", 422, digest=s["digest"])
         p("approve", review=True, digest=s["digest"])
         assert p("copy", digest=s["digest"])["copy"].endswith(s["body"])
+
+
+@pytest.mark.parametrize(
+    "text,role,expected",
+    [
+        (
+            "Internship deadline-a April 12-ku maathunga.",
+            "application_deadline",
+            "2027-04-12",
+        ),
+        (
+            "Change the internship deadline to April 8.",
+            "application_deadline",
+            "2027-04-08",
+        ),
+        ("Change the request date to May 30, 2031.", "request_date", "2031-05-30"),
+        ("Change the claim amount to INR 409.75.", "amount", 40975),
+        ("Change the deadline to May 30, not May 31.", None, None),
+        ("Deadline April 12-ku maathunga vendam", None, None),
+        ("Never change the deadline to May 1", None, None),
+    ],
+)
+def test_local_interpretation(text, role, expected):
+    from app.review import parsed, spoken_value
+
+    result = spoken_value(text)
+    if not role:
+        assert not result
+        return
+    assert result[0] == role
+    assert (
+        parsed(
+            {
+                "kind": "amount" if role == "amount" else "date",
+                "value": "2027-01-10",
+                "role": role,
+            },
+            result[1],
+        )[0]
+        == expected
+    )
+
+
+def test_march_physical_grant(monkeypatch, tmp_path):
+    monkeypatch.setenv("MUDICHACHU_PILOT", "1")
+    monkeypatch.setenv("MUDICHACHU_CONTINUATION", "7:72:3")
+    path = tmp_path / "calls.json"
+    path.write_text('{"stt":5,"llm":69,"tts":2,"blocked":false}')
+    for op in ["stt", "extract", "draft", "stt", "explain", "tts"]:
+        kind = op if op in ("stt", "tts") else "llm"
+        with pytest.raises(Unavailable):
+            reserve(path, "llm", "correct")
+        reserve(path, kind, op)
+        with pytest.raises(Unavailable):
+            reserve(path, kind, op)
+    assert json.loads(path.read_text()) == {
+        "stt": 7,
+        "llm": 72,
+        "tts": 3,
+        "blocked": False,
+    }

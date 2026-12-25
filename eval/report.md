@@ -353,3 +353,24 @@ The confirmed context point contained digits and triggered the quantity detector
 One failed first attempt, zero retries. Facts remained intact on rejection until shutdown. Closed the temporary server and retired this grant. No saved private session. No spoken correction, Tamil explanation, physical playback, clipboard or stale-version acceptance. Summed provider time 5316 ms. Ledger 4/61/2 → 5/63/2. No remaining permission. No account balance reading.
 
 **Decision after device evidence.** Withdrew draft promotion in 4bd4787. The 4/4 isolated successes used separately supplied, number-free points. The first live device draft from extracted context failed 1/1. Keep these denominators separate. Previous production inference contracts restored, canonical paise conversion retained. An offline-only candidate replaces exact known dates and amounts in the outgoing context with role descriptions. Ambiguity or remaining recognized quantities block candidate dispatch. Regressions use fictional data and force a generated date despite masking to verify rejection, preservation of facts and denial of approval/copy. No claim that masking resolves the genuine case. Next check is a new, separately authorized draft-only comparison with fresh number-bearing points, no replay of speech or reconstruction of a private session. Record only match classes for future failures.
+
+### Numeric context probe · Dec 25 · protocol f784aec
+
+Three new fictional pairs, scripted confirmation, one attempt per arm. All six sarvam-105b calls returned HTTP 200. Ledger 5/63/2 → 5/69/2. No STT, TTS, approval or clipboard trial. See [frozen comparison](drafting.md). Elapsed provider boundary time in ms. Reasoning is included in completion.
+
+|Case / arm|Attempt|ms|Input|Completion|Reasoning|Finish and result|
+|---|---:|---:|---:|---:|---:|---|
+|Certificate legacy|64|8469|363|4096|4095|length, draft/finish/finish_reason, RECOVERED locally|
+|Certificate isolated|65|245|225|47|0|stop, PASS|
+|Conference isolated|66|170|204|32|0|stop, PASS|
+|Conference legacy|67|4923|316|2694|2645|stop, PASS|
+|Workshop legacy|68|4551|315|2176|2140|stop, PASS|
+|Workshop isolated|69|180|207|35|0|stop, PASS|
+
+First-attempt AI composition 2/3 legacy, 3/3 isolated. Usable composed messages including scripted review of the local request 3/3 each. All five accepted model emails and the basic email preserved the expected topic, action, recipient, values and roles. No unsupported factual additions or unnecessary questions found on engineering inspection. Certificate recovery included both confirmed dates and a bonafide status request. Isolated results repeated references like “the confirmed Workshop date”, awkward but usable. Totals 17,943 vs 595 ms, 8,966 vs 114 completion tokens. All calls together 1,630 input, 9,080 completion (8,880 reasoning). Indicative ₹0.24 at listed uncached rates. Actual account debit unknown.
+
+Promote isolated drafting for protected requests only. This bundled prompt/schema/context comparison cannot attribute cause or establish generalization. The old Windows rejected wording is unknown. No original task rescored. Offline [quantity labels](quantities.json) reduced false positives from 1/7 to 0/7 and misses from 7/22 to 0/22 on the same development set. Counts and ordinal claims remain flagged. Regional vocabulary is incomplete. Slash dates, unmatched quantities and ambiguous mappings require human attention.
+
+### Prospective owner gate · March scenario
+
+One Windows tab via forwarded port 8001. Natural fictional Tanglish office bonafide status request, requested 18 March 2032, internship application deadline 9 April 2032. Spoken “Internship deadline-a April 12-ku maathunga.” Expect only deadline → 12 April 2032 after reconfirmation. Owner reviews preview before each upload and reports transcript, evidence, English intent and additions, intervention, Tamil meaning, audible pronunciation and exact Notepad paste. Local edit must invalidate approval and audio. No sending. Score each first attempt separately from repair. No expectations passed to providers. Order STT, extract, draft, STT, local correction, explain, explicit TTS, local approve and copy. Separate consent required, ceiling 7/72/3 from 5/69/2, no retries. Stop for access, billing, credit or cost concerns.

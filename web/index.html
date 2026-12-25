@@ -29,6 +29,12 @@
 <p id="intent"></p><p id="tip">Compare each detail with the quote below it. Uncheck anything you want to leave out. Keep at least one request.</p>
 <div id="items"></div><small id="selectionHint" role="status"></small>
 <button class="primary" id="confirm">Confirm &amp; draft →</button>
+<div id="recovery" hidden>
+<label for="basicRequest">What should the email ask?</label>
+<p id="basicHint">Check the topic and action in English. Keep numbers out of this sentence. Your confirmed details will appear separately.</p>
+<textarea id="basicRequest" rows="4" maxlength="500" aria-describedby="basicHint"></textarea>
+<button class="primary" id="recover">Use this request · build locally</button>
+</div>
 <div id="repair">
 <p id="repairHint" role="status" hidden></p>
 <label for="role">Correct a value</label><select id="role"></select>
@@ -40,6 +46,7 @@
 </section>
 <section id="review" hidden>
 <h2>Your email</h2>
+<small id="composition"></small>
 <p id="result" role="status"></p>
 <div id="paper"></div>
 <div id="editor" hidden><label for="subject">Subject</label><input id="subject" maxlength="140">
@@ -48,6 +55,7 @@
 <a href="#repair" id="toRepair">Correct a value</a><button id="edit">Edit email</button>
 <button id="speak">Explain in Tamil</button>
 <div id="readback"></div>
+<button id="listen" hidden>Generate Tamil audio</button>
 <div id="consent"><label><input type="checkbox" id="reviewed"> I reviewed the English wording and any claims outside the highlighted lines.</label>
 <label id="warning"><input type="checkbox" id="ack"> I checked any extra numbers, timing, claims or personal opinions.</label></div>
 <button class="primary" id="approve">Approve email</button>

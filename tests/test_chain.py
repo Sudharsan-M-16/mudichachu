@@ -25,7 +25,7 @@ def completion(data):
 
 recipe = {
     "subject": "Certificate update",
-    "body": "{{fact_1}}\n{{fact_2}}\nCould you share an update?",
+    "request": "Could you share an update?",
 }
 caption = {"text": "சான்றிதழ் நிலை என்ன?\n{{fact_1}}\n{{fact_2}}"}
 
@@ -82,23 +82,10 @@ def prepare(p):
 
 def test_spoken(tmp_path):
     voice = "Change the deadline to January 15"
-    change = {
-        "changes": [
-            {
-                "fact_id": "fact_2",
-                "value": "2027-01-15",
-                "quote": "January 15",
-                "source_id": "s2",
-            }
-        ],
-        "point_change": None,
-        "question": None,
-    }
     answers = [
         completion(proposal()),
         completion(recipe),
         {"transcript": voice},
-        completion(change),
         completion(caption),
         {"audios": [base64.b64encode(audio()).decode()]},
     ]
@@ -122,17 +109,21 @@ def test_spoken(tmp_path):
         p("accept")
         assert old == s["items"][0] and "15 January 2027" in s["body"]
         p("speak", digest=s["digest"])
+        assert not s["audio"] and len(log) == 4
+        p("listen", digest=s["digest"])
+        p("listen", 422, digest=s["digest"])
         assert s["audio"] and "15 January 2027" in s["caption"]
         p("speak", digest=s["digest"])
-        assert len(log) == 6 and b"saaras:v4" in log[2].content
-        assert b"15 January" not in log[4].content and b"sarvam-105b" in log[4].content
+        assert len(log) == 5 and b"saaras:v4" in log[2].content
+        assert b"15 January" not in log[3].content and b"sarvam-105b" in log[3].content
         assert json.loads(log[-1].content)["text"] == s["caption"]
         previous = s["digest"]
         p("approve", digest=previous, review=True)
         p("edit", subject="Updated enquiry", body=s["body"])
         assert not s["approved"] and not s["caption"] and not s["audio"]
         p("copy", 409, digest=previous)
-        assert len(log) == 6
+        p("listen", 409, digest=previous)
+        assert len(log) == 5
 
 
 def test_tamil_fallback(tmp_path):
@@ -172,6 +163,7 @@ def test_invalid_audio(tmp_path):
         p("hear", 422, file=audio(), language="en-IN", purpose="source", consent="yes")
         prepare(p)
         p("speak", digest=s["digest"])
+        p("listen", digest=s["digest"])
         assert s["caption"] and not s["audio"]
 
 
@@ -437,25 +429,12 @@ def test_short_tamil_reply_cannot_discard_required_lines(tmp_path):
 
 def test_tamil_spoken_deadline_and_cancel(tmp_path):
     voice = "கடைசி தேதி February 18 ஆக மாற்றவும்"
-    change = {
-        "changes": [
-            {
-                "fact_id": "fact_2",
-                "value": "2027-02-18",
-                "quote": "February 18",
-                "source_id": "s2",
-            }
-        ],
-        "point_change": None,
-        "question": None,
-    }
     with chain(
         tmp_path,
         [
             completion(proposal()),
             completion(recipe),
             {"transcript": voice},
-            completion(change),
         ],
     ) as (s, p, log):
         prepare(p)
@@ -465,7 +444,7 @@ def test_tamil_spoken_deadline_and_cancel(tmp_path):
         assert s["pending"]["retained"] and s["pending"]["new"]["source_id"] == "s2"
         assert old == s["items"]
         p("cancel")
-        assert s["items"] == old and not s["approved"] and len(log) == 4
+        assert s["items"] == old and not s["approved"] and len(log) == 3
 
 
 @pytest.mark.parametrize(
@@ -480,25 +459,12 @@ def test_tamil_spoken_deadline_and_cancel(tmp_path):
     ],
 )
 def test_conflicting_speech_never_applied(tmp_path, voice):
-    change = {
-        "changes": [
-            {
-                "fact_id": "fact_2",
-                "value": "2027-02-18",
-                "quote": "February 18",
-                "source_id": "s2",
-            }
-        ],
-        "point_change": None,
-        "question": None,
-    }
     with chain(
         tmp_path,
         [
             completion(proposal()),
             completion(recipe),
             {"transcript": voice},
-            completion(change),
         ],
     ) as (s, p, _log):
         prepare(p)
@@ -509,30 +475,16 @@ def test_conflicting_speech_never_applied(tmp_path, voice):
         p("accept", 422)
 
 
-@pytest.mark.parametrize("value", [300025, "300025"])
-def test_tanglish_amount_change(tmp_path, value):
+def test_tanglish_amount_change(tmp_path):
     from app.fixtures import refund
 
     voice = "Thogai ₹3,000.25 nu maathunga"
-    change = {
-        "changes": [
-            {
-                "fact_id": "fact_1",
-                "value": value,
-                "quote": "₹3,000.25",
-                "source_id": "s2",
-            }
-        ],
-        "point_change": None,
-        "question": None,
-    }
     with chain(
         tmp_path,
         [
             completion(extract({"text": refund, "id": "s1"})),
-            completion({"subject": "Claim", "body": "{{fact_1}}\nPlease advise."}),
+            completion({"subject": "Claim", "request": "Please advise."}),
             {"transcript": voice},
-            completion(change),
         ],
     ) as (s, p, _log):
         p("interpret", text=refund)
@@ -555,7 +507,7 @@ def test_invented_claim_requires_explicit_warning(tmp_path):
             tmp_path,
             [
                 completion(proposal()),
-                completion(recipe | {"body": recipe["body"] + "\n" + claim}),
+                completion(recipe | {"request": recipe["request"] + "\n" + claim}),
             ],
         ) as (s, p, _log):
             prepare(p)
@@ -583,14 +535,12 @@ def test_rejected_evidence_has_safe_diagnostic(tmp_path):
 
 
 def test_no_change_request_stays_unapplied(tmp_path):
-    patch = {"changes": [], "point_change": None, "question": "Which date?"}
     with chain(
         tmp_path,
         [
             completion(proposal()),
             completion(recipe),
             {"transcript": "Change it"},
-            completion(patch),
         ],
     ) as (s, p, _):
         prepare(p)
@@ -685,7 +635,8 @@ def test_reimbursement_diagnostics_are_specific_and_redacted(tmp_path):
         assert s["items"][0]["shown"] == "₹682.40" and len(log) == len(cases) + 1
 
 
-def test_malformed_content_and_slot_failures(tmp_path):
+def test_malformed_content_and_slot_failures(tmp_path, monkeypatch):
+    monkeypatch.setattr(Sarvam, "structured_tasks", frozenset())
     legacy = {"subject": "Update", "body": "{{fact_1}}\n{{fact_2}}\nPlease advise."}
     invalid = {
         "choices": [{"finish_reason": "stop", "message": {"content": "{private"}}]
@@ -726,7 +677,8 @@ def test_personal_endorsement_needs_review(tmp_path):
         [
             completion(proposal()),
             completion(
-                recipe | {"body": recipe["body"] + "\nI deeply admire your expertise."}
+                recipe
+                | {"request": recipe["request"] + "\nI deeply admire your expertise."}
             ),
         ],
     ) as (s, p, _):
@@ -783,6 +735,7 @@ def test_explanation_and_audio_report_different_failures(tmp_path):
             "field": "text",
         }
         p("speak", digest=s["digest"])
+        p("listen", digest=s["digest"])
         assert s["diagnostic"] == {
             "stage": "tts",
             "category": "provider",
@@ -792,39 +745,15 @@ def test_explanation_and_audio_report_different_failures(tmp_path):
 
 
 def test_wrong_spoken_fact_cannot_replace_confirmed_value(tmp_path):
-    voice = "Change the deadline to August 9"
-    bad = {
-        "changes": [
-            {
-                "fact_id": "fact_99",
-                "value": "2027-08-09",
-                "source_id": "s2",
-                "quote": "August 9",
-            }
-        ],
-        "point_change": None,
-        "question": None,
-    }
-    with chain(
-        tmp_path,
-        [
-            completion(proposal()),
-            completion(recipe),
-            {"transcript": voice},
-            completion(bad),
-        ],
-    ) as (s, p, log):
+    with chain(tmp_path, [completion(proposal()), completion(recipe)]) as (s, p, log):
         prepare(p)
         old = s["items"]
-        p("hear", file=audio(), language="en-IN", purpose="correction", consent="yes")
-        err = p("correct", 422, spoken=True, text=voice)["error"]
-        assert err["diagnostic"] == {
-            "stage": "correct",
-            "category": "semantic",
-            "field": "changes.fact_id",
-        }
+        err = p("correct", 422, spoken=False, text="August 9", fact_id="fact_99")[
+            "error"
+        ]
+        assert err["code"] == "INVALID"
         p("accept", 422)
-        assert len(log) == 4 and old == s["items"] and not s["approved"]
+        assert len(log) == 2 and old == s["items"] and not s["approved"]
 
 
 def test_amount_phrase_preserves_whole_quote_and_paise(tmp_path):
@@ -854,7 +783,7 @@ def test_amount_phrase_preserves_whole_quote_and_paise(tmp_path):
         ],
     }
     response = {
-        "body": "{{fact_1}}\nCould you please let me know the status?",
+        "request": "Could you please let me know the status?",
         "subject": "Claim status",
     }
     with chain(tmp_path, [completion(proposed), completion(response)]) as (s, p, log):
@@ -872,31 +801,28 @@ def test_amount_phrase_preserves_whole_quote_and_paise(tmp_path):
         )
 
 
-def test_spoken_length_stop_offers_manual_repair(tmp_path):
-    voice = "Please move the deadline to August 12"
-    stop = {"choices": [{"finish_reason": "length", "message": {"content": ""}}]}
+def test_spoken_invalid_date_offers_manual_repair(tmp_path):
+    voice = "Please move the deadline to August 32"
     with chain(
         tmp_path,
-        [completion(proposal()), completion(recipe), {"transcript": voice}, stop],
+        [completion(proposal()), completion(recipe), {"transcript": voice}],
     ) as (s, p, log):
         prepare(p)
         original = s["items"][0]
         p("approve", review=True, digest=s["digest"])
         p("hear", file=audio(), purpose="correction", language="en-IN", consent="yes")
         error = p("correct", 422, spoken=True, text=voice)["error"]
-        assert (
-            error["code"] == "INCOMPLETE_CORRECTION"
-            and error["diagnostic"]["category"] == "finish"
-        )
+        assert error["code"] == "CORRECTION"
         p("copy", 422, digest=s["digest"])
         p("correct", fact_id="fact_2", spoken=False, text="August 12")
         assert s["pending"]["retained"] and not s["pending"]["spoken"]
         p("accept")
         assert s["items"][0] == original and "12 August 2027" in s["body"]
-        assert not s["approved"] and len(log) == 4
+        assert not s["approved"] and len(log) == 3
 
 
-def test_inline_only_slot_is_diagnosed_before_fallback(tmp_path):
+def test_inline_only_slot_is_diagnosed_before_fallback(tmp_path, monkeypatch):
+    monkeypatch.setattr(Sarvam, "structured_tasks", frozenset())
     resp = {"subject": "Update"} | {
         "body": "Please review. {{fact_1}} Then advise. {{fact_2}}"
     }

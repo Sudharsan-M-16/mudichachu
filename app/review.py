@@ -4,17 +4,14 @@ from datetime import date, datetime
 from .domain import (
     Caption,
     Fact,
-    Patch,
     amount,
     check,
     clean_date,
     decorate,
     diagnostic,
     fill,
-    paise,
     quoted_amount,
     require,
-    scan,
     verify,
 )
 from .fixtures import requests
@@ -43,50 +40,52 @@ def parsed(old, quote):
     raise ValueError()
 
 
-async def propose(fs, src, b, provider, workflow):
+ROLES = {
+    "application_deadline": r"(?:(?:internship )?(?:application )?deadline|கடைசி தேதி)",
+    "request_date": r"(?:(?:certificate )?request date|கேட்ட தேதி)",
+    "amount": r"(?:(?:claim )?amount|thogai|thokai|தொகை)",
+}
+
+
+def spoken_value(text):
+    """Require a whole affirmative instruction. parsed() checks the entire value."""
+    for role, cue in ROLES.items():
+        match = re.fullmatch(
+            rf"(?:(?:please )?(?:change|move|update) (?:the )?{cue} to (.+?)|"
+            rf"{cue}(?:[- ]a)? (.+?)(?:[- ]ku| nu| ஆக)? (?:maathunga|mathunga|மாற்றவும்|please))[.]?",
+            text.strip(),
+            re.IGNORECASE,
+        )
+        if match:
+            quote = match[1] or match[2]
+            if re.search(
+                r"\b(?:not|or|and|never|instead|vendam)\b|வேண்டாம்|அல்லது",
+                quote,
+                re.IGNORECASE,
+            ):
+                return None
+            return role, quote
+    return None
+
+
+def propose(fs, src, b, workflow):
     spoken = src["kind"] == "spoken"
     if spoken:
-        patch = Patch.model_validate(
-            await provider.chat("correct", {"facts": fs, "sources": [src]})
-        )
-        if patch.question or not patch.changes:
+        result = spoken_value(src["text"])
+        if not result:
             return None
-        c = patch.changes[0]
-        require(c.source_id == src["id"], "evidence", "changes.source_id")
-        require(src["text"].count(c.quote) == 1, "evidence", "changes.quote")
-        key, quote = c.fact_id, c.quote
+        role, quote = result
+        matches = [f for f in fs if f["role"] == role]
+        if len(matches) != 1:
+            return None
+        key = matches[0]["id"]
     else:
         key, quote = b["fact_id"], src["text"]
-    matches = [f for f in fs if f["id"] == key]
-    require(len(matches) == 1, "semantic", "changes.fact_id")
+        matches = [f for f in fs if f["id"] == key]
+        require(len(matches) == 1, "semantic", "changes.fact_id")
     old = matches[0]
-    if spoken:
-        cues = {
-            "request_date": "requested|request date|கேட்ட",
-            "application_deadline": "deadline|கடைசி",
-            "amount": r"\b(?:amount|claim|thogai|thokai)\b|தொகை",
-        }
-        found = [
-            r
-            for r, pattern in cues.items()
-            if re.search(pattern, src["text"], re.IGNORECASE)
-        ]
-        remainder = src["text"].replace(quote, "")
-        if (
-            found != [old["role"]]
-            or scan(remainder)
-            or re.search(
-                r"\b(?:not|never|don['’]?t|cancel|vendam|vendaam|illa|illai|instead|or)\b|வேண்டாம்|இல்லை|அல்லது|அடுத்த",
-                remainder,
-                re.IGNORECASE,
-            )
-        ):
-            return None
     value, retained = parsed(old, quote)
     require(value != old["value"])
-    if spoken:
-        proposed = paise(c.value) if old["kind"] == "amount" else c.value
-        require(proposed == value, "evidence", "changes.value")
     f = Fact(
         role=old["role"],
         kind=old["kind"],
@@ -100,7 +99,7 @@ async def propose(fs, src, b, provider, workflow):
     return {"new": decorate(f, key), "old": old, "retained": retained, "spoken": spoken}
 
 
-async def explain(s, fs, provider, current):
+async def explain(s, fs, provider):
     require(not s["issues"] and not s["warning"] and s["attempts"] < 2)
     if s["caption"]:
         return
@@ -136,19 +135,31 @@ async def explain(s, fs, provider, current):
             s["notice"] = "Confirmed facts only. Full Tamil explanation unavailable."
             s["caption"] = "\n".join(f["ta"] for f in fs)
         return
-    s.update(caption=caption, notice="Offline example · text only")
-    if provider.live and current():
-        try:
-            s.update(
-                audio=await provider.speak(caption),
-                notice="AI explanation · check meaning against English",
-            )
-        except (*INVALID, Unavailable) as error:
-            s["diagnostic"] = {
-                "stage": "tts",
-                "category": "provider"
-                if isinstance(error, Unavailable)
-                else "malformed",
-                "field": "audios",
-            }
-            s["notice"] = "Tamil text only. Audio unavailable."
+    s.update(
+        caption=caption,
+        notice="AI explanation · check meaning against English"
+        if provider.live
+        else "Offline example · text only",
+    )
+
+
+async def listen(s, provider):
+    require(
+        provider.live
+        and s["caption"]
+        and s["attempts"] < 2
+        and not s.get("synthesized")
+    )
+    s["synthesized"] = True
+    try:
+        s.update(
+            audio=await provider.speak(s["caption"]),
+            notice="AI explanation · check meaning against English",
+        )
+    except (*INVALID, Unavailable) as error:
+        s["diagnostic"] = {
+            "stage": "tts",
+            "category": "provider" if isinstance(error, Unavailable) else "malformed",
+            "field": "audios",
+        }
+        s["notice"] = "Tamil text only. Audio unavailable."

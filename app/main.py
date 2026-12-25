@@ -24,7 +24,7 @@ from .domain import (
     verify,
 )
 from .provider import IncompleteExtraction, Unavailable, configured, strict
-from .review import INVALID, explain, propose
+from .review import INVALID, explain, listen, propose
 from .structured import masked_points
 
 FIELDS = {
@@ -34,6 +34,7 @@ FIELDS = {
     "recover": {"request"},
     "edit": {"subject", "body"},
     "speak": {"digest"},
+    "listen": {"digest"},
     "copy": {"digest"},
     "approve": {"review", "digest", "ack"},
     "correct": {"text", "spoken", "fact_id"},
@@ -95,7 +96,15 @@ def failure(code, message, status=422, **details):
 
 
 def invalidate(s):
-    s.update(approved=False, caption="", audio="", attempts=0, notice="", digest="")
+    s.update(
+        approved=False,
+        caption="",
+        audio="",
+        synthesized=False,
+        attempts=0,
+        notice="",
+        digest="",
+    )
     s.pop("copy", None)
 
 
@@ -282,7 +291,10 @@ async def apply(s, a, b, provider, current):
         s["original_subject"] = s["subject"]
     elif a == "speak":
         require(stage == "review")
-        await explain(s, facts(s), provider, current)
+        await explain(s, facts(s), provider)
+    elif a == "listen":
+        require(stage == "review")
+        await listen(s, provider)
     elif a == "correct":
         require(stage == "review" and not s["issues"])
         if b.get("spoken") is True:
@@ -290,7 +302,7 @@ async def apply(s, a, b, provider, current):
             require(src["kind"] == "spoken" and b["text"] == src["text"])
         else:
             src = source(s, b["text"], "manual")
-        pending = await propose(facts(s), src, b, provider, s["workflow"])
+        pending = propose(facts(s), src, b, s["workflow"])
         install(s, s["subject"], s["body"])
         if pending:
             s.update(pending=pending, stage="pending")
@@ -441,17 +453,17 @@ def create(provider=None):
             ):
                 return stale
             if (
-                action in ("approve", "copy", "speak")
+                action in ("approve", "copy", "speak", "listen")
                 and b.get("digest") != old["digest"]
             ):
                 return stale
-            if action in ("interpret", "draft", "speak", "hear", "correct"):
+            if action in ("interpret", "draft", "speak", "hear", "listen"):
                 if busy:
                     return failure("BUSY", "Wait for the current request.", 429)
                 busy = reserved = True
             new = copy.deepcopy(old)
             new["diagnostic"] = None
-            if action not in ("approve", "copy", "speak"):
+            if action not in ("approve", "copy", "speak", "listen"):
                 new["revision"] += 1
             processing = True
             await apply(new, action, b, provider, lambda: state is old)

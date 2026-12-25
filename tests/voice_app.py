@@ -16,24 +16,20 @@ from app.provider import Sarvam
 work = TemporaryDirectory()
 path = Path(work.name) / "calls.json"
 path.write_text('{"stt":0,"llm":0,"tts":0,"blocked":false}')
-change = {
-    "changes": [
-        {
-            "source_id": "s3",
-            "fact_id": "fact_2",
-            "quote": "January 17",
-            "value": "2027-01-17",
-        }
-    ],
-    "point_change": None,
-    "question": None,
-}
 
 
 def respond(req):
     if req.url.path == "/speech-to-text":
         first = json.loads(path.read_text())["stt"] % 2
-        data = {"transcript": example if first else "Deadline January 17 please"}
+        data = {
+            "transcript": example
+            if first
+            else (
+                "Deadline January 37 please"
+                if json.loads(path.read_text())["stt"] == 6
+                else "Deadline January 17 please"
+            )
+        }
     elif req.url.path == "/text-to-speech":
         assert "17 January 2027" in json.loads(req.content)["text"]
         data = {"audios": [base64.b64encode(audio()).decode()]}
@@ -44,15 +40,11 @@ def respond(req):
             for item in result["facts"] + result["points"]:
                 item["source_id"] = packet["sources"][0]["id"]
         elif "slots" in packet:
-            result = recipe
+            result = {} if json.loads(path.read_text())["stt"] == 5 else recipe
         elif "required_lines" in packet:
             result = caption
         else:
-            if json.loads(path.read_text())["stt"] == 6:
-                return httpx.Response(
-                    200, json={"choices": [{"finish_reason": "length"}]}
-                )
-            result = change
+            raise AssertionError("Unexpected inference")
         data = completion(result)
     return httpx.Response(200, json=data)
 

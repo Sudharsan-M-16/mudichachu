@@ -21,7 +21,7 @@ async function act(action,data={},next=render){
   controller=new AbortController()
   const ticket=++epoch
   lock(true)
-  say(({speak:'Preparing Tamil readback…',hear:'Checking audio and requesting transcription…',correct:spoken?'Checking the spoken correction…':'Checking the new value…',draft:'Drafting your email…',interpret:'Checking your request…'})[action]||'Working…')
+  say(({speak:'Preparing Tamil explanation…',listen:'Generating Tamil audio…',hear:'Checking audio and requesting transcription…',correct:spoken?'Checking the spoken correction…':'Checking the new value…',draft:'Drafting your email…',interpret:'Checking your request…'})[action]||'Working…')
   try{
     const headers={'X-Nonce':s.nonce}
     let body=data
@@ -142,7 +142,10 @@ function render(){
     row.append(' '+(item.role?item.label+' · '+item.shown:item.text),node('small','“'+item.quote+'”'))
     $('items').append(row)
   }
-  show('confirm',!final&&!pending)
+  const recovery=confirmed&&s.draft_errors
+  show('recovery',recovery)
+  $('basicRequest').value=recovery?s.suggestion||'':''
+  show('confirm',!final&&!pending&&!recovery)
   updateSelection()
   show('pending',pending)
   $('intent').textContent+=(pending?' · proposed change':ready?' · check before confirming':' · confirmed')
@@ -160,7 +163,7 @@ function render(){
   show('audio',s.mode==='live'&&(start||(final&&facts.length&&!s.issues.length)))
   $(final?'spoken':'voice').append($('audio'))
   $('summary').textContent=final?'Say a correction or upload WAV':'Speak or upload WAV'
-  $('confirm').textContent=confirmed?(s.draft_errors?'Retry draft once':'Create draft'):'Confirm & draft →'
+  $('confirm').textContent=confirmed?'Create draft':'Confirm & draft →'
   if(final){
     const blocked=s.issues.length>0||s.needs_request
     $('result').textContent=s.needs_request?'Edit the email to include your request before approval.':blocked?'Edit the email to restore these lines.\n'+s.issues.map(issue=>issue.replace('application_deadline','Internship deadline').replace('request_date','Certificate request date')).join('\n'):s.warning?'Check extra numbers, timing, claims or praise. Edit anything you didn’t say.':s.workflow==='general'||!s.items.some(i=>i.role)?'Review the details yourself':'Highlighted lines match your confirmed details. Check the rest yourself.'
@@ -178,6 +181,8 @@ function render(){
       }
       $('paper').append(el)
     }
+    $('composition').textContent=s.composition==='basic'?'Basic draft · built locally from your request':''
+    show('listen',s.mode==='live'&&s.caption&&s.attempts<2&&!s.synthesized)
     show('readback',true)
     $('readback').tabIndex=-1
     show('result',true)
@@ -207,6 +212,13 @@ function render(){
   if(final&&s.approved)$('copy').focus()
   if(pending)$('accept').focus()
   if(s.question)$('source').focus()
+  if(recovery)$('basicRequest').focus()
+  if(final&&s.notice?.startsWith('Ambiguous')){
+    $('role').selectedIndex=-1
+    show('repairHint',true)
+    $('repairHint').textContent='Choose the detail to change and type only its new value.'
+    $('role').focus()
+  }
 }
 function updateSelection(){
   const missing=s.stage==='ready'&&!$('items').querySelector('input[data-point="true"]:checked')
@@ -243,7 +255,13 @@ $('propose').onclick=()=>{
 }
 $('accept').onclick=()=>act('accept')
 $('cancel').onclick=()=>act('cancel')
-$('speak').onclick=()=>act('speak',{digest:s.digest},()=>{
+$('recover').onclick=()=>act('recover',{request:$('basicRequest').value})
+$('listen').onclick=()=>act('listen',{digest:s.digest},()=>{
+  render()
+  $('readback').querySelector('audio')?.focus()
+  if(!s.audio)$('readback').focus()
+})
+$('speak').onclick=()=>act('speak' ,{digest:s.digest},()=>{
   render()
   if(s.caption){
     $('readback').focus()
@@ -278,7 +296,7 @@ $('edit').onclick=()=>act('edit',{subject:s.subject,body:s.body},()=>{
   render()
   $('subject').value=s.subject
   $('body').value=s.body
-  for(const id of ['paper','edit','approve','copy','readback','result','repair','speak','consent','toRepair'])show(id,false)
+  for(const id of ['paper','edit','approve','copy','readback','result','repair','speak','listen','consent','toRepair'])show(id,false)
   show('editor',true)
   $('subject').focus()
 })

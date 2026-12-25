@@ -40,12 +40,17 @@ async page=>{
     await page.screenshot({path:'.playwright-cli/mock-transcript-'+width+'.png',fullPage:true})
     await click('extract')
     await click('confirm')
+    if(width===320){
+      await at('recover').waitFor({timeout:2000})
+      await click('recover')
+      await at('composition').filter({hasText:'Basic draft'}).waitFor({timeout:2000})
+    }
     await at('repair').waitFor({timeout:2500})
     await upload()
     await at('propose').filter({hasText:'voice'}).waitFor({timeout:2500})
     await click('propose')
     if(width===320){
-      await at('repairHint').filter({hasText:'incomplete'}).waitFor({timeout:2000})
+      await at('repairHint').filter({hasText:'transcript'}).waitFor({timeout:2000})
       if(!await at('role').evaluate(e=>!e.disabled&&e===document.activeElement&&!e.value))throw Error('Unsafe role default')
       await page.screenshot({path:'.playwright-cli/mock-repair-320.png',fullPage:true})
       await at('role').selectOption('fact_2')
@@ -55,6 +60,9 @@ async page=>{
     await at('change').filter({hasText:width===320?'Typed':'Spoken'}).waitFor({timeout:2500})
     await click('accept')
     await click('speak')
+    await at('listen').waitFor({timeout:2500})
+    if(await at('readback').locator('audio').count())throw Error('Premature audio')
+    await click('listen')
     await page.waitForFunction(()=>document.querySelector('#readback audio')?.readyState>0,null,{timeout:3000})
     const text=await at('readback').textContent()
     if(!text.includes('17 January 2027')||!text.includes('12 December 2026'))throw Error('Wrong revision')
