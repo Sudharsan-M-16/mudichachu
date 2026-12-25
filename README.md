@@ -41,8 +41,8 @@ flowchart TD
   V[Consented audio] --> S[Saaras v4]
   S --> A
   B --> C[Student checks and confirms]
-  C --> D[105B contextual prose and slots]
-  D --> E[Server renders and checks the full email]
+  C --> D[105B contextual prose]
+  D --> E[Server places confirmed lines and checks the full email]
   S --> P[105B correction proposal]
   P --> Q[Student confirms the change]
   Q --> E
@@ -58,7 +58,7 @@ This diagram shows live operation. A conflict blocks approval. A correction or e
 [Browser](web/app.js) → [single-session FastAPI state and approval](app/main.py) → [provider boundary](app/provider.py) → [schema, rendering and full-message checks](app/domain.py) → [correction and readback](app/review.py). No database, external browser assets or mail access.
 
 * [Saaras v4](https://docs.sarvam.ai/api-reference/speech-to-text/transcribe) takes an explicitly shared recording or standard mono 16 kHz PCM16 WAV, up to 20 seconds and 1 MiB. Code-mixed transcript is editable.
-* [Sarvam 105B](https://docs.sarvam.ai/api-reference/chat/chat-completions-v2) extracts proposals, drafts around sentence slots, proposes spoken changes and explains the current masked email. [Prompts](app/prompts.py) and strict validators constrain outputs.
+* [Sarvam 105B](https://docs.sarvam.ai/api-reference/chat/chat-completions-v2) extracts proposals, writes the request separately from protected sentences on certificate and reimbursement drafts with confirmed values, proposes spoken changes and explains the current masked email. [Prompts](app/prompts.py) and strict validators constrain outputs.
 * [Bulbul v3](https://docs.sarvam.ai/api-reference/text-to-speech/convert) uses [Ishita for Tamil](https://docs.sarvam.ai/api/api-guides-tutorials/text-to-speech/voices), the approved fallback. Playback is optional. Failed audio leaves text.
 
 **One fresh live workflow passed end to end.** A synthetic English recording reached Saaras, three 105B operations and Bulbul in one session without replay. The app decoded a 20.256-second Tamil WAV, returned the exact approved email and rejected stale copy after an edit. This was one known example. Physical microphone, playback and fluent Tamil review remain untested. See [operation-level evidence](eval/report.md) for successes, failures and remaining checks. Owner confirmed grant availability. Balance and spend were not measured. The [controlled evaluation](eval/report.md) caught two swapped dates and a wrong amount. This cannot establish real speech or translation accuracy.
@@ -70,13 +70,14 @@ This diagram shows live operation. A conflict blocks approval. A correction or e
 |Four frozen typed tasks|Two immediate copies and one after clarification. One rejected reimbursement. One email added unrequested praise.|
 |Two genuine owner speech cases|Neither completed. Both correction prompts ran out of tokens. Saaras returned ₹867 for the ₹865 brief. Assisted extraction separately rejected a longer currency quote.|
 |Plain 105B comparison|No fully correct task in six. Different call limits and human interventions preclude a superiority claim.|
-|Five separate development probes|One successful structured deadline proposal. Two string amounts, an inline slot and a truncated correction were rejected. No production model changes.|
+|First five separate development probes|One successful structured deadline proposal. Two string amounts, an inline slot and a truncated correction were rejected. No production model changes at that checkpoint.|
+|[Structured comparison](eval/report.md#dec-25--structured-inference-comparison)|New prose-only drafts passed 1/1 paired and 3/3 independent checks with supplied facts. Candidate extraction failed 3/3 independent tasks, so none completed end to end. Only the protected draft change shipped.|
 
-**Check what was heard.** Select a number to edit the transcript before extraction. Source quotes can faithfully reproduce a recognition error. Currency evidence now accepts a narrow claim phrase and checks exact integer paise. If a spoken change is incomplete, choose the field and type only the replacement. These changes passed local regression checks. No live rerun. See [protocol](eval/protocol.md) and [per-operation results](eval/report.md#dec-25-utc--completed-frozen-evaluation).
+**Check what was heard.** Select a number to edit the transcript before extraction. Source quotes can faithfully reproduce a recognition error. A canonical paise digit string is converted losslessly to an integer only for an amount. Exact INR evidence must independently match. Generated prose cannot move protected sentences in the [new draft contract](app/structured.py). If a spoken change is incomplete, choose the field and type only the replacement. These changes passed local regression checks. No live rerun. See [protocol](eval/protocol.md) and [per-operation results](eval/report.md#dec-25-utc--completed-frozen-evaluation).
 
 ### Owner-only live pilot
 
-**No remaining authorization.** Cumulative 4 STT, 41 chat and 2 TTS. Frozen evaluation and separate development windows have closed. A new budget must preserve all counters. Check organizer permission, key access and enough remaining grant first. Never pay or enable recharge. Use a redacted case. Set only SARVAM_API_KEY in ignored .env. This workspace already has counters. Only a genuinely new installation with no previous usage should initialize them once with `uv run --offline python -m app.provider`. The command below is for a new, authorized pilot only. It intentionally cannot spend against this exhausted default pilot. It assumes the Windows forward. Omit MUDICHACHU_ORIGIN for direct WSL access. Restore existing totals if missing, never reinitialize after attempts.
+**No remaining authorization.** See [current ledger checkpoint](docs/STATUS.md) for totals. Frozen evaluation and separate development windows have closed. A new budget must preserve all counters. Check organizer permission, key access and enough remaining grant first. Never pay or enable recharge. Use a redacted case. Set only SARVAM_API_KEY in ignored .env. This workspace already has counters. Only a genuinely new installation with no previous usage should initialize them once with `uv run --offline python -m app.provider`. The command below is for a new, authorized pilot only. It intentionally cannot spend against this exhausted default pilot. It assumes the Windows forward. Omit MUDICHACHU_ORIGIN for direct WSL access. Restore existing totals if missing, never reinitialize after attempts.
 
 ```sh
 MUDICHACHU_ORIGIN=http://127.0.0.1:8001 MUDICHACHU_PILOT=1 MUDICHACHU_MODE=live GRANT_CONFIRMED=yes uv run --offline --env-file .env uvicorn app.main:app --host 127.0.0.1 --port 8000 --no-access-log

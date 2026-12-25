@@ -126,3 +126,16 @@ Latest observations replace earlier pending statuses without changing historical
 **T16 PASS · final local reproduction.** 45ceda86b7aec052bf7e5b54bccbe4b2caf29cbc, Dec 25 04:57 UTC. Fresh local no-hardlink clone, credential variables unset, no .env or real ledger. UV_OFFLINE=1 uv sync --locked --no-build installed 25 packages from cache on Python 3.12.16. README suite, checker, lint, index scan, B and mock voice checks passed. Clone stayed clean. The expected browser 422 occurred only during the scripted incomplete correction. Uncovered branches are defensive action, fixture and exception handling. Access test and manual screen inspection are limited to Chromium emulation. New amber contrast 7.63:1.
 
 Ran scripts/check_release.py against all ten reachable trees through that revision using temporary Git indexes. No restricted path or known credential pattern found. Local Markdown paths and anchors resolved. The prior PyPI release metadata screen for the unchanged lock returned no nonwithdrawn advisories across 26 registry entries. These checks cannot rule out all leaks or vulnerabilities. Remote CI unverified. Original workspace has the same three untracked owner files.
+
+## Structured comparison · Dec 25
+
+Application 903c5bc, [frozen criteria](../eval/structured.md), [observed calls](../eval/report.md#dec-25--structured-inference-comparison).
+
+|Gate|Status|Evidence and next check|
+|---|---|---|
+|T04 server placement|PASS genuine isolated draft|1/1 paired, 3/3 independent with supplied facts. Use only on certificate and reimbursement with confirmed slots. Unknown and inline tokens in prose still rejected.|
+|T05/T07 canonical paise|PASS genuine standard extraction and offline|#42 exact INR 532.70 with string 53270. tests/test_chain.py rejects signs, noncanonical digits, decimals, excess range and incorrect quote value. No silent coercion of dates or approval.|
+|T07 structured extraction|FAIL genuine|0/3 independent, retain standard settings. No unsupported inference promoted.|
+|T08 structured correction|FAIL genuine chat on simulated transcripts|0/4 actionable independent proposals, 2/2 abstentions. Keep original settings. No claim of natural speech verification.|
+|T01–T16 local regression|PASS offline and mocked boundaries|Local no-hardlink clone of 903c5bc, locked offline sync, README tests, Ruff, restricted index scan, eval.run 5/5, browser B and voice procedures. 86 passed, one TestClient deprecation warning. No credentials, real ledger or clone changes.|
+|T11 session safety|PASS offline|tests/test_pilot.py ordered device grant. Only one STT, extract, draft, STT, correct, explain, TTS sequence. Counts persist across restarts. No live dispatch on startup or health.|

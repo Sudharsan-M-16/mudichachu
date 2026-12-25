@@ -298,3 +298,40 @@ Both batches together added 2 STT, 12 chat and 0 TTS. At [listed rates](https://
 ### E and F · Physical and human outcomes
 
 Windows test deferred by owner. Microphone, real playback and OS clipboard NOT RUN. Two owner recordings are evaluation inputs only. Fluent Tamil review 0/2, participant sessions 0, no preference, time, confidence, effort or sending outcomes. [Owner procedure](../docs/SUBMISSION.md).
+
+## Dec 25 · structured inference comparison
+
+Protocol frozen in 628506c before dispatch. [Examples, budgets and decision rule](structured.md). Source 30816d5, postselection draft b5f1cb1. Previous A–F result remains **3/6 assisted**, with both natural speech tasks failed. No A–F repeat. New fictional text, including simulated correction transcripts. No new audio in this comparison.
+
+One provider lifecycle through Sarvam.chat, application apply, confirmation, render, proposal and validation logic. Scripted confirmations on independent state, no browser or new human ratings. Independent inputs were visible to the operator and held out of tuning. All 20 returned HTTP 200 from sarvam-105b. Standard same instructions and ceilings as production with the common new numeric normalization. Schema arm used strict per-operation outputs, different instructions and null effort. Temperature 0.1, no seed, 4096 cap except 2048 for correction. No retries. Elapsed milliseconds cover provider reservation through envelope parsing, excluding user actions. Reasoning is included in completion.
+
+|Chat|Operation|ms|Input / completion / reasoning|Finish and inspected result|
+|---|---|---:|---|---|
+|42|Lab standard extract|4804|445 / 2554 / 2433|stop, valid exact INR quote and string paise 53270 normalized|
+|43|Lab schema extract|507|317 / 170 / 0|stop, clarify with null question and oversized quote span|
+|44|Lab schema draft|253|201 / 34 / 0|stop, correct status request and amount|
+|45|Lab standard draft|4896|305 / 2271 / 2229|stop, correct but repetitive thanks|
+|46|July standard correction|4113|584 / 2048 / 2047|length, unusable|
+|47|July schema correction|2166|499 / 2048 / 0|length, unfinished JSON with extended whitespace, rejected|
+|48|Negation schema|186|500 / 25 / 0|stop, abstained, unnecessary new-date question suppressed|
+|49|Negation standard|3816|585 / 2048 / 2047|length, unusable|
+|50|Books schema extract|210|313 / 38 / 0|stop, incorrectly unsupported|
+|51|Books schema draft|177|200 / 31 / 0|stop, correct book claim and status|
+|52|Books schema correction|317|335 / 81 / 0|stop, correct intended digits but wrong source s1 instead of s2|
+|53|Certificate schema extract|4803|334 / 4096 / 3850|length, rejected before parsing|
+|54|Certificate schema draft|273|207 / 57 / 0|stop, both roles correct, also asks about next steps|
+|55|Certificate schema correction|291|502 / 64 / 0|stop, old source and old deadline, rejected|
+|56|Bus schema extract|471|322 / 172 / 0|stop, general workflow conflicts with reimbursement role, whole input quote|
+|57|Bus schema draft|243|201 / 32 / 0|stop, correct fare claim and processing question|
+|58|Bus schema correction|196|352 / 20 / 0|stop, empty change, no question despite clear instruction|
+|59|Ambiguous schema|286|497 / 36 / 0|stop, abstained, provider question presupposed deadline, suppressed|
+|60|Tamil negation schema|903|496 / 322 / 0|stop, abstained, repetitive question suppressed|
+|61|Request date schema|416|505 / 33 / 0|stop, asked for the explicitly supplied date|
+
+**Interpretation.** 16/20 normal stops with parseable shape, 4/20 length. The local experiment driver used generic semantic/response for #53, while the provider finish and extraction exception identify truncation. #43 now has a specific question diagnostic. No causal inference about the provider. Despite [documented null effort](https://docs.sarvam.ai/api/token-factory/chat-completions), #45 and #53 reported reasoning. [Schema compliance](https://docs.sarvam.ai/api-reference/chat/chat-completions-v2) alone cannot establish correctness. Zero reported reasoning did not prevent #47 running out of output space.
+
+- Paired development, four calls per arm. Standard 2/4 usable, 17629 ms, 1919 input and 8921 completion including 8756 reasoning. Schema 2/4 usable including safe abstention, 3112 ms, 1517 input and 2277 completion including zero reasoning. Extraction 1/1 vs 0/1. Draft 1/1 each. Correction 0/2 vs 1/2. The paired draft used 34 vs 2271 completion tokens. No extrapolation from one pair.
+- Independent schema operations 5/12 usable. Extraction 0/3. Draft 3/3 on separately supplied known facts, 4/4 protected values correctly placed, no invented outcomes or promises. #54 extends the request slightly. Correction 2/6 safe intended abstentions, **0/4 actionable changes**. No successful application of a retained year or demonstrated preservation through a genuine correction. No guessed or ungrounded change applied. The application shows its own neutral ambiguity message. Rejected, incomplete and unhelpful responses remain failures.
+- **Full candidate tasks 0/3.** Every extraction failed, so the downstream calls test operations in isolation under the predefined substitution rule. No full live approval or exact copy here. This is not a measurement of the selected hybrid configuration. Verification 8586 ms, 4264 input, 4982 completion including 3850 reasoning. Wall time to actual user completion unavailable.
+- Promoted only the draft contract for certificate and reimbursement tasks with confirmed slots. Four candidate requests took 177–273 ms, 946 ms combined, 809 input, 154 completion, 0 reported reasoning. No slot placement delegated to generated text. Existing full-message checks and manual review remain. Keep the previous extraction, correction, general drafting and Tamil settings. Future correction research should separate role selection from value parsing and use a new prospective comparison. No permission to rerun these inputs.
+- Ledger 4/41/2 → 4/61/2. 29327 ms provider time, 7700 input and 16180 of 61440 completion including 12606 reasoning. Illustrative ₹0.4815 using [published prices](https://www.sarvam.ai/api-pricing) with uncached input. Actual promotional balance unknown.
