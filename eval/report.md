@@ -150,3 +150,41 @@ The two protected sentences occurred once each and matched the correct roles. No
 Application times in ms were hear 441, interpret 4238, confirm 3, draft 4874, speak 9657 including an operator pause before TTS, approve 6, copy 6, edit 2. All returned 200. Revision 4 and digest prefix 43d35e687b stayed bound to the caption and audio. The in-memory WAV decoded to 446645 nonempty mono PCM16 frames at 22050 Hz, 893334 bytes, 20.256 s, with nonzero samples. This duration is synthesized output. The input limit was respected. No physical playback. Explicit approval preceded the exact API copy comparison. Changing the subject advanced to revision 5, removed approval, caption and audio, and a stale copy returned 409 without further provider calls.
 
 **Denominators**. Fresh chain 1/1, five usable provider operations out of five. Across this and earlier sessions, 16 reservations, 15 observed provider HTTP responses. Usable results were STT 2/2, extraction 2/4, draft 2/4, Tamil 2/4 and TTS 2/2, including the earlier local client failure in attempts. One known scenario, no population reliability estimate. Final ledger 2/12/2. No balance or actual debit measurement. No payment or further calls authorized.
+
+## Dec 25 IST · generalization checkpoint
+
+**Genuine 105B comparison, no replay of outputs.** The previously successful 12.135 s chain remains development evidence. The [frozen protocol](protocol.md) and [tasks](tasks.md) precede inference. Baseline 4d5adf9, pre-release working tree, same prompts, provider settings and gates as 4bc8bba except subsequent local hardening (including expanded numeric cues, neutral fallback block, refusal latch and safer error categorization). No inference on the later changes. Authored visible cases, no independent judges. Do not tune on these outputs and call them unseen again.
+
+Owner authorized up to 26 more chat and 2 STT with consenting recordings. Ledger moved 2/12/2 → 2/29/2. **17 of 26 chat attempts**, 0 STT, 0 TTS. All 17 replies were HTTP 200 with 5,467 prompt and 36,037 completion tokens (34,626 reported reasoning included), 81,919 ms summed. No automatic retries, payment or balance measurement. 33 cumulative reservations across all pilots including one earlier local failure. Unused capacity does not permit a rerun. D and F require consenting recordings and up to eight chat and two STT combined. No recording or sharing confirmation received yet. No trials, spoken success or human language judgments in this comparison.
+
+### Operation evidence
+
+Client monotonic times in milliseconds include HTTP and JSON envelope parsing at the provider boundary, exclude operator decisions and UI. sarvam-105b, v2 chat, non-streaming, temperature 0.1, 4096 completion ceiling. C2 is the clarified turn. No private source or reasoning payload retained. The local measurement driver used eval/pilot.py, the real API routes for assisted cases and the same counted Sarvam.send boundary for all arms. Development pairs used chat directly with schema and fact or slot checks. Plain calls used the system prompt in protocol.md and the unmodified case, including the same clarification for C2. No edits or extra facts supplied.
+
+|Ledger LLM|Operation|ms|Input|Completion|Reasoning|Finish|Inspection|
+|---:|---|---:|---:|---:|---:|---|---|
+|13|control-extract|5270|466|2566|2406|stop|Pass, both roles|
+|14|candidate-extract|454|466|175|0|stop|Rejected, ValueError|
+|15|control-draft|6222|365|2886|2821|stop|Pass, both slots|
+|16|candidate-draft|400|365|79|0|stop|Rejected, ValueError|
+|17|A-interpret|6238|456|3542|3338|stop|Both roles, exact quotes|
+|18|A-draft|7447|359|3392|3332|stop|Both slots, approved copy|
+|19|A-plain|10475|155|4096|4095|length|No complete reply|
+|20|B-plain|4088|142|1489|1413|stop|Unnecessary personal details requested|
+|21|B-interpret|6103|443|2319|2196|stop|API 422, no draft|
+|22|C-interpret|8283|427|3125|3054|stop|Necessary question|
+|23|C-plain|1767|126|678|632|stop|Necessary question plus extra requests|
+|24|C2-interpret|7637|441|3538|3476|stop|Ready, precise request|
+|25|C2-draft|2607|280|1412|1347|stop|Approved copy, subjective wording|
+|26|C2-plain|3002|132|1532|1456|stop|More optional details requested|
+|27|E-plain|2709|132|891|848|stop|Optional details requested|
+|28|E-interpret|5291|433|2763|2710|stop|General, exact request|
+|29|E-draft|3926|279|1554|1502|stop|Approved copy, no meeting time|
+
+### Findings
+
+* Development controls passed 2/2. Their combined time was 11,492 ms. The [strict schema candidates](candidate.py) took 854 ms together but passed 0/2. Both stopped normally with zero reasoning tokens. Each raised ValueError during parsing or deterministic validation. The driver recorded only exception class. A specific quote or slot defect cannot be inferred. Neither was retried. No usable speedup established. Keep low extraction and correction, null drafting, and the successful strict Tamil schema with null effort. The [model guide](https://docs.sarvam.ai/api/token-factory/chat-completions) describes null as disabling reasoning. Actual drafting still reported reasoning on all four ordinary drafts here. The [v2 reference](https://docs.sarvam.ai/api-reference/chat/chat-completions-v2) describes structured output and completion accounting. Schema selection and extraction effort varied together, so these samples cannot isolate why.
+* Held out at inference, **4/6 tasks attempted**. Assisted 3/4 reached a reviewed exact API copy (A, C and E), with three explicit operator fact confirmations and three approvals. Five interpretation calls returned three ready, one correct question and one rejection. Three of three dispatched drafts passed without manual repairs. Plain 0/4 produced the intended complete email. Neither arm received the expected answers except the same one scripted clarification each. Plain did not use a confirmation, checker or copy step. Compare email completion separately from API copy. No independent human usefulness scores.
+* **A** matched both date roles and exact source spans. It added a polite question about further information. The plain completion exhausted its budget. **B** stopped before confirmation. The provider returned a normal stop, but application validation failed. Schema versus exact evidence is unresolved. The new offline tests separate these failure categories for future investigations. Plain repeated the amount in a question, asked for identity and submission details and missed the already supplied recipient. No payment assumption was observed. Across all three expected protected roles, assisted final emails preserved 2/3, plain final emails 0/3, counting absent emails as misses. Of emitted protected lines, assisted 2/2 correct, plain denominator zero.
+* **C** required clarification. Both asked (1/1 each). Assisted produced the reference request after the answer but added an unprovided personal sentiment valuing the professor’s guidance. Review or remove it. Plain requested further information in an email-shaped response. **E** assisted asked for a meeting without inventing a time, with some repetitive wording. Plain asked for names and scheduling preferences. No invented attachment, outcome or promise observed in the three assisted drafts. Plain produced no completed draft to score for additions. Under a conservative criterion rejecting even unprovided personal sentiment, only A and E are clean assisted tasks (2/4), plain 0/4. Neither a semantic guarantee nor a statistical comparison.
+* Assisted held-out workload took 47,532 ms across eight calls with 24,763 total tokens. Plain took 22,041 ms across five calls with 9,373 tokens. For completed assisted pairs, extraction plus drafting took 13,685 / 10,244 / 9,217 ms (A / C2 / E). C also required the initial 8,283 ms clarification. No pair reached four seconds. No new Tamil or end-to-end speech timing. Further work should localize rejections on **new development data** with stage-only diagnostics before proposing any new inference settings.

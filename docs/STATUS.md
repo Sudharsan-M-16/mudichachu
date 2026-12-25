@@ -1,11 +1,13 @@
-# Mudichachu · Dec 25 IST final live checkpoint
+# Mudichachu · Dec 25 IST
 
-**READY for the local API demo on the tested scenario.** One fresh uninterrupted workflow passed without replay using the existing 16-second fictional English recording. All five provider requests returned HTTP 200. No claim of hardware verification, broader reliability, publication, organizer acceptance or score.
+**DEGRADED release candidate.** The local demo works on supported examples. The broader comparison had failures. No public deployment, event acceptance, score or formal security or accessibility certification.
 
-**Live authorization exhausted.** Ledger advanced from 1/9/1 to 2 STT, 12 LLM and 2 TTS. Keep .local/calls.json. Never reset counters or replay paid operations. Actual balance and debit unknown. No payments.
+The owner-authorized private push of 4d5adf9022caf1b26d432e3bb349cf37da6c10fe to Sudharsan-M-16/mudichachu main matched GitHub. Application revision 4bc8bbad6301d2b2b6bb62bb1f3acdf7f33af642 and later evidence changes remain local only. See docs/ACCEPTANCE.md for reproduction. Leave untracked owner specifications and environment template untouched.
 
-Saaras retained both dates. Sarvam 105B extracted the correct roles, drafted around both locked sentences and explained the current email in Tamil. Bulbul v3 Ishita returned 20.256 seconds of decodable mono audio. Explicit API approval and exact copy passed. Editing cleared authority, caption and audio and blocked stale copy. See eval/report.md for artifacts, timing, token counts, previous failures and limitations. Drafting reported 2547 reasoning tokens despite the null request setting.
+Previous uninterrupted development workflow 1/1 using synthetic English audio. Genuine Saaras v4, 105B and Bulbul v3 Ishita, current Tamil caption and 20.256 s decoded audio, approved exact API copy and edit invalidation. Physical verification outstanding.
 
-Offline suite 40 passed with one TestClient deprecation warning. Five factual controls, lint and three offline Chromium widths passed. See docs/ACCEPTANCE.md. README preserves the forwarded Windows startup command. Existing owner process untouched. Actual Windows forwarding, physical mic, playback, fluent Tamil review and live spoken correction remain unverified.
+Four typed cases attempted from eval/protocol.md. Three assisted emails reached exact API copy. One added subjective praise. One reimbursement extraction rejected, precise reason unknown. Plain 0/4 complete. Both structured development candidates failed despite lower latency. Keep production settings. See eval/report.md for timings, all earlier failures and limitations. Next engineering priority is to distinguish schema, evidence and slot failures on fresh development inputs before changing prompts. Avoid reusing the scored tasks for tuning.
 
-Private GitHub repository created and origin configured. Release files are local only. No push, public deployment or submission authorized. Before a live demo, obtain a new bounded grant and check the actual Windows microphone, preview, spoken correction, Tamil playback and pronunciation per docs/SUBMISSION.md.
+Ledger 2 STT / 29 chat / 2 TTS after 17 new chat attempts. Never reset. Approved ceiling 4/38/2 only for the frozen experiment. No retries or additional demos. D/F blocked pending two redacted mono PCM16 16 kHz WAVs ≤20 s each and confirmed sharing consent. Together these need at most 2 STT and 8 chat, no TTS. No balance measurement.
+
+Offline 66 passed, 160/162 branches, five controlled checks. Six Chromium widths passed. Locked local clean clone passed. CI defined, remote CI NOT RUN. Windows forwarding, physical mic, real spoken correction, playback, fluent review, trials and final submission NOT RUN. Follow docs/SUBMISSION.md before recording. Repository remains private. Owner must decide licensing and publication separately.

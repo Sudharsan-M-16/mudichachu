@@ -19,20 +19,21 @@ Local status only. P runs uv run --offline pytest -q against tests/. F = test_fl
 |T13|PASS|B browser-fallback.js simulated denial and type, preview.js discard|Real cancel, no-device and permission timeout NOT RUN|
 |T14|PASS|P C test_tamil_fallback, test_invalid_audio, test_delayed_readback|Real decode PASS, human review NOT RUN|
 |T15|PASS|P S test_hidden_controls, B hostile subject rendered literally, staged-file inspection|No independent penetration audit|
-|T16|PASS|B corrected and swapped email at three widths and Tab/Enter, staged checkout-index export with UV_OFFLINE=1, locked sync, 28 tests at previous checkpoint, E, health and root|Actual remote clone and CI NOT RUN|
+|T16|PASS|B corrected and swapped email at six widths and Tab/Enter, locked local clone, 66 tests, E, health and root|Actual remote clone and CI NOT RUN|
 
 ## Browser procedure B
 
 Use an isolated offline server with no work in progress. Tests reset the session. With an installed Chromium and Playwright CLI, open http://127.0.0.1:8000 and run the following in that session.
 
 ```sh
+playwright-cli run-code --filename tests/browser-access.js
 playwright-cli run-code --filename tests/browser.js
 playwright-cli run-code --filename tests/browser-fallback.js
 playwright-cli run-code --filename tests/preview.js
 playwright-cli close
 ```
 
-The main script checks widths 1440, 390 and 340, keyboard, overflow, copy overlap, correction, fixture Tamil and exact clipboard equality. Screenshots in docs/review-*.png. Fallback and preview scripts expose the offline-hidden recorder in isolation without changing server mode. Preview uses silence. No playback claim. WSL browser here had Windows system fonts available through temporary fontconfig. Use a Tamil-capable system font.
+The main script checks widths 1440, 1024, 768, 390, 340 and 320, keyboard, overflow, copy overlap, correction, fixture Tamil and exact clipboard equality. Saved evidence in docs/review-*.png. New captures go to .playwright-cli/. Fallback and preview scripts expose the offline-hidden recorder in isolation without changing server mode. Preview uses silence. No playback claim. WSL browser here had Windows system fonts available through temporary fontconfig. Use a Tamil-capable system font.
 
 ## Pilot verification
 
@@ -59,3 +60,24 @@ The main script checks widths 1440, 390 and 340, keyboard, overflow, copy overla
 * PASS offline. MUDICHACHU_MODE=offline uv run --offline pytest -q tests/test_pilot.py tests/test_provider.py passed 8. MUDICHACHU_MODE=offline MUDICHACHU_ORIGIN=http://127.0.0.1:8001 uv run --offline pytest -q passed 40 with one Starlette TestClient deprecation warning. E passed five controls. Ruff check app tests eval passed.
 * PASS browser. bash .local/preflight.sh ran tests/browser.js in Chromium at 1440, 390 and 340 through isolated loopback port mapping. No script or console errors. Offline OS clipboard equality is separate from the live API comparison.
 * NOT RUN physical mic, playback, fluent Tamil review, live spoken correction, live browser clipboard, actual Windows forwarding, independent holdout, CI or organizer submission. See docs/SUBMISSION.md before any hardware trial. Live allowance exhausted.
+
+## Dec 25 · release audit of 4bc8bba
+
+|Scope|Status|Evidence and action|
+|---|---|---|
+|T01–T07, T09–T11, T15 offline|PASS|README commands, 66 tests, E 5/5. Date fragments, changed year, additional quantities, negated or conflicting changes, manual approval, duplicate headers, raw size and race controls. Human review still required.|
+|T04, T07–T12, T14 mocked HTTP|PASS|tests/test_chain.py, test_provider.py and test_pilot.py. Authentication and billing stop dispatch. Redirect blocked, fallback cannot export an unchanged generic request, no repeated synthesis on successful readback. Tamil and Tanglish corrections here use fake HTTP.|
+|T04, T07 genuine typed|FAIL|[Report](../eval/report.md), 3/4 assisted copies, B rejected at interpretation, one ungrounded sentiment on C. Plain 0/4. Both efficiency candidates rejected. No reruns.|
+|T08, T12 real held-out speech|BLOCKED|D and F recordings and sharing consent outstanding. Ledger 2/29/2. No live demo allowance.|
+|T09, T10, T13–T16 browser|PASS|B, six widths. [Findings](DESIGN.md). No script errors. Clipboard success and simulated denial, silent preview and discard. No physical hardware claim.|
+|T12–T14 physical and linguistic|NOT RUN|Follow SUBMISSION.md with owner, authorized device pilot and two fluent reviews.|
+|T11, T15, T16 reproducibility|PASS|Clean local clone, offline lock sync and README checks below. Private baseline push verified separately.|
+|Remote CI, organizer acceptance, user outcomes|NOT RUN|Local workflow definition only. Owner checklist in SUBMISSION.md.|
+
+### Audit record
+
+High priority failures reproduced offline included duplicate origin acceptance, date fragments, conflicting corrections and repeated dispatch after access failure. The generic neutral fallback could be approved without the actual request. New tests cover the fixes. A separate 422 diagnostic now distinguishes malformed extraction from downstream rejection without logging contents. Historical reimbursement rejection remains unexplained. Remaining risks include local users sharing one session and local ledger access, possible paraphrases outside detection, incomplete cue vocabulary and no independent penetration test.
+
+Baseline 40 tests with 580/597 statements and 141/156 branches. Release 66 tests with 623/625 statements and 160/162 branches (98.77%). Uncovered defensive raises are unknown offline chat tasks and unreachable actions beyond the route allowlist. One TestClient deprecation warning remains. No exclusions added. Offline TestClient reset → interpret → confirm → draft → speak → approve → copy, 20 sequential examples, 13.73–27.32 ms with median 14.52 ms. Peak process RSS 47,100 KiB via Linux getrusage includes the client. No production memory estimate.
+
+Used git clone --local --no-hardlinks into a fresh temporary directory with no secrets, UV_OFFLINE=1, MUDICHACHU_MODE=offline and uv sync --locked --no-build, then README verification commands and B. Isolated browser server bound 127.0.0.1:18009 using the 8001 resolver mapping above. No owner server changes. First browser run regenerated a tracked screenshot. Test output now stays ignored. Pattern scan checks indexed files, with separate manual path review. A serial PyPI advisory lookup timed out. The bounded retry checked 26 locked registry versions against their version-specific PyPI JSON vulnerabilities arrays, with zero non-withdrawn entries returned. This limited check cannot rule out vulnerabilities. CI does not access the provider or perform the advisory lookup.
