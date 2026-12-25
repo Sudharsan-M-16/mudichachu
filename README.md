@@ -38,17 +38,21 @@ Offline uses three fictional examples and supports edits to their date or amount
 ```mermaid
 flowchart TD
   A[Typed request or editable transcript] --> B[105B proposals and exact quotes]
-  V[Consented audio] --> S[Saaras v4]
+  V[Local microphone preview or WAV] -->|Explicit sharing| S[Saaras v4]
   S --> A
   B --> C[Student checks and confirms]
-  C --> D[105B contextual prose]
+  C --> H[Server separates intent and locked facts]
+  H --> D[105B contextual prose]
+  D -->|Rejected| L[Student checks or writes request locally]
+  L --> E
   D --> E[Server places confirmed lines and checks the full email]
-  S --> P[105B correction proposal]
+  S --> P[Local role and replacement preview]
+  M[Manual field selection] --> P
   P --> Q[Student confirms the change]
   Q --> E
   Q -->|Revise edited prose| D
   E -->|Current revision| T[105B Tamil explanation with protected lines]
-  T --> U[Optional Bulbul v3 audio]
+  T -->|Generate Tamil audio| U[Bulbul v3]
   E --> R[Student reviews and approves]
   R --> X[Exact copy]
 ```
@@ -58,8 +62,8 @@ This diagram shows live operation. A conflict blocks approval. A correction or e
 [Browser](web/app.js) → [single-session FastAPI state and approval](app/main.py) → [provider boundary](app/provider.py) → [schema, rendering and full-message checks](app/domain.py) → [correction and readback](app/review.py). No database, external browser assets or mail access.
 
 * [Saaras v4](https://docs.sarvam.ai/api-reference/speech-to-text/transcribe) takes an explicitly shared recording or standard mono 16 kHz PCM16 WAV, up to 20 seconds and 1 MiB. Code-mixed transcript is editable.
-* [Sarvam 105B](https://docs.sarvam.ai/api-reference/chat/chat-completions-v2) extracts proposals, drafts around protected sentence slots, proposes spoken changes and explains the current masked email. [Prompts](app/prompts.py) and strict validators constrain outputs.
-* [Bulbul v3](https://docs.sarvam.ai/api-reference/text-to-speech/convert) uses [Ishita for Tamil](https://docs.sarvam.ai/api/api-guides-tutorials/text-to-speech/voices), the approved fallback. Playback is optional. Failed audio leaves text.
+* [Sarvam 105B](https://docs.sarvam.ai/api-reference/chat/chat-completions-v2) extracts proposals, drafts from confirmed context and explains the current masked email. [Prompts](app/prompts.py) and strict validators constrain outputs.
+* [Bulbul v3](https://docs.sarvam.ai/api-reference/text-to-speech/convert) uses [Ishita for Tamil](https://docs.sarvam.ai/api/api-guides-tutorials/text-to-speech/voices), with separate generation and playback controls. Failed audio leaves text.
 
 **One fresh live workflow passed end to end.** A synthetic English recording reached Saaras, three 105B operations and Bulbul in one session without replay. The app decoded a 20.256-second Tamil WAV, returned the exact approved email and rejected stale copy after an edit. This was one known example. A separate Windows run verified the microphone and transcription. Physical Bulbul playback and fluent Tamil review remain untested. See [operation-level evidence](eval/report.md) for successes, failures and remaining checks. Owner confirmed grant availability. Balance and spend were not measured. The [controlled evaluation](eval/report.md) caught two swapped dates and a wrong amount. This cannot establish real speech or translation accuracy.
 
@@ -72,9 +76,10 @@ This diagram shows live operation. A conflict blocks approval. A correction or e
 |Plain 105B comparison|No fully correct task in six. Different call limits and human interventions preclude a superiority claim.|
 |First five separate development probes|One successful structured deadline proposal. Two string amounts, an inline slot and a truncated correction were rejected. No production model changes at that checkpoint.|
 |[Structured comparison](eval/report.md#dec-25--structured-inference-comparison)|New prose-only drafts passed 1/1 paired and 3/3 independent checks with supplied facts. Candidate extraction failed 3/3 independent tasks, so none completed end to end. The draft was subsequently withdrawn after device testing.|
+|[Numeric-context development pairs](eval/drafting.md)|Isolated prose worked on 3/3 supplied contexts. Prior settings worked on 2/3 and one was recovered locally. Neither arm tested extraction.|
 |[Windows acceptance](eval/report.md#windows-acceptance--first-attempt-failed)|Physical recording and both date roles passed. The first experimental draft failed its prose quantity check. No retry or playback.|
 
-**Check what was heard.** Select a number to edit the transcript before extraction. Source quotes can faithfully reproduce a recognition error. A canonical paise digit string is converted losslessly to an integer only for an amount. Exact INR evidence must independently match. The [experimental draft contract](app/structured.py) is disabled. The previous own-line slot contract remains in production. If a spoken change is incomplete, choose the field and type only the replacement. These changes passed local regression checks. No live rerun. See [protocol](eval/protocol.md) and [per-operation results](eval/report.md#dec-25-utc--completed-frozen-evaluation).
+**Check what was heard.** Select a number to edit the transcript before extraction. Source quotes can faithfully reproduce a recognition error. A canonical paise digit string is converted losslessly to an integer only for an amount. Exact INR evidence must independently match. For protected requests, [structured drafting](app/structured.py) replaces uniquely matched values with role references. The server places the confirmed lines. Unmatched quantities or rejected output lead to a [basic draft](app/composition.py) after you review or write the request locally. Requests without protected facts use the original prose contract. Spoken corrections use local rules after transcription. Try “Change the internship deadline to April 8.” Check the retained year before confirming. If a spoken change is incomplete, choose the field and type only the replacement. The original six tasks have never been rescored. See [protocol](eval/protocol.md) and [per-operation results](eval/report.md#dec-25-utc--completed-frozen-evaluation).
 
 ### Owner-only live pilot
 

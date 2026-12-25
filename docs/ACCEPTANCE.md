@@ -7,19 +7,19 @@ Local status only. P runs uv run --offline pytest -q against tests/. F = test_fl
 |T01|PASS|P F test_flow and E full clean email|None offline|
 |T02|PASS|P F test_flow and E two conflicts, approval blocked|None|
 |T03|PASS|P F test_role_missing, E reordered|None|
-|T04|PASS|P F test_slots, C test_bad_draft_retry, exact cardinality and fallback|Live draft in eval/report.md|
+|T04|PASS|P F test_slots, C test_bad_draft_local_recovery, exact cardinality and fallback|Live draft in eval/report.md|
 |T05|PASS|P F test_reimbursement, test_role_missing, S test_precise_date|Narrow INR grammar|
 |T06|PASS|P F test_slots and test_more_scans|Review terms outside tested families|
 |T07|PASS|P C test_untrusted and test_swapped_evidence, F test_general, S test_partial_amount|Human check ambiguous meaning|
-|T08|PASS|P C test_spoken with mock HTTP, F test_correction and test_cancel|Real speech BLOCKED|
+|T08|PASS|P C test_spoken with mock HTTP, F test_correction and test_cancel|See Windows gates below|
 |T09|PASS|P C test_delayed and test_delayed_readback, B edit after copy|Delayed clipboard platform behavior NOT RUN|
 |T10|PASS|P F test_origins, test_warning, test_strict_approval, test_flow. E isolated from copy|None local|
 |T11|PASS|P W test_limit, C test_billing, F test_no_network, S test_missing_grant_and_key|Live reservations observed. P test_pilot.py verifies 2/6/2 ceilings|
-|T12|PASS|P W test_audio, C test_invalid_audio and test_spoken. B preview.js|Hardware NOT RUN|
+|T12|PASS|P W test_audio, C test_invalid_audio and test_spoken. B preview.js|See Windows gates below|
 |T13|PASS|B browser-fallback.js simulated denial and type, preview.js discard|Real cancel, no-device and permission timeout NOT RUN|
 |T14|PASS|P C test_tamil_fallback, test_invalid_audio, test_delayed_readback|Real decode PASS, human review NOT RUN|
 |T15|PASS|P S test_hidden_controls, B hostile subject rendered literally, staged-file inspection|No independent penetration audit|
-|T16|PASS|B corrected and swapped email at six widths and Tab/Enter, locked local clone, 66 tests, E, health and root|Actual remote clone and CI NOT RUN|
+|T16|PASS|B corrected and swapped email at six widths and Tab/Enter, locked local clone, updated count below, E, health and root|Actual remote clone and CI NOT RUN|
 
 ## Browser procedure B
 
@@ -148,3 +148,14 @@ Application 903c5bc, [frozen criteria](../eval/structured.md), [observed calls](
 |T04 promoted draft, first device attempt|FAIL|LLM 63 normal stop, request quantity detector rejected prose. Confirmed facts preserved. No retry. See [diagnosis](../eval/report.md#windows-acceptance--first-attempt-failed).|
 |T08–T10, T14 device completion|NOT RUN|Stopped before correction, playback, approval, copy or stale edit. New authorization required.|
 |T04, T11, T15–T16 release rollback|PASS offline|4bd4787 restored baseline inference settings. tests/test_candidate.py and tests/test_chain.py cover masking, unrelated numbers, ambiguous dates and output rejection. Retired device grant cannot reopen. Fresh locked clone with no credentials passed 89 tests, five controls, Ruff, index scan and B plus mock voice. One deprecation warning.|
+
+### Isolated drafting · 8f7b9cd
+
+|Gate|Status|Reproduction and remaining work|
+|---|---|---|
+|T01–T07, T10|PASS offline|P, E, tests/test_completion.py and tests/test_chain.py. Longer exact quote frames, value equivalence, quantity labels and approved basic draft. Review free wording.|
+|T04 live paired development|PASS for supplied contexts|[Frozen protocol](../eval/drafting.md), [report](../eval/report.md). Isolated 3/3, legacy 2/3 and one RECOVERED. No further comparisons authorized.|
+|T08–T09, T14|PASS mock HTTP|P test_spoken, test_tamil_spoken_deadline_and_cancel, test_spoken_invalid_date_offers_manual_repair. Browser voice at 1440, 390 and 320. Explicit synthesis, stale copy and readback rejection, 320 basic draft and manual correction recovery. Expected HTTP 422 on invalid mock day.|
+|T11–T13, T15–T16|PASS local|Fresh credential-free clone, uv sync --locked --no-build with UV_OFFLINE=1, README checks, 102 tests, five factual controls, Ruff, index and history scan, B and voice browser suite. Windows and WSL startup both returned Live, ledger unchanged. External CI unverified.|
+
+For the speech boundary mock, start a separate credential-free server with `PYTHONPATH=. MUDICHACHU_MODE=offline uv run --offline uvicorn voice_app:app --app-dir tests --host 127.0.0.1 --port 8000 --no-access-log`. In a new Chromium session open the matching origin and run `playwright-cli run-code --filename tests/browser-voice.js` once, then close the session and stop this test server. The Live chip here belongs to the injected adapter with HTTP simulation. Never use real data.
