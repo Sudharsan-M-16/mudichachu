@@ -106,3 +106,19 @@ PYTHONPATH=. MUDICHACHU_MODE=offline uv run --offline uvicorn voice_app:app --ap
 ```
 
 Open the test URL with Playwright CLI. Run `playwright-cli run-code --filename tests/browser-voice.js` and `playwright-cli close`. Stop the isolated server. Tests check zero requests before explicit sharing, four uploads across two screens, transcript focus, correction, caption dates, audio loaded and stale removal. On this machine both B and the voice test used the previously documented isolated resolver mapping.
+
+## Dec 25 · speech evaluation and release gate
+
+Latest observations replace earlier pending statuses without changing historical results. Application 7c1723e. [Results and usage](../eval/report.md#dec-25-utc--completed-frozen-evaluation).
+
+|Gate|Status|Evidence and action|
+|---|---|---|
+|T01–T07, T09–T11, T15 regression|PASS offline|README coverage run and eval.run. 80 tests, 698/701 statements, 189/192 branches, one Starlette TestClient deprecation warning. All five checker controls. No coverage exclusions.|
+|T04, T05, T07, T08 recovery|PASS mocked|tests/test_chain.py and test_security.py. Whole claim phrase and integer paise, suffix truncation rejected, inline-only slot rejected, safe typed recovery after length stop.|
+|T11 billing and isolation|PASS local|tests/test_pilot.py and test_security.py. Bounded live flag mandatory, development reservations 36 to 41 chat only. No resets. No more calls authorized.|
+|T08 D genuine speech correction|FAIL|April 8 recognized, both correction calls exhausted tokens. No corrected export. Validate structured correction on distinct inputs before promotion.|
+|T05/T07/T12 F genuine speech|FAIL|Valid upload and response, wrong intended amount. Plain repeated it. Assisted also rejected the quote. Local phrase support does not repair recognition.|
+|Genuine development operations|FAIL overall|1/5 usable, structured deadline only. No live retest of fixes. No changed production inference settings.|
+|T08–T10, T13–T16 browser|PASS simulated|B and voice procedure above. Six offline widths. Updated voice script uses 1440, 390, 320, six explicit shares, one expected 422 and typed recovery. See DESIGN.md.|
+|T12–T14 Windows physical, fluent review and participants|NOT RUN|Owner deferred physical test, 0 fluent reviews and 0 participants. See SUBMISSION.md. Live demo BLOCKED pending separate grant.|
+|Publication and CI|BLOCKED / NOT RUN|Private remote unchanged. No permission for release. Verify final organizer form separately.|

@@ -237,3 +237,64 @@ Checked Windows Downloads, local and redirected Documents and Sound Recordings l
 **Fresh development input, offline validator probes only.** “Please follow up with the office about my submitted reimbursement claim for INR 946.75.” Construct an amount fact with the exact currency quote, office recipient and value 94675. Apply Extraction.model_validate then verify with the reimbursement workflow. The control passed. Replacing only the integer with 946 yielded evidence/value, using the string “94675” yielded semantic/value, dropping INR from the quote yielded evidence/quote, and using application_deadline yielded semantic/role. All four variants passed initial model shape validation and failed the downstream contract. For Draft, validate_slots accepted a standalone {{fact_1}} followed by a status question. An inline token produced missing_slot and two standalone copies produced repeated_slot. Two clean controls accepted and six deliberate errors rejected. These constructed variants demonstrate failure categories, not the cause of historical #14, #16 or #21. No new model response, speedup, post-fix reliability score or configuration change.
 
 The [current model guidance](https://docs.sarvam.ai/api/token-factory/chat-completions) still describes null as reasoning off. The [structured response contract](https://docs.sarvam.ai/api-reference/chat/chat-completions-v2) covers schema shape. Why #19 reported 4095 reasoning tokens remains unresolved. Any new development or playback grant must be separate from the frozen comparison. Estimates use [published unit prices](https://www.sarvam.ai/api-pricing), not a verified grant conversion rate.
+
+## Dec 25 UTC · completed frozen evaluation
+
+**Latest evidence supersedes the earlier intake status.** Source revision ed75ddadb323b57ca16376c8a0c922c6fd76692a. [Protocol](protocol.md) and [tasks](tasks.md) unchanged, SHA-256 rechecked. No inference reruns. No original recording, literal transcript or hidden reasoning included here.
+
+### A · Original typed results
+
+A and E reached approved API copy initially, C after one scripted clarification, B failed extraction. Plain completed 0/4. See the original audit for all turns, including C's subjective addition. Keep 3/4 assisted completion distinct from 2/4 clean under the stricter sentiment check.
+
+### B · D and F, genuine owner voice, one speaker
+
+The owner reviewed two fictional clips and explicitly consented to Sarvam processing. FFmpeg decoded the first audio stream from each original into a new private file with metadata removed, mono PCM16, 16 kHz. The local 21-second decode guard plus the application's 20-second rejection limit prevent truncating long clips into eligibility. WAV validation and nonzero samples passed for D (13.2053125 s, 422614 bytes) and F (14.2933125 s, 457430 bytes). Background noise and word-level reference transcripts were not independently measured.
+
+Operator used [one TestClient lifecycle](pilot.py) and real routes. D assisted first, F plain first after shared transcription. Both arms received the same respective transcript without edits. Both D prompts included the same original request, the second plain prompt also included the correction. No repair, replay, automatic retry or attempted approval after rejection. A launch stopped before any reservation and was closed with the ledger unchanged.
+
+All nine provider responses were HTTP 200. Times are elapsed provider-boundary milliseconds, including response parsing and excluding operator pauses. Chat model sarvam-105b, temperature 0.1, low for extract/correct and null for draft/plain. Maximum 4096 except correction 2048. Reasoning is included in completion. Speech used saaras:v4 codemix.
+
+|Case and cumulative operation|ms|Input / completion / reasoning|Finish and observed outcome|
+|---|---:|---|---|
+|D chat 30 extract|10884|458 / 2821 / 2674|stop, both roles grounded and explicitly confirmed|
+|D chat 31 draft|4689|331 / 2445 / 2389|stop, status request, clean rendered lines|
+|D STT 3 en-IN|429|—|April 8 recognized despite repetition and trailing fragment|
+|D chat 32 correction|4804|583 / 2048 / 2047|length, route 422 finish/finish_reason|
+|D chat 33 plain initial|7966|157 / 3696 / 3614|stop, both roles correct, placeholder signature|
+|D chat 34 plain correction|9632|173 / 4096 / 4095|length, no usable corrected email|
+|F STT 4 ta-IN|393|—|Submitted reimbursement follow-up understood, ₹867 against target ₹865|
+|F chat 35 plain|8255|152 / 3502 / 3419|stop, polite request repeated ₹867, no invented approval or submission date|
+|F chat 36 extract|5452|461 / 2459 / 2325|stop, route 422 evidence/facts.0.quote|
+
+D preserved 9 March 2027 and 5 April 2027 in both initial emails (2/2 roles each). Neither completed the required change to April 8. No patch, retained-year reconfirmation, unrelated-date check on a corrected draft or approved copy was possible. F's 86700 paise matched the transcript, **not the intended amount**. The exact evidence span also included the words “reimbursement claim”, outside the then accepted amount-only grammar. This application rejection was separate from the recognition mismatch. No draft dispatched for F assisted. Neither path asked about the mismatch. No confidence or phonetic cause inferred. A wrong transcript can support internally consistent evidence.
+
+- Intended critical speech value recovered 1/2. Both intents recognizable. Full task completion 0/2 in each arm, successful corrections 0/1 each, final intended protected roles 0/3 each counting missing outputs as misses. No clarification turns. No completed assisted speech email to rate. Plain F preserved the transcript but failed the intended amount. No Tamil calls on these tasks.
+- Assisted operator actions D 5 (interpret, confirm, draft, share correction, propose), F 2 (share, interpret). Plain 3 prompt submissions plus the shared STT inputs. Four assisted chats 25.829 s, three plain chats 25.853 s, two shared transcriptions 0.822 s. Both arms combined D 38.404 s and F 14.100 s. No wall-clock task time or independent usefulness ratings.
+- Frozen synthesis across A–F, 3/6 assisted complete, 0/6 plain correct complete tasks. Plain produced an initial D email and an incorrect F email. Unequal calls, confirmation and clarification opportunities, visible labels, tiny sample, one speaker. No general superiority inference.
+- Ledger 2/29/2 → 4/36/2. Chat 2315 input, 21067 completion including 20563 reasoning. Frozen speech used 7/8 chats and 21067/30720 completion. Prior grant total 57104/104448 completion including earlier paired development and typed cases. No carryover.
+
+### C · Separately authorized development probes
+
+Independent inputs after D/F. No new audio. Production prompts unchanged. Same temperature, max tokens and low effort on standard extraction/correction. [Candidate](candidate.py) requests strict Pydantic JSON schema with null effort. Five HTTP 200s on sarvam-105b, no retries. Same provider boundary and validators. Tested each operation independently, without passing rejected extraction into drafting.
+
+|Chat|ms|Input / completion / reasoning|Outcome|
+|---|---:|---|---|
+|37 standard extract|4897|450 / 2584 / 2454|stop, rejected string paise, whole-source quote|
+|38 structured extract|500|450 / 164 / 0|stop, rejected string paise despite exact currency span|
+|39 structured draft|276|308 / 64 / 0|stop, relevant prose but inline slot, rejected|
+|40 standard correction|3433|584 / 2048 / 2047|length, no proposal|
+|41 structured correction|235|584 / 50 / 0|stop, exact quote, fact_2, 19 September 2028, retained year|
+
+Extraction input was “I submitted a travel reimbursement claim for INR 1,246.50 to the college office. Please ask whether processing is complete.” Both returned the correct digits as a string. The shared date/amount union allows a string, the paise contract requires an integer. Both logged semantic/facts.0.value before the diagnostic fix. Draft input was a separately confirmed office processing question with one amount slot. The draft placed that slot between prose sentences, originally diagnosed semantic/body. Correction used a text representation of speech, “Move my internship deadline to September 19.” Original request 6 August 2028 and deadline 14 September 2028. Only the intended role changed in the candidate proposal. No actual microphone, acceptance, audio or export in this probe.
+
+1/5 operations passed. 9341 ms, 2376 input, 4910/16384 completion including 4501 reasoning. Cumulative 4/41/2. The schema and effort changed together. One usable proposal does not justify changing production. Both new extraction failures and the draft failure are diagnosed, earlier #14/#16/#21 still lack sufficient evidence. Plain #34 again reported reasoning despite null. The [guide](https://docs.sarvam.ai/api/token-factory/chat-completions) and observed accounting remain in tension. No provider-side explanation verified.
+
+Both batches together added 2 STT, 12 chat and 0 TTS. At [listed rates](https://www.sarvam.ai/api-pricing), using uncached input ₹10/M, output ₹25/M and ₹0.49/minute prorated, illustrative amounts are ₹0.77 speech comparison and ₹0.15 development. No actual account balance, rounding or promotional-credit conversion measured. No further calls authorized.
+
+### D · Post-fix regression only
+
+1651573 and 7c1723e. Mocked HTTP and local tests only. Fresh ₹1,028.50 claim phrase now reaches exact approved API copy. Partial numbers, wrong paise, string paise and inline slots remain blocked. String paise now reports schema/value and embedded tokens report inline_slot/body. A simulated length stop recovers through explicit typed correction of August 12, retaining the year and unrelated evidence. Browser recovery tested separately at 320 px. No live post-fix score, retrospective rescoring or production prompt changes.
+
+### E and F · Physical and human outcomes
+
+Windows test deferred by owner. Microphone, real playback and OS clipboard NOT RUN. Two owner recordings are evaluation inputs only. Fluent Tamil review 0/2, participant sessions 0, no preference, time, confidence, effort or sending outcomes. [Owner procedure](../docs/SUBMISSION.md).

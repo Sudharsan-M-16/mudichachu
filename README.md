@@ -6,6 +6,8 @@ Speak in Tamil, Tanglish or English. Turn an overdue academic request into a pro
 
 A student needs a certificate for an internship. An English follow-up that swaps the request date and deadline still contains both dates. Mudichachu checks which date belongs to each sentence. The student sees the source words, confirms the details, reviews the email and copies it. Nothing is sent.
 
+**Local release · DEGRADED.** [Try the fictional offline walkthrough](#try-it-locally) · [Evidence and limitations](#release-evidence--dec-25) · Demo video pending owner recording.
+
 ![Request desk with a fictional input](docs/start-1440.png)
 
 [See the full desktop and mobile journey](docs/DESIGN.md) · [Corrected email and Tamil meaning](docs/review-1440.png) · [Planted date swap](docs/conflict-390.png)
@@ -63,23 +65,30 @@ This diagram shows live operation. A conflict blocks approval. A correction or e
 
 ### Release evidence · Dec 25
 
-**Local demo available, broader reliability degraded.** On four frozen typed tasks, three assisted requests reached approved exact API copy. One generated an unprovided expression of appreciation, and one reimbursement extraction failed validation. A plain 105B prompt produced no completed emails in the same four tasks. Two assisted tasks completed on first input and one after clarification. The assisted path used eight calls plus explicit confirmations versus five calls for plain. The arms had different total budgets and intervention opportunities. Two speech cases await recordings. Neither experimental schema passed, so the release keeps the demonstrated settings. See the [protocol](eval/protocol.md) and [per-call results](eval/report.md). These small samples cannot predict results on a new request.
+|Test|Observed outcome|
+|---|---|
+|Four frozen typed tasks|Two immediate copies and one after clarification. One rejected reimbursement. One email added unrequested praise.|
+|Two genuine owner speech cases|Neither completed. Both correction prompts ran out of tokens. Saaras returned ₹867 for the ₹865 brief. Assisted extraction separately rejected a longer currency quote.|
+|Plain 105B comparison|No fully correct task in six. Different call limits and human interventions preclude a superiority claim.|
+|Five separate development probes|One successful structured deadline proposal. Two string amounts, an inline slot and a truncated correction were rejected. No production model changes.|
+
+**Check what was heard.** Select a number to edit the transcript before extraction. Source quotes can faithfully reproduce a recognition error. Currency evidence now accepts a narrow claim phrase and checks exact integer paise. If a spoken change is incomplete, choose the field and type only the replacement. These changes passed local regression checks. No live rerun. See [protocol](eval/protocol.md) and [per-operation results](eval/report.md#dec-25-utc--completed-frozen-evaluation).
 
 ### Owner-only live pilot
 
-**No open-ended live authorization.** Cumulative counts are 2 STT, 29 chat and 2 TTS. The evaluation-only continuation 4/38/2 reserves the remaining speech cases for consented recordings. Never use that allowance for interactive demos. A new budget must preserve all counters. Check organizer permission, key access and enough remaining grant first. Never pay or enable recharge. Use a redacted case. Set only SARVAM_API_KEY in ignored .env. This workspace already has counters. Only a genuinely new installation with no previous usage should initialize them once with `uv run --offline python -m app.provider`. The command below is for a new, authorized pilot only. It intentionally cannot spend against this exhausted default pilot. It assumes the Windows forward. Omit MUDICHACHU_ORIGIN for direct WSL access. Restore existing totals if missing, never reinitialize after attempts.
+**No remaining authorization.** Cumulative 4 STT, 41 chat and 2 TTS. Frozen evaluation and separate development windows have closed. A new budget must preserve all counters. Check organizer permission, key access and enough remaining grant first. Never pay or enable recharge. Use a redacted case. Set only SARVAM_API_KEY in ignored .env. This workspace already has counters. Only a genuinely new installation with no previous usage should initialize them once with `uv run --offline python -m app.provider`. The command below is for a new, authorized pilot only. It intentionally cannot spend against this exhausted default pilot. It assumes the Windows forward. Omit MUDICHACHU_ORIGIN for direct WSL access. Restore existing totals if missing, never reinitialize after attempts.
 
 ```sh
 MUDICHACHU_ORIGIN=http://127.0.0.1:8001 MUDICHACHU_PILOT=1 MUDICHACHU_MODE=live GRANT_CONFIRMED=yes uv run --offline --env-file .env uvicorn app.main:app --host 127.0.0.1 --port 8000 --no-access-log
 ```
 
-uv's offline flag governs package resolution. **Live sends data to Sarvam.** Only click Share & transcribe with consent. Check balance before and after one complete [pilot](docs/SUBMISSION.md). Inspect .local/calls.json. Attempts including failures count before dispatch. The continuation selected 2/11/2 and the separately approved final gate selected 2/12/2 using MUDICHACHU_CONTINUATION alongside the pilot flag. It never adds allowances at restart. Without that setting the pilot flag applies the stricter cumulative ceilings of 2 STT, 6 chat and 2 TTS to the same ledger across restarts. Unused capacity does not authorize calls. Event limits are 80 STT, 250 chat and 40 TTS. Stop on a cap, insufficient balance, access errors or unexpected charges. A 401, 402 or 403 persistently blocks subsequent calls. Do not clear the ledger. Pause on 429. No automatic retry.
+uv's offline flag governs package resolution. **Live sends data to Sarvam.** Only click Share & transcribe with consent. Check balance before and after one complete [pilot](docs/SUBMISSION.md). Inspect .local/calls.json. Attempts including failures count before dispatch. The continuation selected 2/11/2 and the separately approved final gate selected 2/12/2 using MUDICHACHU_CONTINUATION alongside the pilot flag. It never adds allowances at restart. Live configuration requires the pilot flag. Without a continuation it applies the stricter cumulative ceilings of 2 STT, 6 chat and 2 TTS to the same ledger across restarts. Unused capacity does not authorize calls. Event limits are 80 STT, 250 chat and 40 TTS. Stop on a cap, insufficient balance, access errors or unexpected charges. A 401, 402 or 403 persistently blocks subsequent calls. Do not clear the ledger. Pause on 429. No automatic retry.
 
 Use a trusted device. All tabs and other local clients share one session. Clear removes the in-memory work, not prior clipboard contents, provider records or attempt totals. Never expose this server. Use explicit years, English month names or ISO dates and explicit ₹, Rs or INR amounts. Spell out the role in voice corrections and change one value at a time. If transcription is ambiguous, edit the transcript or use a typed correction. A quote shows where a detail came from. Review its meaning, every other claim and Tamil wording yourself. General requests always need manual review.
 
 ### Reproduce
 
-The latest local pass ran 74 tests and five controlled checks. No additional model calls were used. The [evaluation audit](eval/report.md) separates observed provider failures from the new offline regressions.
+Offline tests and five controlled factual checks require no credentials. The [evaluation audit](eval/report.md) separates observed provider failures from the new offline regressions.
 
 ```sh
 MUDICHACHU_MODE=offline uv run --offline coverage run --branch --source=app -m pytest -q

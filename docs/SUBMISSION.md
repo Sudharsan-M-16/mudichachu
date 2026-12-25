@@ -8,11 +8,15 @@ Demo · [owner to supply signed-out link]
 
 Turn a Tamil, Tanglish or English account of a postponed office or academic request into a reviewed English email. Compare each protected value to its source and correct the intended role before copying. The checker found both conflicts in a deliberately swapped two-date example and accepted the same sentences reordered. Free wording and Tamil meaning still need human review.
 
-Saaras v4, Sarvam 105B and Bulbul v3 adapters are implemented. After earlier resumed pilots, one fresh application session completed the synthetic English request through Tamil audio and exact approved API copy without replay. Physical microphone and audio verification remain outstanding. The live run used a known development example. Four additional typed tasks produced three assisted API copies and one rejected extraction. No human audio review yet.
+Saaras v4, Sarvam 105B and Bulbul v3 adapters are implemented. After earlier resumed pilots, one fresh application session completed the synthetic English request through Tamil audio and exact approved API copy without replay. Physical microphone and audio verification remain outstanding. The live run used a known development example. Four typed tasks produced three assisted API copies and one rejected extraction. Two owner speech tasks failed to complete. No human review of synthesized audio yet.
+
+**Short pitch** · A student can ask in Tanglish, check the dates against what the app heard and understand the English in Tamil before deciding to copy.
+
+**Long description** · A postponed email can cost a student an opportunity. Mudichachu shows exactly what it heard and separates the day a certificate was requested from the student's application deadline. Students decide which details to confirm. The server places those details into protected English sentences and checks the whole draft. An edit clears old approval and audio. Students can review the meaning in Tamil, then copy the exact message themselves. A speech test exposed a wrong amount, so the transcript now offers direct number editing. Human review remains essential.
 
 ## Pilot and recording · target 80 seconds
 
-No demo calls are authorized. The unused evaluation allowance is reserved for D and F only. After separate authorization and a new bounded budget, first use the forwarded offline command to check connectivity. Then use the authorized live configuration in a trusted Windows browser. Allow microphone access only on the configured loopback address. Verify the local preview and Discard without sharing. Test a second capture only once you are ready to share it. After readback, listen on the intended output device and compare both dates, their roles and the status request against the English. Record mismatches, silence or distortion and stop. Never log the audio.
+No demo calls are authorized. Frozen evaluation and development budgets are closed. Windows verification was deferred. After separate authorization and a new bounded budget, first use the forwarded offline command to check connectivity. Then use the authorized live configuration in a trusted Windows browser. Allow microphone access only on the configured loopback address. Verify the local preview and Discard without sharing. Test a second capture only once you are ready to share it. After readback, listen on the intended output device and compare both dates, their roles and the status request against the English. Record mismatches, silence or distortion and stop. Never log the audio.
 
 1. Check grant, permission and ledger. Start the live command in README. Use a clean window without private tabs or notifications. Record the real mode chip and result. Open with “My internship deadline is approaching. I still haven’t asked the office about my certificate.”
 2. **0–18s** Record “Office-la December 12 2026 bonafide certificate ketten. Internship application deadline January 10 2027. Status mattum kelunga.” Preview, share, inspect the actual transcription. If needed, show repairs honestly.
@@ -35,6 +39,8 @@ Log each genuine attempt with elapsed time, model, outcome, intervention, counte
 
 **Product feedback draft** · While building a student email assistant with sarvam-105b, we sent a short fictional certificate follow-up to /v2/chat/completions with stream false, temperature 0.1, max_tokens 4096 and reasoning_effort set to JSON null. The public [guide](https://docs.sarvam.ai/api/token-factory/chat-completions) led us to expect no reasoning tokens. Our successful draft reported 2,547. A separate direct request reported 4,095 and ended at length without a usable message. Our strict Tamil schema returned zero reported reasoning tokens. We could not isolate the effect of schema versus operation. Could the response expose the effective effort and explain this accounting? We currently check finish reason, reject unusable content and require a deliberate retry. No prompt, key or private trace is attached.
 
+**Additional feedback evidence** · On independent fictional development requests, two 105B extractions returned quoted digits instead of JSON integer paise for INR 1,246.50. Our schema permits strings for dates, so this is also a schema design issue. A structured draft returned the right token inline despite the own-line instruction. One strict correction returned the correct retained year in 235 ms. Please document supported conditional schemas and effective reasoning effort with examples for typed monetary values. A single code-mixed speech clip produced ₹867 against the owner's ₹865 brief. We now prompt for number review. We have no pronunciation rating. See [operation evidence](../eval/report.md#dec-25-utc--completed-frozen-evaluation). Share only redacted examples.
+
 ## Owner acceptance checklist
 
 **Offline now, no grant required**
@@ -50,9 +56,21 @@ Log each genuine attempt with elapsed time, model, outcome, intervention, counte
 - [ ] Record the correction and share separately. Verify the new deadline, retained year, unchanged request date and old/new source evidence before confirmation. A changed transcript is a manual repair. Confirm and check the regenerated wording.
 - [ ] Request Tamil for this version, play the whole clip, complete the review below and compare the approved copy in Notepad. Edit again and confirm the approval and audio are gone. Record an honest failure if any detail changes.
 
-### Obtain the two frozen clips separately
+### Narration and captions for the sequence above
 
-In Windows Sound Recorder, record D and F as separate clips of at most 20 seconds. D says “Change the deadline to April 8.” For F, naturally ask the office in Tanglish about a submitted ₹865 claim with ordinary background noise. Avoid voices of other people. Do not include a student ID, names, contact details or real account data. Listen locally first. Use **Show in folder** and place copies named D.m4a and F.m4a in Downloads, retaining the actual extension if different. Confirm which is which and explicit permission to share with Sarvam. Local conversion can handle the original format. The device demo and student trials are separate from these two frozen cases.
+|Time|Narration or actual input|Caption|
+|---|---|---|
+|0–6|“My internship deadline is coming up. I’ve put off asking about my certificate.”|A follow-up I’ve been avoiding|
+|6–18|Speak the Tanglish request above. Show preview, sharing and transcript.|Check what was heard|
+|18–35|“I asked in December. January is the application deadline. I want a status update.”|Two dates, two different jobs|
+|35–55|Speak the correction above. If accepted, say “The deadline changed. The request date stayed put.”|Check the year before confirming|
+|55–65|Let the actual Tamil clip play without narration. Label a short excerpt.|What my English email means|
+|65–73|“I understand what I’m asking. I approve this version and copy it.”|Copied to Notepad · nothing sent|
+|73–80|“A date swap is flagged. I still check the rest.”|Controlled swap · offline test|
+
+Keep the original recording intact. Use only verified screen states and state any failure. If voice fails or authorization is unavailable, start with “This is the offline fictional example.” Replace the speaking shots with the example selector and typed deadline, and show the text-only Tamil explanation in silence. Do not splice synthetic or unrelated audio over the walkthrough. Keep the mode visible. Hide notifications, file paths and unrelated tabs. Get permission before sharing footage or screenshots.
+
+The two owner clips were already evaluated once. Consent covered that evaluation only. Do not use them in a video or trial.
 
 ## Participant test · no responses yet
 
@@ -63,7 +81,7 @@ Time from seeing the task to a usable draft in a scratch editor. Count abandonme
 For each consenting student, ask “Have you put off a similar message before?” before showing the tool. Report only anonymous observations. Use one line per method and record missing observations as unknown.
 
 ```text
-Trial code | mode | method and order | avoided before? | complete? | seconds to usable message | corrections | clarification turns | understood request and roles? | confidence 1–5 | effort 1–5 | preferred method and reason
+Trial code | mode | method and order | avoided before? | complete? | seconds to usable message | interaction count | corrections | clarification turns | intended roles correct? | understood request and roles? | confidence 1–5 | effort 1–5 | preferred method and reason | use again?
 ```
 
 ## Fluent Tamil review · 0 of 2
@@ -72,9 +90,21 @@ Use two distinct redacted drafts, ideally one with corrected dates and one with 
 
 ## Submission control
 
-The [official event page](https://www.sarvam.ai/year-end-hackathon) separates progress updates from submission and directs builders to Discord for final details. Confirm the actual deadline, form, AI/planning disclosure and video rules there. Target Dec 29 by 16:00 IST or earlier if required. Check both links signed out. Submit the official final form first, then Shipped with receipts. No automated submission.
+The [official FAQ](https://www.sarvam.ai/year-end-hackathon/faq) lists Dec 25 00:00 through **Dec 30 00:00 IST, 2026**. Dec 29 is the last full day. Target completion Dec 29 by 16:00 IST with review time to spare. Check Discord rules and final instructions first. No verified final form URL, mandatory demo length, hosting rule or accepted entry here. The leaderboard form is separate from final submission. Its optional link fields cannot establish final requirements.
 
-The official page asks for a public GitHub repository for product and daily commit checks and lists Dec 30 for closing. The private main push of 4d5adf9 is verified. Its actual commit was Dec 24 UTC. Dec 25 local work has not been pushed. No public scan or daily credit is established.
+### Leaderboard evidence ledger · no approved credit verified
+
+The FAQ gives judging 90% and leaderboard 10%. Allow about three hours for approval outside the midnight to 08:00 IST pause. Use the [event page](https://www.sarvam.ai/year-end-hackathon) and the registered Luma email. No points total inferred.
+
+|Item|Evidence and status|Owner action|
+|---|---|---|
+|Registration, track|UNVERIFIED. Stop Procrastinating intended|Confirm Luma entry, team and problem on final form|
+|Public repository and product scan|BLOCKED. Private main 4d5adf9. Genuine Saaras, 105B and Bulbul evidence in eval/report.md|Review license and history. Authorize final push and visibility separately before public scanning|
+|Build days|UNVERIFIED. Existing main commit Dec 24 UTC was Dec 25 IST. Local Dec 25 work is unpublished|Check actual credited days after public scan. Never backdate|
+|Started, Building, Shipped|PENDING. Drafts only, no approved receipts|Submit accurate progress separately. Complete official final submission before claiming Shipped|
+|Social posts|PENDING. Two drafts, no approved links|Use both handles and hashtag above. Add each actual post URL and save approval|
+|Product feedback|PENDING. Official one-time opportunity of 10 points, no receipt|Review and submit once if appropriate|
+|Demo and submission|BLOCKED pending recording, publication decisions and Discord details|Check links signed out, save official receipt and then update progress|
 
 - [ ] Owner decides license, rights and publication permissions. No license selected. Review history, sensitive paths and exported screenshots before any visibility decision.
 - [ ] Check registration, actual qualifying public commit dates, product scan and deadline on Discord. Verify repository and demo signed out. No paid hosting needed for this local walkthrough.
