@@ -1,0 +1,168 @@
+import {cases,stages,start,step,facts,draft,message,tamil,conflicts,restore,reminder} from './story.mjs'
+import {youtubeURL} from './config.mjs'
+const $=id=>document.getElementById(id)
+function menu(open){
+ $('nav').classList.toggle('open',open)
+ $('menu').setAttribute('aria-expanded',open)
+}
+$('menu').onclick=()=>menu(!$('nav').classList.contains('open'))
+$('nav').onclick=()=>menu(false)
+document.addEventListener('keydown',e=>{
+ if(e.key==='Escape'&&$('nav').classList.contains('open')){menu(false);$('menu').focus()}
+})
+const frames=[
+ [$('snippet').innerHTML,$('quote').textContent,'Illustrated transcript'],
+ ['<strong>Check the source</strong>“March 18, 2032”<div class="tick">✓ Certificate requested</div>“April 9, 2032”<div class="tick">✓ Internship deadline</div>','Two details to confirm','Evidence'],
+ ['<strong>In your words</strong><span lang="ta">சான்றிதழ் என்ன ஆச்சுன்னு மட்டும் கேக்குறீங்க.</span>','Tamil explanation · text only','Sample meaning'],
+ ['<strong>Ready for review</strong>Could you please let me know the status of my request?<div class="tick">✓ Dates checked</div>','You decide when to approve','Email preview']
+]
+let frame=0
+$('next').onclick=()=>{
+ frame=(frame+1)%frames.length
+ const [html,quote,title]=frames[frame]
+ $('snippet').innerHTML=html
+ $('quote').textContent=quote
+ $('frame').textContent='0'+(frame+1)+' / 04 · '+title
+}
+let swapped=false
+function compare(){
+ const list=facts(start('certificate'))
+ const values=list.map(x=>x[1])
+ if(swapped)values.reverse()
+ const errors=conflicts(values)
+ $('mistake').innerHTML=list.map(([role],i)=>'<p>'+role+' · <strong>'+values[i]+'</strong></p>').join('')+
+ (errors.length?'<div class="error"><b>Two conflicts</b><br>'+errors.join('<br>')+'</div>':'<p>✓ Both roles match the source.</p>')
+ $('swap').textContent=swapped?'Restore correct dates':'Introduce a mistake'
+}
+$('swap').onclick=()=>{swapped=!swapped;compare()}
+compare()
+const key='mudichachu:desk:v1'
+const ids=Object.keys(cases)
+let active=ids[0],tasks=ids.map(start)
+function say(note){$('status').textContent=note}
+function load(data){
+ const recovered=restore(data)
+ tasks=ids.map(id=>recovered.find(t=>t.id===id)||start(id))
+}
+try{load(localStorage.getItem(key)||'[]')}catch{say('Saved history unavailable. Showing fresh examples.')}
+function persist(){
+ try{localStorage.setItem(key,JSON.stringify(tasks))}
+ catch{say('Storage unavailable. Export your progress before leaving.')}
+}
+function today(){return new Date().toLocaleDateString('sv-SE')}
+function list(){
+ const filter=$('filter').value
+ const results=tasks.filter(t=>{
+ const open=!['cancelled','completed'].includes(t.stage)
+ return cases[t.id].title.toLowerCase().includes($('search').value.trim().toLowerCase())&&
+ (filter==='Archived'?t.archived:!t.archived&&({'All tasks':true,Open:open,Priority:t.priority&&open,Waiting:t.stage==='waiting',Completed:t.stage==='completed'})[filter])
+ }).sort((a,b)=>Number(b.priority)-Number(a.priority))
+ $('tasks').innerHTML=results.map(t=>`<button data-id="${t.id}" aria-current="${active===t.id}">${t.priority?'★ ':''}${cases[t.id].title}<small>${stages[t.stage]}${t.due?' · '+(today()>t.due?'Overdue ': '')+t.due:''}</small></button>`).join('')||'<p>No matching samples.</p>'
+}
+$('filter').onchange=$('search').oninput=list
+$('tasks').onclick=e=>{
+ const b=e.target.closest('button')
+ if(b){active=b.dataset.id;render()}
+}
+const btn=(op,label,light=false)=>`<button data-op="${op}" class="${light?'light':''}">${label}</button>`
+const row=(...items)=>'<div class="actions">'+items.join('')+'</div>'
+const info=(name,val,quote)=>`<div class="fact">${name}<strong>${val}</strong><small>Source · “${quote}”</small></div>`
+// Templates interpolate only constants, validated ISO dates and replayed enum values.
+function content(t){
+ const c=cases[t.id],d=draft(t)
+ const correction=t.id==='certificate'&&t.day===9&&t.variant==='initial'?btn('correct','Correct deadline',true):''
+ const schedule=`<details><summary>Schedule a follow-up</summary><label>Check for a reply on<input type="date" id="date" min="1000-01-01" max="9999-12-31" value="${t.due}"></label>${row(btn('schedule','Save date'),t.due?btn('calendar','Download .ics',true)+btn('due:','Remove date',true):'')}<p>Import the file into your calendar. Changes here won’t update an imported event.</p></details>`
+ const nudge=t.variant==='initial'?btn('nudge','Draft a follow-up',true):''
+ const mail=`<div class="mail"><b>${d.subject}</b><p>${d.greeting}</p>${d.intro}${d.lines.map(f=>'<details><summary>'+f[3]+'</summary>'+f[0]+' · “'+f[2]+'”</details>').join('')}<p>${d.ask}</p>Thank you.</div>`
+ switch(t.stage){
+ case 'captured':return `<p>${c.category} · Sample transcript · No microphone</p><blockquote>“${c.request}”</blockquote><p>${c.intent}</p>${row(btn('inspect',t.id==='notice'?'Compare with notice →':'Check details →'))}`
+ case 'conflict':return '<div class="note"><b>Two deadlines disagree.</b> Choose one before drafting.</div>'+info('You said','15 April 2032','Internship application deadline April 15, 2032')+info('Fictional pasted notice','12 April 2032','Internship deadline: April 12, 2032')+row(btn('mine','Use 15 April',true),btn('notice','Use 12 April',true))
+ case 'facts':return '<p>To '+c.recipient+' · '+c.intent+'</p><details><summary>Original request</summary>'+c.request+'</details>'+facts(t).map(f=>info(...f)).join('')+row(btn('confirm','Confirm & draft →'))
+ case 'review':return '<p>Check the wording yourself. Expand any highlighted sentence to see its source.</p>'+mail+(t.variant==='response'?'':'<details><summary>Explain in Tamil</summary><p lang="ta">'+tamil(t)+'</p></details>')+row(correction,btn('approve','Approve this wording ✓'))
+ case 'preview':return '<p>Sample correction · “Deadline April 12-ku maathunga.”</p>'+info('Internship deadline','9 April 2032 → 12 April 2032','April 12')+'<p>Keep the confirmed year. The request stays on 18 March 2032. Review again before copying.</p>'+row(btn('apply','Confirm change'),btn('back','Keep original',true))
+ case 'approved':return '<p>Approved · No message sent</p>'+mail+row(btn('copy','Copy approved email'),correction,btn('wait','Simulate sending →',true))+'<details><summary>Preview Gmail or WhatsApp handoff</summary>Gmail uses the subject and body above. WhatsApp would open with this text. No external app opens here.<textarea readonly rows="7" aria-label="Approved message">'+message(t)+'</textarea></details>'+schedule+row(nudge)
+ case 'waiting':return '<p>Simulated handoff to '+c.recipient+'. Waiting for a response.</p>'+row(btn('reply','Load sample reply →'),nudge)+schedule
+ case 'reply':return '<blockquote>'+c.reply+'</blockquote><p lang="ta">'+c.translation+'</p><p>Next step · '+c.check+'</p>'+row(btn('check',t.checked?'✓ Undo checklist item':'Mark step done',true),t.checked?btn('complete','Complete task'):'',t.variant!=='response'?btn('respond','Draft a response',true):'')
+ case 'completed':return '<div class="fact success"><strong>Mudichachu. <span lang="ta">முடிச்சாச்சு!</span></strong>It’s done. This fictional task is complete.</div>'
+ case 'cancelled':return '<p>This example is cancelled. Reset it to begin again.</p>'
+ }
+}
+function render(focus=true){
+ list()
+ const t=tasks.find(x=>x.id===active)
+ const ended=['completed','cancelled'].includes(t.stage)
+ $('panel').innerHTML=`<div class="toolbar">Request → Confirm → Review → Act <span>${stages[t.stage]}</span></div>
+ <h3 id="current" tabindex="-1">${cases[active].title}</h3>
+ ${content(t)}
+ <div class="actions secondary">${ended?btn('archive',t.archived?'Unarchive':'Archive',true):btn('priority',t.priority?'Remove priority':'Set priority',true)+btn('cancel','Cancel task',true)}${btn('reset','Reset example',true)}</div>
+ <details><summary>Task history · ${t.history.length}</summary>${cases[t.id].request}<ol>${t.history.map(op=>'<li>'+op.replace('due:','Reminder · ')+'</li>').join('')}</ol></details>`
+ if(focus){say('');$('current').focus({preventScroll:true});$('panel').scrollIntoView({block:'nearest'})}
+}
+render(false)
+function download(text,name,type){
+ const a=document.createElement('a')
+ a.href=URL.createObjectURL(new Blob([text],{type}))
+ a.download=name
+ a.click()
+ setTimeout(()=>URL.revokeObjectURL(a.href),3000)
+}
+$('panel').onclick=async e=>{
+ let op=e.target.closest('button')?.dataset.op
+ if(!op)return
+ const i=ids.indexOf(active),t=tasks[i]
+ if(op==='copy'){
+   try{await navigator.clipboard.writeText(message(t));say('Approved email copied.')}
+   catch{say('Clipboard unavailable. Select the text in the handoff preview.')}
+   return
+ }
+ if(op==='calendar'){download(reminder(t.due),'follow-up.ics','text/calendar');return}
+ if(op==='schedule'){
+   if(!$('date').value||!$('date').checkValidity()){say('Choose a valid reminder date.');$('date').focus();return}
+   op='due:'+$('date').value
+ }
+ try{tasks[i]=op==='reset'?start(active):step(t,op)}
+ catch{say('Action unavailable. Reset the example to start again.');return}
+ render();persist()
+}
+$('export').onclick=()=>download(JSON.stringify(tasks),'mudichachu.json','application/json')
+$('import').onchange=async e=>{
+ const file=e.target.files[0]
+ if(!file)return
+ try{
+   if(file.size>24000)throw Error()
+   load(await file.text());render();say('History restored.');persist()
+ }catch{say('Invalid sample history. Existing tasks unchanged.')}
+ e.target.value=''
+}
+$('erase').onclick=()=>{
+ tasks=ids.map(start);active=ids[0];$('filter').selectedIndex=0;$('search').value=''
+ render()
+ try{localStorage.removeItem(key);say('All sample history cleared.')}catch{say('Clear site storage in browser settings.')}
+}
+if(youtubeURL){
+ const link=new URL(youtubeURL)
+ const id=link.hostname==='youtu.be'?link.pathname.slice(1):['www.youtube.com','youtube.com'].includes(link.hostname)?link.searchParams.get('v'):''
+ if(/^[a-zA-Z0-9_-]{11}$/.test(id)){
+ $('caption').textContent='A real voice. A real task. A complete workflow. Play to connect to YouTube.'
+ const b=document.createElement('button')
+ b.textContent='Play demo'
+ $('video').append(b)
+ b.onclick=()=>{
+ const frame=document.createElement('iframe')
+ frame.title='Mudichachu narrated demonstration'
+ frame.src='https://www.youtube-nocookie.com/embed/'+id+'?cc_load_policy=1'
+ frame.allowFullscreen=true
+ $('video').replaceChildren(frame);frame.focus()
+ }
+ }
+}
+$('plan').onclick=()=>{
+ const planned=tasks.filter(t=>['certificate','expense'].includes(t.id)&&!['completed','cancelled'].includes(t.stage))
+ if(!planned.length){say('Both examples are closed. Reset an example to use it again.');return}
+ try{tasks=tasks.map(t=>planned.includes(t)&&!t.priority?step(t,'priority'):t)}
+ catch{say('Reset these examples before starting again.');return}
+ active=planned[0].id
+ $('search').value=''
+ $('filter').value='Priority'
+ render();persist()
+}

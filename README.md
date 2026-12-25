@@ -4,11 +4,29 @@
 
 A student needs a bonafide certificate for an internship. They remember the deadline as **10 January**. The notice says **12 January**. Mudichachu shows both sources and waits for a choice. The date the student asked for the certificate stays put.
 
-[Try the local sample](#try-it-locally) · [How the checks work](#how-it-works) · [Measured results and failures](#release-evidence--dec-25)
+[Try the interactive story](https://sudharsan-m-16.github.io/mudichachu/) · [Try the local sample](#try-it-locally) · [How the checks work](#how-it-works) · [Measured results and failures](#release-evidence--dec-25)
 
 | Check the request | Resolve the mismatch | Review and approve |
 |---|---|---|
 | ![Fictional certificate example](docs/start-390.png) | ![Pasted notice and request disagree](docs/notice-390.png) | ![Separate correction example with Tamil review](docs/review-390.png) |
+
+### Public story and Pending Desk
+
+[Desktop preview](docs/pages-1440.png) · [Mobile preview](docs/pages-390.png) · [Sample checks](eval/pages-protocol.md)
+
+GitHub Pages hosts a separate browser-only experience. Pick **Conflicting deadline** to compare two sources, or **Bonafide certificate** to preview an April correction. Approve, simulate the handoff, schedule a reminder and load a fictional reply. Check off the outstanding step to complete the task. The workplace example follows a travel reimbursement. These are fixed stories with written Tamil. There is no live inference, document upload, microphone or delivery on Pages.
+
+Only sample actions and reminder dates persist in this browser. Use **Manage samples** to export, import or clear them. Use one tab. Treat exported history as editable sample data. Approval there grants no authority in the real app.
+
+Build with Python 3.12 and test with Node 22+.
+
+```sh
+node --test tests/pages.test.mjs
+python3 scripts/build_pages.py
+python3 -m http.server 8080 --bind 127.0.0.1 --directory dist
+```
+
+Open the path `/mudichachu/` on port 8080. Run `playwright-cli run-code --filename tests/browser-pages.js` in a fresh Chromium session opened at that path. The test resets fictional progress. The Pages workflow publishes only the explicit asset list on pushes to main. For a captioned demo, put the full YouTube watch URL in [site/config.mjs](site/config.mjs). The player connects only after a click. Inspect the screenshot fallback with an empty URL.
 
 ### Try a sample in 30 seconds
 

@@ -1,4 +1,4 @@
-# Mudichachu · 25 December 2026 · Local candidate
+# Mudichachu · 25 December 2026 · Pages release candidate
 
 [Previous publication and failures](DEC25-PUBLICATION.md) · [Acceptance](ACCEPTANCE.md) · [Pilot](PILOT.md) · [Hosting](RUNBOOK.md)
 
@@ -8,6 +8,8 @@
 
 **Earlier live failure.** A typed correction skipped the transcription step expected by the recording allowance. Tamil review was blocked locally. The earlier owner session reached playback after manual recovery. New prompts and spoken correction have no fresh live evidence. Separate live excerpt and offline sample clips are private.
 
-**NOT RUN.** Deployment, provider billing integration, external mail or chat clients, physical phone, independent trials, document upload, additional languages and Prism. No new provider calls or credits spent. No active allowance.
+**Pages sample PASS locally.** Six Node tests. Playwright Chromium at seven widths from 320 to 1440 exercised correction, date conflicts, approval, copy, calendar, simulated reply, completion and export recovery. Axe reported no violations on the initial desktop and mobile views. Pending Desk is a separate browser-local fictional simulation.
 
-**Next.** Owner reviews clips and authorizes publication separately. Verify AWS access and coverage before a keyless deployment. Test the signed-out link on mobile data.
+**NOT RUN.** Hosted backend, provider billing integration, external mail or chat clients, physical phone, independent trials, document upload, additional languages and Prism. No new provider calls or credits spent.
+
+**Next.** Verify Pages deployment, add a captioned video URL after owner review and test the public story on mobile data.
