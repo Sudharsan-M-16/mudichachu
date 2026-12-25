@@ -46,7 +46,8 @@ export function recorder(root,submit){
     root.open=false
   }
   function preview(file){
-    if(!file||file.size>1048576){el('mic').textContent='Choose a WAV under 1 MiB.';return}
+    if(!file||file.size<=44||file.size>1048576){el('mic').textContent='Choose a nonempty WAV under 1 MiB.';return}
+    el('mic').textContent='Local preview only. Share when you’re ready.'
     blob=file
     url=URL.createObjectURL(file)
     el('preview').src=url
@@ -105,7 +106,12 @@ export function recorder(root,submit){
     }catch{fail()}
   }
   el('stop').onclick=stop
-  el('discard').onclick=clear
+  el('discard').onclick=()=>{
+    clear()
+    root.open=true
+    el('mic').textContent='Discarded. No audio shared.'
+    el('record').focus()
+  }
   el('sendAudio').onclick=()=>{
     const data=new FormData()
     data.append('file',blob,'capture.wav')

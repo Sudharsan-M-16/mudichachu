@@ -13,6 +13,7 @@ from .domain import require
 from .prompts import PROMPTS, SYSTEM
 
 LEDGER = Path(".local/calls.json")
+EVAL_CAPS = {"stt": 4, "llm": 38, "tts": 2}
 FINAL_CAPS = {"stt": 2, "llm": 12, "tts": 2}
 CONTINUATION_CAPS = {"stt": 2, "llm": 11, "tts": 2}
 PILOT_CAPS = {"stt": 2, "llm": 6, "tts": 2}
@@ -81,7 +82,12 @@ def reserve(path, kind):
                 # Absolute ceilings survive restarts. Never add a grant to current counts.
                 pilot = os.getenv("MUDICHACHU_PILOT") == "1"
                 grant = os.getenv("MUDICHACHU_CONTINUATION")
-                if grant == "2:12:2":
+                if grant == "4:38:2":
+                    require(
+                        pilot and c["stt"] >= 2 and c["llm"] >= 12 and c["tts"] >= 2
+                    )
+                    require(c[kind] < EVAL_CAPS[kind])
+                elif grant == "2:12:2":
                     require(pilot and c["stt"] >= 1 and c["llm"] >= 9 and c["tts"] >= 1)
                     require(c[kind] < FINAL_CAPS[kind])
                 elif grant is not None:
@@ -129,7 +135,7 @@ class Sarvam:
                     "POST", path, timeout=httpx.Timeout(seconds, connect=5), **kwargs
                 ) as r,
             ):
-                if r.status_code == 402:
+                if r.status_code in (401, 402, 403):
                     reserve(self.path, None)
                 if r.status_code != 200:
                     raise Unavailable(
@@ -212,7 +218,7 @@ class Sarvam:
             data={"model": "saaras:v4", "mode": "codemix", "language_code": language},
         )
         text = result["transcript"]
-        require(type(text) == str and 0 < len(text.strip()) <= 2000)
+        require(type(text) == str and text.strip() and len(text) <= 2000)
         return text
 
     async def speak(self, text):

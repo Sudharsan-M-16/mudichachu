@@ -3,19 +3,26 @@
 <link rel="icon" href="/icon.svg"><title>Mudichachu · Request desk</title><link rel="stylesheet" href="/app.css">
 <script type="module" src="/app.js"></script></head>
 <body>
-<header><strong>mudichachu<span>.</span></strong><span lang="ta">முடிச்சாச்சு</span>
-<b id="mode">Connecting</b><button id="reset" disabled>Clear</button></header>
+<header><img src="/icon.svg" alt="" width="42" height="42"><div><strong>Mudichachu</strong><span lang="ta">முடிச்சாச்சு</span></div>
+<b id="mode">Loading</b><button id="reset" disabled>Clear</button></header>
 <main>
-<nav aria-label="Progress"><span>01 &nbsp; Request</span><span>02 &nbsp; Confirm</span><span>03 &nbsp; Review</span></nav>
+<nav aria-label="Progress"><span><i>1</i> Request</span><span><i>2</i> Confirm</span><span><i>3</i> Review</span></nav>
 <p id="status" role="status"></p>
-<div id="desk">
-<section id="request"><h1>What do you need to ask?</h1>
-<p>Write to a professor or office. Start in Tamil, Tanglish or English.</p>
-<div id="examples"><label for="example">Fictional example</label><select id="example"><option>Certificate follow-up</option><option>Reimbursement</option><option>Recommendation</option></select></div>
+<div id="desk" hidden>
+<section id="guide">
+<svg viewBox="0 0 214 76" width="214" height="76" aria-hidden="true" fill="none" stroke="currentColor" stroke-linejoin="round">
+<path stroke-dasharray="4 5" stroke-width="1.5" d="M2 59C46 79 114 6 75 10C51 12 69 93 144 40"/>
+<path stroke-width="2" fill="#dce9d9" d="M141 29 207 6 174 63 168 42Z"/>
+<path stroke-width="2" d="m168 42 39-36-51 31 1 19 11-14" fill="#fffdf8"/></svg>
+<h1>What do you<br> need to <em>ask?</em></h1>
+<p>Start in Tamil, Tanglish or English. Turn your request into an English email to a professor or office.</p>
+<small id="privacy"></small></section>
+<section id="request">
+<div id="examples"><label for="example">Try a fictional example</label><select id="example"><option>Certificate follow-up</option><option>Reimbursement</option><option>Recommendation</option></select></div>
 <div id="voice"></div>
-<label for="source">Your request</label><textarea id="source" placeholder="Describe your request and include any dates with the year." rows="6" maxlength="2000" spellcheck="false"></textarea>
+<label for="source">Your request</label><textarea id="source" placeholder="Describe your request and include any dates with the year." rows="5" maxlength="2000" spellcheck="false"></textarea>
 <p id="question" role="status"></p>
-<button class="primary" id="extract" disabled>Check details →</button>
+<div class="actions"><small>You review and copy. <br>Nothing is sent.</small><button class="primary" id="extract" disabled>Check details →</button></div>
 </section>
 <section id="evidence" hidden><h2 id="factsTitle">Check the details</h2>
 <p id="intent"></p><p id="tip">Compare each value with your words. Uncheck optional details to leave them out. Keep at least one request.</p>
@@ -29,13 +36,9 @@
 <div id="pending" hidden><p id="change"></p><button class="primary" id="accept">Confirm change</button><button id="cancel">Cancel</button></div>
 <button id="back">Revise request</button>
 </section>
-<section id="guide"><h2>Before you copy</h2>
-<p>Check the source of each date or amount. Confirm what belongs in the email.</p>
-<p>Review the English wording and meaning. Only you can send it.</p>
-<small id="privacy"></small></section>
 <section id="review" hidden>
 <h2>Your email</h2>
-<p id="result"></p>
+<p id="result" role="status"></p>
 <div id="paper"></div>
 <div id="editor" hidden><label for="subject">Subject</label><input id="subject" maxlength="140">
 <label for="body">Message</label><textarea rows="12" maxlength="2000" id="body"></textarea>
@@ -43,18 +46,18 @@
 <a href="#repair" id="toRepair">Correct a value</a><button id="edit">Edit email</button>
 <button id="speak">Explain in Tamil</button>
 <div id="readback"></div>
-<label><input type="checkbox" id="reviewed"> I checked the wording and all claims, including those outside the date and amount checks.</label>
-<label id="warning"><input type="checkbox" id="ack"> I reviewed unprotected numbers and timing.</label>
+<div id="consent"><label><input type="checkbox" id="reviewed"> I checked the wording and all claims, including those outside the date and amount checks.</label>
+<label id="warning"><input type="checkbox" id="ack"> I checked extra numbers, timing and claims about attachments or commitments.</label></div>
 <button class="primary" id="approve">Approve email</button>
 <button class="primary" id="copy">Copy email</button>
 <textarea id="fallback" readonly hidden aria-label="Approved email"></textarea>
 </section>
 </div>
-<details id="audio" hidden><summary id="summary">Record or upload WAV</summary>
+<details id="audio" hidden><summary><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="9" y="2" width="6" height="13" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v4"/></svg><span id="summary">Record or upload WAV</span></summary>
 <p>Up to 20 seconds. Upload mono PCM16 WAV at 16 kHz. Only transcribe audio you consent to share with Sarvam.</p>
 <label for="language">Language</label><select id="language"><option value="ta-IN">Tamil / Tanglish</option><option value="en-IN">English</option></select>
 <label for="file">WAV file</label><input id="file" type="file" accept=".wav">
 <button id="record">Record</button><button id="stop" hidden>Stop</button><button id="discard">Discard</button>
-<p id="mic" role="status"></p><audio controls id="preview" hidden></audio>
+<p id="mic" role="status"></p><audio controls aria-label="Local preview" id="preview" hidden></audio>
 <button id="sendAudio" hidden>Share &amp; transcribe</button></details>
 </main></body></html>

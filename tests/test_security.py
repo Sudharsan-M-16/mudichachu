@@ -71,3 +71,80 @@ def test_hidden_controls():
             source_id="s1",
             quote="January 1, 2026",
         )
+
+
+@pytest.mark.parametrize(
+    "source,quote",
+    [
+        ("Requested 21 July 2028", "1 July 2028"),
+        ("Requested 1 July 20289", "1 July 2028"),
+        ("Requested 2028-07-010", "2028-07-01"),
+    ],
+)
+def test_partial_date_boundaries(source, quote):
+    f = Fact(
+        kind="date",
+        role="request_date",
+        label="Requested",
+        value="2028-07-01",
+        source_id="s1",
+        quote=quote,
+    )
+    with pytest.raises(ValueError):
+        verify(f, source, "certificate")
+
+
+def test_duplicate_origin_and_oversize():
+    from fastapi.testclient import TestClient
+
+    from app.main import ORIGIN, create
+
+    with TestClient(create(), base_url=ORIGIN) as c:
+        nonce = c.get("/api/state").json()["nonce"]
+        h = [("origin", ORIGIN), ("x-nonce", nonce)]
+        assert (
+            c.post(
+                "/api/reset",
+                headers=h + [("origin", "https://example.org")],
+                json={"revision": 0},
+            ).status_code
+            == 403
+        )
+        assert c.post("/api/hear", headers=h, content=bytes(1060001)).status_code == 413
+        assert (
+            c.post("/api/reset", headers=h, json={"revision": False}).status_code == 409
+        )
+
+
+def test_other_date_preserves_label_and_year():
+    from app.domain import check, decorate
+
+    f = Fact(
+        kind="date",
+        role="other",
+        label="Meeting date",
+        source_id="s1",
+        quote="18 April 2027",
+        value="2027-04-18",
+    )
+    verify(f, "Meet on 18 April 2027", "general")
+    row = decorate(f, "fact_1")
+    assert row["line"] == "Meeting date: 18 April 2027."
+    assert check("Meeting", row["line"].replace("2027", "2028"), [row])[0]
+
+
+def test_ledger_initializer_refuses_overwrite(tmp_path, monkeypatch):
+    import runpy
+
+    monkeypatch.chdir(tmp_path)
+    path = tmp_path / ".local" / "calls.json"
+    with pytest.warns(RuntimeWarning, match="sys.modules"):
+        runpy.run_module("app.provider", run_name="__main__")
+    assert strict(path.read_bytes())["llm"] == 0
+    path.write_bytes(b"prior ledger")
+    with (
+        pytest.warns(RuntimeWarning, match="sys.modules"),
+        pytest.raises(FileExistsError),
+    ):
+        runpy.run_module("app.provider", run_name="__main__")
+    assert path.read_bytes() == b"prior ledger"

@@ -4,6 +4,7 @@ import json
 from contextlib import contextmanager
 
 import httpx
+import pytest
 from fastapi.testclient import TestClient
 from test_provider import audio
 
@@ -430,3 +431,186 @@ def test_short_tamil_reply_cannot_discard_required_lines(tmp_path):
         assert packet["required_lines"] == ["{{fact_1}}", "{{fact_2}}"]
         assert '{"text":"..."}' not in messages[0]["content"]
         assert "2026" not in packet["body"]
+
+
+def test_tamil_spoken_deadline_and_cancel(tmp_path):
+    voice = "கடைசி தேதி February 18 ஆக மாற்றவும்"
+    change = {
+        "changes": [
+            {
+                "fact_id": "fact_2",
+                "value": "2027-02-18",
+                "quote": "February 18",
+                "source_id": "s2",
+            }
+        ],
+        "point_change": None,
+        "question": None,
+    }
+    with chain(
+        tmp_path,
+        [
+            completion(proposal()),
+            completion(recipe),
+            {"transcript": voice},
+            completion(change),
+        ],
+    ) as (s, p, log):
+        prepare(p)
+        old = s["items"]
+        p("hear", file=audio(), language="ta-IN", purpose="correction", consent="yes")
+        p("correct", spoken=True, text=voice)
+        assert s["pending"]["retained"] and s["pending"]["new"]["source_id"] == "s2"
+        assert old == s["items"]
+        p("cancel")
+        assert s["items"] == old and not s["approved"] and len(log) == 4
+
+
+@pytest.mark.parametrize(
+    "voice",
+    [
+        "Deadline February 18 or March 19",
+        "Actually February 18",
+        "Deadline February 18 or next week",
+        "Don't change the deadline to February 18",
+        "Deadline February 18 வேண்டாம்",
+        "Request date and deadline February 18",
+    ],
+)
+def test_conflicting_speech_never_applied(tmp_path, voice):
+    change = {
+        "changes": [
+            {
+                "fact_id": "fact_2",
+                "value": "2027-02-18",
+                "quote": "February 18",
+                "source_id": "s2",
+            }
+        ],
+        "point_change": None,
+        "question": None,
+    }
+    with chain(
+        tmp_path,
+        [
+            completion(proposal()),
+            completion(recipe),
+            {"transcript": voice},
+            completion(change),
+        ],
+    ) as (s, p, _log):
+        prepare(p)
+        old = s["items"]
+        p("hear", file=audio(), language="ta-IN", purpose="correction", consent="yes")
+        p("correct", spoken=True, text=voice)
+        assert s["stage"] == "review" and not s["pending"] and s["items"] == old
+        p("accept", 422)
+
+
+def test_tanglish_amount_change(tmp_path):
+    from app.fixtures import refund
+
+    voice = "Thogai ₹3,000.25 nu maathunga"
+    change = {
+        "changes": [
+            {
+                "fact_id": "fact_1",
+                "value": 300025,
+                "quote": "₹3,000.25",
+                "source_id": "s2",
+            }
+        ],
+        "point_change": None,
+        "question": None,
+    }
+    with chain(
+        tmp_path,
+        [
+            completion(extract({"text": refund, "id": "s1"})),
+            completion({"subject": "Claim", "body": "{{fact_1}}\nPlease advise."}),
+            {"transcript": voice},
+            completion(change),
+        ],
+    ) as (s, p, _log):
+        p("interpret", text=refund)
+        p("confirm", include=["fact_1", "p2"])
+        p("draft")
+        p("hear", file=audio(), language="ta-IN", purpose="correction", consent="yes")
+        p("correct", spoken=True, text=voice)
+        assert s["pending"] and not s["pending"]["retained"]
+        p("accept")
+        assert "₹3,000.25" in s["body"] and s["items"][0]["source_id"] == "s2"
+
+
+def test_invented_claim_requires_explicit_warning(tmp_path):
+    for claim in (
+        "I have attached the receipt.",
+        "The office has approved my claim.",
+        "I promise to pay.",
+    ):
+        with chain(
+            tmp_path,
+            [
+                completion(proposal()),
+                completion(recipe | {"body": recipe["body"] + "\n" + claim}),
+            ],
+        ) as (s, p, _log):
+            prepare(p)
+            assert s["warning"] and not s["issues"]
+            p("approve", 422, digest=s["digest"], review=True)
+            p("approve", digest=s["digest"], review=True, ack=True)
+
+
+@pytest.mark.parametrize("status", [401, 403])
+def test_access_failure_stops_dispatch(tmp_path, status):
+    with chain(tmp_path, [httpx.Response(status, text="private")]) as (s, p, log):
+        for _ in range(2):
+            assert "private" not in str(p("interpret", 503, text=example))
+        assert len(log) == 1 and s["stage"] == "input"
+
+
+def test_rejected_evidence_has_safe_diagnostic(tmp_path):
+    bad = proposal()
+    bad["facts"][0]["quote"] = "private provider text"
+    with chain(tmp_path, [completion({}), completion(bad)]) as (s, p, log):
+        for code in ["EXTRACTION_SCHEMA", "EXTRACTION_EVIDENCE"]:
+            result = p("interpret", 422, text=example)
+            assert result["error"]["code"] == code and "private" not in str(result)
+        assert not s["items"] and len(log) == 2
+
+
+def test_no_change_request_stays_unapplied(tmp_path):
+    patch = {"changes": [], "point_change": None, "question": "Which date?"}
+    with chain(
+        tmp_path,
+        [
+            completion(proposal()),
+            completion(recipe),
+            {"transcript": "Change it"},
+            completion(patch),
+        ],
+    ) as (s, p, _):
+        prepare(p)
+        body = s["body"]
+        p("hear", file=audio(), language="ta-IN", purpose="correction", consent="yes")
+        p("correct", spoken=True, text="Change it")
+        assert "Ambiguous" in s["notice"] and not s["pending"] and s["body"] == body
+
+
+def test_general_fallback_does_not_invent_request(tmp_path):
+    from app.fixtures import general
+
+    with chain(
+        tmp_path,
+        [
+            completion(extract({"text": general, "id": "s1"})),
+            completion({}),
+            completion({}),
+        ],
+    ) as (s, p, _):
+        p("interpret", text=general)
+        p("confirm", include=["p1"])
+        p("draft")
+        p("draft")
+        assert "fallback" in s["notice"] and "recommendation" not in s["body"]
+        p("approve", 422, digest=s["digest"], review=True)

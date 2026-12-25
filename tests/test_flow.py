@@ -222,3 +222,30 @@ def test_no_network(monkeypatch):
     ]:
         asyncio.run(apply(state, a, b, provider, lambda: True))
     assert state["caption"] and not state["audio"]
+
+
+def test_edited_prose_requires_new_draft_on_correction(session):
+    s, p = draft(session)
+    p("edit", body=s["body"] + "\nWith thanks.", subject=s["subject"])
+    previous = s["digest"]
+    p("approve", review=True, digest=previous)
+    p("correct", text="14 January 2027", fact_id="fact_2")
+    p("accept")
+    assert s["stage"] == "confirmed" and not s["approved"] and not s["body"]
+    p("copy", 409, digest=previous)
+    p("draft")
+    assert "14 January 2027" in s["body"] and not s["approved"]
+
+
+def test_additional_quantities_and_times(session):
+    s, p = draft(session)
+    for text in ["one day", "the thirteenth", "next semester", "this morning"]:
+        p("edit", subject="Please reply " + text, body=s["body"])
+        assert s["warning"], text
+        p("approve", 422, digest=s["digest"], review=True)
+
+
+def test_input_size_before_trimming(session):
+    s, p = session
+    p("interpret", 422, text=" " * 2100 + "Please advise")
+    assert not s["sources"]

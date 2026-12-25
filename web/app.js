@@ -11,6 +11,8 @@ const node=(name,text)=>Object.assign(document.createElement(name),{textContent:
 let s,epoch=0,busy=false,spoken=false,controller
 function lock(value){
   busy=value
+  $('status').classList.toggle('busy',value)
+  $('desk').setAttribute('aria-busy',String(value))
   $('desk').inert=value
 }
 async function act(action,data={},next=render){
@@ -61,6 +63,7 @@ const clearAudio=recorder($('audio'),data=>{
   })
 })
 function render(){
+  show("desk",true)
   clearAudio()
   $('readback').querySelector('audio')?.pause()
   $('readback').replaceChildren()
@@ -72,10 +75,15 @@ function render(){
   const pending=s.stage==='pending'
   const ready=s.stage==='ready', final=s.stage==='review', confirmed=s.stage==='confirmed'
   const start=!pending&&!ready&&!final&&!confirmed
-  document.querySelectorAll('nav span').forEach((n,i)=>n.classList.toggle('active',i===(start?0:final?2:1)))
+  document.querySelectorAll('nav span').forEach((n,i)=>{
+    const active=i===(start?0:final?2:1)
+    n.classList.toggle('active',active)
+    if(active)n.setAttribute('aria-current','step')
+    else n.removeAttribute('aria-current')
+  })
   $('desk').classList.toggle('final',final)
   show('request',start)
-  show('guide',!final)
+  show('guide',start)
   show('review',final)
   show('evidence',!start)
   $('question').textContent=s.stage==='unsupported'?'Use an office follow-up or a request to a professor. In offline mode, choose a fictional example.':s.question||''
@@ -107,8 +115,8 @@ function render(){
   $('summary').textContent=final?'Record or upload a correction':'Record or upload WAV'
   $('confirm').textContent=confirmed?'Create draft':'Confirm & draft →'
   if(final){
-    const blocked=s.issues.length>0
-    $('result').textContent=blocked?s.issues.join('\n'):s.warning?'Review extra numbers or timing':s.workflow==='general'||!s.items.some(i=>i.role)?'Review the details yourself':'Supported dates and amounts match'
+    const blocked=s.issues.length>0||s.needs_request
+    $('result').textContent=s.needs_request?'Edit the email to include your request before approval.':blocked?'Edit the email to restore these lines.\n'+s.issues.map(issue=>issue.replace('application_deadline','Internship deadline').replace('request_date','Certificate request date')).join('\n'):s.warning?'Check extra numbers, timing or claims before approving.':s.workflow==='general'||!s.items.some(i=>i.role)?'Review the details yourself':'Supported dates and amounts match'
     $('result').className=blocked?'error':s.warning||s.workflow==='general'?'alert':''
     $('paper').replaceChildren(node('b','Subject: '+s.subject+'\n\n'))
     for(const line of s.body.split('\n')){
@@ -137,15 +145,17 @@ function render(){
     show('fallback',false)
     $('reviewed').checked=$('ack').checked=s.approved
     $('reviewed').disabled=$('ack').disabled=s.approved
+    show('consent',!blocked)
     show('warning',s.warning)
     show('approve',!blocked&&!s.approved)
     show('copy',s.approved)
+    if(s.caption)$('readback').querySelector('audio')?.setAttribute('aria-label','Tamil explanation')
     updateApproval()
   }
   const focus=$(start?'request':final?'review':'evidence')
   focus.tabIndex=-1
   focus.focus({preventScroll:true})
-  if(innerWidth<=760)focus.scrollIntoView({block:'start'})
+  if(focus.getBoundingClientRect().top<0)focus.scrollIntoView({block:'start'})
   if(final&&s.approved)$('copy').focus()
   if(pending)$('accept').focus()
   if(s.question)$('source').focus()
@@ -176,7 +186,14 @@ $('reset').onclick=()=>{
 })
 }
 $('back').onclick=()=>act('reset')
-$('extract').onclick=()=>act('interpret',{text:$('source').value})
+$('extract').onclick=()=>{
+  if(!$('source').value.trim()){
+    $('question').textContent='Enter your request first.'
+    $('source').focus()
+    return
+  }
+  act('interpret',{text:$('source').value})
+}
 $('confirm').onclick=async()=>{
   if(s.stage==='ready')await act('confirm',{include:Array.from(document.querySelectorAll('#items :checked'),e=>e.value)})
   if(s.stage==='confirmed')await act('draft')
@@ -185,7 +202,7 @@ $('edit').onclick=()=>act('edit',{subject:s.subject,body:s.body},()=>{
   render()
   $('subject').value=s.subject
   $('body').value=s.body
-  for(const id of ['paper','edit','approve','copy','readback','result','repair','speak'])show(id,false)
+  for(const id of ['paper','edit','approve','copy','readback','result','repair','speak','consent','toRepair'])show(id,false)
   show('editor',true)
   $('subject').focus()
 })
@@ -210,6 +227,8 @@ async function init(){
   s=await (await fetch('/api/state')).json()
   const offline=s.mode==='offline'
   $('mode').textContent=offline?'Offline':'Live'
+  $('mode').classList.toggle('live',!offline)
+  $('evidence').before($('review'))
   show('examples',offline)
   $('privacy').textContent=offline?'Offline uses fictional examples only. Change the dates or amount to try it. No data leaves this device.':'Requests go to Sarvam. Remove identifying details first.'
   $('reset').disabled=$('extract').disabled=false

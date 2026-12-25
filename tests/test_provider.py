@@ -49,3 +49,20 @@ def test_limit(tmp_path):
             )
     assert calls == ["/speech-to-text"]
     assert json.loads(path.read_text())["stt"] == 80
+
+
+def test_redirect_and_broken_wave_cannot_reach_another_origin(tmp_path):
+    path = tmp_path / "calls.json"
+    path.write_text('{"stt":0,"llm":0,"tts":0,"blocked":false}')
+    hosts = []
+
+    def respond(request):
+        hosts.append(request.url.host)
+        return httpx.Response(307, headers={"Location": "https://example.org/"})
+
+    provider = Sarvam("dummy", path, httpx.MockTransport(respond))
+    with pytest.raises(ValueError):
+        asyncio.run(provider.hear(b"junk" + audio()[4:], "en-IN"))
+    with pytest.raises(Unavailable):
+        asyncio.run(provider.hear(audio(), "en-IN"))
+    assert hosts == ["api.sarvam.ai"] and json.loads(path.read_text())["stt"] == 1

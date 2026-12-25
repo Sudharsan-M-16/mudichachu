@@ -150,3 +150,29 @@ def test_final_gate_cannot_replenish_attempts(monkeypatch, tmp_path):
         with pytest.raises(Unavailable):
             reserve(path, kind)
     assert json.loads(path.read_text()) == {**start, "stt": 2, "llm": 12, "tts": 2}
+
+
+def test_evaluation_caps_and_counter_race(monkeypatch, tmp_path):
+    from concurrent.futures import ThreadPoolExecutor
+
+    path = tmp_path / "calls.json"
+    monkeypatch.setenv("MUDICHACHU_PILOT", "1")
+    monkeypatch.setenv("MUDICHACHU_CONTINUATION", "4:38:2")
+    base = {"stt": 2, "llm": 12, "tts": 2, "blocked": False}
+    for key in ("llm", "stt", "tts"):
+        path.write_text(json.dumps({**base, key: base[key] - 1}))
+        with pytest.raises(Unavailable):
+            reserve(path, "llm")
+    path.write_text(json.dumps(base))
+
+    def try_call(kind):
+        try:
+            reserve(path, kind)
+            return 1
+        except Unavailable:
+            return 0
+
+    with ThreadPoolExecutor(max_workers=6) as pool:
+        for kind, allowed in (("llm", 26), ("stt", 2), ("tts", 0)):
+            assert sum(pool.map(try_call, [kind] * (allowed + 3))) == allowed
+    assert json.loads(path.read_text()) == {**base, "stt": 4, "llm": 38}

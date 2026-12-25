@@ -113,6 +113,7 @@ def scan(text):
         "half",
         "double",
         "zero",
+        "one",
         "two",
         "three",
         "four",
@@ -153,6 +154,16 @@ def scan(text):
         "eighth",
         "ninth",
         "tenth",
+        "eleventh",
+        "twelfth",
+        "thirteenth",
+        "fourteenth",
+        "fifteenth",
+        "sixteenth",
+        "seventeenth",
+        "eighteenth",
+        "nineteenth",
+        "twentieth",
         "monday",
         "tuesday",
         "wednesday",
@@ -165,7 +176,7 @@ def scan(text):
     return re.search(
         r"\d|₹|\bMay\b|(?i:\b("
         + "|".join(words)
-        + r"|(?:next|last|this)\s+(?:week|month|year))\b)|நாளை|இன்று|நேற்று|ரூபாய்|ஜனவரி|பிப்ரவரி|மார்ச்|ஏப்ரல்|ஜூன்|ஜூலை|ஆகஸ்ட்|செப்டம்பர்|அக்டோபர்|நவம்பர்|டிசம்பர்|ஒன்று|இரண்டு|மூன்று|நான்கு|ஐந்து|ஆறு|ஏழு|எட்டு|ஒன்பது|இருபது|திங்கள்|செவ்வாய்|புதன்|வியாழன்|வெள்ளி|சனி|ஞாயிறு|பத்து|நூறு|ஆயிரம்",
+        + r"|(?:next|last|this)\s+(?:day|week|month|year|semester|morning|evening|afternoon))\b)|நாளை|இன்று|நேற்று|ரூபாய்|ஜனவரி|பிப்ரவரி|மார்ச்|ஏப்ரல்|ஜூன்|ஜூலை|ஆகஸ்ட்|செப்டம்பர்|அக்டோபர்|நவம்பர்|டிசம்பர்|ஒன்று|இரண்டு|மூன்று|நான்கு|ஐந்து|ஆறு|ஏழு|எட்டு|ஒன்பது|இருபது|திங்கள்|செவ்வாய்|புதன்|வியாழன்|வெள்ளி|சனி|ஞாயிறு|பத்து|நூறு|ஆயிரம்",
         text,
     )
 
@@ -209,6 +220,8 @@ def clean_date(quote):
 
 def verify(f, source, workflow):
     require(f.quote.strip() and source.count(f.quote) == 1)
+    left, _, right = source.partition(f.quote)
+    require(not (left[-1:].isdigit() or right[:1].isdigit()))
     require(f.label.strip() and not re.search(r"[{}\d\n:]", f.label))
     require((f.kind == "amount") == (type(f.value) == int))
     display(f.value)
@@ -267,6 +280,17 @@ def decorate(f, id):
         "ta": ta.format(row["shown"]),
         "prefix": en.split("{}")[0],
     }
+
+
+def claim_risk(subject, body):
+    """Conservative cues only. No inference about truth or evidence."""
+    return bool(
+        re.search(
+            r"\b(?:attached|enclosed|approved|granted|guarantee[ds]?|promis(?:e|ed)|already paid|will pay)\b",
+            subject + "\n" + body,
+            re.IGNORECASE,
+        )
+    )
 
 
 def check(subject, body, facts):

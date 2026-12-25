@@ -12,3 +12,7 @@ dist/
 .pytest_cache/
 *.wav
 *.webm
+
+.coverage
+.coverage.*
+.ruff_cache/

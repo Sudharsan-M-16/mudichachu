@@ -11,6 +11,7 @@ from .domain import (
     decorate,
     fill,
     require,
+    scan,
     verify,
 )
 from .fixtures import requests
@@ -57,14 +58,23 @@ async def propose(fs, src, b, provider, workflow):
         cues = {
             "request_date": "requested|request date|கேட்ட",
             "application_deadline": "deadline|கடைசி",
-            "amount": "amount|claim|தொகை",
+            "amount": r"\b(?:amount|claim|thogai|thokai)\b|தொகை",
         }
         found = [
             r
             for r, pattern in cues.items()
             if re.search(pattern, src["text"], re.IGNORECASE)
         ]
-        if found != [old["role"]] or re.search(r"\d", src["text"].replace(quote, "")):
+        remainder = src["text"].replace(quote, "")
+        if (
+            found != [old["role"]]
+            or scan(remainder)
+            or re.search(
+                r"\b(?:not|never|don['’]?t|cancel|vendam|vendaam|illa|illai|instead|or)\b|வேண்டாம்|இல்லை|அல்லது|அடுத்த",
+                remainder,
+                re.IGNORECASE,
+            )
+        ):
             return None
     value, retained = parsed(old, quote)
     require(value != old["value"] and (not spoken or c.value == value))

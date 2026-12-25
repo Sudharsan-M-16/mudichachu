@@ -13,6 +13,7 @@ from .domain import (
     Draft,
     Extraction,
     check,
+    claim_risk,
     decorate,
     fill,
     require,
@@ -74,7 +75,12 @@ def initial():
         "questions": 0,
         "serial": 0,
         "draft_errors": 0,
+        "needs_request": False,
     }
+
+
+class ExtractionSchemaError(ValueError):
+    pass
 
 
 def failure(code, message, status=422):
@@ -90,7 +96,10 @@ def invalidate(s):
 
 def source(s, text, kind):
     require(
-        type(text) == str and 0 < len(text.strip()) <= 2000 and len(s["sources"]) < 60
+        type(text) == str
+        and text.strip()
+        and len(text) <= 2000
+        and len(s["sources"]) < 60
     )
     record = {"id": "s" + str(len(s["sources"]) + 1), "text": text, "kind": kind}
     s["sources"].append(record)
@@ -107,6 +116,10 @@ def install(s, subject, body):
         and not any(ord(c) < 32 and c != "\n" for c in subject + body)
         and not set("{}") & set(subject + body)
     )
+    missing = s.get("neutral_body")
+    s["needs_request"] = bool(
+        missing and " ".join(body.split()) == " ".join(missing.split())
+    )
     invalidate(s)
     issues, warning, _ = check(subject, body, facts(s))
     digest = hashlib.sha256(
@@ -118,7 +131,7 @@ def install(s, subject, body):
         stage="review",
         digest=digest,
         issues=issues,
-        warning=warning,
+        warning=warning or claim_risk(subject, body),
     )
 
 
@@ -154,11 +167,15 @@ async def apply(s, a, b, provider, current):
         src = source(s, b["text"], "typed")
         if len(s["sources"]) > 1:
             src["supersedes"] = s["sources"][-2]["id"]
-        e = Extraction.model_validate(
-            await provider.chat(
+        try:
+            response = await provider.chat(
                 "extract", {"sources": [src], "clarification_count": s["questions"]}
             )
-        )
+            e = Extraction.model_validate(response)
+        except IncompleteExtraction:
+            raise
+        except INVALID:
+            raise ExtractionSchemaError from None
         invalidate(s)
         s.update(
             stage=e.state,
@@ -244,6 +261,9 @@ async def apply(s, a, b, provider, current):
             render(
                 Draft(subject=subject, body="\n".join([f["token"] for f in fs] + [ask]))
             )
+            if s["workflow"] == "general":
+                s["neutral_body"] = s["body"]
+                s["needs_request"] = True
             s["notice"] = (
                 "Neutral fallback. Edit the wording to include your request before approval."
             )
@@ -298,6 +318,7 @@ async def apply(s, a, b, provider, current):
     elif a in ("approve", "copy"):
         require(
             stage == "review"
+            and not s["needs_request"]
             and s["digest"]
             and not check(s["subject"], s["body"], facts(s))[0]
         )
@@ -323,14 +344,19 @@ def create(provider=None):
     @app.middleware("http")
     async def guard(request, call_next):
         if (
-            request.headers.get("host") != origin[7:]
+            len(request.headers.getlist("origin")) > 1
+            or len(request.headers.getlist("host")) != 1
+            or len(request.headers.getlist("x-nonce")) > 1
+            or request.headers.get("host") != origin[7:]
             or request.headers.get("origin", origin) != origin
         ):
             return failure("ORIGIN", "Use the local workspace.", 403)
         if request.method == "POST":
             size = request.headers.get("content-length", "")
             if (
-                not size.isdecimal()
+                len(request.headers.getlist("content-length")) != 1
+                or not size.isascii()
+                or not size.isdecimal()
                 or len(size) > 8
                 or int(size) > (1060000 if request.url.path == "/api/hear" else 32000)
                 or "transfer-encoding" in request.headers
@@ -373,6 +399,7 @@ def create(provider=None):
     async def mutate(action: str, request: Request):
         nonlocal state, busy
         reserved = False
+        interpreting = False
         stale = failure("STALE_REVISION", "Review the current version.", 409)
         try:
             if action == "hear":
@@ -405,6 +432,7 @@ def create(provider=None):
             new = copy.deepcopy(old)
             if action not in ("approve", "copy", "speak"):
                 new["revision"] += 1
+            interpreting = action == "interpret"
             await apply(new, action, b, provider, lambda: state is old)
             if state is not old:
                 return stale
@@ -417,9 +445,19 @@ def create(provider=None):
                 "INCOMPLETE_EXTRACTION",
                 "The model ran out of space. No facts were accepted. Shorten the request before trying again.",
             )
+        except ExtractionSchemaError:
+            return failure(
+                "EXTRACTION_SCHEMA",
+                "Could not read the proposed details. Nothing was confirmed.",
+            )
         except Unavailable as error:
             return failure("PROVIDER", str(error), 503)
         except INVALID:
+            if interpreting and len(new["sources"]) > len(old["sources"]):
+                return failure(
+                    "EXTRACTION_EVIDENCE",
+                    "The proposed details could not be matched to your request. Check the wording, dates and INR amounts.",
+                )
             return failure(
                 "INVALID",
                 "Check the details, dates and selected request. Use explicit dates with years and INR amounts.",

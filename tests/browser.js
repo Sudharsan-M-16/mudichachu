@@ -8,7 +8,7 @@ async page=>{
     if(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth))throw Error('Overflow')
   }
   await page.context().grantPermissions(['clipboard-write','clipboard-read'])
-  for(const width of [1440,390,340]){
+  for(const width of [1440,1024,768,390,340,320]){
     await page.setViewportSize({width,height:width>800?900:844})
     await page.reload()
     await page.getByText('Offline',{exact:true}).waitFor({timeout:3000})
@@ -16,6 +16,7 @@ async page=>{
     await page.waitForFunction(()=>document.querySelector("#example").selectedIndex===-1)
     await at('example').selectOption({index:0})
     await fit()
+    if([1440,390].includes(width))await page.screenshot({path:'docs/start-'+width+'.png',fullPage:true})
     await at('source').focus()
     await page.keyboard.press('Tab')
     if(!await at('extract').evaluate(el=>el===document.activeElement))throw Error('Keyboard')
@@ -31,8 +32,8 @@ async page=>{
       date=>date.startsWith('12')?'10 January 2027':'12 December 2026')
     await at('body').fill(swapped)
     await click('save')
-    await at('result').filter({hasText:'application_deadline'}).waitFor({timeout:3000})
-    if(!(await at('result').innerText()).includes('request_date') ||
+    await at('result').filter({hasText:'Internship deadline'}).waitFor({timeout:3000})
+    if(!(await at('result').innerText()).includes('Certificate request date') ||
        await at('approve').isVisible() || await at('copy').isVisible())throw Error('Swap allowed')
     await click('edit')
     await at('body').fill(original)
@@ -54,7 +55,7 @@ async page=>{
     })
     if(!ok)throw Error('Clipboard mismatch')
     if(await page.evaluate(()=>{const a=document.getElementById('status').getBoundingClientRect(),b=document.getElementById('paper').getBoundingClientRect();return a.bottom>b.top&&a.top<b.bottom}))throw Error('Copy status overlaps email')
-    await page.screenshot({path:'docs/review-'+width+'.png',fullPage:true})
+    if([1440,390,340].includes(width))await page.screenshot({path:'docs/review-'+width+'.png',fullPage:true})
     await click('edit')
     await at('subject').fill('<script>alert(1)</script>')
     await click('save')
