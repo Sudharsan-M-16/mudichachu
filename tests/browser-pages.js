@@ -22,7 +22,7 @@ async page=>{
  await text('#snippet','Check the source')
  await click('.lead .light')
  if(await loc('#video button').count())await text('#caption','connect to YouTube')
- else await text('#caption','coming soon')
+ else await text('#caption','Offline screen tour')
  await click('#demo .btn')
  for(const width of [1440,1280,1024,768,390,360,320]){
  await page.setViewportSize({width,height:900})

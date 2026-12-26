@@ -101,9 +101,9 @@
 <p>You need a certificate for an internship. The office hasn’t replied. You know exactly what to ask in Tamil, but the blank English email is still open.</p>
 <ol>
 <li><strong>Speak naturally</strong>Record a request and listen before sharing it with Sarvam.</li>
-<li><strong>Understand clearly</strong>Check each date against your own words. Compare a pasted deadline if you have one.</li>
+<li><strong>Understand clearly</strong>Check each date against your own words. Compare your deadline with the notice. If the dates differ, you choose.</li>
 <li><strong>Stay in control</strong>Read or hear the Tamil explanation. Correct a detail and review the new wording.</li>
-<li><strong>Move the task forward</strong>Approve, then open Gmail, your mail app or WhatsApp. You press send. Download a reminder or draft a follow-up.</li>
+<li><strong>Move the task forward</strong>Approve a copy for the office or open your mail app and press send yourself. Turn the reply into a checklist and mark each step done.</li>
 </ol></div>
 <figure><a href="notice-390.png"><img loading="lazy" src="notice-390.png" alt="Actual local sample showing a January deadline conflict"></a><figcaption>Local app · Pasted notice comparison<br><a href="start-1440.png">Open request screen ↗</a> · <a href="review-1440.png">Open review ↗</a></figcaption></figure>
 </section>
@@ -115,18 +115,38 @@
 <div class="label">Inside Mudichachu</div><h2>Built with intelligence that understands <em>how India speaks.</em></h2>
 <div class="rows">
 <p><strong>Saaras</strong>Transcribes spoken Tamil, Tanglish or English after consent.</p>
-<p><strong>Sarvam 105B</strong>Extracts details, drafts the email and explains it in Tamil. Local code checks evidence, protected sentences and revisions.</p>
+<p><strong>Sarvam 105B</strong>Proposes separate tasks, writes draft wording and finds the steps in a reply. The server checks the source quotes and renders confirmed facts.</p>
 <p><strong>Bulbul</strong>Reads the current Tamil explanation aloud. Editing the draft invalidates earlier approval and audio.</p>
+<p><strong>Document AI</strong>Finds deadlines, fees and requirements in a notice image. Review the evidence before adding a step.</p>
+<p><strong>Mayura</strong>Helps you read a notice or reply in Tamil or Hindi. Compare with the source, especially for instructions about what to bring.</p>
+<p><strong>Prism</strong>Gives a second opinion on claims like “I have attached the receipt.” It cannot approve or send a message.</p>
 </div>
-<p>These integrations run in separately enabled local live sessions. This page uses scripted examples and written Tamil only.</p>
-<div class="stats"><div><strong>166</strong>Offline Python tests</div><div><strong>3</strong>Local Sarvam integrations</div><div><strong>5/5</strong>Controlled factual checks</div></div>
-<details><summary>What the tests tell us</summary><p>Five controlled cases include clean examples and planted errors. The earlier assisted evaluation completed 3 of 6 cases with uneven budgets. In an owner microphone trial, spoken correction failed and typed recovery led to Tamil playback. The owner found the Tamil complicated. The voice fix still needs a live retest. Independent student trials and fluent reviews are pending.</p><a href="https://github.com/Sudharsan-M-16/mudichachu/blob/main/eval/report.md">Read the evaluation ↗</a></details>
+<p>All six services ran in a controlled local pilot. This website uses fictional examples and local rules. It makes no Sarvam calls.</p>
+<div class="stats"><div><strong>6</strong>Services tried locally</div><div><strong>2/2</strong>Two-task requests split</div><div><strong>5/5</strong>Controlled fact checks</div></div>
+<details><summary>What worked and what went wrong</summary>
+<p>One scripted request used a synthetic English voice and a fictional notice. A student account chose the notice date, checked the Tamil explanation and shared an approved copy with a separate staff account. The student completed the steps in the reply. The task survived a server restart.</p>
+<p>Two planning examples passed in English and Tanglish. Separate probes exposed an ambiguous reply, a missing number in a Tamil summary and a translation that lost protected text. The follow-up fixes have only been tested offline.</p>
+<p>The five fact checks cover clean examples and planted errors. An earlier assisted test finished 3 of 6 cases with uneven budgets. Spoken correction still needs a physical retest. Independent student and fluent-speaker checks are pending.</p>
+<a href="https://github.com/Sudharsan-M-16/mudichachu/blob/main/eval/integrated-pilot.md">Read the local pilot ↗</a> · <a href="https://github.com/Sudharsan-M-16/mudichachu/blob/main/eval/report.md">Earlier evaluation ↗</a></details>
 <details><summary>Which features use Sarvam?</summary><div id="sharedCaps"></div></details>
-<details id="noticeTools"><summary>Notice analyzer &amp; enterprise workflows (offline demo)</summary><p>Paste a short fictional notice. Review dates, INR amounts and documents before saving selected lines to My Desk. This browser parser uses English patterns and can miss conditions. Images and PDFs need a separate document service.</p><label for="siteNoticeText">Paste a fictional notice</label><textarea id="siteNoticeText" rows="3" maxlength="8000" placeholder="Internship deadline: 12 January 2027&#10;Bring original student ID."></textarea><button type="button" id="siteNoticeBtn">Analyze notice</button><div id="siteNoticeOut"></div><div id="sharedWorkflows"></div></details>
+<details id="noticeTools"><summary>Notice analyzer &amp; enterprise workflows (offline demo)</summary><p>Paste a short fictional notice. Review dates, INR amounts and documents before saving selected lines to My Desk. This browser parser uses English patterns and can miss conditions. Image extraction requires the local app and live consent. For PDFs, paste the relevant text.</p><label for="siteNoticeText">Paste a fictional notice</label><textarea id="siteNoticeText" rows="3" maxlength="8000" placeholder="Internship deadline: 12 January 2027&#10;Bring original student ID."></textarea><button type="button" id="siteNoticeBtn">Analyze notice</button><div id="siteNoticeOut"></div><div id="sharedWorkflows"></div></details>
 </section>
 <section class="wash" id="demo" tabindex="-1"><div class="wrap pair">
-<div><div class="label">Product demonstration</div><h2>See Mudichachu <em>in action.</em></h2><p id="caption">The narrated video is coming soon. Explore the actual review screen or walk through the fictional request now.</p><a class="btn" href="#examples">Try the story →</a></div>
-<div id="video"><a href="review-1440.png"><img loading="lazy" src="review-1440.png" alt="Open the local app’s review and Tamil explanation screenshot"></a></div>
+<div><div class="label">Product demonstration</div>
+<h2>See Mudichachu <em>in action.</em></h2>
+<p id="caption">Offline screen tour · A fictional request, two signed-in local accounts. Open any screen to see it full size.</p>
+<a class="btn" href="#examples">Try the story →</a></div>
+<div>
+<div id="video"><a href="screens/capture.png"><img loading="lazy" width="2160" height="1440" src="screens/capture.png" alt="Student entering a certificate follow-up with two dates"></a></div>
+<div id="tour" hidden>
+<div class="tourNav">
+<button id="tourPlay" type="button">Play screen tour</button>
+<button class="light" id="tourPrev" type="button" aria-label="Previous screen">←</button>
+<button class="light" id="tourNext" type="button" aria-label="Next screen">→</button>
+</div>
+<div id="tourDescription" role="status" aria-atomic="true"></div>
+</div>
+</div>
 </div></section>
 <section class="wrap block" id="source"><div class="label">Open source</div><h2>Run it <em>locally.</em></h2>
 <details><summary>Install the offline application</summary><p>With Git, uv and Python 3.12 on Linux or WSL, run the following commands and open 127.0.0.1 on port 8000.</p>
@@ -135,7 +155,7 @@ cd mudichachu
 uv sync --locked
 MUDICHACHU_MODE=offline uv run --offline uvicorn app.main:app --host 127.0.0.1 --port 8000 --no-access-log</pre></details>
 <details><summary>Architecture, privacy and limits</summary>
-<p>Local browser → FastAPI visitor session → evidence checks → reviewed revision → user handoff. Live mode adds a server-side usage guard before Sarvam requests. Use fictional inputs. Audio and text shared in live mode leave your device. Prefilled links can expose approved text to the chosen app and browser history.</p>
+<p>Local browser → FastAPI visitor session → evidence checks → reviewed revision → user handoff. Live mode adds a server-side usage guard before Sarvam requests. Use fictional inputs. Audio, text and images shared with Sarvam leave your device. In local account mode the assigned office sees the submitted copy. Your private notes stay with your account. Prefilled links can expose approved text to the chosen app and browser history.</p>
 <p>Pages uses the shared desk with a browser-only adapter. A single visitor plays both roles in the simulated office. It has no inbox access, document upload, real speech, automatic sending or team accounts. Saving an approval to My Desk takes an independent snapshot. Resetting a request example does not erase saved tasks.</p>
 <a href="https://github.com/Sudharsan-M-16/mudichachu/blob/main/docs/ACCEPTANCE.md">Acceptance checks ↗</a></details>
 </section>

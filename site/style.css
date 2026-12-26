@@ -151,3 +151,20 @@ header .brand span{display:none}
 .visually-hidden{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 /* Switch text and its background together when changing the selected view. */
 #taskDesk .mc-switch button,aside button[aria-current]{transition:none}
+
+/* The screen tour uses the same review flow as the local app. */
+#video img{height:auto}
+#video a{display:block;cursor:zoom-in}
+.tourNav{display:flex;flex-wrap:wrap;gap:8px;margin:20px 0 14px;align-items:center}
+.tourNav .light{width:46px;font-size:21px;padding:0}
+#tourPlay{margin-right:auto;padding-inline:16px;min-width:150px}
+#tourDescription{color:var(--muted);min-height:7.5em;font-size:15px;line-height:1.6}
+#tourDescription strong{display:block;margin-bottom:4px;font-weight:800;color:var(--green);font-size:16px}
+@media(min-width:981px){
+  #demo .pair>div:first-child{grid-column:span 5;padding-right:10%}
+  #demo .pair>:last-child{grid-column:6/-1}
+}
+@media(max-width:780px){
+  #tourDescription{min-height:9em}
+  #demo .pair{max-width:590px}
+}

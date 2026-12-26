@@ -147,23 +147,78 @@ $('erase').onclick=()=>{
  render()
  try{localStorage.removeItem(key);say('All sample history cleared.')}catch{say('Clear site storage in browser settings.')}
 }
-if(youtubeURL){
- const link=new URL(youtubeURL,location.href)
- const id=link.hostname==='youtu.be'?link.pathname.slice(1):['www.youtube.com','youtube.com'].includes(link.hostname)?link.searchParams.get('v'):''
- if(/^[a-zA-Z0-9_-]{11}$/.test(id)){
+function videoID(value){
+ if(!value)return ''
+ let link
+ try{link=new URL(value)}catch{return ''}
+ if(link.protocol!=='https:'||link.username||link.password||link.port)return ''
+ const id=link.hostname==='youtu.be'?link.pathname.slice(1):
+   ['www.youtube.com','youtube.com'].includes(link.hostname)&&link.pathname==='/watch'?link.searchParams.get('v'):''
+ return /^[a-zA-Z0-9_-]{11}$/.test(id)?id:''
+}
+
+function mountFilm(id){
  $('caption').textContent='Watch the narrated walkthrough. Play to connect to YouTube.'
  const b=document.createElement('button')
  b.textContent='Play demo'
  $('video').append(b)
  b.onclick=()=>{
- const frame=document.createElement('iframe')
- frame.title='Mudichachu narrated demonstration'
- frame.src='https://www.youtube-nocookie.com/embed/'+id+'?cc_load_policy=1'
- frame.allowFullscreen=true
- $('video').replaceChildren(frame);frame.focus()
- }
+   const frame=document.createElement('iframe')
+   frame.title='Mudichachu narrated demonstration'
+   frame.src='https://www.youtube-nocookie.com/embed/'+id+'?cc_load_policy=1'
+   frame.allowFullscreen=true
+   $('video').replaceChildren(frame)
+   frame.focus()
  }
 }
+
+function mountTour(){
+ const steps=[
+   ['capture','A request in plain words','The student needs a certificate for an internship. They asked on 6 January and remember a 15 January deadline.'],
+   ['conflict','Two dates, one choice','The notice says 12 January. The student must choose which date applies before drafting.'],
+   ['review','Check the dates in context','The deadline is now 12 January. The request date stays separate. The student spots one more correction and changes it to 5 January.'],
+   ['office','A copy for the right office','The north office receives the approved revision with 5 and 12 January. The student’s private work stays out of the inbox.'],
+   ['takeaway','Two things to remember','The office asks for an original student ID at pickup. The student takes a checklist and a Tamil phrase to the counter.'],
+   ['complete','Collected and closed','The office has resolved the request. The student checks off both steps and marks the task complete.']
+ ]
+ const link=$('video').querySelector('a')
+ const shot=link.querySelector('img')
+ let index=0,timer
+ function pause(){
+   clearInterval(timer)
+   timer=undefined
+   $('tourPlay').textContent='Play screen tour'
+ }
+ function show(next){
+   index=(next+steps.length)%steps.length
+   const [asset,title,copy]=steps[index]
+   link.href=shot.src='screens/'+asset+'.png'
+   shot.alt='Open full screen · '+title
+   const heading=document.createElement('strong')
+   heading.textContent=(index+1)+' / '+steps.length+'   ·   '+title
+   $('tourDescription').replaceChildren(heading,document.createTextNode(copy))
+ }
+ $('tour').hidden=false
+ $('tourPrev').onclick=()=>{pause();show(index-1)}
+ $('tourNext').onclick=()=>{pause();show(index+1)}
+ $('tourPlay').onclick=()=>{
+   if(timer)return pause()
+   if(index===steps.length-1)show(0)
+   $('tourPlay').textContent='Pause tour'
+   timer=setInterval(()=>{
+     show(index+1)
+     if(index===steps.length-1)pause()
+   },6000)
+ }
+ document.addEventListener('visibilitychange',()=>{if(document.hidden)pause()})
+ window.addEventListener('pagehide',pause)
+ show(0)
+}
+
+const film=videoID(youtubeURL)
+if(film)mountFilm(film)
+else mountTour()
+
 $('plan').onclick=()=>{
  const planned=tasks.filter(t=>['certificate','expense'].includes(t.id)&&!['completed','cancelled'].includes(t.stage))
  if(!planned.length){say('Both examples are closed. Reset an example to use it again.');return}

@@ -9,6 +9,10 @@ target = root / "dist/mudichachu"
 # (source_path_relative_to_root, destination_relative_to_dist_mudichachu)
 ASSETS = [
     ("site/index.html", "index.html"),
+    *[
+        (f"docs/screens/{name}.png", f"screens/{name}.png")
+        for name in ("capture", "conflict", "review", "office", "takeaway", "complete")
+    ],
     ("site/style.css", "style.css"),
     ("site/config.mjs", "config.mjs"),
     ("site/app.mjs", "app.mjs"),
