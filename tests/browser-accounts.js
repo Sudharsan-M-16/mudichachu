@@ -44,6 +44,18 @@ async (page, keys) => {
     await page.locator('#confirm').click()
     await page.locator('#reviewed').check()
     await page.locator('#approve').click()
+    step='tamil-heading'
+    const finished=page.locator('#finish h2[lang="ta"]')
+    await finished.waitFor({state:'visible',timeout:3500})
+    const tamilHeading=await finished.evaluate(async heading=>{
+      const style=getComputedStyle(heading)
+      const fonts=await document.fonts.load(style.fontSize+' '+style.fontFamily,heading.textContent)
+      return fonts.some(face=>face.family==='Tamil'&&face.status==='loaded') &&
+        heading.scrollWidth<=heading.clientWidth &&
+        (style.letterSpacing==='normal'||parseFloat(style.letterSpacing)>=0)
+    })
+    if(!tamilHeading)throw Error('Tamil approval heading has no bundled font or clips')
+    step='save-to-desk'
     await page.locator('#track').click()
     await page.getByLabel('New task or several requests').fill('Private scholarship')
     await tap(page,'Save one task')
