@@ -149,3 +149,5 @@ header .brand span{display:none}
 .tick+.tick{padding-left:12cqw}
 @media(max-width:520px){.tick{font-size:2.45cqw}}
 .visually-hidden{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+/* Switch text and its background together when changing the selected view. */
+#taskDesk .mc-switch button,aside button[aria-current]{transition:none}

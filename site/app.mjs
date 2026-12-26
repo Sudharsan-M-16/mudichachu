@@ -1,7 +1,7 @@
 import {cases,stages,start,step,facts,draft,message,tamil,conflicts,restore,reminder} from './story.mjs'
 import {youtubeURL} from './config.mjs'
 import {createRuntime} from './core/runtime.mjs'
-import {renderCapabilities,renderNoticeAnalysis,renderWorkflowCatalog} from './core/desk-ui.mjs'
+import {mountUnifiedDesk,renderCapabilities,renderNoticeAnalysis,renderWorkflowCatalog} from './core/desk-ui.mjs'
 const $=id=>document.getElementById(id)
 function menu(open){
  $('nav').classList.toggle('open',open)
@@ -82,7 +82,7 @@ function content(t){
  case 'facts':return '<p>To '+c.recipient+' · '+c.intent+'</p><details><summary>Original request</summary>'+c.request+'</details>'+facts(t).map(f=>info(...f)).join('')+row(btn('confirm','Confirm & draft →'))
  case 'review':return '<p>Check the wording yourself. Expand any highlighted sentence to see its source.</p>'+mail+(t.variant==='response'?'':'<details><summary>Explain in Tamil</summary><p lang="ta">'+tamil(t)+'</p></details>')+row(correction,btn('approve','Approve this wording ✓'))
  case 'preview':return '<p>Sample correction · “Deadline April 12-ku maathunga.”</p>'+info('Internship deadline','9 April 2032 → 12 April 2032','April 12')+'<p>Keep the confirmed year. The request stays on 18 March 2032. Review again before copying.</p>'+row(btn('apply','Confirm change'),btn('back','Keep original',true))
- case 'approved':return '<p>Approved · No message sent</p>'+mail+row(btn('copy','Copy approved email'),correction,btn('wait','Simulate sending →',true))+'<details><summary>Preview Gmail or WhatsApp handoff</summary>Gmail uses the subject and body above. WhatsApp would open with this text. No external app opens here.<textarea readonly rows="7" aria-label="Approved message">'+message(t)+'</textarea></details>'+schedule+row(nudge)
+ case 'approved':return '<p>Approved · No message sent</p>'+mail+row(btn('track','Save to My Desk →'),btn('copy','Copy approved email',true),correction,btn('wait','Simulate sending →',true))+'<details><summary>Preview Gmail or WhatsApp handoff</summary>Gmail uses the subject and body above. WhatsApp would open with this text. No external app opens here.<textarea readonly rows="7" aria-label="Approved message">'+message(t)+'</textarea></details>'+schedule+row(nudge)
  case 'waiting':return '<p>Simulated handoff to '+c.recipient+'. Waiting for a response.</p>'+row(btn('reply','Load sample reply →'),nudge)+schedule
  case 'reply':return '<blockquote>'+c.reply+'</blockquote><p lang="ta">'+c.translation+'</p><p>Next step · '+c.check+'</p>'+row(btn('check',t.checked?'✓ Undo checklist item':'Mark step done',true),t.checked?btn('complete','Complete task'):'',t.variant!=='response'?btn('respond','Draft a response',true):'')
  case 'completed':return '<div class="fact success"><strong>Mudichachu. <span lang="ta">முடிச்சாச்சு!</span></strong>It’s done. This fictional task is complete.</div>'
@@ -112,6 +112,12 @@ $('panel').onclick=async e=>{
  let op=e.target.closest('button')?.dataset.op
  if(!op)return
  const i=ids.indexOf(active),t=tasks[i]
+ if(op==='track'){
+   const saved=await workspace.snapshot(t)
+   if(saved) $('deskTasks').lastElementChild?.scrollIntoView({block:'start'})
+   else say($('taskStatus').textContent || 'Check My Desk.')
+   return
+ }
  if(op==='copy'){
    try{await navigator.clipboard.writeText(message(t));say('Approved email copied.')}
    catch{say('Clipboard unavailable. Select the text in the handoff preview.')}
@@ -176,5 +182,19 @@ demoRuntime.workflows().then(data=>renderWorkflowCatalog($('sharedWorkflows'),da
  $('siteNoticeText').focus()
 }))
 $('siteNoticeBtn').onclick=async()=>{
- renderNoticeAnalysis($('siteNoticeOut'),await demoRuntime.analyzeNotice($('siteNoticeText').value))
+ renderNoticeAnalysis($('siteNoticeOut'),await demoRuntime.analyzeNotice($('siteNoticeText').value),workspace)
 }
+
+const workspace=mountUnifiedDesk({runtime:demoRuntime})
+for(const button of document.querySelectorAll('[data-sample]')){
+ button.onclick=()=>{
+   active=button.dataset.sample
+   $('filter').selectedIndex=0
+   $('search').value=''
+   render()
+   $('panel').setAttribute('tabindex','-1')
+   $('panel').focus({preventScroll:true})
+   $('panel').scrollIntoView({block:'start'})
+ }
+}
+document.querySelector('a[href="#noticeTools"]').onclick=()=>{$('noticeTools').open=true}

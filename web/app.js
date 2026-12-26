@@ -310,7 +310,7 @@ function clearWork(revise){
   clearAudio()
   $('readback').querySelector('audio')?.pause()
   act('reset',{},()=>{
-    for(const el of document.querySelectorAll('textarea,input')){
+    for(const el of document.querySelectorAll('#desk textarea,#desk input')){
       if(!revise||el.id!=='source')el.value=''
     }
     $('noticeLine').value=''
@@ -392,6 +392,9 @@ async function init(){
     $('taskDesk').hidden=false
     $('taskDesk').open=true
     $('noticeLab').hidden=false
+    $('noticeDocFile').hidden=true
+    document.querySelector('label[for=noticeDocFile]').hidden=true
+    $('fromSource').hidden=true
     $('workflowDrawer').hidden=false
     $('capDrawer').hidden=false
     $('privacy').textContent='Demo mode · Isolated browser-local storage · No backend writes or Sarvam calls.'
@@ -404,10 +407,10 @@ async function init(){
       $('capture').focus()
     })
     const {mountUnifiedDesk}=await import('./core/desk-ui.mjs')
-    mountUnifiedDesk({runtime:activeRuntime,getState:()=>({mode:'demo',approved:false,nonce:'',revision:0})})
+    const sharedDesk=mountUnifiedDesk({runtime:activeRuntime,getState:()=>({mode:'demo',approved:false,nonce:'',revision:0})})
     $('analyzeNoticeBtn').onclick=async()=>{
       const out=await activeRuntime.analyzeNotice($('noticeDocText').value)
-      renderNoticeAnalysis($('noticeLabOut'),out)
+      renderNoticeAnalysis($('noticeLabOut'),out,sharedDesk)
       $('noticeLabStatus').textContent='Local browser demo analysis complete.'
     }
     say('Demo mode active. Data stays in separate browser-local storage and never touches the backend.')
@@ -438,7 +441,7 @@ async function init(){
         let payload=$('noticeDocText').value
         if(file){const fd=new FormData();fd.append('file',file);payload=fd}
         const out=await activeRuntime.analyzeNotice(payload)
-        renderNoticeAnalysis($('noticeLabOut'),out)
+        renderNoticeAnalysis($('noticeLabOut'),out,mounted.desk)
         $('noticeLabStatus').textContent='Notice analyzed locally. Review conflicts and requirements.'
       }catch(err){
         $('noticeLabStatus').textContent=err.message
@@ -454,6 +457,7 @@ async function init(){
       }
     }
   }
+  if (location.protocol!=='http:') document.querySelector('.mc-shortcuts').hidden=true
   const offline=s.mode==='offline'
   $('mode').textContent=offline?'Offline':'Live'
   $('mode').classList.toggle('live',!offline)
@@ -510,4 +514,8 @@ for(const target of ['gmail','mail','whatsapp','calendar']){
     })
     if(tab&&!opened)tab.close()
   }
+}
+
+for (const [link, panel] of [['openDesk','taskDesk'],['openNotice','noticeLab']]) {
+  $(link).onclick=()=>{ $(panel).open=true }
 }

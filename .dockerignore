@@ -8,3 +8,9 @@
 !web/*.svg
 !pyproject.toml
 !uv.lock
+!web/core/
+!web/core/*.mjs
+!web/core/tokens.css
+!web/fonts/
+!web/fonts/*.woff2
+!web/fonts/*.txt

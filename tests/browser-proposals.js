@@ -18,7 +18,11 @@ async page=>{
     await task.getByRole('checkbox',{name:new RegExp(item)}).click()
     await task.locator('input:checked').nth(item==='Bring ID'?0:1).waitFor({timeout:3500})
   }
-  await task.getByText('Complete task').click()
+  // The unclear first reply survives the new proposal until a human resolves it.
+  if (await task.getByText('Complete task').count()) throw Error('Earlier obligation lost')
+  await task.locator('.mc-outstanding').getByText('Send it soon').waitFor({timeout:3000})
+  await task.getByRole('button',{name:'Mark resolved'}).click({timeout:3000})
+  await task.getByText('Complete task').click({timeout:3000})
   await task.getByText('Completed',{exact:true}).waitFor()
   return 'PASS simulated model proposals through completion'
 }

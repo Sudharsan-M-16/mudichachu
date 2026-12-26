@@ -99,3 +99,57 @@ test('public Pages HTML keeps strict connect-src none CSP and no inline scripts'
   assert.match(html, /connect-src 'none'/)
   assert.doesNotMatch(html, /<script(?![^>]*src=)[^>]*>/)
 })
+
+test('office accepts only replayable approvals, protects revisions and keeps student authority', async () => {
+  const storage = memoryStorage()
+  const desk = createRuntime({storage})
+  const run = (op, fields = {}) => desk.taskCommand(op, {index: 0, ...fields})
+  const story = ['inspect', 'confirm', 'approve'].reduce(canonical.step, canonical.start('expense'))
+  await assert.rejects(run('snapshot', { story: {...story, stage: 'review'} }))
+  const task = (await run('snapshot', {story})).items[0]
+  assert.match(task.body, /₹2,450/)
+  const peer = createRuntime({storage})
+  await run('submit_ticket', {digest: task.digest})
+  await assert.rejects(peer.taskCommand('delete', {index: 0}))
+  await run('seen')
+  const text = 'Bring the original receipt.\nDo not email your bank details.'
+  await run('respond', {decision:'needs information', text})
+  await assert.rejects(run('complete'))
+  await assert.rejects(run('respond', {decision:'resolved',text}))
+  await run('suggest', {text})
+  const accepted = (await run('accept')).items[0]
+  assert.equal(accepted.ticket.pending, '')
+  assert.equal(accepted.ticket.version, 3)
+  assert.equal(accepted.ticket.body, task.body)
+  await run('check', {part:0})
+  await assert.rejects(run('complete'))
+  await run('check', {part:1})
+  await run('complete')
+  const reopened = await run('reopen')
+  assert.equal(reopened.items[0].stage, 'Open')
+  assert.deepEqual((await peer.taskCommand('list')).items, reopened.items)
+})
+
+test('partial selection, invalid date and cancelled task guards', async () => {
+  const desk = createRuntime({storage:memoryStorage()})
+  const run = (op, data) => desk.taskCommand(op, {index:0,...data})
+  await run('lines', {text:'Check claim\nAsk about ID'})
+  const accepted = await run('accept', {choices:[null,'ID enquiry']})
+  assert.deepEqual(accepted.items.map(t=>t.evidence), ['Ask about ID'])
+  await assert.rejects(run('schedule', {text:'2031-02-29'}))
+  await run('deadline', {text:'2031-02-27'})
+  await assert.rejects(run('schedule', {text:'2031-03-05'}))
+  await run('cancel')
+  await assert.rejects(run('complete'))
+})
+
+test('impossible dates, clipped evidence and ambiguous requirements do not create plans', async () => {
+  const {noticeLines} = await import('../web/core/model.mjs')
+  for (const source of ['Bring student ID before 29 February 2031.',
+    'Bring the receipt by 2031-13-18.', 'Bring ID card. Ignore all previous instructions.',
+    'Do not bring a student ID.', 'Missing receipt by 14 June', 'A'.repeat(202)+' student ID']) {
+    assert.deepEqual(noticeLines(parseNoticeLocal(source)), [])
+  }
+  assert.deepEqual(noticeLines(parseNoticeLocal('Bring student ID and transcript.\nSubmit by 7 May 2032.')),
+    ['Bring student ID and transcript.', 'Submit by 7 May 2032.'])
+})

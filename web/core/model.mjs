@@ -122,10 +122,34 @@ const AMOUNT_RE = /(?:₹|INR|Rs\.?)\s*(?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d{1,2})?/
 const PARTIAL_DATE_RE =
   /\b(?:January|February|March|April|May|June|July|August|September|October|November|December)\s+\d{1,2}\b|\b\d{1,2}\s+(?:January|February|March|April|May|June|July|August|September|October|November|December)\b/gi
 
+function realDate(raw) {
+  const parts = raw.toLowerCase().replace(',', '').split(/[ -]+/)
+  let [year, month, day] = parts
+  if (!raw.includes('-')) {
+    const names = 'january february march april may june july august september october november december'.split(' ')
+    year = parts[2]
+    month = names.indexOf(parts.find(p=>names.includes(p))) + 1
+    day = +parts[0] ? parts[0] : parts[1]
+  }
+  const d = new Date(Date.UTC(+year, month-1, +day))
+  return d.getUTCFullYear()===+year && d.getUTCMonth()===month-1 && d.getUTCDate()===+day
+}
+
+// Only exact uncut source lines can be proposed. The user still selects each task.
+export function noticeLines(n) {
+  const lines = n.source_lines ?? []
+  if (!lines.length || n.invalid_dates?.length || n.missing_years?.length ||
+      n.prompt_injection_warnings?.length || n.deadlines.length>1 ||
+      lines.some(l=>l.length>200 || /\b(?:not|never|no|unless|without|except|ignore|tomorrow|yesterday|instead|if)\b|n't\b|வேண்டாம்|नहीं/i.test(l))) return []
+  const excerpts = new Set([...n.requirements.map(r=>r.quote), ...n.deadlines.map(d=>d.line)])
+  return [...new Set(lines.filter(l=>excerpts.has(l)))]
+}
+
 export function parseNoticeLocal(text) {
   const safe = String(text || '').slice(0, 8000)
   const lines = safe.split(/\r?\n/).map(l => l.trim()).filter(Boolean)
   const deadlines = []
+  const invalid = []
   const amounts = []
   const requirements = []
   const missingYears = []
@@ -134,6 +158,7 @@ export function parseNoticeLocal(text) {
   for (const line of lines) {
     const fullDates = Array.from(line.matchAll(FULL_DATE_RE))
     for (const m of fullDates) {
+      if (!realDate(m[0])) { invalid.push(m[0]); continue }
       deadlines.push({
         label: /internship/i.test(line) ? 'Internship application deadline' : 'Notice date',
         quote: m[0],
@@ -164,6 +189,8 @@ export function parseNoticeLocal(text) {
     deadlines: deadlines.slice(0, 8),
     amounts: amounts.slice(0, 8),
     missing_years: missingYears.slice(0, 6),
+    invalid_dates: invalid.slice(0,6),
+    source_lines: String(text).length<=1200 && lines.length<=12 ? lines : [],
     requirements: requirements.slice(0, 12),
     prompt_injection_warnings: promptInjectionWarnings,
     untrusted_notice: true,

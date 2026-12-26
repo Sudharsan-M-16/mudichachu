@@ -1,5 +1,6 @@
 // Canonical unified Pending Desk, Capabilities, Workflows and Notice UI components.
 // Safe DOM creation only (textContent / attributes). Never interprets untrusted text as HTML.
+import {reminder} from './demo-story.mjs'
 import {
   CATEGORIES,
   CATEGORY_LABELS,
@@ -7,7 +8,7 @@ import {
   badge,
   downloadText,
   el,
-  todayISO,
+  todayISO, noticeLines,
 } from './model.mjs'
 
 export function renderCapabilities(container, data) {
@@ -28,7 +29,7 @@ export function renderCapabilities(container, data) {
     el(card, 'strong', labels[key] || key)
     const liveVerified = Boolean(info.verified_live)
     const tone =
-      info.status === 'live-configured' || info.status === 'gated-authorized'
+      info.status === 'live-configured'
         ? ''
         : liveVerified
           ? 'muted'
@@ -72,7 +73,7 @@ export function renderWorkflowCatalog(container, workflows, onPick) {
   }
 }
 
-export function renderNoticeAnalysis(container, payload) {
+export function renderNoticeAnalysis(container, payload, desk) {
   if (!container || !payload?.notice) return
   container.replaceChildren()
   const { notice, comparison } = payload
@@ -104,6 +105,7 @@ export function renderNoticeAnalysis(container, payload) {
       )
     }
   }
+  if (notice.invalid_dates?.length) el(box, 'p', 'Check invalid values · '+notice.invalid_dates.join(', '))
   if (notice.missing_years?.length) {
     el(
       box,
@@ -131,6 +133,13 @@ export function renderNoticeAnalysis(container, payload) {
     for (const r of notice.requirements) {
       el(ul, 'li', `${r.item} — “${r.quote}”`)
     }
+  }
+  const candidates = noticeLines(notice)
+  if (desk && candidates.length && !hasConflicts) {
+    el(box,'small','Check the full notice for conditions before saving. Dates are never scheduled automatically.')
+    actionButton(box,'Review as tasks →',()=>desk.reviewLines(candidates))
+  } else if (notice.requirements?.length) {
+    el(box,'small','Review the original wording. Resolve uncertainty and enter tasks manually.')
   }
   if (!notice.deadlines?.length && !notice.amounts?.length && !notice.requirements?.length) {
     el(box, 'p', 'No explicit dates with years, INR amounts or listed documents found.')
@@ -164,7 +173,7 @@ export function renderAdvisory(container, advisory) {
 export function mountUnifiedDesk({ runtime, getState, onPrepared }) {
   const get = id => document.getElementById(id)
   const desk = get('taskDesk')
-  const list = get('tasks')
+  const list = get('deskTasks') || get('tasks')
   const preview = get('proposal')
   const capture = get('capture')
   const statusEl = get('taskStatus')
@@ -172,6 +181,7 @@ export function mountUnifiedDesk({ runtime, getState, onPrepared }) {
 
   const live = runtime.live
   let version = 0
+  let currentProposal = null
   let working = false
   let lastItems = []
   let activeFilter = 'all'
@@ -231,6 +241,111 @@ export function mountUnifiedDesk({ runtime, getState, onPrepared }) {
     get('eraseTasks')?.before(exportBtn)
   }
 
+  const demo = runtime.mode === 'demo'
+  let view = 'My Desk'
+  const views = ['My Desk', 'Office Desk', 'Activity', 'Settings']
+  const bar = el(null, 'div', '', {className:'mc-switch',role:'group','aria-label':'Workspace views'})
+  const tabs = views.map(name => actionButton(bar, name, () => selectView(name)))
+  const editor = get('deskEntry')
+  const controls = get('deskSettings')
+  const context = el(null,'div','',{className:'mc-context'})
+  const alt = el(null,'div','',{id:'deskPane'})
+  editor.before(bar, context)
+  list.after(alt)
+  const drafts = new Map()
+  const note = t => active(t) && t.ticket?.pending ? 'Review office reply' : t.stage
+  const deadline = t => t.deadline || t.facts?.find(f=>f.role==='application_deadline')?.value || ''
+  const active = t => !['Completed','Cancelled'].includes(t.stage)
+  const when = n => new Date(n * 1000).toLocaleString()
+  function selectView(name) {
+    view = name
+    renderCards(lastItems)
+    if (desk.open || desk.tagName !== 'DETAILS') bar.scrollIntoView({block:'nearest'})
+  }
+
+  function panel(items) {
+    tabs.forEach((b,i)=>b.setAttribute('aria-pressed',String(views[i] === view)))
+    const home = view === views[0]
+    for (const node of [editor, list, filterBar, preview]) node.hidden = !home
+    filterBar.hidden = !home || !items.length
+    controls.hidden = view !== 'Settings'
+    context.replaceChildren()
+    alt.replaceChildren()
+    const total = items.filter(active).length
+    if (home) {
+      el(context,'h3', total ? total + (total===1?' open task':' open tasks') : 'What’s on your mind?')
+      el(context,'span', demo ? 'Fictional data only · Saved in this browser' : 'Personal workspace · Saved on this computer')
+      return true
+    }
+    if (view === 'Settings') {
+      el(context,'h3','Your data')
+      return false
+    }
+    if (view === 'Activity') {
+      el(context,'h3','Recent activity')
+      const events = items.flatMap(t => (t.history||[]).map(e=>({...e, title:t.text})))
+        .reverse().sort((a,b)=>b.time-a.time)
+      if (!events.length) el(alt,'p','Your saved changes will appear here.')
+      for (const e of events) {
+        const row = el(alt,'div','',{className:'mc-event'})
+        el(row,'small',when(e.time))
+        el(row,'strong',e.title)
+        el(row,'span',e.event)
+      }
+      return false
+    }
+    el(context,'h3','Office inbox')
+    el(context,'span','Simulation · You play both roles. No real office is contacted.')
+    const queue = items.map((t,index)=>({t,index})).filter(({t})=>t.ticket)
+      .sort((a,b)=>Number(active(b.t))-Number(active(a.t)) ||
+        (deadline(a.t)||'9999').localeCompare(deadline(b.t)||'9999'))
+    if (!queue.length) {
+      el(alt,'p','Review a request, approve it and send the saved version to this simulated office.')
+      actionButton(alt,'Back to My Desk',()=>selectView('My Desk'))
+    }
+    for (const {t,index} of queue) {
+      const ticket = t.ticket
+      const card = el(alt,'article')
+      const meta = el(card,'div','',{className:'mc-meta-row'})
+      badge(meta,ticket.status)
+      el(meta,'small','Revision '+ticket.version + (deadline(t) ? ' · Due '+deadline(t) : ''))
+      el(card,'h3',ticket.subject)
+      el(card,'blockquote',ticket.body)
+      for (const e of ticket.events) {
+        el(card,'small',when(e.time)+' · '+e.status)
+        if (e.text) el(card,'p',e.text)
+      }
+      if (!active(t)) el(card,'strong',t.stage)
+      else if (ticket.status==='received') actionButton(card,'Mark as seen',()=>call('seen',{index}))
+      else if (ticket.pending) actionButton(card,'Review reply in My Desk →',()=>showTask(index))
+      else if (['seen','needs information'].includes(ticket.status)) {
+        const decision = el(el(card,'label','Office decision'),'select')
+        for (const name of ['needs information','resolved','rejected']) el(decision,'option',name)
+        const field = el(el(card,'label','Office reply · one item per line'),'textarea','',{rows:3,maxlength:1200})
+        const key = 'office'+index
+        field.value = drafts.get(key) || ''
+        field.oninput = () => drafts.set(key,field.value)
+        actionButton(card,'Use example',()=>{
+          field.value = t.body.includes('₹') ? 'Bring the original receipt.\nInclude the signed claim form.' :
+            'Bring your student ID.\nCollect the certificate at the academic office.'
+          field.oninput()
+          field.focus()
+        },'light')
+        actionButton(card,'Return simulated reply',()=>call('respond',{index,text:field.value,decision:decision.value}))
+      }
+    }
+    return false
+  }
+
+  function showTask(index) {
+    searchQuery = ''
+    activeFilter = 'all'
+    get('taskSearch').value = ''
+    get('taskCategoryFilter').value = 'all'
+    selectView('My Desk')
+    get('saved-'+index)?.focus()
+  }
+
   async function call(op, data = {}) {
     if (working) return
     working = true
@@ -239,15 +354,30 @@ export function mountUnifiedDesk({ runtime, getState, onPrepared }) {
     preview.replaceChildren()
     try {
       const result = await runtime.taskCommand(op, data, version)
+      const before = version
       version = result.version ?? version
       if (op === 'prepare' && onPrepared) {
+        currentProposal = null
         await onPrepared(result)
         statusEl.textContent = 'Linked draft opened in the editor for fresh review.'
         return
       }
       lastItems = result.items || []
+      if (['erase','delete'].includes(op) || (op==='list' && version!==before)) drafts.clear()
+      if (op==='respond') drafts.delete('office'+data.index)
+      if (op==='accept') drafts.delete('reply'+currentProposal?.index)
+      const acceptedSource = currentProposal?.source
+      currentProposal = result.proposal
+      if (op==='submit_ticket') view = 'Office Desk'
+      if (['snapshot','save','add','accept'].includes(op)) {
+        view = 'My Desk'
+        activeFilter = 'all'
+        searchQuery = ''
+        get('taskSearch').value = ''
+        get('taskCategoryFilter').value = 'all'
+      }
       renderCards(lastItems)
-      if (['add', 'accept', 'erase'].includes(op)) capture.value = ''
+      if (['add','erase'].includes(op) || (op==='accept' && data.choices && capture.value===acceptedSource)) capture.value = ''
       const p = result.proposal
       statusEl.textContent = p
         ? 'Check against the original before saving.'
@@ -257,7 +387,20 @@ export function mountUnifiedDesk({ runtime, getState, onPrepared }) {
         el(preview, 'blockquote', p.source)
         if (p.tamil) el(preview, 'p', p.tamil, { lang: 'ta' })
         const ul = el(preview, 'ul')
-        for (const q of p.quotes) el(ul, 'li', q)
+        const fields = []
+        for (const q of p.quotes) {
+          const line = el(ul,'li')
+          if (p.index !== null) el(line,'span',q)
+          else {
+            const label = el(line,'label')
+            const keep = el(label,'input','',{type:'checkbox',checked:true})
+            label.append(' Keep · '+q)
+            const title = el(line,'input','',{'aria-label':'Task name '+(fields.length+1),maxlength:1200})
+            title.value = q
+            keep.onchange = ()=>{ title.disabled = !keep.checked }
+            fields.push(()=>keep.checked ? title.value : null)
+          }
+        }
         if (p.index !== null) {
           el(
             preview,
@@ -265,12 +408,17 @@ export function mountUnifiedDesk({ runtime, getState, onPrepared }) {
             'Accepting this reply clears the old reminder and keeps any unresolved previous items.',
           )
         }
-        actionButton(preview, 'Confirm and save', () => call('accept', { preview: p.preview }))
+        actionButton(preview, 'Confirm and save', () => call('accept', { preview: p.preview, ...(fields.length ? {choices:fields.map(f=>f())} : {}) }))
         actionButton(preview, 'Discard proposal', () => call('discard'))
       }
       if (op !== 'list') statusEl.scrollIntoView({ block: 'nearest' })
+      if (p) preview.scrollIntoView({block:'center'})
+      if (['save','snapshot','add'].includes(op)) showTask(lastItems.length-1)
+      return true
     } catch (error) {
       statusEl.textContent = error.message
+      statusEl.scrollIntoView({block:'nearest'})
+      return false
     } finally {
       desk.inert = false
       working = false
@@ -283,7 +431,8 @@ export function mountUnifiedDesk({ runtime, getState, onPrepared }) {
     if (activeFilter === 'priority') return Boolean(t.priority) && t.stage !== 'Completed'
     if (activeFilter === 'waiting') return t.stage === 'Waiting'
     if (activeFilter === 'action') {
-      return t.stage === 'Action required' || t.stage === 'Clarify' || Boolean(t.outstanding?.length)
+      if (!active(t)) return false
+      return Boolean(t.ticket?.pending) || t.stage === 'Action required' || t.stage === 'Clarify' || Boolean(t.outstanding?.length)
     }
     if (activeFilter === 'completed') return t.stage === 'Completed'
     if (activeFilter.startsWith('cat:')) return (t.category || 'academic') === activeFilter.slice(4)
@@ -292,6 +441,7 @@ export function mountUnifiedDesk({ runtime, getState, onPrepared }) {
 
   function renderCards(items) {
     list.replaceChildren()
+    if (!panel(items)) return
     const visible = items
       .map((t, index) => ({ t, index }))
       .filter(({ t }) => matchesFilter(t))
@@ -304,10 +454,10 @@ export function mountUnifiedDesk({ runtime, getState, onPrepared }) {
   }
 
   function renderCard(t, index) {
-    const a = el(list, 'article')
+    const a = el(list, 'article','',{id:'saved-'+index,tabindex:'-1'})
     const act = (op, data = {}) => call(op, { index, ...data })
     const meta = el(a, 'div', '', { className: 'mc-meta-row' })
-    badge(meta, t.stage, t.stage === 'Completed' ? '' : t.stage === 'Clarify' ? 'warn' : 'muted')
+    badge(meta, note(t), t.stage === 'Completed' ? '' : t.stage === 'Clarify' ? 'warn' : 'muted')
     badge(meta, CATEGORY_LABELS[t.category || 'academic'] || t.category, 'muted')
     if (t.priority) badge(meta, 'Priority', 'warn')
     if (t.follow_up?.state === 'due_now' || t.follow_up?.state === 'deadline_passed') {
@@ -318,6 +468,7 @@ export function mountUnifiedDesk({ runtime, getState, onPrepared }) {
 
     el(a, 'h3', t.text)
 
+    if (t.evidence) el(a,'small','Original words · '+t.evidence)
     if (t.body) {
       const details = el(a, 'details')
       el(details, 'summary', 'Approved snapshot · read only')
@@ -333,7 +484,17 @@ export function mountUnifiedDesk({ runtime, getState, onPrepared }) {
       }
     }
 
-    const done = t.stage === 'Completed'
+    const done = !active(t)
+    if (t.ticket) {
+      el(a,'small','Simulated office · '+t.ticket.status+' · Revision '+t.ticket.version)
+      if (t.ticket.pending && !done) {
+        el(a,'blockquote',t.ticket.pending)
+        actionButton(a,'Review office checklist',()=>act('suggest',{text:t.ticket.pending}))
+      }
+      actionButton(a,'View Office Desk',()=>selectView('Office Desk'),'light')
+    } else if (!done && t.body && t.digest) {
+      actionButton(a,'Submit to simulated office →',()=>act('submit_ticket',{digest:t.digest}))
+    }
     if (t.outstanding?.length) {
       const box = el(a, 'div', '', { className: 'mc-outstanding' })
       el(box, 'strong', 'Unresolved items from earlier replies')
@@ -360,12 +521,13 @@ export function mountUnifiedDesk({ runtime, getState, onPrepared }) {
           box.checked = !box.checked
           act('check', { part })
         }
-        l.append(' Resolved · ' + q)
+        l.className = 'mc-step'
+        l.append((box.checked?' Done · ':' To do · ') + q)
       })
     }
 
     if (!done) {
-      const ready = !t.outstanding?.length && (!t.checked || t.checked.every(Boolean))
+      const ready = !t.ticket?.pending && !t.outstanding?.length && (!t.checked || t.checked.every(Boolean))
       const today = todayISO()
       if (t.due) {
         el(a, 'p', (t.due <= today ? 'Follow up now · ' : 'Next check · ') + t.due)
@@ -373,21 +535,25 @@ export function mountUnifiedDesk({ runtime, getState, onPrepared }) {
       if (t.deadline) {
         el(a, 'small', (t.deadline < today ? 'Deadline passed · ' : 'Deadline · ') + t.deadline)
       }
-      const dateLabel = el(a, 'label', 'Check again on ')
+      const timing = el(a,'div','',{className:'mc-timing'})
+      const dateLabel = el(timing, 'label', 'Check again on ')
       const date = el(dateLabel, 'input', '', { type: 'date' })
       date.value = t.due || ''
-      actionButton(a, 'Save reminder date', () =>
+      actionButton(timing, 'Save reminder date', () =>
         date.value ? act('schedule', { text: date.value }) : date.focus(),
       )
-      if (t.due) actionButton(a, 'Cancel reminder', () => act('schedule'))
+      if (t.due) {
+        actionButton(a, 'Cancel reminder', () => act('schedule'), 'light')
+        actionButton(a, 'Download reminder', ()=> downloadText(reminder(t.due),'follow-up.ics','text/calendar'),'light')
+      }
 
-      const dlLabel = el(a, 'label', 'Task deadline ')
+      const dlLabel = el(timing, 'label', 'Task deadline ')
       const dl = el(dlLabel, 'input', '', { type: 'date' })
       dl.value = t.deadline || ''
-      actionButton(a, 'Save deadline', () => act('deadline', { text: dl.value || '' }), 'light')
+      actionButton(timing, 'Save deadline', () => act('deadline', { text: dl.value || '' }), 'light')
 
       actionButton(a, t.priority ? 'Remove priority' : 'Set priority', () => act('priority'), 'light')
-      if (runtime.mode !== 'demo') {
+      if (runtime.mode !== 'demo' && !t.ticket?.pending) {
         actionButton(
           a,
           t.reply && t.stage !== 'Waiting' ? 'Open response draft' : 'Open follow-up draft',
@@ -395,8 +561,8 @@ export function mountUnifiedDesk({ runtime, getState, onPrepared }) {
           'light',
         )
       }
-      if (t.stage !== 'Waiting' && ready) actionButton(a, 'I sent it · waiting', () => act('waiting'))
-      if (t.stage === 'Waiting') {
+      if (t.stage !== 'Waiting' && ready) actionButton(a, demo?'Simulate waiting':'I sent it · waiting', () => act('waiting'))
+      if (t.stage === 'Waiting' && !t.ticket?.pending) {
         const follow = el(a, 'details')
         el(follow, 'summary', 'Follow-up suggestion')
         el(follow, 'p', 'Could you please update me on my earlier request regarding “' + t.text + '”?')
@@ -404,14 +570,18 @@ export function mountUnifiedDesk({ runtime, getState, onPrepared }) {
       }
       const replyLabel = el(a, 'label', 'Office reply · one line per manual step')
       const reply = el(replyLabel, 'textarea', '', { maxlength: '1200' })
+      reply.value = drafts.get('reply'+index) ?? t.ticket?.pending ?? ''
+      reply.oninput = ()=>drafts.set('reply'+index,reply.value)
       actionButton(a, 'Preview manual checklist', () => act('suggest', { text: reply.value }))
       if (live) {
         actionButton(a, 'Share reply with Sarvam for analysis', () =>
           act('suggest', { ai: true, text: reply.value }),
         )
       }
+      actionButton(a,'Cancel task',()=>{ if(confirm('Cancel this task and clear its reminder?')) act('cancel') },'light')
       if (ready) actionButton(a, 'Complete task', () => act('complete'))
     } else {
+      actionButton(a,'Reopen task',()=>act('reopen'))
       actionButton(a, t.archived ? 'Unarchive' : 'Archive', () => act('archive'), 'light')
     }
 
@@ -425,14 +595,15 @@ export function mountUnifiedDesk({ runtime, getState, onPrepared }) {
     }
     actionButton(a, 'Delete task', () => {
       if (confirm('Delete this saved task?')) act('delete')
-    })
+    },'mc-remove')
   }
 
   desk.hidden = false
   const track = get('track')
   if (track) track.hidden = runtime.mode === 'demo'
+  let loading
   desk.ontoggle = () => {
-    if (desk.open && !working) call('list')
+    if (desk.open && !working && !currentProposal) loading=call('list')
   }
   const refresh = get('refreshTasks')
   if (refresh) refresh.onclick = () => call('list')
@@ -468,5 +639,16 @@ export function mountUnifiedDesk({ runtime, getState, onPrepared }) {
       if (confirm('Permanently delete all saved tasks in this browser?')) call('erase')
     }
   }
-  return { refresh: () => call('list') }
+  if (desk.open || desk.tagName !== 'DETAILS') call('list')
+  async function reviewLines(lines) {
+    if (working) return
+    if (desk.tagName==='DETAILS' && !desk.open) {
+      desk.open=true
+      await new Promise(resolve=>desk.addEventListener('toggle',resolve,{once:true}))
+      if (loading) await loading
+    }
+    selectView('My Desk')
+    await call('lines',{text:lines.join('\n')})
+  }
+  return { refresh: () => call('list'), snapshot: story => call('snapshot',{story}), selectView, reviewLines }
 }

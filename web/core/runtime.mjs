@@ -9,7 +9,7 @@ export function detectMode(search = '', defaultMode = 'demo') {
   return defaultMode
 }
 
-export function createRuntime({ mode = 'demo', getState = null, storage = null } = {}) {
+export function createRuntime({ mode = 'demo', getState = null, storage } = {}) {
   if (mode === 'demo') return createDemoAdapter({ storage })
   return createLiveAdapter({ getState })
 }

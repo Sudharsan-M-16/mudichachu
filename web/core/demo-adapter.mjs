@@ -2,31 +2,64 @@
 // Never sends network requests, never accesses live session cookies or credentials.
 import { WORKFLOW_TEMPLATES, parseNoticeLocal } from './model.mjs'
 
+import {restore, message, draft, facts, validateDay} from './demo-story.mjs'
+
+const closed = t => ['Completed','Cancelled'].includes(t.stage)
+const event = name => ({ event:name, time:Math.floor(Date.now()/1000) })
+function check(ok, reason='Action unavailable. Refresh the desk and try again.') {
+  if (!ok) throw Error(reason)
+}
+function ticketAction(t, op, data) {
+  let ticket = t.ticket
+  if (op === 'submit_ticket') {
+    check(!ticket && t.digest && t.digest === data.digest && t.body)
+    ticket = t.ticket = {version:0, status:'received', pending:'', events:[],
+      subject:t.text, body:t.body, digest:t.digest}
+  } else {
+    check(ticket && !ticket.pending)
+    if (op === 'seen') {
+      check(ticket.status === 'received')
+      ticket.status = 'seen'
+    } else {
+      check(['seen','needs information'].includes(ticket.status))
+      check(['needs information','resolved','rejected'].includes(data.decision))
+      const text = data.text.trim()
+      check(text && text.length <= 1200 && text.split(/\r?\n/).length <= 12, 'Enter a reply of up to 12 lines.')
+      ticket.status = data.decision
+      ticket.pending = text
+    }
+  }
+  check(ticket.version < 20, 'Ticket history is full.')
+  ticket.version++
+  ticket.events.push({status:ticket.status, time:event('').time, text:ticket.pending})
+}
 const DEMO_KEY = 'mudichachu:demo:tasks:v2'
 
-export function createDemoAdapter({ storage = globalThis.localStorage } = {}) {
+export function createDemoAdapter({ storage } = {}) {
+  if (storage === undefined) {
+    try { storage = globalThis.localStorage } catch { storage = null }
+  }
   let version = 0
   let proposal = null
-  let items = load()
+  let items = []
+  let damaged = false
+  try { items = load() } catch { damaged = true }
 
   function load() {
-    try {
-      const raw = storage?.getItem(DEMO_KEY)
-      if (!raw) return []
-      const parsed = JSON.parse(raw)
-      return Array.isArray(parsed.items) ? parsed.items : []
-    } catch {
-      return []
-    }
+    const raw = storage?.getItem(DEMO_KEY)
+    if (!raw) { version = 0; return [] }
+    const parsed = JSON.parse(raw)
+    check(Number.isSafeInteger(parsed.version) && Array.isArray(parsed.items) && parsed.items.length <= 40)
+    check(parsed.items.every(t => typeof t?.text === 'string' && Array.isArray(t.history)))
+    version = parsed.version
+    return parsed.items
   }
 
   function save() {
-    version += 1
-    try {
-      storage?.setItem(DEMO_KEY, JSON.stringify({ schema_version: 1, version, items }))
-    } catch {
-      // Non-fatal in private browsing; state remains in memory for the current tab.
-    }
+    check(items.length <= 40, 'Your demo desk holds up to 40 tasks.')
+    storage?.setItem(DEMO_KEY, JSON.stringify({schema_version:1, version:version+1, items}))
+    version++
+    proposal = null
   }
 
   function followUp(task) {
@@ -85,7 +118,50 @@ export function createDemoAdapter({ storage = globalThis.localStorage } = {}) {
       const notice = parseNoticeLocal(text)
       return { notice, comparison: { matches: [], conflicts: [], notice_only: notice.deadlines, requires_user_choice: false } }
     },
-    async taskCommand(op, data = {}) {
+    async taskCommand(op, data = {}, expected = version) {
+      const apply = () => execute(op, data, expected)
+      return globalThis.window?.navigator?.locks
+        ? navigator.locks.request(DEMO_KEY, apply) : apply()
+    },
+  }
+
+  function execute(op, data, expected) {
+    if (op === 'erase' && damaged) {
+      storage?.removeItem(DEMO_KEY)
+      damaged = false
+      version = 0
+      return reply()
+    }
+    check(!damaged, 'Saved demo data is unreadable. Delete saved tasks to reset.')
+    if (storage) {
+      const latest = load()
+      items = latest
+    }
+    if (op === 'list') proposal = null
+    else check(expected === version, 'This desk changed in another tab. Refresh before continuing.')
+    const old = items
+    items = structuredClone(items)
+    try {
+      return structuredClone(change(op, data))
+    } catch (err) {
+      items = old
+      throw err
+    }
+  }
+
+  function change(op, data) {
+      if (op === 'snapshot') {
+        const [sample] = restore(JSON.stringify([data.story]))
+        const body = message(sample)
+        check(!items.some(t => t.body === body), 'This approval is already in My Desk.')
+        const task = {text:draft(sample).subject, body, digest:crypto.randomUUID(),
+          due:sample.due, deadline:['certificate','notice'].includes(sample.id) ? '2032-04-'+String(sample.day).padStart(2,'0') : '',
+          category:sample.id==='expense'?'finance':'academic',stage:'Open',reply:null,
+          facts:facts(sample).map(([, ,quote,line])=>({quote,line})),history:[event('Saved approved sample')]}
+        items.push(task)
+        save()
+        return reply()
+      }
       if (op === 'list') return reply()
       if (op === 'discard') {
         proposal = null
@@ -102,7 +178,7 @@ export function createDemoAdapter({ storage = globalThis.localStorage } = {}) {
       }
       if (op === 'add') {
         const text = String(data.text || '').trim()
-        if (!text) throw Error('Enter a task first.')
+        check(text && text.length <= 1200,'Enter a task up to 1,200 characters.')
         items = [
           ...items,
           {
@@ -124,25 +200,33 @@ export function createDemoAdapter({ storage = globalThis.localStorage } = {}) {
       if (op === 'lines' || op === 'suggest') {
         const text = String(data.text || '').trim()
         const quotes = text.split(/\r?\n/).map(s => s.trim()).filter(Boolean)
-        if (!quotes.length) throw Error('Add at least one line.')
+        check(quotes.length && quotes.length <= 12 && text.length <= 1200, 'Use 1 to 12 lines and up to 1,200 characters.')
+        if (op==='suggest') check(items[data.index] && !closed(items[data.index]))
         proposal = {
           kind: op === 'lines' ? 'Proposed tasks (demo)' : 'manual review (demo)',
           quotes,
           index: op === 'suggest' ? data.index : null,
           source: text,
           tamil: '',
-          preview: String(Date.now()),
+          preview: crypto.randomUUID(),
         }
         return reply()
       }
       if (op === 'accept') {
         if (!proposal) throw Error('Preview first before saving.')
         const p = proposal
-        proposal = null
+        check(!data.preview || data.preview === p.preview)
         if (p.index === null) {
-          for (const q of p.quotes) {
+          const titles = data.choices ?? p.quotes
+          check(titles.length === p.quotes.length && titles.some(q => q !== null), 'Choose at least one request.')
+          const unique = new Set()
+          for (const [i,title] of titles.entries()) {
+            if (title === null) continue
+            const q = title.trim()
+            check(q && q.length <= 1200 && !unique.has(q.toLowerCase()), 'Use distinct, nonempty task names.')
+            unique.add(q.toLowerCase())
             items.push({
-              text: q,
+              text: q, evidence:p.quotes[i],
               stage: 'Open',
               due: '',
               deadline: '',
@@ -157,9 +241,12 @@ export function createDemoAdapter({ storage = globalThis.localStorage } = {}) {
         } else {
           const t = items[p.index]
           if (!t) throw Error('Task not found.')
+          check(!closed(t))
+          if (t.ticket?.pending === p.source) t.ticket.pending = ''
           if (t.reply) {
             const pending = t.reply.quotes.filter((_, idx) => !t.checked?.[idx])
             t.outstanding = Array.from(new Set([...(t.outstanding || []), ...pending]))
+            check(t.outstanding.length <= 36, 'Resolve older checklist items first.')
             t.prior = [...(t.prior || []), t.reply].slice(-4)
           }
           t.reply = { ...p, preview: undefined }
@@ -173,25 +260,45 @@ export function createDemoAdapter({ storage = globalThis.localStorage } = {}) {
       }
       const t = items[data.index]
       if (!t) throw Error('Task not found.')
+      const ready = !t.ticket?.pending && !t.outstanding?.length && (!t.checked || t.checked.every(Boolean))
       if (op === 'delete') items.splice(data.index, 1)
-      else if (op === 'priority') t.priority = !t.priority
-      else if (op === 'category') t.category = data.category || 'academic'
-      else if (op === 'archive') t.archived = !t.archived
-      else if (op === 'schedule') t.due = data.text || ''
-      else if (op === 'deadline') t.deadline = data.text || ''
-      else if (op === 'waiting') t.stage = 'Waiting'
-      else if (op === 'check') t.checked[data.part] = !t.checked[data.part]
-      else if (op === 'resolve') t.outstanding.splice(data.part, 1)
-      else if (op === 'complete') {
-        if (t.outstanding?.length || (t.checked && !t.checked.every(Boolean))) {
-          throw Error('Resolve all checklist items first.')
-        }
-        t.stage = 'Completed'
-        t.due = ''
+      else if (op === 'archive') { check(closed(t)); t.archived = !t.archived }
+      else if (op === 'reopen') {
+        check(closed(t))
+        t.stage = t.previous_stage || 'Open'
+        t.archived = false
+        delete t.previous_stage
+      } else {
+        check(!closed(t))
+        if (['submit_ticket','seen','respond'].includes(op)) ticketAction(t,op,data)
+        else if (op === 'cancel') {
+          t.previous_stage = t.stage
+          t.stage = 'Cancelled'
+          t.due = ''
+        } else if (op === 'priority') t.priority = !t.priority
+        else if (op === 'category') t.category = data.category || 'academic'
+        else if (op === 'schedule' || op === 'deadline') {
+          if (data.text) validateDay(data.text)
+          t[op==='schedule'?'due':'deadline'] = data.text || ''
+          check(!t.deadline || !t.due || t.due<=t.deadline,'Schedule the reminder by the deadline.')
+        } else if (op === 'waiting') {
+          check(ready && t.stage !== 'Waiting')
+          t.stage = 'Waiting'
+        } else if (op === 'check') {
+          check(t.stage!=='Waiting' && typeof t.checked?.[data.part]==='boolean')
+          t.checked[data.part] = !t.checked[data.part]
+        } else if (op === 'resolve') {
+          check(t.outstanding?.[data.part])
+          t.outstanding.splice(data.part,1)
+        } else if (op === 'complete') {
+          check(ready, 'Resolve all checklist items first.')
+          t.stage = 'Completed'
+          t.due = ''
+        } else throw Error('Unknown desk action.')
       }
-      t.history = [...(t.history || []), { event: op + ' (demo)', time: Math.floor(Date.now() / 1000) }].slice(-30)
+      const name = ['submit_ticket','seen','respond'].includes(op) ? 'Office simulation · '+t.ticket.status : op
+      t.history = [...(t.history || []), event(name)].slice(-30)
       save()
       return reply()
-    },
   }
 }
