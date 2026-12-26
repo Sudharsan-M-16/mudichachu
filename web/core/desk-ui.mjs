@@ -6,6 +6,7 @@ import {checklist,earlierSource,unverified} from './next.mjs'
 import {nextFor as guidance,roles,sourceLabel,actionOwner} from './thread.mjs'
 import {askPanel,briefing,guidePanel,labelStep,questionPreview,resourcePanel,templates,renderSource} from './thread-ui.mjs'
 import {readOnDevice,cancelReading} from './spoken.mjs'
+import {revisionPanel} from './revisions.mjs'
 import {pickupCard} from './pickup-ui.mjs'
 import {tripApplies} from './pickup.mjs'
 import {openVisit} from './visit.mjs'
@@ -434,7 +435,8 @@ export function mountUnifiedDesk({ runtime, getState, onPrepared }) {
       } else if (p) {
         const heading=el(preview, 'h3', p.kind==='fictional reply'?'Review the pickup instructions':p.kind || 'Proposed tasks',{tabindex:-1})
         if(op==='pickup_example')savedCard=heading
-        if(p.channel)el(preview,'p',p.channel+(p.transcribed?' · Includes your manual transcript':'')+' · Verify independently. Saving discards any attached audio.')
+        if(p.kind==='fictional reply')el(preview,'p','Fictional office reply · Check each line, then save this example to My Desk.')
+        else if(p.channel)el(preview,'p',p.channel+(p.transcribed?' · Includes your manual transcript':'')+' · Verify independently. Saving discards any attached audio.')
         renderSource(preview,p)
         if (p.tamil) el(preview, 'p', p.tamil, { lang: 'ta' })
         if (p.translation_failed) el(preview,'p','Tamil wording could not be verified. Review the original steps below.',{className:'alert'})
@@ -460,7 +462,7 @@ export function mountUnifiedDesk({ runtime, getState, onPrepared }) {
           }
         }
         if (p.index === null) el(preview,'small','Each saved task keeps the full request as private context, including words you leave out here.')
-        if (p.index !== null) {
+        if (p.index !== null&&p.kind!=='fictional reply') {
           el(
             preview,
             'p',
@@ -590,7 +592,7 @@ export function mountUnifiedDesk({ runtime, getState, onPrepared }) {
           const ok=await call('packing',{index,packing})
           return {ok,error:statusEl.textContent,trigger:get('saved-'+index)?.querySelector('.mc-trip button')}
         },question=>{
-          const form=a.querySelector('.mc-question')
+          const form=get('saved-'+index)?.querySelector('.mc-question')
           if(!form)return
           const input=form.querySelector('input')
           if(!input.value||confirm('Replace your draft question?')){
@@ -707,6 +709,7 @@ export function mountUnifiedDesk({ runtime, getState, onPrepared }) {
       }
     }
     if (t.outstanding?.length) {
+      revisionPanel(a,t)
       const box = el(a, 'div', '', { className: 'mc-outstanding' })
       el(box, 'strong', t.carry?.some(row=>row.channel)?'Outstanding requirements':'Unresolved items from earlier replies')
       t.outstanding.forEach((q, part) => {

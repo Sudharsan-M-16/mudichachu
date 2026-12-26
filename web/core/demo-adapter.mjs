@@ -179,10 +179,7 @@ export function createDemoAdapter({ storage } = {}) {
       if (op === 'pickup_example') {
         check(!items.some(t=>t.example==='pickup'),'Open your existing certificate pickup in My Desk.')
         check(data.text===samplePickup(),'The date has changed. Reload the example.')
-        items.push({example:'pickup',text:'Certificate pickup · example',category:'academic',
-          stage:'Open',due:'',deadline:'',outstanding:[],reply:null,history:[event('Opened fictional collection reply')]})
-        save()
-        proposal={index:items.length-1,source:data.text,quotes:data.text.split('\n'),kind:'fictional reply',
+        proposal={index:items.length,source:data.text,quotes:data.text.split('\n'),kind:'fictional reply',
           channel:'Fictional college office',preview:crypto.randomUUID()}
         return reply()
       }
@@ -283,6 +280,12 @@ export function createDemoAdapter({ storage } = {}) {
         if (!proposal || proposal.purpose==='question') throw Error('Preview first before saving.')
         const p = proposal
         check(!data.preview || data.preview === p.preview)
+        if(p.kind==='fictional reply'){
+          check(data.preview===p.preview&&p.index===items.length&&!items.some(t=>t.example==='pickup'))
+          check(p.source===samplePickup(),'The example date changed. Discard this preview and reload.')
+          items.push({example:'pickup',text:'Certificate pickup · example',category:'academic',
+            stage:'Open',due:'',deadline:'',outstanding:[],reply:null,history:[]})
+        }
         if(p.purpose==='notice'){
           check(recentNotice?.ref===p.ref,'Analyze the notice again.')
           applyNotice(items[p.index],p,data)
