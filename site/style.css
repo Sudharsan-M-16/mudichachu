@@ -234,3 +234,14 @@ header .brand span{display:none}
 .reply-sheet details strong{font-size:.88rem;color:var(--green)}
 .reply-sheet details p{margin:4px 0 0;font-size:1rem;line-height:1.55;color:var(--ink)}
 .reply-source{border-top:1px solid var(--line);padding-top:16px;font-size:.82rem;font-weight:600;color:var(--muted)}
+.pickup-story{border-bottom:1px solid var(--line)}
+.pickup-story>div>small{display:block;max-width:43ch;margin-top:14px;line-height:1.6}
+.pickup-slip{position:relative;background:var(--paper,#fffdf8);color:var(--ink);border-radius:16px;border:1px solid var(--line);box-shadow:0 14px 34px #173c3010;overflow:hidden}
+.slip-head,.slip-foot{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:16px clamp(16px,3vw,32px)}
+.slip-head{background:var(--green);color:white;font:500 clamp(1.2rem,2.4vw,1.66rem)/1.2 var(--display)}
+.slip-head strong{font-size:2rem;color:#f8dc98}
+#pickupSource{padding:6px clamp(16px,3vw,32px)}
+#pickupSource p{font-size:1rem;margin:14px 0;line-height:1.5;color:var(--ink)}
+#pickupSource p:first-child{font-weight:800}
+#pickupSource p:last-child{padding-top:15px;border-top:1px dashed #96ab9c;font:500 1.3rem/1.5 var(--display)}
+.slip-foot{font:650 .84rem/1.6 var(--sans);background:var(--mint);color:var(--green);flex-wrap:wrap}

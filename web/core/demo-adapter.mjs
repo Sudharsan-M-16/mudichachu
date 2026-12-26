@@ -2,6 +2,7 @@
 // Never sends network requests, never accesses live session cookies or credentials.
 import { WORKFLOW_TEMPLATES, parseNoticeLocal } from './model.mjs'
 
+import {samplePickup} from './pickup.mjs'
 import {retainNotice,noticeProposal,applyNotice,needsVerification} from './notice-review.mjs'
 import {roles} from './thread.mjs'
 import {restore, message, draft, facts, validateDay} from './demo-story.mjs'
@@ -175,6 +176,16 @@ export function createDemoAdapter({ storage } = {}) {
   }
 
   function change(op, data) {
+      if (op === 'pickup_example') {
+        check(!items.some(t=>t.example==='pickup'),'Open your existing certificate pickup in My Desk.')
+        check(data.text===samplePickup(),'The date has changed. Reload the example.')
+        items.push({example:'pickup',text:'Certificate pickup · example',category:'academic',
+          stage:'Open',due:'',deadline:'',outstanding:[],reply:null,history:[event('Opened fictional collection reply')]})
+        save()
+        proposal={index:items.length-1,source:data.text,quotes:data.text.split('\n'),kind:'fictional reply',
+          channel:'Fictional college office',preview:crypto.randomUUID()}
+        return reply()
+      }
       if (op === 'snapshot') {
         const [sample] = restore(JSON.stringify([data.story]))
         const body = message(sample)
@@ -243,6 +254,7 @@ export function createDemoAdapter({ storage } = {}) {
           check(proposal?.purpose==='question' && proposal.index===data.index &&
             proposal.offer===offer && proposal.clears_due===clears_due &&
             proposal.ticket_version===ticket.version && proposal.preview===data.preview && proposal.source===data.text)
+          delete t.packing
           if(clears_due)setReminder(t,'')
           ticket.status='received'
           ticket.version++
@@ -274,6 +286,7 @@ export function createDemoAdapter({ storage } = {}) {
         if(p.purpose==='notice'){
           check(recentNotice?.ref===p.ref,'Analyze the notice again.')
           applyNotice(items[p.index],p,data)
+          delete items[p.index].packing
           save()
           return reply()
         }
@@ -307,20 +320,25 @@ export function createDemoAdapter({ storage } = {}) {
             check(Array.isArray(data.roles)&&data.roles.length===p.quotes.length&&data.roles.every(k=>Object.hasOwn(roles,k)))
             p.roles=data.roles
           }
-          if (t.ticket?.pending === p.source) t.ticket.pending = ''
+          if (t.ticket?.pending === p.source) {
+            p.ticket_version=t.ticket.version
+            t.ticket.pending = ''
+          }
           if (t.reply) {
             t.outstanding ||= []
             t.carry ||= t.outstanding.map(q=>({role:'action',source:q}))
             t.reply.quotes.forEach((q,i)=>{
               if(!t.checked[i]&&!t.outstanding.includes(q)){
                 t.outstanding.push(q)
-                t.carry.push({role:t.reply.roles?.[i]||'action',source:t.reply.source})
+                t.carry.push({role:t.reply.roles?.[i]||'action',source:t.reply.source,
+                  recorded:t.reply.recorded,ticket_version:t.reply.ticket_version})
               }
             })
             check(t.outstanding.length <= 36, 'Resolve older checklist items first.')
             t.prior = [...(t.prior || []), t.reply].slice(-4)
           }
-          t.reply = { ...p, preview: undefined }
+          delete t.packing
+          t.reply = { ...p, recorded:event('').time, preview: undefined }
           t.checked = p.quotes.map(() => false)
           setReminder(t,'')
           t.stage = 'Action required'
@@ -332,6 +350,7 @@ export function createDemoAdapter({ storage } = {}) {
       const t = items[data.index]
       if (!t) throw Error('Task not found.')
       const detail={}
+      if(!['packing','check','priority','schedule'].includes(op))delete t.packing
       const ready = !t.ticket?.pending && !t.outstanding?.length && (!t.checked || t.checked.every(Boolean))
       if (op === 'delete') items.splice(data.index, 1)
       else if (op === 'archive') { check(closed(t)); t.archived = !t.archived }
@@ -344,6 +363,16 @@ export function createDemoAdapter({ storage } = {}) {
         check(!closed(t))
         if(op==='submit_ticket')check(!needsVerification(t),'Verify the notice conflict before sharing.')
         if (['submit_ticket','seen','respond'].includes(op)) ticketAction(t,op,data)
+        else if (op === 'packing') {
+          const count=(t.outstanding?.length||0)+(t.reply?.quotes.length||0)
+          const {packed,current,person}=data.packing||{}
+          check(count && !t.ticket?.pending && Array.isArray(packed) && packed.length<=48 &&
+            Object.keys(data.packing).length===3 && typeof current==='boolean' &&
+            ['self','proxy','unknown'].includes(person) && new Set(packed).size===packed.length &&
+            packed.every(i=>Number.isInteger(i)&&i>=0&&i<count))
+          t.packing={packed:[...packed],person,current,time:event('').time}
+          op='Saved personal pickup check'
+        }
         else if (op === 'cancel') {
           t.previous_stage = t.stage
           t.stage = 'Cancelled'

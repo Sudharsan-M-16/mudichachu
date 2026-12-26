@@ -4,6 +4,7 @@ import {roleOf} from './core/thread.mjs'
 import {el} from './core/model.mjs'
 import {createRuntime} from './core/runtime.mjs'
 import {mountUnifiedDesk,renderCapabilities,renderNoticeAnalysis,renderWorkflowCatalog} from './core/desk-ui.mjs'
+import {samplePickup} from './core/pickup.mjs'
 const $=id=>document.getElementById(id)
 function menu(open){
  $('nav').classList.toggle('open',open)
@@ -258,6 +259,9 @@ $('siteNoticeBtn').onclick=async()=>{
 }
 
 const workspace=mountUnifiedDesk({runtime:demoRuntime})
+const pickupText=samplePickup()
+for(const line of pickupText.split('\n'))el($('pickupSource'),'p',line)
+$('pickupTry').onclick=()=>workspace.pickupExample(pickupText)
 function showExample(id,compareDates=false){
  active=id
  const i=ids.indexOf(id)

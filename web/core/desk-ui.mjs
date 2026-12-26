@@ -3,9 +3,11 @@
 import {needsVerification,noticePreview,pickTask} from './notice-review.mjs'
 import {cases} from './demo-story.mjs'
 import {checklist,earlierSource,unverified} from './next.mjs'
-import {nextFor as guidance,roles,sourceLabel} from './thread.mjs'
+import {nextFor as guidance,roles,sourceLabel,actionOwner} from './thread.mjs'
 import {askPanel,briefing,guidePanel,labelStep,questionPreview,resourcePanel,templates,renderSource} from './thread-ui.mjs'
 import {readOnDevice,cancelReading} from './spoken.mjs'
+import {pickupCard} from './pickup-ui.mjs'
+import {tripApplies} from './pickup.mjs'
 import {openVisit} from './visit.mjs'
 import {reminder} from './demo-story.mjs'
 import {
@@ -223,7 +225,7 @@ export function mountUnifiedDesk({ runtime, getState, onPrepared }) {
     const search = el(filterBar, 'input', '', {
       type: 'search',
       id: 'taskSearch',
-      placeholder: 'Search saved tasks',
+      placeholder: 'Search tasks, replies or documents',
       'aria-label': 'Search saved tasks',
       maxlength: '60',
     })
@@ -235,6 +237,8 @@ export function mountUnifiedDesk({ runtime, getState, onPrepared }) {
     el(catSelect, 'option', 'Priority', { value: 'priority' })
     el(catSelect, 'option', 'Waiting', { value: 'waiting' })
     el(catSelect, 'option', 'Action required', { value: 'action' })
+    el(catSelect,'option','Office visits',{value:'visit'})
+    el(catSelect,'option','Clarification needed',{value:'clarify'})
     el(catSelect, 'option', 'Completed', { value: 'completed' })
     el(catSelect, 'option', 'Archived', { value: 'archived' })
     for (const c of CATEGORIES) el(catSelect, 'option', c.label, { value: 'cat:' + c.id })
@@ -408,7 +412,7 @@ export function mountUnifiedDesk({ runtime, getState, onPrepared }) {
       const acceptedSource = currentProposal?.source
       currentProposal = result.proposal
       if (op==='submit_ticket' && !account) view = 'Office Desk'
-      if (['snapshot','save','add','accept','ask','question','issue_link'].includes(op)) {
+      if (['snapshot','save','add','accept','ask','question','issue_link','pickup_example'].includes(op)) {
         view = 'My Desk'
         activeFilter = 'all'
         searchQuery = ''
@@ -428,7 +432,8 @@ export function mountUnifiedDesk({ runtime, getState, onPrepared }) {
       }else if (p?.purpose==='question') {
         savedCard=questionPreview(preview,p,lastItems[p.index],call)
       } else if (p) {
-        el(preview, 'h3', p.kind || 'Proposed tasks')
+        const heading=el(preview, 'h3', p.kind==='fictional reply'?'Review the pickup instructions':p.kind || 'Proposed tasks',{tabindex:-1})
+        if(op==='pickup_example')savedCard=heading
         if(p.channel)el(preview,'p',p.channel+(p.transcribed?' · Includes your manual transcript':'')+' · Verify independently. Saving discards any attached audio.')
         renderSource(preview,p)
         if (p.tamil) el(preview, 'p', p.tamil, { lang: 'ta' })
@@ -465,7 +470,7 @@ export function mountUnifiedDesk({ runtime, getState, onPrepared }) {
         actionButton(preview, 'Confirm and save', () => call('accept', { preview: p.preview, ...(fields.length ? {choices:fields.map(f=>f())} : {roles:roleFields.map(s=>s.value)}) }))
         actionButton(preview, 'Discard proposal', () => call('discard'))
       }
-      if (!['list','check','complete','resolve','priority','schedule','deadline'].includes(op)) statusEl.scrollIntoView({ block: 'nearest' })
+      if (!['list','check','complete','resolve','priority','schedule','deadline','packing'].includes(op)) statusEl.scrollIntoView({ block: 'nearest' })
       if (p) preview.scrollIntoView({block:'center'})
       if(op==='discard' && previousProposal?.purpose==='question'){
         const form=get('saved-'+previousProposal.index)?.querySelector('.mc-question')
@@ -493,12 +498,16 @@ export function mountUnifiedDesk({ runtime, getState, onPrepared }) {
   }
 
   function matchesFilter(t) {
-    if (searchQuery && ![t.text,t.captured_title].some(text=>text?.toLowerCase().includes(searchQuery))) return false
+    if (searchQuery && ![t.text,t.captured_title,t.ticket?.pending,t.reply?.source,t.deadline,t.due,
+      ...(t.outstanding||[]),...(t.notices||[]).map(n=>n.source)].some(
+        text=>typeof text==='string'&&text.toLowerCase().includes(searchQuery)))return false
     if (activeFilter === 'archived') return Boolean(t.archived)
     if (t.archived) return false
     if (activeFilter === 'all') return true
     if (activeFilter === 'priority') return Boolean(t.priority) && t.stage !== 'Completed'
     if (activeFilter === 'waiting') return t.stage === 'Waiting' || (active(t) && ['received','seen'].includes(t.ticket?.status))
+    if (activeFilter === 'visit') return tripApplies(t)
+    if (activeFilter === 'clarify') return active(t)&&actionOwner(guidance(t,todayISO()))==='Clarification needed'
     if (activeFilter === 'action') {
       if (!active(t)) return false
       return Boolean(t.ticket?.pending||t.external) || t.stage === 'Action required' || t.stage === 'Clarify' || Boolean(t.outstanding?.length)
@@ -568,6 +577,32 @@ export function mountUnifiedDesk({ runtime, getState, onPrepared }) {
     }
 
     el(a, 'h3', t.text)
+    if(active(t)){
+      const hint=guidance(t,todayISO())
+      if(hint){
+        el(a,'p',actionOwner(hint)+' · '+hint.text,{className:'mc-owner'})
+      }
+      if(!currentProposal){
+        const canAsk=!t.carry?.some(row=>row.conflict)&&t.ticket?.version<18&&
+          ['resolved','rejected','needs information'].includes(t.ticket.status)
+        pickupCard(a,t,async packing=>{
+          if(lastItems[index]!==t)return {ok:false,error:'My Desk changed. Close this check and reopen your task.'}
+          const ok=await call('packing',{index,packing})
+          return {ok,error:statusEl.textContent,trigger:get('saved-'+index)?.querySelector('.mc-trip button')}
+        },question=>{
+          const form=a.querySelector('.mc-question')
+          if(!form)return
+          const input=form.querySelector('input')
+          if(!input.value||confirm('Replace your draft question?')){
+            input.value=question
+            input.dispatchEvent(new Event('input'))
+          }
+          form.open=true
+          input.focus()
+          input.scrollIntoView({block:'center'})
+        },canAsk)
+      }
+    }
 
     if (t.captured_title && t.captured_title!==t.text) el(a,'small','Saved as · '+t.captured_title)
     if (t.evidence) el(a,'small','Original words · '+t.evidence)
@@ -949,5 +984,24 @@ export function mountUnifiedDesk({ runtime, getState, onPrepared }) {
       await call('notice_steps',{index,preview:ref})
     })
   }
-  return { refresh: () => call('list'), snapshot: story => call('snapshot',{story}), selectView, reviewLines, reviewNotice }
+  async function pickupExample(text){
+    if(!demo||working)return
+    if(currentProposal){
+      preview.scrollIntoView({block:'center'})
+      preview.querySelector('h3')?.focus()
+      return
+    }
+    if(!await call('list'))return
+    const index=lastItems.findIndex(t=>t.example==='pickup')
+    if(index<0)await call('pickup_example',{text})
+    else{
+      showTask(index)
+      if(lastItems[index].archived){
+        get('taskCategoryFilter').value='archived'
+        get('taskCategoryFilter').dispatchEvent(new Event('change'))
+        get('saved-'+index)?.focus()
+      }else if(lastItems[index].stage==='Open'&&!lastItems[index].reply)await call('suggest',{index,text})
+    }
+  }
+  return { refresh: () => call('list'), snapshot: story => call('snapshot',{story}), selectView, reviewLines, reviewNotice, pickupExample }
 }

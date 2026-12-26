@@ -1,4 +1,5 @@
 // Read-only cues. The reviewer assigns roles and confirms each saved step.
+import {pickup,tripApplies} from './pickup.mjs'
 import {guidance,unverified,earlierSource,hasUnverifiedWork} from './next.mjs'
 
 // A guest's written reply and a requester's account of audio have different authors.
@@ -82,7 +83,12 @@ export function promiseReview(task,today){
   if([task.deadline,task.facts?.find(x=>x.role==='application_deadline')?.value].some(bound=>bound && suggested>bound))return
   return {date,source:q,suggested,elapsed:suggested<=today}
 }
-export function nextFor(t,today){
+export function actionOwner(hint){
+  if(hint?.kind==='wait'||hint?.kind==='promise'&&!hint.promised?.elapsed)return 'Office'
+  if(['clarify','conflict','unverified'].includes(hint?.kind)||hint?.clarify)return 'Clarification needed'
+  return 'You'
+}
+export function nextFor(t,today,now=Date.now()){
   if(['Cancelled','Completed'].includes(t.stage)||t.archived)return null
   if(t.external?.pending)return {kind:'external',text:'Review an unverified reply',order:0}
   if(t.carry?.some(c=>c.conflict))return {kind:'conflict',text:'Verify the notice against the approved wording',order:0}
@@ -93,6 +99,25 @@ export function nextFor(t,today){
   const promised=promiseReview(t,today)
   if(promised)return {kind:'promise',order:promised.elapsed?0:5,text:promised.elapsed?'Check whether the promised update arrived':'Awaiting an update by '+promised.date,promised}
   const hint=guidance(t,today)
+  if(hint?.kind==='steps'&&tripApplies(t)){
+    const check=pickup(t,now)
+    if(check.state==='conflict'||check.state==='past')hint.order=0
+    if(check.state==='pending')return {kind:'wait',order:hint.order,text:check.next}
+    if(check.state!=='unknown'||check.place){
+      const {state,day,place,slotSource}=check
+      hint.text=['ready','later'].includes(state)?'Recheck the pickup window at '+place:check.next
+      hint.clarify=Boolean(check.question)&&state!=='condition'
+      delete hint.reviewDate
+      // Suggest from the current, complete dated reply only. No reminder is saved here.
+      const part=t.reply?.quotes?.indexOf(slotSource)??-1
+      if(!t.due&&!t.outstanding?.length&&day>today&&check.hours&&part>=0&&t.checked?.[part]===false&&
+        ['condition','missing','verify','later'].includes(state)&&!hint.clarify){
+        const suggested=new Date(Date.parse(day+'T00:00:00Z')-86400000).toISOString().slice(0,10)
+        hint.reviewDate={date:day,source:slotSource,suggested}
+      }
+      return hint
+    }
+  }
   if(hint?.kind==='steps' && t.reply?.roles){
     const pending=t.reply.roles.filter((_,i)=>!t.checked[i])
     if(pending.includes('clarify'))return {kind:'clarify',text:'Clarify the instruction before acting',order:1}
@@ -105,9 +130,9 @@ export function nextFor(t,today){
   }
   return hint
 }
-export function brief(items,today){
+export function brief(items,today,now=Date.now()){
   const key=t=>[t.due,t.deadline,t.facts?.find(f=>f.role==='application_deadline')?.value].filter(Boolean).sort()[0]||'9999'
-  return items.map((t,index)=>({t,index,hint:nextFor(t,today)})).filter(x=>x.hint)
+  return items.map((t,index)=>({t,index,hint:nextFor(t,today,now)})).filter(x=>x.hint)
     .sort((a,b)=>a.hint.order-b.hint.order||Number(!!b.t.priority)-Number(!!a.t.priority)||key(a.t).localeCompare(key(b.t)))
 }
 export function answerStatus(q,t,today){
@@ -151,6 +176,11 @@ export function receipt(t,simulation=false){
     add('Earlier step still open'+(source?' · '+source:''),q)
   }
   for(const [i,q] of (t.reply?.quotes||[]).entries())add([t.checked[i]?'Checked':'Open',roles[t.reply.roles?.[i]]||'Step',sourceLabel(t.reply,q)].filter(Boolean).join(' · '),q)
+  if(t.packing){
+    const view=pickup(t)
+    add('Personal bag check',dated(t.packing.time))
+    for(const d of view.docs)if(d.packed&&d.applies)add('Reported packed',d.name)
+  }
   for(const e of t.history||[])add(dated(e.time)+(e.channel?' · '+e.channel:''),e.event+(e.evidence?' · '+(e.done===false?'reopened · ':'')+e.evidence:''))
   lines.push('','Only retained entries are included. Keep this file private.')
   return lines.join('\n')

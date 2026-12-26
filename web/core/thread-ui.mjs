@@ -1,5 +1,6 @@
+import {officeWindow} from './pickup-ui.mjs'
 import {actionButton,el,downloadText,todayISO} from './model.mjs'
-import {roles,interpret,answerStatus,receipt,brief,sourceParts,sourceLabel} from './thread.mjs'
+import {roles,interpret,answerStatus,receipt,brief,actionOwner,sourceParts,sourceLabel} from './thread.mjs'
 import {readOnDevice,cancelReading} from './spoken.mjs'
 import {counterLanguage} from './visit.mjs'
 
@@ -136,14 +137,15 @@ export function briefing(container,items,show){
     for(const {index,t,hint} of rows){
       const line=el(list,'li')
       actionButton(line,t.text,()=>show(index),'light')
-      el(line,'span',hint.text)
+      el(line,'span',actionOwner(hint)+' · '+hint.text)
     }
-    readOnDevice(parent,rows.slice(0,5).map(({t,hint})=>t.text+'. '+hint.text+'.').join(' '),'en',rows.length>5?'Read first five on device':'Listen on this device')
+    readOnDevice(parent,rows.slice(0,5).map(({t,hint})=>t.text+'. '+actionOwner(hint)+'. '+hint.text+'.').join(' '),'en',rows.length>5?'Read first five on device':'Listen on this device')
   }
 }
 export function templates(parent,field,decision){
   const box=el(parent,'details','',{className:'mc-presets'})
   el(box,'summary','Start from a reply template')
+  officeWindow(box,field)
   const messages=[
     ['College · missing document','Please bring the original student ID.\nPlease provide a signed copy of the application.'],
     ['College · collection','Your certificate is ready.\nBring your student ID when you collect it.'],

@@ -233,6 +233,7 @@ def deliver(db, row, key, answer):
         )
         received.update(voice_until=expires, clip_id=clip_id)
     task.pop("link")
+    task.pop("packing", None)
     task["external"] = received
     task["history"] = (
         task["history"]

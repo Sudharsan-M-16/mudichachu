@@ -1,0 +1,203 @@
+import {el,actionButton} from './model.mjs'
+import {collectionText,pickup,packingFor,pickupDay,tripApplies} from './pickup.mjs'
+import {sourceLabel} from './thread.mjs'
+
+export function officeWindow(parent,field){
+  const form=el(parent,'details','',{className:'mc-window'})
+  el(form,'summary','Set collection details')
+  const grid=el(form,'div')
+  const input=(title,type,attrs={})=>el(el(grid,'label',title),'input','',{type,...attrs})
+  const place=input('Collection point','text',{placeholder:'Window 3',maxlength:40,autocomplete:'off'})
+  const day=input('Pickup date','date')
+  const start=input('From · IST','time')
+  const end=input('Until · IST','time')
+  const item=el(el(form,'label','Required item'),'select')
+  for(const [value,name] of [['','Choose a document'],['original','Original student ID'],['copy','Photocopy of student ID'],['receipt','Original receipt']])el(item,'option',name,{value})
+  const proxy=box(form,'Require a signed collection slip if someone else collects it')
+  el(form,'small','Use a numbered window, desk, room or counter. Confirm the actual hours before sharing.')
+  const error=el(form,'p','',{role:'status'})
+  actionButton(form,'Insert pickup instructions',()=>{
+    const text=collectionText({day:day.value,start:start.value,end:end.value,place:place.value.trim(),document:item.value,proxy:proxy.checked})
+    if(!text||day.value<pickupDay()){
+      error.textContent='Enter a collection point such as Window 3, today or a later date, a start before the end, and a document.'
+      return
+    }
+    if(field.value.trim()&&!confirm('Replace this draft with the new collection details?'))return
+    field.value=text
+    field.dispatchEvent(new Event('input',{bubbles:true}))
+    error.textContent=''
+    form.open=false
+    field.focus()
+  },'light')
+}
+
+function box(parent,label,checked=false){
+  const row=el(parent,'label','',{className:'bag-line'})
+  const input=el(row,'input','',{type:'checkbox',checked})
+  el(row,'span',label,{dir:'auto'})
+  return input
+}
+function slotInfo(parent,view){
+  if(!view.place)return
+  const ticket=el(parent,'div','',{className:'bag-ticket'})
+  el(ticket,'strong',view.place)
+  const right=el(ticket,'div')
+  el(right,'b',view.date)
+  if(view.hours)el(right,'span',view.hours)
+}
+function evidence(parent,t,view){
+  const details=el(parent,'details','',{className:'bag-evidence'})
+  el(details,'summary','Check the original instructions')
+  const seen=new Set()
+  for(const row of view.rows){
+    const source=row.index<(t.outstanding?.length||0)?t.carry?.[row.index]:t.reply
+    const origin=row.guest?sourceLabel(source||{},row.line)||'Unverified reply link':row.from
+    const key=JSON.stringify([origin,row.source,row.recorded])
+    if(seen.has(key))continue
+    seen.add(key)
+    const day=row.recorded?' · saved '+pickupDay(row.recorded*1000):' · date unknown'
+    el(details,'small',origin+day)
+    el(details,'blockquote',row.source||row.line,{dir:'auto'})
+  }
+  if(t.body){
+    el(details,'small','Your approved request')
+    el(details,'blockquote',t.body,{dir:'auto'})
+  }
+  for(const f of t.facts||[])el(details,'small',f.line+' · '+f.quote)
+  if(t.deadline)el(details,'small','Your deadline · '+t.deadline)
+}
+
+export function pickupCard(parent,t,save,showQuestion,canAsk){
+  if(!tripApplies(t)||t.ticket?.pending||t.external?.pending)return
+  const view=pickup(t)
+  const strip=el(parent,'div','',{className:'mc-trip'})
+  const head=el(strip,'div')
+  el(head,'small','Before you leave')
+  el(head,'strong',['ready','later'].includes(view.state)?'Recheck the pickup window':view.title)
+  actionButton(strip,'Check pickup',e=>open(e.currentTarget),'light')
+  function open(trigger){
+    const dialog=el(document.body,'dialog','',{className:'mc-visit mc-pack','aria-labelledby':'pickupTitle'})
+    const top=el(dialog,'div','',{className:'visit-header'})
+    el(top,'small','Before you leave · India time')
+    const close=actionButton(top,'Close',()=>dialog.close())
+    el(dialog,'h2','Can I go now?',{id:'pickupTitle'})
+    el(dialog,'p',t.text,{className:'bag-task'})
+    slotInfo(dialog,view)
+    const message=el(dialog,'div','',{role:'status',className:'bag-message'})
+    const title=el(message,'strong')
+    const next=el(message,'span')
+    const fresh=packingFor(t)
+    evidence(dialog,t,view)
+    const question=el(dialog,'div','',{className:'bag-ask',hidden:true})
+    if(view.question||view.conditional||view.hours){
+      el(question,'small','A question to ask')
+      el(question,'p')
+      if(canAsk)actionButton(question,'Edit question for the office',()=>{
+        focusTrigger=false
+        dialog.close()
+        showQuestion(question.querySelector('p').textContent)
+      },'primary')
+    }
+    const fields=el(dialog,'div')
+    let person
+    if(view.conditional){
+      person=el(el(fields,'label','Who are you collecting for?'),'select')
+      for(const [value,text] of [['unknown','Choose who'],['self','Myself'],['proxy','Someone else']])el(person,'option',text,{value})
+      person.value=fresh.person
+    }
+    if(view.docs.length)el(fields,'h3','In my bag')
+    const checks=view.docs.map(doc=>{
+      const input=box(fields,doc.name,fresh.packed.includes(doc.index))
+      if(doc.conditional)el(input.parentElement.lastElementChild,'small','Only for someone else')
+      return {input,doc}
+    })
+    const canReview=['condition','missing','verify','later','ready'].includes(view.state)&&!view.rows.some(r=>r.guest)
+    const current=canReview?box(fields,'I checked the source. These instructions and India time apply to my visit.',fresh.current):null
+    const choices=()=>({
+      packed:checks.filter(({input})=>input.checked&&!input.disabled).map(({doc})=>doc.index),
+      current:current?.checked||false,person:person?.value||'unknown',
+    })
+    const info=el(dialog,'small','Private packing notes reset each day. Checking your bag leaves your task open.')
+    const day=pickupDay()
+    let saved=false,waiting=false,focusTrigger=true,changed=false,verifiedAt=0
+    const warning=el(dialog,'p','',{role:'alert'})
+    const saveButton=(checks.length||current)?actionButton(dialog,'Save pickup check',async()=>{
+      if(waiting||changed||day!==pickupDay())return
+      const data=choices()
+      waiting=true
+      saveButton.disabled=close.disabled=true
+      fields.inert=true
+      warning.textContent=''
+      const result=await save(data)
+      waiting=false
+      fields.inert=false
+      close.disabled=false
+      if(!dialog.open)return
+      if(changed){update();return}
+      if(!result.ok){
+        warning.textContent=result.error||'Could not save. Refresh My Desk and check the latest reply.'
+        saveButton.disabled=false
+        return
+      }
+      trigger=result.trigger||trigger
+      saved=true
+      verifiedAt=Date.now()
+      info.textContent='Saved privately. Confirm collection separately when you have it.'
+      update()
+      message.tabIndex=-1
+      message.focus({preventScroll:true})
+      dialog.scrollTop=0
+    },'primary'):null
+    function update(){
+      const expired=pickupDay()!==day
+      // A successful save verifies the revision once. Recheck after a minute,
+      // a day change, a browser time correction, or leaving this tab.
+      if(saved&&(Date.now()-verifiedAt>=60000||Date.now()<verifiedAt))saved=false
+      if(changed){
+        title.textContent='My Desk changed'
+        next.textContent='Close this check and refresh My Desk before leaving.'
+        message.classList.remove('bag-good')
+        question.hidden=true
+        fields.inert=true
+        if(saveButton)saveButton.disabled=true
+        return
+      }
+      for(const {doc,input} of checks){
+        input.disabled=doc.conditional&&person.value!=='proxy'
+        if(input.disabled)input.checked=false
+      }
+      const status=pickup(t,Date.now(),choices())
+      question.hidden=expired||!status.question
+      if(status.question&&question.querySelector("p")?.textContent!==status.question)question.querySelector('p').textContent=status.question
+      const positive=['ready','later'].includes(status.state)
+      const summary=expired?'Check again today':positive&&!saved?'Review complete':status.title
+      const detail=expired?'Close and reopen the pickup check.':positive&&!saved?'Save to check the latest reply and time.':status.next
+      if(title.textContent!==summary)title.textContent=summary
+      if(next.textContent!==detail)next.textContent=detail
+      message.classList.toggle('bag-good',saved&&positive&&!expired)
+      if(saveButton)saveButton.disabled=waiting||expired||saved
+    }
+    fields.onchange=()=>{saved=false;info.textContent='Save your changes to keep them with this task.';update()}
+    update()
+    const life=new AbortController()
+    const {signal}=life
+    const refresh=()=>{if(!waiting&&dialog.open)update()}
+    window.addEventListener('storage',e=>{
+      if(!e.key||e.key==='mudichachu:demo:tasks:v2'){changed=true;refresh()}
+    },{signal})
+    document.addEventListener('visibilitychange',()=>{
+      if(document.hidden)saved=false
+      refresh()
+    },{signal})
+    window.addEventListener('session-ended',()=>dialog.close(),{signal})
+    const timer=setInterval(refresh,1000)
+    dialog.oncancel=e=>{if(waiting)e.preventDefault()}
+    dialog.onclose=()=>{
+      clearInterval(timer)
+      life.abort()
+      dialog.remove()
+      if(focusTrigger&&trigger?.isConnected)trigger.focus({preventScroll:true})
+    }
+    dialog.showModal()
+  }
+}

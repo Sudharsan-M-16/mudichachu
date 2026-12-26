@@ -303,3 +303,45 @@ dialog.mc-visit{width:min(92vw,530px);max-height:90dvh;overscroll-behavior:conta
 #taskDesk .mc-outstanding>.mc-meta-row>span{flex:1 1 240px}
 #taskDesk .mc-outstanding details{max-width:100%}
 #taskDesk .mc-outstanding blockquote{white-space:pre-line}
+/* Pickup is a personal check. Keep it visually separate from completed work. */
+.mc-pack .visit-header{position:sticky;top:calc(-1 * clamp(16px,3vw,30px));background:var(--paper);z-index:1;padding:8px 0}
+.mc-pack{scroll-padding-top:72px}
+.mc-pack .primary:disabled{background:var(--wash);color:var(--muted);border-color:var(--line);cursor:default}
+
+#taskDesk article .mc-owner{font:700 .98rem/1.5 var(--sans);color:var(--green);margin:-2px 0 12px}
+#taskDesk .mc-trip{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;background:var(--mint);border-inline-start:4px solid var(--leaf);padding:14px 16px;border-radius:4px 14px 14px 4px;margin:12px 0}
+#taskDesk .mc-trip>div{flex:1 1 170px}
+#taskDesk .mc-trip small{display:block;margin:0 0 2px;color:var(--green);font-size:.84rem}
+#taskDesk .mc-trip button{margin:0;background:var(--paper);min-height:44px}
+.mc-window{margin:2px 0 16px;border-block:1px solid var(--line);padding:6px 0}
+.mc-window>div{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(150px,100%),1fr));gap:6px 12px}
+.mc-window label{min-width:0;display:block}
+.mc-window :is(input:not([type=checkbox]),select){width:100%;min-width:0;box-sizing:border-box;min-height:44px}
+.mc-window [role=status]{color:var(--red)}
+.mc-pack .bag-task{margin:2px 0 14px;color:var(--muted)}
+.mc-pack .bag-ticket{background:var(--green);border-radius:12px;color:white;display:flex;align-items:center;gap:10px 22px;padding:16px 20px;flex-wrap:wrap}
+.bag-ticket strong{font:550 1.65rem/1.15 var(--display);color:white}
+.bag-ticket div{border-inline-start:1px dashed #b5cfbf;padding-inline-start:18px}
+.bag-ticket span,.bag-message span{display:block}
+.bag-message{background:var(--amber);color:var(--amber-ink);margin:12px 0;border-radius:10px;padding:12px 16px}
+.bag-message.bag-good{background:var(--mint);color:var(--green)}
+.mc-pack h3{font:600 1.35rem var(--display);margin:16px 0 6px}
+.mc-pack .bag-evidence{border-bottom:1px solid var(--line);margin:0 0 12px}
+.bag-evidence summary{padding:10px 0;cursor:pointer;font-weight:750;color:var(--green)}
+.mc-pack blockquote{margin:4px 0 12px;white-space:pre-line;border-inline-start:3px solid var(--line);padding-inline-start:10px}
+.mc-pack small,.mc-window small{display:block;color:var(--muted);font-size:.89rem;line-height:1.5}
+.mc-pack .bag-ask{background:var(--wash);border-radius:12px;padding:14px;margin-bottom:12px}
+.mc-pack .bag-ask p,.mc-pack [role=alert]{margin:6px 0}
+.mc-pack [role=alert]{color:var(--red)}
+.mc-pack [role=alert]:empty{display:none}
+.mc-pack .bag-line,.mc-window .bag-line,#taskDesk .mc-window .bag-line{display:flex;align-items:center;gap:10px;cursor:pointer;font-weight:650;margin:8px 0;padding:10px;border:1px solid var(--line);border-radius:12px;min-height:48px;background:#fff}
+:is(.mc-window,.mc-pack) .bag-line input,#taskDesk .mc-window .bag-line input{height:21px;width:21px;min-height:0;margin:0;flex-shrink:0;accent-color:var(--green)}
+.bag-line:has(:disabled){background:var(--wash);color:var(--muted);cursor:default}
+.mc-pack :focus-visible,.mc-window :focus-visible{outline:3px solid #895515;outline-offset:2px}
+@media(max-width:500px){
+ .bag-ticket div{width:100%;padding:8px 0 0;border:0;border-top:1px dashed #b5cfbf}
+ #taskDesk .mc-trip button{width:100%}
+}
+.mc-pack .bag-evidence summary,.mc-visit .visit-words summary{background:transparent;color:var(--green);justify-content:flex-start;border-radius:0}
+.mc-pack .bag-evidence summary:hover,.mc-visit .visit-words summary:hover{text-decoration:underline}
+.mc-window [role=status]:empty{display:none}

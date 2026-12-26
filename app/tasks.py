@@ -9,6 +9,7 @@ import time
 from contextlib import closing
 from datetime import date, timedelta
 from pathlib import Path
+from typing import Literal
 
 from fastapi import Request
 from fastapi.responses import JSONResponse
@@ -29,6 +30,14 @@ CATEGORIES = frozenset(
 )
 
 
+class Packing(Strict):
+    """Personal observations only. Never store a computed travel decision."""
+
+    packed: list[int] = Field(max_length=48)
+    person: Literal["unknown", "self", "proxy"]
+    current: bool
+
+
 class Command(Strict):
     op: str
     version: int = Field(ge=0)
@@ -44,6 +53,7 @@ class Command(Strict):
     decision: str = Field(default="", max_length=20)
     roles: list[str] | None = Field(default=None, max_length=12)
     choices: list[str | None] | None = Field(default=None, max_length=12)
+    packing: Packing | None = None
 
 
 def ensure_schema(db):
@@ -241,6 +251,7 @@ CLOSED = {"Completed", "Cancelled"}
 
 def office(task, command):
     """One visitor plays both sides. Only a saved approval can open a ticket."""
+    task.pop("packing", None)
     ticket = task.get("ticket")
     if command.op == "submit_ticket":
         require(
@@ -352,6 +363,7 @@ def save_first(items, task, state):
     """Promote a capture in place. Keep its evidence, planning details and history private."""
     require(not task.get("body") and not task.get("reply") and not task.get("ticket"))
     require(not any(i.get("digest") == state["digest"] for i in items))
+    task.pop("packing", None)
     task.update(
         text=state["subject"],
         body=state["body"],
@@ -429,7 +441,12 @@ def preserve_steps(task):
         if not done and q not in backlog:
             backlog.append(q)
             carry.append(
-                {"role": role, "source": old["source"], **link_evidence(old)}
+                {
+                    "role": role,
+                    "source": old["source"],
+                    **{k: old[k] for k in ("recorded", "ticket_version") if k in old},
+                    **link_evidence(old),
+                }
             )
     require(len(backlog) <= 36 and len(carry) == len(backlog))
     task["prior"] = (task.get("prior", []) + [old])[-4:]
@@ -545,7 +562,26 @@ def update(items, b, state, proposal, account=None):
             task.update(stage=task.pop("previous_stage", "Open"), archived=False)
         else:
             require(task["stage"] not in CLOSED)
-        if b.op == "issue_link":
+        # Check indices are private references into carry + the current reply.
+        # Invalidate them when either source or the delivery context changes.
+        if b.op not in ("packing", "check", "priority", "schedule"):
+            task.pop("packing", None)
+        if b.op == "packing":
+            bag = b.packing
+            count = len(task.get("outstanding", [])) + len(
+                (task.get("reply") or {}).get("quotes", [])
+            )
+            require(
+                bag
+                and count
+                and not pending
+                and not external
+                and len(set(bag.packed)) == len(bag.packed)
+                and all(0 <= i < count for i in bag.packed)
+            )
+            task["packing"] = dict(bag.model_dump(), time=int(time.time()))
+            event = "Saved personal pickup check"
+        elif b.op == "issue_link":
             reply_token = reply_links.issue(task, b, account)
             event = "Created private reply link"
         elif b.op == "revoke_link":
@@ -668,6 +704,7 @@ def update(items, b, state, proposal, account=None):
                 task["ticket"]["pending"] = ""
                 proposal["ticket_version"] = task["ticket"]["version"]
             stage = "Clarify" if proposal["kind"] == "unclear" else "Action required"
+            proposal["recorded"] = int(time.time())
             proposal.pop("preview")
             if b.roles is not None:
                 require(
@@ -726,6 +763,7 @@ def register(app, provider, path, clock, prepare):
         diag = {}
         try:
             b = Command.model_validate(strict(await request.body()))
+            require((b.packing is not None) == (b.op == "packing"))
             require_current()
             previous = getattr(v, "proposal", None)
             account = v.account
