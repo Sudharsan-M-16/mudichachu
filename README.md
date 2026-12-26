@@ -2,20 +2,25 @@
 
 **Say it your way. Get it done.**
 
-[**Try the interactive demo →**](https://sudharsan-m-16.github.io/mudichachu/) · [Run locally](#try-it-locally) · [Architecture](docs/ARCHITECTURE.md) · [Evaluation](eval/report.md)
+[**Open the offline workspace**](https://sudharsan-m-16.github.io/mudichachu/#experience) · [Website](https://sudharsan-m-16.github.io/mudichachu/) · [Local setup](#try-it-locally) · [Architecture](docs/ARCHITECTURE.md) · [Verification](eval/day2.md)
 
-Mudichachu helps students finish formal requests they keep putting off. Speak in Tamil or Tanglish, check the dates and amounts against your own words, then hear what the English email means in Tamil before deciding whether to send it.
+A student remembers the internship deadline as **15 April**. The notice says **12 April**. Which one should the college office see?
 
-[![Open the interactive Mudichachu sample](docs/pages-1440.png)](https://sudharsan-m-16.github.io/mudichachu/)
+Mudichachu helps people finish administrative requests they’ve been putting off. In the local application, speak in Tamil or Tanglish, check each date against its source and hear the meaning of the English draft in Tamil. Save the reviewed message, track the reply and decide when the task is really done.
 
-## Try a two-minute story
+[![My Desk with task capture, a deadline conflict and a travel claim](docs/workspace.png)](https://sudharsan-m-16.github.io/mudichachu/#experience)
 
-You asked for a certificate on **18 March**. You remember the internship deadline as **15 April**, but the notice says **12 April**. Which date goes into the email?
+## Try the office loop
 
-1. Open [**Pending Desk**](https://sudharsan-m-16.github.io/mudichachu/#experience) and select **Conflicting deadline**. Compare the two sources and choose the deadline. Check that the request date stays on 18 March.
-2. Confirm the details. Expand a highlighted sentence to see its source. Read the Tamil explanation before approving.
-3. Simulate the handoff, download a reminder, load the office reply and check off the final action.
-4. [Swap both dates on purpose](https://sudharsan-m-16.github.io/mudichachu/#trust). A check that only looks for the right numbers would miss both errors.
+1. In [My Desk](https://sudharsan-m-16.github.io/mudichachu/#experience), choose **Two deadlines → Compare with notice → Use 12 April**. The certificate request still belongs to 18 March. Use **Reset example** if you already tried it.
+2. Confirm the facts, read **Explain in Tamil**, then approve this version. Choose **Save to My Desk**.
+3. Select **Submit to simulated office → Mark as seen → Use example → Return simulated reply**. You play both roles. The office simulation has no external recipients.
+4. **Review reply in My Desk → Review office checklist → Confirm and save**. Reload. Check off the ID and pickup separately. Finish with **Complete task** and review **Activity**.
+5. Try [swapping both dates](https://sudharsan-m-16.github.io/mudichachu/#trust). The values are present, but both roles are wrong.
+
+| [Office view](docs/simulated-office.png) | [Student view](docs/reply-checklist.png) |
+|---|---|
+| <img src="docs/simulated-office.png" width="620" alt="Simulated office reviews an approved request and a proposed reply"> | <img src="docs/reply-checklist.png" width="180" alt="Two outstanding checklist items in My Desk on mobile"> |
 
 | Experience | What runs | What you need |
 |---|---|---|
@@ -31,9 +36,9 @@ You choose the recipient and press send. The public website never calls Sarvam. 
 |---|---|---|
 | ![Fictional certificate example](docs/start-390.png) | ![Pasted notice and request disagree](docs/notice-390.png) | ![Separate correction example with Tamil review](docs/review-390.png) |
 
-### Local Pending Desk
+### Local My Desk
 
-The local app now stores tasks in SQLite. Open **Pending Desk** below the editor, type a task and select **Save one task**. Or approve a draft and choose **Save approved snapshot**. A snapshot preserves the reviewed message and protected facts. Correcting or following up creates a separate draft needing approval. Saved versions remain read-only.
+The local app now stores tasks in SQLite. Open **My Desk** below the editor, type a task and select **Save one task**. Or approve a draft and choose **Save approved snapshot**. A snapshot preserves the reviewed message and protected facts. Correcting or following up creates a separate draft needing approval. Saved versions remain read-only.
 
 1. After sending the message yourself, choose **I sent it · waiting**. Set a date to see when a follow-up is due. The desk shows suggestions when opened. No background messages or notifications run.
 2. Paste a fictional reply. In offline mode put each step on its own line, preview the manual checklist and confirm. In an authorized live session you can explicitly share a reply with Sarvam 105B to propose a classification, source excerpts and Tamil explanation. Verify each excerpt and any omitted conditions. Unclear replies need clarification.
@@ -43,18 +48,18 @@ Live multi-intent planning is experimental. The first real attempt failed valida
 
 **[Latest evaluation](eval/task-pilot.md)** · One known synthetic speech request reached exact approved copy and SQLite save. One separate live reply preserved the ID requirement and 4 PM cutoff. Only manual and simulated replies went through checklist completion in the browser. No independent student trials yet.
 
-### Public story and Pending Desk
+### Public workspace and request examples
 
 [Desktop preview](docs/pages-1440.png) · [Mobile preview](docs/pages-390.png) · [Sample checks](eval/pages-protocol.md)
 
-GitHub Pages hosts a separate browser-only experience. Pick **Conflicting deadline** to compare two sources, or **Bonafide certificate** to preview an April correction. Approve, simulate the handoff, schedule a reminder and load a fictional reply. Check off the outstanding step to complete the task. The workplace example follows a travel reimbursement. These are fixed stories with written Tamil. There is no live inference, document upload, microphone or delivery on Pages.
+Pages and the local app share the task and office interface. The public adapter uses fictional request examples, manual checklists and written Tamil. The **Certificate** example lets you correct one deadline and reapprove. Try **Travel claim** to check ₹2,450 or [review a pasted notice](https://sudharsan-m-16.github.io/mudichachu/#noticeTools). No provider, microphone, automatic delivery, shared staff account or live inference runs on Pages.
 
-Only sample actions and reminder dates persist in this browser. Use **Manage samples** to export, import or clear them. Use one tab. Treat exported history as editable sample data. Approval there grants no authority in the real app.
+Use only fictional information. **Settings** exports or deletes saved desk records, including replies and history. **Manage samples** separately exports, imports or clears example progress. Reset both on shared devices. Anyone with access to this browser profile or the site's origin can read stored data. A saved snapshot is independent of its example. Only the loopback backend can authorize a real draft handoff.
 
 Build with Python 3.12 and test with Node 22+.
 
 ```sh
-node --test tests/pages.test.mjs
+node --test tests/*.test.mjs
 python3 scripts/build_pages.py
 python3 -m http.server 8080 --bind 127.0.0.1 --directory dist
 ```
@@ -130,7 +135,11 @@ This diagram shows live operation. A conflict blocks approval. A correction or e
 
 Try swapping both dates in the email without changing their values. The [planted swap](docs/conflict-390.png) triggers two role errors. Any edit cancels approval and clears the Tamil review. The surrounding prose still needs human review.
 
-### Release evidence · Dec 25
+### Current release checks
+
+The [Day 2 evidence](eval/day2.md) covers 166 offline Python tests, 14 Node tests and real browser checks on the two desk adapters. The [earlier provider pilot](eval/task-pilot.md) includes a failed task split. Offline changes since then still need a live retest. No independent student outcomes have been recorded.
+
+### Historical evidence · Dec 25
 
 |Test|Observed outcome|
 |---|---|

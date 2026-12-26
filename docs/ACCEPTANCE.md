@@ -200,3 +200,13 @@ The original code failed the new tests for the spoken suffix, unfinished masking
 |Prospective offline evaluation|PASS synthetic|`eval.run --offline` 5/5; `eval.workflow_eval --write` 11/11 evidence cases (`naive_false_accepts: 8` vs `verbatim_false_accepts: 0`), 3/3 notice cases, Mayura round-trip and advisory checks PASS.|
 |Real Chromium Playwright|PASS|`browser-pages.js` (7 widths on built `dist/mudichachu/`), `browser-access.js` (5 widths, 200% zoom, CLS ≤ 0.041), `browser.js` (6 widths), `browser-unified.js` (capabilities, workflows, notice analyzer, injection guard, demo isolation), `browser-tasks.js` + server restart + `browser-resume.js`. Visual inspection caught and fixed 320px/200%-zoom mode-pill wrapping, 390px filter input truncation, 3×2 capabilities grid balance, and workflow button alignment.|
 |Pages build & security scan|PASS local|`scripts/build_pages.py` built 24 assets; `scripts/check_release.py` passed 111 indexed files. GitHub Actions remote run, push, live Sarvam calls, physical audio, and human trials remain pending owner authorization.|
+
+## Connected desk · 26 December
+
+| Gate | Result | Evidence |
+|---|---|---|
+| Approved ticket, reviewed reply, task completion and selective plans | PASS offline, both runtimes | [Office browser test](../tests/browser-office.js), [API tests](../tests/test_tasks.py) |
+| Notice lines and malicious instructions | PASS on scripted cases | [Browser test](../tests/browser-notice-tasks.js) |
+| Restart and independent profile | PASS offline | [Release observations](../eval/day2.md) |
+| Previous live multi-intent rejection | OPEN | [Pilot](../eval/task-pilot.md), [regressions](../tests/test_intelligence.py) |
+| Independent users, fluent reviewer, physical retest and shared staff identity | NOT RUN | See [protocol](../eval/day2.md#prospective-verification) |

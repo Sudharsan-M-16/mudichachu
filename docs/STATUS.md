@@ -1,20 +1,11 @@
-# Mudichachu · 25 December 2026 (`feat/unified-platform`)
+# Mudichachu · Day 2 · 26 December 2026
 
-[Public offline story](https://sudharsan-m-16.github.io/mudichachu/) · [Architecture](ARCHITECTURE.md) · [Historical checks](ACCEPTANCE.md) · [Task evaluation](../eval/task-pilot.md)
+[Open the keyless workspace](https://sudharsan-m-16.github.io/mudichachu/#experience) · [Checks](../eval/day2.md) · [Architecture](ARCHITECTURE.md) · [Acceptance](ACCEPTANCE.md)
 
-**Branch status.** Local branch `feat/unified-platform` consolidates the interactive frontend into `web/core/` (shared design tokens, self-hosted fonts in `web/fonts/`, runtime adapter contract, Demo and Live adapters, and unified Pending Desk / notice / workflow / capability components) while keeping `main` unchanged and unpushed.
+**Implemented** in `f500dee` and `ad45092` on top of the previously merged shared frontend. My Desk and Office Desk now share a reviewed snapshot, versioned simulated replies, outstanding items and explicit completion. Activity, cancellation, reopening, reminders, selected plan edits and notice-to-task previews work offline. Pages saves examples in the browser. The trusted local backend uses SQLite. Each visitor plays both roles.
 
-**Verified offline.**
-- Python: **159 passed**, 1 Starlette deprecation warning, **95%** combined statement/branch coverage (`ruff` clean).
-- Node frontend: **11 passed** (`tests/pages.test.mjs`, `tests/unified_frontend.test.mjs`); strict `connect-src 'none'` CSP and zero inline scripts on Pages.
-- Evaluations: `eval.run --offline` **5/5**; `eval.workflow_eval --write` **11/11** evidence cases (`naive_false_accepts: 8` vs `verbatim_false_accepts: 0`), **3/3** notice cases, Mayura round-trip and Prism deterministic advisory PASS.
-- Pages build & release scan: **24** public assets built (`scripts/build_pages.py`); **111** indexed files scanned cleanly (`scripts/check_release.py`).
-- Real Chromium Playwright: `browser-pages.js` (7 widths), `browser-access.js` (5 widths, 200% zoom, CLS ≤ 0.041), `browser.js` (6 widths, swap conflict, correction, Tamil explanation, clipboard equality, XSS escaping), `browser-unified.js` (capabilities, workflows, notice analyzer, prompt-injection guard, `/?mode=demo` isolation), `browser-tasks.js` + real FastAPI restart + `browser-resume.js` all **PASS**.
+**Verified offline** with 166 Python tests, 14 Node tests, 5/5 controlled email checks, 11/11 synthetic evidence checks and 3/3 notice cases. Both adapters passed Chromium task and notice workflows. FastAPI restart and profile isolation passed. The read-only sample image includes shared modules and fonts. See the release checks for limitations.
 
-**Sarvam integrations.**
-- Previously live-verified (no new calls made; all 7 prior pilot attempts exhausted): Saaras v4, Sarvam 105B (note: multi-intent `plan` returned HTTP 422 on live pilot), Bulbul v3.
-- Offline contract-ready only (`verified_live: false`): Document AI (`/doc-ai/v1/job/extract` async flow; local text notice parser + upload magic-byte guard active), Mayura (`mayura:v1` `/translate` with placeholder masking and Hindi script checks), Prism (`sarvam-prism` `/v2/systemone` `noul` advisory check; deterministic cues active).
+**Provider status** is unchanged. Prior Saaras v4, Sarvam 105B and Bulbul v3 calls are documented in the [pilot](../eval/task-pilot.md). The earlier multi-intent 422 needs a new authorized measurement. Document AI, Mayura and Prism have offline contracts only. Hindi has limited guard tests. No live credits used in this release. All prior grants are exhausted.
 
-**Enterprise scope.** Single-owner workflow demonstration templates (Academic, HR, Finance, Operations, Customer ops, Project). Not multi-tenant SSO/IAM production deployment.
-
-**Remaining owner actions.** Separate authorization before any live Sarvam call (especially multi-intent `plan` retest, Document AI, Mayura, Hindi, Prism, and fresh replies), physical microphone/playback check, independent student trials and fluent Tamil review, and approval before pushing/merging `feat/unified-platform` or deploying any cloud backend.
+**Next** test the new planner and two fresh replies only under a new bounded grant. Obtain independent student and Tamil reviews and perform device playback checks. Set the captioned video link in `site/config.mjs` after publication. Keep the backend private until identity, durable spending enforcement and hosting approval exist.

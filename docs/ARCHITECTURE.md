@@ -37,9 +37,23 @@ flowchart LR
 `*` Document AI, Mayura, and Prism have **offline contract-tested adapters**; live calls remain disabled until explicitly authorized by the owner.
 
 ### Operating Mode Isolation Guarantees
-- **Demo mode (`connect-src 'none'` on Pages, or `/?mode=demo`)**: stores state exclusively under `mudichachu:demo:tasks:v2`, never calls `fetch`, never touches backend session cookies, and displays `Demo · Simulated · No API calls`.
+- **Demo mode (`connect-src 'none'` on Pages, or `/?mode=demo`)**: stores the demo desk under `mudichachu:demo:tasks:v2` and Pages example progress under `mudichachu:desk:v1`, never calls `fetch`, never touches backend session cookies, and displays `Demo · Simulated · No API calls`.
 - **Local Backend mode (`MUDICHACHU_MODE=offline`)**: exercises the real FastAPI security, revision, digest, SQLite persistence, and notice-parsing boundaries with deterministic fixtures (`Offline` pill).
 - **Live mode (`MUDICHACHU_MODE=live`)**: dispatches only with explicit `GRANT_CONFIRMED=yes`, `MUDICHACHU_PILOT=1`, cumulative ledger reservation before dispatch, and zero automatic retries (`Live` pill). Errors never silently degrade to fake AI success.
+
+## Approval and simulated office
+
+A desk belongs to one browser profile. A ticket lives inside its originating task. One transaction checks the expected desk version and writes both records. This avoids a second identity store or a cross-account message queue for a simulation. Public examples reconstruct valid transitions before producing a snapshot. Local snapshots require the server’s approved digest. Neither adapter trusts a supplied message body as proof of approval.
+
+```text
+Approved snapshot → received → seen → needs information → resolved or rejected
+                                 └→ resolved or rejected
+Office reply → pending review → selected checklist → user confirms completion
+```
+
+The desk version guards competing writes. A ticket revision counts office events. The immutable request, bounded ticket history and pending text remain attached to the task. Accepting the exact pending source records the ticket revision and clears the old reminder. Earlier open items carry forward. Resolving a ticket never approves an email or checks off the student's work. Cancel clears the reminder. Reopen restores the previous nonterminal state. The app keeps 40 tasks, 20 office events per ticket, 30 recent task events and up to four older reply snapshots per task. This is personal history, unsuitable for a regulated audit trail.
+
+SQLite is single-node, with a hashed browser cookie identifier and 30-day expiry cleaned opportunistically. Profile access grants access to its saved data. The public demo uses same-origin browser storage and Web Locks where supported. Clear both data sets on a shared device. Reloading preserves saved changes only. Production staff access would require authenticated roles, tenant-bound authorization and independently durable auditing.
 
 ## Architecture Decision Records (ADRs)
 
@@ -51,7 +65,7 @@ flowchart LR
 | ADR-04 | Explicit `desk_owner` cookie format check + server-minted preview ownership | Client-chosen cookie value | Mitigates session/cookie fixation while preserving separate browser profile desks. |
 | ADR-05 | Linked follow-up/response drafts (`prepare_task`) preserve `nonce`, clear approval/audio, bind to desk `version` | Copying draft text manually | Prevents stale approvals, keeps confirmed dates/roles intact, invalidates draft on intervening reply or task edit (HTTP 409). |
 | ADR-06 | Magic-byte upload validation + untrusted prompt-injection warnings | Extension-based upload trusting | Rejects HTML/SVG/JS-PDF/null-byte/traversal uploads and surfaces adversarial notice text without executing it. |
-| ADR-07 | Offline contract adapters for Document AI, Mayura, Prism + `GET /api/capabilities` | Hardcoded "coming soon" mocks | Ready for live testing with verified Sarvam endpoint contracts while honestly marking `verified_live: false`. |
+| ADR-07 | Offline contract adapters for Document AI, Mayura, Prism + `GET /api/capabilities` | Hardcoded "coming soon" mocks | Fake transports verify selected request and response shapes. Live dispatch, access and billing controls remain separate work. |
 
 ## Threat Model Summary
 
