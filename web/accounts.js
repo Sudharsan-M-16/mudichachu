@@ -82,12 +82,19 @@ export async function accountEntry(getState) {
     document.querySelector('#deskSettings p').textContent='Your account stores saved tasks on this installation. Submitting a snapshot shares it with '+user.unit+' staff. Deleting a task withdraws it from this inbox. Export any records you need first.'
     return false
   }
+  document.title='Mudichachu · Office inbox'
   $('mode').textContent='Office Desk'
   const workspace=el(destination,'section','',{className:'office-room'})
   const heading=el(workspace,'div','',{className:'office-heading'})
   const title=el(heading,'h1','Office ')
   el(title,'em','inbox')
   actionButton(heading,'Refresh inbox',()=>command('list'))
+  const filters=el(workspace,'div','',{className:'office-filters',hidden:true})
+  const search=el(el(filters,'label','Search this office'),'input','',{type:'search',autocomplete:'off',maxlength:100,placeholder:'Student or subject'})
+  const stateFilter=el(el(filters,'label','Show requests'),'select','',{'aria-label':'Show requests'})
+  for(const [value,label] of [['all','All requests'],['review','For my review'],['student','With student'],['closed','Resolved or rejected']]){
+    el(stateFilter,'option',label,{value})
+  }
   const count=el(workspace,'p','',{role:'status'})
   const queue=el(workspace,'div','',{className:'office-layout'})
   const requests=el(queue,'div','',{className:'office-list',role:'group','aria-label':'Assigned requests'})
@@ -95,6 +102,7 @@ export async function accountEntry(getState) {
   const drafts=new Map()
   let busy=false
   let selected
+  let inbox=[]
   function open(t,focus){
     selected=t.id
     for(const b of requests.children)b.setAttribute('aria-pressed',String(b.dataset.ticket===selected))
@@ -123,7 +131,7 @@ export async function accountEntry(getState) {
     else if(['seen','needs information'].includes(t.status)){
       const key=t.id+'-'+t.version
       const compose=el(detail,'div')
-      const decision=el(el(compose,'label','Decision'),'select')
+      const decision=el(el(compose,'label','Decision'),'select','',{'aria-label':'Decision'})
       for(const text of ['needs information','resolved','rejected'])el(decision,'option',text)
       const reply=el(el(compose,'label','Office reply'),'textarea','',{rows:3,maxlength:1200,required:true,
         placeholder:'Give a clear next step. Include the year on dates.'})
@@ -147,6 +155,36 @@ export async function accountEntry(getState) {
     }else el(detail,'p','The office marked this request '+t.status+'. The student controls their own checklist.')
     if(focus)detail.focus()
   }
+  function renderQueue(){
+    const query=search.value.trim().toLocaleLowerCase()
+    const filter=stateFilter.value
+    const visible=inbox.filter(t=>{
+      if(query && !(t.student+' '+t.subject).toLocaleLowerCase().includes(query))return false
+      const decided=['resolved','rejected'].includes(t.status)
+      const studentTurn=t.awaiting_review || t.status==='needs information'
+      return filter==='all'||(filter==='closed'?decided:!decided && (filter==='student'?studentTurn:!studentTurn))
+    })
+    requests.replaceChildren()
+    detail.replaceChildren()
+    filters.hidden=inbox.length<2 && !query && filter==='all'
+    queue.hidden=!visible.length
+    if(!visible.length){
+      count.textContent=inbox.length?'No matching requests. Change the filter or clear your search.':
+        'No requests yet. Approved submissions to '+user.unit+' will appear here.'
+      return
+    }
+    count.textContent=(visible.length===inbox.length?'':visible.length+' of ')+inbox.length+
+      (inbox.length===1?' request':' requests')+' · '+user.unit+' · Earliest deadlines first'
+    for(const ticket of visible){
+      const item=actionButton(requests,'',()=>open(ticket,true))
+      item.dataset.ticket=ticket.id
+      el(item,'small',ticket.student+' · '+ticket.status)
+      el(item,'b',ticket.subject)
+      if(ticket.deadline)el(item,'small','Due '+ticket.deadline)
+    }
+    open(visible.find(t=>t.id===selected)||visible[0],false)
+  }
+  search.oninput=stateFilter.onchange=renderQueue
   async function command(op,t,extra={}){
     if(busy)return
     busy=true
@@ -155,19 +193,10 @@ export async function accountEntry(getState) {
     try{
       const result=await post('office',t?{op,id:t.id,version:t.version,...extra}:{op})
       if(t)drafts.delete(t.id+'-'+t.version)
-      const inbox=result.tickets
-      requests.replaceChildren()
-      detail.replaceChildren()
-      queue.hidden=!inbox.length
-      count.textContent=inbox.length?inbox.length+(inbox.length===1?' request':' requests')+' · '+user.unit+' · Earliest deadlines first':'No requests yet. Approved submissions to '+user.unit+' will appear here.'
-      for(const ticket of inbox){
-        const item=actionButton(requests,'',()=>open(ticket,true))
-        item.dataset.ticket=ticket.id
-        el(item,'small',ticket.student+' · '+ticket.status)
-        el(item,'b',ticket.subject)
-        if(ticket.deadline)el(item,'small','Due '+ticket.deadline)
-      }
-      if(inbox.length)open(inbox.find(t=>t.id===selected)||inbox[0],false)
+      inbox=result.tickets
+      const present=new Set(inbox.map(t=>t.id+'-'+t.version))
+      for(const key of drafts.keys())if(!present.has(key))drafts.delete(key)
+      renderQueue()
       message.textContent=''
     }catch(err){message.textContent=err.message;count.textContent='Your previous view is unchanged. Refresh to check the current decision.'}
     finally{workspace.inert=false;busy=false}

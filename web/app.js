@@ -137,6 +137,10 @@ function render(){
   show('examples',s.mode==='offline'&&!s.linked)
   $('sourceLabel').textContent=s.linked?.first?'Request from My Desk':'Your request'
   show('guide',start)
+  show('workspaceHeading',!start)
+  const title=start?'Request desk':pending?'Confirm the correction':final?(s.approved?'Approved message':'Review your draft'):'Verify your details'
+  $('workspaceHeading').textContent=title
+  document.title='Mudichachu · '+title
   show('review',final)
   show('evidence',!start)
   if(s.stage==='clarify')$('sourceLabel').textContent='Add the answer to your request'
@@ -433,6 +437,8 @@ async function init(){
   if(requestedMode==='demo'){
     runtimeMode='demo'
     activeRuntime=createRuntime({mode:'demo'})
+    $('workspaceHeading').textContent='My Desk · Offline demo'
+    $('workspaceHeading').hidden=false
     $('mode').textContent='Demo'
     $('mode').classList.add('mc-mode-pill','is-demo')
     $('modeSwitch').textContent='Exit Demo'

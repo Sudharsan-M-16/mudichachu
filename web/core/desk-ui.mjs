@@ -177,6 +177,15 @@ export function renderAdvisory(container, advisory) {
   )
 }
 
+const activityLabels=new Map(Object.entries({
+  complete:'Marked complete', check:'Updated a checklist step', accept:'Saved a reply checklist',
+  'accept (demo)':'Saved a sample reply checklist', schedule:'Updated reminder', waiting:'Marked as waiting',
+  priority:'Changed priority', deadline:'Updated deadline', archive:'Changed archive status', resolve:'Resolved an earlier step',
+  reopen:'Reopened task', cancel:'Cancelled task', 'planned (demo)':'Confirmed a sample plan',
+  'added (demo)':'Added a sample task', 'saved approved response':'Saved an approved response'
+}))
+const activityLabel=event=>activityLabels.get(event)||event
+
 export function mountUnifiedDesk({ runtime, getState, onPrepared }) {
   const get = id => document.getElementById(id)
   const desk = get('taskDesk')
@@ -302,7 +311,7 @@ export function mountUnifiedDesk({ runtime, getState, onPrepared }) {
         const row = el(alt,'div','',{className:'mc-event'})
         el(row,'small',when(e.time))
         el(row,'strong',e.title)
-        el(row,'span',e.event)
+        el(row,'span',activityLabel(e.event))
       }
       return false
     }
@@ -724,7 +733,7 @@ export function mountUnifiedDesk({ runtime, getState, onPrepared }) {
       const history = el(a, 'details')
       el(history, 'summary', `History (${t.history.length})`)
       for (const event of t.history) {
-        el(history, 'p', new Date(event.time * 1000).toLocaleString() + ' · ' + event.event)
+        el(history, 'p', new Date(event.time * 1000).toLocaleString() + ' · ' + activityLabel(event.event))
       }
       for (const reply of t.prior || []) el(history, 'blockquote', reply.source)
     }
