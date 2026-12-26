@@ -1,5 +1,6 @@
 """Document-to-action extraction, upload validation, conflict detection and Document AI contract."""
 
+import asyncio
 import json
 import re
 from dataclasses import dataclass
@@ -152,7 +153,9 @@ def _classify_date_role(line: str) -> str:
 def extract_notice_facts(text: str, source_label: str = "notice") -> dict[str, Any]:
     """Deterministically extract cited dates, amounts, requirements and warnings from notice text."""
     require(isinstance(text, str) and text.strip(), "empty", "notice")
-    bounded = text[:MAX_EXTRACTED_CHARS]
+    require(len(text) <= MAX_EXTRACTED_CHARS, "size", "notice")
+    bounded = text
+    invalid_dates = []
     lines = [line.strip() for line in bounded.splitlines() if line.strip()]
     title = lines[0][:100] if lines else "Uploaded notice"
 
@@ -172,6 +175,7 @@ def extract_notice_facts(text: str, source_label: str = "notice") -> dict[str, A
             try:
                 normalized = explicit_value(quote)
             except ValueError:
+                invalid_dates.append(quote)
                 continue
             if isinstance(normalized, int):
                 key = ("amount", normalized, line[:60])
@@ -232,6 +236,8 @@ def extract_notice_facts(text: str, source_label: str = "notice") -> dict[str, A
         "deadlines": deadlines[:8],
         "amounts": amounts[:8],
         "missing_years": missing_years[:6],
+        "invalid_dates": invalid_dates[:6],
+        "source_lines": lines if len(text) <= 1200 and len(lines) <= 12 else [],
         "requirements": requirements[:12],
         "submission_offices": offices[:4],
         "prompt_injection_warnings": injections,
@@ -314,11 +320,16 @@ def validate_doc_ai_results(payload: dict[str, Any]) -> dict[str, Any]:
 class DocumentAI:
     """Async job adapter for Sarvam Document AI Extract (offline contract-tested)."""
 
-    def __init__(self, sender, max_polls: int = 8):
+    def __init__(self, sender, max_polls: int = 8, timeout: float = 30):
+        self.timeout = timeout
         self.sender = sender
         self.max_polls = max_polls
 
     async def extract(self, raw: bytes, filename: str, idempotency_key: str = "") -> dict[str, Any]:
+        async with asyncio.timeout(self.timeout):
+            return await self._extract(raw, filename, idempotency_key)
+
+    async def _extract(self, raw, filename, idempotency_key):
         info = validate_upload(raw, filename)
         require(info.kind in ("pdf", "png", "jpeg"), "media", "file")
         headers = {"Idempotency-Key": idempotency_key} if idempotency_key else {}
@@ -330,6 +341,7 @@ class DocumentAI:
             files={"file": (filename or f"notice.{info.kind}", raw, info.mime)},
             data={"schema": json.dumps(DOC_SCHEMA, ensure_ascii=False)},
         )
+        require(isinstance(submitted, dict))
         job_id = submitted.get("job_id")
         require(
             isinstance(job_id, str) and re.fullmatch(r"[A-Za-z0-9_-]{1,80}", job_id),
@@ -338,16 +350,29 @@ class DocumentAI:
         )
         terminal = {"completed", "partially_completed", "failed", "rejected"}
         status = submitted.get("status", "pending")
-        for _ in range(self.max_polls):
+        require(isinstance(status, str))
+        for attempt in range(self.max_polls):
             if status in terminal:
                 break
+            if attempt:
+                await asyncio.sleep(1)
             poll = await self.sender.get(
                 f"/doc-ai/v1/job/{job_id}/status", operation="doc_ai_poll"
             )
+            require(isinstance(poll, dict) and poll.get("job_id", job_id) == job_id)
             status = poll.get("status")
             require(isinstance(status, str), "schema", "status")
         require(status in terminal, "timeout", "status")
+        if status in ("failed", "rejected"):
+            return validate_doc_ai_results({"status": status, "job_id": job_id})
         results = await self.sender.get(
             f"/doc-ai/v1/job/{job_id}/results", operation="doc_ai_results"
+        )
+        require(
+            isinstance(results, dict)
+            and results.get("job_id") == job_id
+            and results.get("type", "extract") == "extract",
+            "schema",
+            "job_id",
         )
         return validate_doc_ai_results(results)

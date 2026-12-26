@@ -38,6 +38,8 @@ class Command(Strict):
     part: int | None = Field(default=None, ge=0)
     category: str = Field(default="", max_length=24)
     priority: bool | None = None
+    decision: str = Field(default="", max_length=20)
+    choices: list[str | None] | None = Field(default=None, max_length=12)
 
 
 def ensure_schema(db):
@@ -103,6 +105,8 @@ def follow_up_status(task, today=None):
     stage = task.get("stage", "Open")
     due = task.get("due", "")
     deadline = task.get("deadline", "")
+    if stage == "Cancelled" or task.get("ticket", {}).get("pending"):
+        return {"state": "paused", "suppressed": True, "reason": "Review task first"}
     if stage == "Completed":
         return {"state": "completed", "suppressed": True, "reason": "Task completed"}
     if stage == "Archived":
@@ -114,14 +118,28 @@ def follow_up_status(task, today=None):
             "reason": "Resolve checklist items before sending another follow-up",
         }
     if deadline and deadline < today:
-        return {"state": "deadline_passed", "suppressed": False, "reason": "Deadline passed"}
+        return {
+            "state": "deadline_passed",
+            "suppressed": False,
+            "reason": "Deadline passed",
+        }
     if due and due <= today:
-        return {"state": "due_now", "suppressed": False, "reason": "Follow-up date reached"}
+        return {
+            "state": "due_now",
+            "suppressed": False,
+            "reason": "Follow-up date reached",
+        }
     if due:
-        return {"state": "scheduled", "suppressed": True, "reason": f"Next check on {due}"}
+        return {
+            "state": "scheduled",
+            "suppressed": True,
+            "reason": f"Next check on {due}",
+        }
     if stage == "Waiting":
         recent = [
-            e for e in task.get("history", []) if e.get("event") in ("waiting", "saved approved response")
+            e
+            for e in task.get("history", [])
+            if e.get("event") in ("waiting", "saved approved response")
         ]
         if recent and time.time() - recent[-1].get("time", 0) < 86400:
             return {
@@ -129,7 +147,11 @@ def follow_up_status(task, today=None):
                 "suppressed": True,
                 "reason": "Follow-up suppressed within 24 hours of sending",
             }
-    return {"state": "ready", "suppressed": False, "reason": "Ready to schedule or follow up"}
+    return {
+        "state": "ready",
+        "suppressed": False,
+        "reason": "Ready to schedule or follow up",
+    }
 
 
 class Conflict(Exception):
@@ -148,8 +170,68 @@ def item(text, category="academic", priority=False):
         "priority": bool(priority),
         "archived": False,
         "reply": None,
-        "history": [],
+        "history": [{"event": "Captured task", "time": int(time.time())}],
     }
+
+
+CLOSED = {"Completed", "Cancelled"}
+
+
+def office(task, command):
+    """One visitor plays both sides. Only a saved approval can open a ticket."""
+    ticket = task.get("ticket")
+    if command.op == "submit_ticket":
+        require(
+            not ticket
+            and task.get("body")
+            and task.get("digest")
+            and command.digest == task["digest"]
+        )
+        ticket = task["ticket"] = {
+            "subject": task["text"],
+            "body": task["body"],
+            "digest": task["digest"],
+            "pending": "",
+            "events": [],
+            "version": 0,
+        }
+        status = "received"
+    else:
+        require(ticket and not ticket["pending"])
+        if command.op == "seen":
+            require(ticket["status"] == "received")
+            status = "seen"
+        else:
+            require(ticket["status"] in ("seen", "needs information"))
+            status = command.decision
+            require(status in ("needs information", "resolved", "rejected"))
+            reply = command.text.strip()
+            require(reply and len(reply.splitlines()) <= 12)
+            ticket["pending"] = reply
+    require(ticket["version"] < 20)
+    ticket["version"] += 1
+    ticket["status"] = status
+    ticket["events"].append(
+        {
+            "status": status,
+            "time": int(time.time()),
+            "text": ticket["pending"],
+        }
+    )
+
+
+def chosen_tasks(proposal, choices):
+    quotes = proposal["quotes"]
+    if choices is None:
+        choices = quotes
+    require(len(choices) == len(quotes))
+    selected = []
+    for title, quote in zip(choices, quotes, strict=True):
+        if title is not None:
+            require(0 < len(title.strip()) <= 1200)
+            selected.append({**item(title), "evidence": quote})
+    require(selected and len({t["text"].casefold() for t in selected}) == len(selected))
+    return selected
 
 
 def update(items, b, state, proposal):
@@ -162,7 +244,7 @@ def update(items, b, state, proposal):
             if link["version"] != b.version or link["index"] >= len(items):
                 raise Conflict()
             task = items[link["index"]]
-            require(task["stage"] != "Completed")
+            require(task["stage"] not in CLOSED)
             messages = task.setdefault("messages", [])
             require(
                 len(messages) < 10
@@ -178,6 +260,7 @@ def update(items, b, state, proposal):
         items.append(
             {
                 **item(state["subject"]),
+                "history": [{"event": "Saved approved request", "time": int(time.time())}],
                 "body": state["body"],
                 "recipient": state["recipient"],
                 "workflow": state["workflow"],
@@ -199,7 +282,7 @@ def update(items, b, state, proposal):
     elif b.op == "accept" and not proposal:
         raise Conflict()
     elif b.op == "accept" and proposal["index"] is None:
-        items.extend(item(q) for q in proposal["quotes"])
+        items.extend(chosen_tasks(proposal, b.choices))
     else:
         index = proposal["index"] if b.op == "accept" else b.index
         require(index is not None and index < len(items))
@@ -208,14 +291,27 @@ def update(items, b, state, proposal):
             items.pop(index)
             return
         if b.op == "archive":
-            require(task["stage"] == "Completed" or task.get("archived"))
+            require(task["stage"] in CLOSED or task.get("archived"))
             task["archived"] = not task.get("archived", False)
             task["history"] = (
                 task["history"] + [{"event": "archive", "time": int(time.time())}]
             )[-30:]
             return
-        require(task["stage"] != "Completed")
-        if b.op == "priority":
+        event = b.op
+        pending = task.get("ticket", {}).get("pending")
+        if b.op == "reopen":
+            require(task["stage"] in CLOSED)
+            task.update(stage=task.pop("previous_stage", "Open"), archived=False)
+        else:
+            require(task["stage"] not in CLOSED)
+        if b.op in ("submit_ticket", "seen", "respond"):
+            office(task, b)
+            event = "Office simulation · " + task["ticket"]["status"]
+        elif b.op == "cancel":
+            task.update(previous_stage=task["stage"], stage="Cancelled", due="")
+        elif b.op == "reopen":
+            pass
+        elif b.op == "priority":
             task["priority"] = not task.get("priority", False)
         elif b.op == "category":
             require(b.category in CATEGORIES)
@@ -233,6 +329,7 @@ def update(items, b, state, proposal):
         elif b.op == "waiting":
             require(
                 task["stage"] != "Waiting"
+                and not pending
                 and not task.get("outstanding")
                 and all(task.get("checked", []))
             )
@@ -245,9 +342,16 @@ def update(items, b, state, proposal):
             )
             task["checked"][b.part] = not task["checked"][b.part]
         elif b.op == "complete":
-            require(not task.get("outstanding") and all(task.get("checked", [])))
+            require(
+                not pending
+                and not task.get("outstanding")
+                and all(task.get("checked", []))
+            )
             task.update(stage="Completed", due="")
         elif b.op == "accept":
+            if pending and proposal["source"] == pending:
+                task["ticket"]["pending"] = ""
+                proposal["ticket_version"] = task["ticket"]["version"]
             stage = "Clarify" if proposal["kind"] == "unclear" else "Action required"
             proposal.pop("preview")
             if task["reply"]:
@@ -272,7 +376,7 @@ def update(items, b, state, proposal):
         else:
             raise ValueError()
         task["history"] = (
-            task["history"] + [{"event": b.op, "time": int(time.time())}]
+            task["history"] + [{"event": event, "time": int(time.time())}]
         )[-30:]
 
 
@@ -327,7 +431,7 @@ def register(app, provider, path, clock, prepare):
                         raise Conflict()
                     require(b.index is not None and b.index < len(items))
                     task = items[b.index]
-                    require(task["stage"] != "Completed")
+                    require(task["stage"] not in CLOSED)
                     v.state = prepare(
                         v.state, task, {"version": version, "index": b.index}
                     )
@@ -338,7 +442,7 @@ def register(app, provider, path, clock, prepare):
                         require(
                             b.index is not None
                             and b.index < len(items)
-                            and items[b.index]["stage"] != "Completed"
+                            and items[b.index]["stage"] not in CLOSED
                         )
                     else:
                         require(b.index is None and b.ai == (b.op == "plan"))

@@ -40,6 +40,7 @@ def scan_multilingual(text: str) -> bool:
 
 def mask_protected(text: str) -> tuple[str, list[str]]:
     """Replace dates, times, amounts and digits with opaque round-trip markers."""
+    require(not TOKEN_PATTERN.search(text), "reserved_marker", "input")
     values: list[str] = []
 
     def repl(match: re.Match[str]) -> str:
@@ -57,7 +58,7 @@ def unmask_and_verify(translated: str, values: list[str], target_lang: str) -> s
     found = TOKEN_PATTERN.findall(translated)
     expected = [str(i) for i in range(len(values))]
     require(
-        sorted(found) == sorted(expected) and len(found) == len(expected),
+        found == expected,
         "placeholder_mismatch",
         "translated_text",
     )
@@ -68,7 +69,7 @@ def unmask_and_verify(translated: str, values: list[str], target_lang: str) -> s
         "translated_text",
     )
     require(
-        bool(SCRIPT_RANGES[target_lang].search(residual)) or (not values and bool(translated.strip())),
+        bool(SCRIPT_RANGES[target_lang].search(residual)),
         "wrong_script",
         "translated_text",
     )

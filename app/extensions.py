@@ -1,7 +1,5 @@
 """Capability discovery, workflow catalog, local notice analysis and advisory checks."""
 
-import os
-
 from fastapi import Request
 from fastapi.responses import JSONResponse
 
@@ -14,7 +12,6 @@ from .workflows import workflow_catalog
 def capabilities(provider, public: bool) -> dict:
     """Report actual, verifiable integration availability — never claim unverified products."""
     live = bool(getattr(provider, "live", False)) and not public
-    ext_enabled = live and os.getenv("MUDICHACHU_ENABLE_EXTENSIONS") == "1"
     return {
         "mode": "sample" if public else ("live" if live else "offline"),
         "live": live,
@@ -41,19 +38,19 @@ def capabilities(provider, public: bool) -> dict:
                 "role": "Tamil speech synthesis for reviewed explanations",
             },
             "document_ai": {
-                "status": "contract-ready" if not ext_enabled else "gated-authorized",
+                "status": "contract-ready",
                 "verified_live": False,
                 "local_fallback": True,
                 "role": "Async PDF/image notice extraction (local text notice parser active offline)",
             },
             "mayura": {
-                "status": "contract-ready" if not ext_enabled else "gated-authorized",
+                "status": "contract-ready",
                 "verified_live": False,
                 "local_fallback": True,
                 "role": "Placeholder-masked spoken Tamil and Hindi translation contract",
             },
             "prism": {
-                "status": "contract-ready" if not ext_enabled else "gated-authorized",
+                "status": "contract-ready",
                 "verified_live": False,
                 "local_fallback": True,
                 "role": "Advisory System-1 claim check (deterministic cues active offline)",
@@ -120,6 +117,8 @@ def register(app, provider, *, public: bool, facts_fn):
                 label = "uploaded-text-notice"
             else:
                 body = strict(await request.body())
+                if not isinstance(body, dict):
+                    raise ValueError()
                 text = body.get("text", "")
                 label = "pasted-notice"
             extracted = extract_notice_facts(text, source_label=label)

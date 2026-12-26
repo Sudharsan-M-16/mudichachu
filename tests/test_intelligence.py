@@ -105,3 +105,27 @@ def test_diagnose_task_failure(tmp_path, monkeypatch, raw, code):
     for forbidden in ("PRIVATE", "Finance", "sensitive-name", "invented"):
         assert forbidden not in json.dumps(diag)
     assert json.loads(ledger.read_text())["llm"] == 1
+
+
+def test_new_plans_must_retain_task_boundaries():
+    for text, quotes in [
+        ("Get a clearance letter and ask Finance", ["Get a clearance letter"]),
+        ("Return the key only if cleared", ["Return the key only", "if cleared"]),
+        ("Withdraw the request tomorrow", ["Withdraw the request", "tomorrow"]),
+        ("Send my ID to the office", ["Send my ID", "office"]),
+    ]:
+        with pytest.raises(ValueError):
+            evidence(Plan, {"quotes": quotes}, text)
+
+
+def test_reply_translation_does_not_drop_english_negation():
+    with pytest.raises(ValueError):
+        evidence(
+            Meaning,
+            {
+                "kind": "requires_action",
+                "quotes": ["Do not pay."],
+                "tamil": "கட்டணம் செலுத்தவும்.",
+            },
+            "Do not pay.",
+        )

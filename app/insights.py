@@ -53,6 +53,20 @@ PROTECTED = re.compile(
 )
 
 
+# A plan may omit connectors, never an obligation or the rest of a condition.
+CONNECTOR = re.compile(
+    r"(?:[\s,.;:!?&+।]|\b(?:and|also|then|please)\b|மற்றும்|और)*", re.IGNORECASE
+)
+DEPENDENT = re.compile(
+    r"^(?:if|unless|only|before|by|until|after|except|tomorrow|today|on|with|without)\b|^\d",
+    re.IGNORECASE,
+)
+NEGATIVE = re.compile(
+    r"\b(?:never|not|no|cannot)\b|n['’]t\b|नहीं|मत\b|வேண்டாம்|இல்லை|கூடாது", re.IGNORECASE
+)
+TAMIL_NEGATIVE = re.compile(r"வேண்டா|இல்லை|கூடா|இல்ல|முடியா|தேவையற்ற|மாட்ட|செய்யாத|அனுப்பாத")
+
+
 def evidence(model, raw, source):
     if isinstance(raw, dict) and raw.get("quotes") == []:
         raise Violation("empty", "quotes")
@@ -60,10 +74,12 @@ def evidence(model, raw, source):
     if len(set(data.quotes)) != len(data.quotes):
         raise Violation("evidence", "duplicate_quote")
     end = 0
+    gaps = []
     for q in data.quotes:
         at = source.find(q, end)
         if at < 0 or not q.strip() or len(q) > 400:
             raise Violation("evidence", "out_of_order")
+        gaps.append(source[end:at])
         end = at + len(q)
         if (at and source[at - 1].isalnum() and q[0].isalnum()) or (
             end < len(source) and source[end].isalnum() and q[-1].isalnum()
@@ -71,8 +87,16 @@ def evidence(model, raw, source):
             raise Violation("evidence", "word_boundary")
     if PROTECTED.findall(source) != PROTECTED.findall(" ".join(data.quotes)):
         raise Violation("evidence", "missing_protected")
+    if model is Plan:
+        gaps.append(source[end:])
+        if not all(CONNECTOR.fullmatch(gap) for gap in gaps):
+            raise Violation("evidence", "incomplete_plan")
+        if any(DEPENDENT.match(q.strip()) for q in data.quotes[1:]):
+            raise Violation("evidence", "detached_condition")
     if model is Meaning:
-        require(re.search("[\u0B80-\u0BFF]", data.tamil), "translation", "tamil")
+        if NEGATIVE.search(source) and not TAMIL_NEGATIVE.search(data.tamil):
+            raise Violation("translation", "check_negation")
+        require(re.search("[\u0b80-\u0bff]", data.tamil), "translation", "tamil")
         numbers = r"\d+(?:[.,:/-]\d+)*"
         if re.findall(numbers, source) != re.findall(numbers, data.tamil):
             raise Violation("translation", "missing_number")

@@ -251,3 +251,40 @@ def test_extension_endpoints_and_backup(tmp_path):
     assert summary["integrity"] == "ok" and summary["desk_rows"] == 1
     with sqlite3.connect(bak) as conn:
         assert conn.execute("PRAGMA user_version").fetchone()[0] == 1
+
+
+def test_document_job_binding_and_timeout():
+    class Wrong:
+        async def send(self, *args, **kwargs):
+            return {"job_id": "abc", "status": "completed"}
+
+        async def get(self, *args, **kwargs):
+            return {"job_id": "xyz", "type": "extract", "status": "completed", "result": {}}
+
+    with pytest.raises(ValueError):
+        asyncio.run(DocumentAI(Wrong()).extract(b"%PDF-1.4", "demo.pdf"))
+
+    class Stuck(Wrong):
+        async def send(self, *args, **kwargs):
+            await asyncio.sleep(1)
+
+    with pytest.raises(TimeoutError):
+        asyncio.run(DocumentAI(Stuck(), timeout=0.01).extract(b"%PDF-1.4", "demo.pdf"))
+
+
+def test_contract_only_cannot_be_activated_with_env(tmp_path, monkeypatch):
+    monkeypatch.setenv("MUDICHACHU_ENABLE_EXTENSIONS", "1")
+    from app.extensions import capabilities
+
+    for name in ("mayura", "prism", "document_ai"):
+        info = capabilities(type("Configured", (), {"live": True})(), False)
+        assert info["products"][name]["status"] == "contract-ready"
+
+
+def test_translation_cannot_reverse_slots_or_drop_target_script():
+    with pytest.raises(ValueError):
+        unmask_and_verify("माँगा __M1__ अंतिम दिन __M0__", ["10 May", "14 May"], "hi-IN")
+    with pytest.raises(ValueError):
+        unmask_and_verify("No translation", [], "ta-IN")
+    with pytest.raises(ValueError):
+        mask_protected("Please use __M0__ for ₹53")
