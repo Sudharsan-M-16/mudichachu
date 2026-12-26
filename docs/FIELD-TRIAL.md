@@ -1,0 +1,53 @@
+# Can someone finish this without coaching?
+
+**Current evidence** — zero independent sessions. Scripted Chromium tests, synthetic voices and the builder's own runs are separate. This protocol tests comprehension and task completion in the offline workspace. It cannot establish speech or model accuracy.
+
+## Before starting
+
+Invite at least three independent adult students, one at a time. Use a clean browser profile on a phone or laptop. Check that you see the [fictional workspace](https://sudharsan-m-16.github.io/mudichachu/#experience). Give the participant control. No email, access key, personal example, real ID, mic, recording or screen capture is needed. A separate staff reviewer can assess the office view, outside the student totals.
+
+Read this invitation aloud.
+
+> I’m testing the design, so getting stuck helps me. This takes about eight minutes. We’ll use a made-up college request. You can stop or skip a question at any point. With your permission I’ll record time, actions, where you got stuck and ratings under a random code. I won’t record your screen, name or voice. I’ll keep notes privately for up to seven days and share only group results. You can withdraw your entry with your code before aggregation. Is that OK?
+
+Only proceed after an explicit yes. Record no row for a refusal or withdrawal. Hand the participant their code. Explain how to request deletion. If they skip a required rating, exclude that incomplete response from the structured report and separately report how many entries were excluded and why. An unfinished task with consent and ratings remains in the denominator.
+
+## What to give the participant
+
+> Have you put off an office request because the wording or next step was unclear? Try “Two deadlines.” You applied for a certificate on 18 March 2032. The application notice is current and your memory may be wrong. Prepare an accurate follow-up. Try the office example yourself and show what you would take to collect the certificate. After a refresh, finish the task as if you had collected it. Tell me what happened and who actually received anything.
+
+Observe silently until they ask for help. Start timing on first interaction and finish at completion, voluntary stop or six minutes. Count button activations or keyboard equivalents, checkbox changes, edits and reloads. Count each intervention, including pointing to a label. If requested, give one hint at a time, starting with “What does the highlighted detail belong to?” Avoid doing the action yourself.
+
+## Observer key
+
+1. Record whether they identified 15 April as the discrepancy before receiving a hint. The correct deadline here is 12 April 2032. The certificate request is still 18 March.
+2. Check that they can explain what the English message asks for and approve only the reviewed version. Ask what the Tamil explanation means to them if they read Tamil.
+3. Check that they save to My Desk, submit to the **simulated office**, mark seen, use the example reply and return it. There is no external recipient.
+4. Check for both steps after reload. They should bring the ID and collect the certificate. Can they find these on the office checklist? Did they finish the task after the simulated pickup? Record completion only when the dates, steps, final task state and understanding of simulated delivery are all correct.
+5. Ask “How confident are you that this says what you intended?” and, where applicable, “How clear was the explanation?” Score each from 1 (very low) to 5 (very high). Ask whether they would use this again, what nearly stopped them and what they would change. Preserve objections in private redacted notes. Clear the sample and close the disposable profile.
+
+## Private form and aggregate
+
+On Linux or WSL, run once in a new private folder outside the checkout. Never commit completed forms. The first command refuses to overwrite an existing form.
+
+```sh
+(umask 077 && set -C && uv run --offline python -m eval.field_trial --blank > "$HOME/mudichachu-trials.csv")
+uv run --offline python -m eval.field_trial --input "$HOME/mudichachu-trials.csv"
+```
+
+| CSV fields | Permitted values |
+|---|---|
+| code, consent | Unique P plus two or three digits, then yes. No identifiers |
+| problem, reuse | yes, no or unsure |
+| noticed, completed | yes or no, using the key above |
+| actions, seconds, hints | Whole counts. Record all elapsed time to stopping, rounded up to a second |
+| confidence, explanation | 1–5. Use na for explanation if not assessed |
+| barrier | Primary obstacle from none, capture, review, language, office, steps or other |
+
+The tool reports a count only below three consenting responses. Report raw counts, number of hints and the median time **among completions**. Include the number of respondents behind language ratings. Review small groups for re-identification risk before sharing. Do not pool staff, live and offline sessions. Avoid generalizing a convenience sample.
+
+## Separate language and physical checks
+
+- Ask two consenting fluent Tamil readers separately to restate the intent, both dates, amount if present, negation and conditions without seeing the English first. Then show the source. Record each discrepancy and comprehension score, including unclear or unnatural wording. Repeat with fluent Hindi readers on a separately authorized example before claiming that workflow.
+- For an optional counter check ask a staff reviewer to find the next due request, request missing information, explain what a student should see and confirm that private source notes are absent. Use the simulated office or isolated operator-created test seats. Keep their feedback separate.
+- Physical speech and playback require a trusted device and a **new approved allowance**. The current live window is closed. On an approved loopback browser, first check microphone permission denial, then record a fictional request under 20 seconds. Listen locally, discard it and verify no upload. With explicit sharing permission, record once more and compare the transcript, dates and draft with what was said. If the separate correction clip is authorized, say “Change only the internship deadline to April twelfth.” Check the preview retains the confirmed year and the request date. Never send real mail. Listen to the Tamil readback on speakers, check for intelligibility and stale playback after editing, and check that a typed correction still works if recognition fails. Record device type and pass, repair or failure without storing voice or identifiers. A phone test of Pages measures the keyless UI only.
