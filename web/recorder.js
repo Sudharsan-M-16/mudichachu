@@ -143,8 +143,13 @@ export function recorder(root,submit,canShare,{forwarded=false,signal}={}){
     if(!canShare()||!blob||root.hidden||!root.open||el('sendAudio').hidden)return
     const data=new FormData()
     data.append('file',blob,'capture.wav')
-    data.append('consent','yes')
-    data.append('language',el('language').value)
+    // An attachment is private until the reply form gathers its own consent.
+    // Only transcription controls have a language field.
+    const language=el('language')
+    if(language){
+      data.append('consent','yes')
+      data.append('language',language.value)
+    }
     submit(data)
   }
   root.ontoggle=()=>{if(!root.open)clear()}

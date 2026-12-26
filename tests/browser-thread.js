@@ -1,5 +1,5 @@
 // Offline profiles with a synthetic WAV. All text is deliberately entered by a person.
-async (page,keys)=>{
+async (page,keys,attachWave)=>{
   const other=await page.context().browser().newContext({viewport:{width:390,height:860},reducedMotion:'reduce'})
   const staff=await other.newPage()
   const faults=[]
@@ -19,20 +19,7 @@ async (page,keys)=>{
   }
   // Build a local 0.5 second quiet waveform, never the operator's microphone.
   const waveform=async modal=>{
-    await modal.locator('[type=file]').evaluate(input=>{
-      const d=new DataView(new ArrayBuffer(16044))
-      const tag=(idx,s)=>[...s].forEach((c,i)=>d.setUint8(idx+i,c.charCodeAt(0)))
-      tag(0,'RIFF')
-      d.setUint32(4,d.byteLength-8,true)
-      tag(8,'WAVEfmt ')
-      for(const [i,n] of [[16,16],[24,16000],[28,32000],[40,16000]])d.setUint32(i,n,true)
-      for(const [i,n] of [[20,1],[22,1],[32,2],[34,16]])d.setUint16(i,n,true)
-      tag(36,'data')
-      const files=new DataTransfer()
-      files.items.add(new File([d.buffer],'synthetic.wav',{type:'audio/wav'}))
-      input.files=files.files
-      input.dispatchEvent(new Event('change',{bubbles:true}))
-    })
+    await attachWave(modal.locator('[type=file]'))
     await modal.locator('audio').waitFor()
     if(!await modal.locator('audio').evaluate(a=>a.src.startsWith('blob:')))throw Error('not local')
     if(await button(modal,'Share this clip with Saaras').count())throw Error('offline share')

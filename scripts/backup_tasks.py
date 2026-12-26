@@ -43,6 +43,13 @@ def _snapshot(source, dest):
             ).fetchone():
                 dst_db.execute("PRAGMA secure_delete=ON")
                 with dst_db:
+                    # A restore must never revive a bearer session or a recording.
+                    for name in ("reply_openings", "reply_audio"):
+                        if dst_db.execute(
+                            "SELECT 1 FROM sqlite_master WHERE type='table' AND name=?",
+                            (name,),
+                        ).fetchone():
+                            dst_db.execute("DELETE FROM " + name)
                     disabled = dst_db.execute(
                         "UPDATE accounts SET credential=NULL, expires=0, generation=generation+1"
                         " WHERE credential IS NOT NULL"

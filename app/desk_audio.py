@@ -37,8 +37,10 @@ def available(path, request, scope, target, revision):
     if version != revision or pos >= len(items):
         return False
     task = items[pos]
-    return task["stage"] not in tasks.CLOSED and (
-        scope == "status" or not task.get("ticket", {}).get("pending")
+    return (
+        task["stage"] not in tasks.CLOSED
+        and (not task.get("external") or scope == "status")
+        and (scope == "status" or not task.get("ticket", {}).get("pending"))
     )
 
 

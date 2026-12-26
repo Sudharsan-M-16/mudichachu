@@ -1,4 +1,5 @@
 // Thin entrypoint delegating to the canonical unified desk component.
+import {mountLink,showLink} from './reply-panel.js'
 import {addNote} from './thread-voice.js'
 import { createRuntime } from './core/runtime.mjs'
 import { mountUnifiedDesk } from './core/desk-ui.mjs'
@@ -6,6 +7,10 @@ import { mountUnifiedDesk } from './core/desk-ui.mjs'
 export function mountTasks(state, onPrepared) {
   const mode = state().mode === 'live' ? 'live' : 'local-offline'
   const runtime = createRuntime({ mode, getState: state })
+  if(state().account?.role==='student'){
+    runtime.link=(card,t,act,scope,drafts)=>mountLink(card,t,act,scope,state,drafts)
+    runtime.showLink=showLink
+  }
   runtime.note=(parent,field,binding,label)=>addNote(parent,field,binding,state(),label)
   return {
     runtime,

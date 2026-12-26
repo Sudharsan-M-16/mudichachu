@@ -14,7 +14,7 @@ from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
 
 from . import accounts as identity
-from . import desk_audio, extensions, fixtures, tasks
+from . import desk_audio, extensions, fixtures, reply_links, tasks
 from .composition import basic, suggestion
 from .domain import (
     Draft,
@@ -629,6 +629,16 @@ def create(
 
     async def reap():
         while True:
+            if accounts:
+                try:
+                    await asyncio.to_thread(reply_links.purge_expired, task_path)
+                except (sqlite3.Error, OSError):
+                    # Read access already enforces expiry. Retry cleanup next
+                    # sweep without disclosing database or clip identifiers.
+                    print(
+                        '{"operation":"clip_cleanup","status":"unavailable"}',
+                        flush=True,
+                    )
             await asyncio.sleep(15)
             visitors.expire()
 
@@ -693,21 +703,43 @@ def create(
         ):
             return failure("ORIGIN", "Use the local workspace.", 403)
         issued = None
+        guest = (
+            accounts
+            and request.method == "POST"
+            and request.url.path in reply_links.GUEST
+        )
+        if guest and (
+            request.url.query
+            or len(request.headers.getlist("x-reply-key")) != 1
+            or "x-nonce" in request.headers
+            or "cookie" in request.headers
+        ):
+            return failure("SESSION", "Use a private reply link.", 403)
         if request.url.path.startswith("/api/") or request.method == "POST":
             if (public or accounts) and visitors.limited(
                 request.client.host if request.client else "unknown"
             ):
                 return failure("RATE", "Please wait a minute.", 429)
             issue = request.method == "GET" and request.url.path == "/api/state"
-            visitor, issued = visitors.find(request.cookies.get(cookie), issue)
+            visitor, issued = (
+                (None, None)
+                if guest
+                else visitors.find(request.cookies.get(cookie), issue)
+            )
             if visitor is None and issue:
                 return failure("FULL", "Sample busy. Please try later.", 503)
             request.state.visitor = visitor
         if request.method == "POST":
             size = request.headers.get("content-length", "")
-            upload_path = request.url.path in ("/api/hear", "/api/desk/voice", "/api/notice/analyze")
+            upload_path = request.url.path in (
+                "/api/hear",
+                "/api/desk/voice",
+                "/api/notice/analyze",
+            )
             max_bytes = (
-                5_300_000
+                863000
+                if guest and request.url.path == reply_links.ANSWER
+                else 5_300_000
                 if request.url.path == "/api/notice/analyze"
                 else 1060000
                 if upload_path
@@ -724,8 +756,11 @@ def create(
                 return failure("SIZE", "Reduce the input size.", 413)
             if (
                 request.headers.get("origin") != origin
-                or visitor is None
-                or request.headers.get("x-nonce") != visitor.state["nonce"]
+                or not guest
+                and (
+                    visitor is None
+                    or request.headers.get("x-nonce") != visitor.state["nonce"]
+                )
             ):
                 return failure(
                     "SESSION",
@@ -743,8 +778,10 @@ def create(
             )
             if not valid_media:
                 return failure("MEDIA", "Use the local form.", 415)
-        if accounts and (
-            request.url.path.startswith("/api/") or request.method == "POST"
+        if (
+            accounts
+            and not guest
+            and (request.url.path.startswith("/api/") or request.method == "POST")
         ):
             if not visitor:
                 return failure("SESSION", "Open the workspace first.", 403)
@@ -837,6 +874,7 @@ def create(
 
     if accounts:
         identity.register(app, task_path, visitors, cookie, public)
+        reply_links.register(app, task_path)
     extensions.register(
         app, provider, public=public and not accounts, facts_fn=facts, accounts=accounts
     )

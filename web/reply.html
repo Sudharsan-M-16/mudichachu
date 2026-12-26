@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <meta name="robots" content="noindex, nofollow, noarchive">
+  <title>Private reply · Mudichachu</title>
+  <link rel="icon" href="/icon.svg">
+  <link rel="stylesheet" href="/core/tokens.css">
+  <link rel="stylesheet" href="/reply.css">
+  <script type="module" src="/reply.js"></script>
+</head>
+<body>
+  <header><img src="/icon.svg" width="38" height="38" alt=""><div>Mudichachu <span lang="ta">முடிச்சாச்சு</span></div></header>
+  <main>
+    <div class="line">Private correspondence</div>
+    <h1 tabindex="-1">One request.<br><em>One reply.</em></h1>
+    <p id="notice" role="status"></p>
+    <noscript>Enable JavaScript to view this private message.</noscript>
+    <section id="gate" hidden>
+      <p>This link opens one message. You decide whether to answer. The sender will see your words as an unverified response.</p>
+      <button id="open" type="button">Open request →</button>
+      <small>Only proceed if you know the sender. Keep this link private.</small>
+    </section>
+    <article hidden id="letter">
+      <h2 id="subject" dir="auto"></h2>
+      <p id="message" dir="auto"></p>
+      <small id="valid"></small>
+    </article>
+    <section id="editor" hidden>
+      <label for="words">Your reply</label>
+      <textarea rows="4" id="words" dir="auto" autocomplete="off" spellcheck="false" maxlength="1200" placeholder="What should they do next?"></textarea>
+      <small>Use one instruction per line. Up to 12 lines. Don’t include passwords or sensitive identifiers.</small>
+      <section hidden id="audio">
+        <details id="device">
+          <summary>Include a short voice note</summary>
+          <p>Up to 20 seconds. Preview on this device. A recording goes to the sender only if you attach it and confirm your reply.</p>
+          <div class="row">
+            <button type="button" id="record" class="light">Record</button>
+            <button type="button" id="stop" hidden>Stop</button>
+            <button type="button" id="discard" class="light">Discard preview</button>
+          </div>
+          <label for="file">Or choose audio up to 1 MiB</label>
+          <input id="file" type="file" accept="audio/*,.m4a,.ogg,.opus">
+          <p id="mic" role="status"></p>
+          <audio id="preview" hidden aria-label="Local preview" controls></audio>
+          <button type="button" id="sendAudio" hidden>Attach this clip</button>
+        </details>
+        <div id="filed" hidden><strong>One clip attached</strong><button id="remove" type="button" class="light">Remove audio</button></div>
+      </section>
+      <p id="problem" role="alert"></p>
+      <button id="review" type="button">Review reply →</button>
+    </section>
+    <section id="reviewPane" hidden>
+      <h2 tabindex="-1" id="previewHeading">Check your reply</h2>
+      <blockquote id="text" dir="auto"></blockquote>
+      <div id="clip" hidden>
+        <audio id="player" aria-label="Attached clip" controls></audio>
+        <label class="consent"><input id="permission" type="checkbox">I have permission from everyone recorded to share this clip. The server can keep it for up to 24 hours. No AI service receives the audio.</label>
+      </div>
+      <small>Only the requester receives this reply in their desk. They may keep the text and a manual transcript. You can’t recall it here.</small>
+      <p role="alert" id="result"></p>
+      <div class="row">
+        <button type="button" id="send">Confirm and share</button>
+        <button type="button" id="edit" class="light">Edit</button>
+      </div>
+    </section>
+  </main>
+  <footer>Nothing goes to Sarvam from this page. This link does not verify anyone’s identity.</footer>
+</body>
+</html>

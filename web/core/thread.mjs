@@ -90,6 +90,8 @@ export function receipt(t,simulation=false){
   for(const f of t.facts||[])add(f.line,f.quote)
   add('Deadline',t.deadline)
   add('Reminder',t.due)
+  for(const m of t.messages||[])add(m.shared?'Response shared with assigned office':'Approved response draft',m.body)
+  if(t.external?.pending)add('Pending unverified link reply',t.external.text||'Audio only · clip not included')
   for(const e of t.ticket?.events||[])add(dated(e.time)+' · '+(t.ticket.unit?'Assigned office thread':'Simulated thread'),e.status+(e.text?'\n'+e.text:''))
   for(const r of [...(t.prior||[]),t.reply].filter(Boolean))add(r.channel||'Reviewed reply',r.source)
   for(const q of t.outstanding||[])add('Earlier step still open',q)

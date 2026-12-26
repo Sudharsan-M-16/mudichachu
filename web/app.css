@@ -261,3 +261,9 @@ details[open]>summary:after{content:'−'}
 dialog.thread-voice details>summary{background:none;color:var(--green);border:0;border-radius:0;font:740 1rem/1.5 var(--sans);padding:10px 0;display:flex;align-items:center;justify-content:space-between}
 dialog.thread-voice .actions{margin:0 0 10px}
 dialog.thread-voice input[type=file]{margin:5px 0 0}
+
+.link-result{display:grid;gap:8px;margin-top:16px;border-top:1px solid var(--line);padding-top:12px}
+.link-result p:empty{display:none}
+#taskDesk .link-result input{width:100%;font:500 .94rem/1.5 ui-monospace,monospace}
+#taskDesk .desk-note :is(p,blockquote){white-space:pre-wrap;overflow-wrap:anywhere}
+.mc-visit audio{display:block;width:100%}

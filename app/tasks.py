@@ -14,6 +14,7 @@ from fastapi import Request
 from fastapi.responses import JSONResponse
 from pydantic import Field
 
+from . import reply_links
 from .domain import Strict, require
 from .insights import infer
 from .provider import Unavailable, strict
@@ -64,6 +65,7 @@ def store(path, owner, version=None, items=None, *, account=None):
         db.execute("PRAGMA secure_delete=ON")
         ensure_schema(db)
         db.execute("DELETE FROM desks WHERE expires<=?", (time.time(),))
+        reply_links.drop_orphans(db)
         # The preceding DELETE holds the SQLite writer lock. A key cannot be
         # rotated between this final authorization check and commit.
         if account and (
@@ -83,6 +85,8 @@ def store(path, owner, version=None, items=None, *, account=None):
             return current, parsed
         if version != current:
             raise Conflict()
+        if account:
+            reply_links.drop_orphans(db, owner, items or [])
         if items is None:
             db.execute("DELETE FROM desks WHERE owner=?", (owner,))
             return 0, []
@@ -105,7 +109,7 @@ def export_desk(items):
         "schema_version": SCHEMA_VERSION,
         "exported_at": int(time.time()),
         "count": len(items),
-        "items": items,
+        "items": [reply_links.present(t) for t in items],
     }
 
 
@@ -115,7 +119,11 @@ def follow_up_status(task, today=None):
     stage = task.get("stage", "Open")
     due = task.get("due", "")
     deadline = task.get("deadline", "")
-    if stage == "Cancelled" or task.get("ticket", {}).get("pending"):
+    if (
+        stage == "Cancelled"
+        or task.get("ticket", {}).get("pending")
+        or task.get("external")
+    ):
         return {"state": "paused", "suppressed": True, "reason": "Review task first"}
     if stage == "Completed":
         return {"state": "completed", "suppressed": True, "reason": "Task completed"}
@@ -367,6 +375,7 @@ def can_ask(task, account):
 
 
 def update(items, b, state, proposal, account=None):
+    reply_token = None
     if b.op == "add":
         items.append(item(b.text, b.category or "academic", bool(b.priority)))
     elif b.op == "save":
@@ -419,6 +428,23 @@ def update(items, b, state, proposal, account=None):
         event = b.op
         detail = {}
         pending = task.get("ticket", {}).get("pending")
+        external = task.get("external")
+        if external:
+            require(
+                b.op
+                in (
+                    "accept",
+                    "reject_reply",
+                    "cancel",
+                    "priority",
+                    "schedule",
+                    "deadline",
+                    "category",
+                )
+            )
+        if b.op in ("complete", "submit_ticket"):
+            require(not reply_links.active(task, account))
+            task.pop("link", None)
         if account and task.get("ticket") and b.op in ("cancel", "reopen"):
             # Changing visibility invalidates any decision an officer has open.
             task["ticket"]["version"] += 1
@@ -427,7 +453,18 @@ def update(items, b, state, proposal, account=None):
             task.update(stage=task.pop("previous_stage", "Open"), archived=False)
         else:
             require(task["stage"] not in CLOSED)
-        if b.op == "ask":
+        if b.op == "issue_link":
+            reply_token = reply_links.issue(task, b, account)
+            event = "Created private reply link"
+        elif b.op == "revoke_link":
+            require(account and task.get("link"))
+            del task["link"]
+            event = "Revoked private reply link"
+        elif b.op == "reject_reply":
+            require(account and external)
+            del task["external"]
+            event = "Discarded unverified reply"
+        elif b.op == "ask":
             ticket = can_ask(task, account)
             require(ticket["version"] == proposal["ticket_version"])
             ticket["version"] += 1
@@ -453,6 +490,8 @@ def update(items, b, state, proposal, account=None):
             office(task, b)
             event = "Office simulation · " + task["ticket"]["status"]
         elif b.op == "cancel":
+            task.pop("link", None)
+            task.pop("external", None)
             task.update(previous_stage=task["stage"], stage="Cancelled")
             set_reminder(task, "")
         elif b.op == "reopen":
@@ -508,6 +547,10 @@ def update(items, b, state, proposal, account=None):
             task.update(stage="Completed")
             set_reminder(task, "")
         elif b.op == "accept":
+            if external:
+                require(account and proposal.get("channel") == "Unverified reply link")
+                del task["external"]
+                event = "Reviewed unverified reply"
             if pending and proposal["source"] == pending:
                 task["ticket"]["pending"] = ""
                 proposal["ticket_version"] = task["ticket"]["version"]
@@ -532,6 +575,8 @@ def update(items, b, state, proposal, account=None):
         task["history"] = (
             task["history"] + [{"event": event, "time": int(time.time()), **detail}]
         )[-30:]
+
+    return reply_token
 
 
 def identity(token):
@@ -587,6 +632,7 @@ def register(app, provider, path, clock, prepare):
                 token = raw or secrets.token_urlsafe(32)
                 owner = identity(token)
             proposal = None
+            reply_token = None
             if b.op == "discard":
                 v.proposal = None
             elif b.op == "export":
@@ -642,6 +688,21 @@ def register(app, provider, path, clock, prepare):
                             and b.index < len(items)
                             and items[b.index]["stage"] not in CLOSED
                         )
+                        received = items[b.index].get("external")
+                        if received:
+                            require(account and b.decision == "link" and not b.ai)
+                            original = received["text"]
+                            if received.get("voice_until"):
+                                # An attached manual transcript may add lines, never rewrite the respondent's text.
+                                require(
+                                    not original
+                                    or b.text == original
+                                    or b.text.startswith(original + "\n")
+                                )
+                            else:
+                                require(b.text == original)
+                        else:
+                            require(b.decision != "link")
                     else:
                         require(b.index is None and b.ai == (b.op == "plan"))
                     if b.ai:
@@ -659,6 +720,13 @@ def register(app, provider, path, clock, prepare):
                             "tamil": "",
                         }
                     require(1 <= len(data["quotes"]) <= 12)
+                    if b.op == "suggest" and received:
+                        data.update(
+                            channel="Unverified reply link",
+                            transcribed=b.text != received["text"],
+                            original=received["text"],
+                            received=received["received"],
+                        )
                     if b.op == "lines":
                         data = {"quotes": data["quotes"]}
                     if clock() >= v.expires or v.state["nonce"] != request.headers.get(
@@ -699,7 +767,7 @@ def register(app, provider, path, clock, prepare):
                             and getattr(v, "desk_binding", None) != owner
                         ):
                             raise Conflict()
-                        update(
+                        reply_token = update(
                             items,
                             b,
                             v.state,
@@ -710,7 +778,10 @@ def register(app, provider, path, clock, prepare):
                     if b.op == "save" and "linked" in v.state:
                         v.state["linked"].update(version=version, saved=b.digest)
             decorated = [
-                {**entry, "follow_up": follow_up_status(entry)}
+                {
+                    **reply_links.present(entry, account),
+                    "follow_up": follow_up_status(entry),
+                }
                 if isinstance(entry, dict)
                 else entry
                 for entry in items
@@ -718,6 +789,7 @@ def register(app, provider, path, clock, prepare):
             response = JSONResponse(
                 {
                     "items": decorated,
+                    **({"reply_token": reply_token} if reply_token else {}),
                     "version": version,
                     "proposal": proposal,
                     "diagnostic": diag or None,
