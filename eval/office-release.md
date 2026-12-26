@@ -43,3 +43,7 @@ One earlier role-browser invocation failed with a generic error after checklist 
 An earlier snapshot could restore previously revoked keys. A regression test demonstrated this. Copies now disable all account credentials without modifying the source, and the container recovery drill requires reissue. Separately, saving a follow-up had incorrectly restarted the sent-message suppression period. Only a user-reported send now qualifies.
 
 The historical planner 422, two failing reply probes, failed Tamil marker check, unscored translation and prior assisted 3/6 remain in the evidence. The new safeguards have offline regression coverage. They were not reissued to the provider. Independent participant count is zero. The [study protocol](../docs/FIELD-TRIAL.md) separates those results from scripted tests.
+
+## Public check
+
+The [first office release](https://github.com/Sudharsan-M-16/mudichachu/commit/2e0b7ee59144a84409aaaacde34a45852d35c085) passed [CI](https://github.com/Sudharsan-M-16/mudichachu/actions/runs/51898694047) and [Pages publication](https://github.com/Sudharsan-M-16/mudichachu/actions/runs/51898694035). All 48 HTTPS assets matched the build byte for byte. The seven-width sample, six-screen tour, simulated office loop and reply reminder checks passed on the public URL. The same CDP measurement procedure observed desktop LCP 120 ms and mobile LCP 676, 668 and 680 ms with mobile CLS 0.00431. This is a small headless Chromium sample from one network location. No live backend was part of that deployment.
