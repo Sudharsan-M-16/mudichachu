@@ -12,7 +12,7 @@ The browser sample has **zero AI calls**. A separately enabled local server call
 | Multiple tasks | Review individual lines | Review lines and save selected tasks | 105B proposes source spans for review |
 | Notice | Local English patterns | Pasted or local text, date and INR comparison | Also single-page image extraction after consent |
 | Reply | Type steps or use a sample | Manual review and saved checklist | 105B proposes verbatim steps and a Tamil summary |
-| Reading aid | Written example, counter phrases | Written fixtures, counter phrases | Tamil readback, selected English text to Mayura, original evidence visible |
+| Reading aid | Written example, counter phrases | Written fixtures and vocabulary, private mic playback on loopback | Tamil readback, selected English text to Mayura, original evidence visible |
 | Approval | Demonstrates a local state change | Server checks exact message and revision | Same server check with optional claim advice |
 | Office | One visitor simulates both roles | Personal simulation or operator-issued student and staff identities | Signed-in ticket loop tested locally |
 | Storage | Per-browser sample history | SQLite for saved tasks, memory for current editor | Same as local offline |
@@ -43,7 +43,15 @@ The planning 422 from the earlier pilot lacks the response needed to attribute i
 | Hindi | Two English-to-Hindi translations checked for script, terms, time or values. Written counter phrases and a dated-instruction test | Speech, complete request journey and fluent review |
 | Bengali, Gujarati, Kannada, Malayalam, Marathi, Odia, Punjabi and Telugu | Fixed local phrases, role labels and numeral preservation in Chromium. Available as experimental reading targets. Odia uses `od-IN` at the API and `or` in HTML | No live or human evidence for these targets. No full workflow claim |
 
-The [ten counter cards](../web/core/next.mjs) contain fixed questions and labels. Original checklist text remains in its original language. Reminder suggestions recognize a narrow subset of reviewed English, Hindi and Tamil instructions, with an explicit year. They remain local and editable. An unrecognized instruction leaves the date picker available. There is no free-running scheduler.
+The [ten counter cards](../web/core/next.mjs) contain fixed questions and labels. Eight common English terms can show a vocabulary hint in each script, only for open steps. The original checklist remains intact, including negation. The download contains only remaining original steps. Reminder suggestions recognize a narrow subset of reviewed English, Hindi and Tamil instructions, with an explicit year. Tamil and Devanagari numerals work with their corresponding month names. A mixed set of digits, a withdrawn line, competing dates, or a detected condition leaves the choice with the user. The suggestion requires review and an explicit save. An unrecognized instruction leaves the date picker available. There is no free-running scheduler.
+
+## Guardrails checked after the pilot
+
+- **Local sound check** — In local offline mode a fresh request can record and play up to 20 seconds. Closing the panel discards the preview. Chromium exercised synthetic input, denial and delayed permission. Physical hardware and pronunciation await the [owner check](FIELD-TRIAL.md#device-only-sound-check).
+- **Reading an instruction** — The local English-to-Mayura path can mask up to four exact names. It protects numeric markers and a limited list of English number words, rejects unsupported source scripts after masking and withholds selected conditional or compound negative instructions. Compare the original with the suggestion. Tamil and Hindi have a limited document vocabulary check. Unmatched terms or other target languages put the suggestion behind **Inspect uncertain wording**. A matched word cannot prove correct meaning, polarity or role.
+- **Reading a reply** — The separate 105B checklist path can retain validated original steps if a Tamil summary fails. A simulated reply dropped the 4 PM time. The warning, intact steps and earlier outstanding obligation survived in [the browser check](../tests/browser-proposals.js). No model rerun is claimed.
+
+[Final offline acceptance, limitations and reproduction](../eval/final-acceptance.md)
 
 ## Boundaries
 

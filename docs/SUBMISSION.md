@@ -22,6 +22,12 @@ A student can explain exactly what they need in Tanglish and still hesitate over
 
 A different local scenario uses two [issued roles](RUNBOOK.md#two-local-accounts). Label it “Local accounts · fictional data.” For the public version label the screen “Offline · simulated office.” Label summaries of the pilot as recorded findings, including synthetic speech and automated decisions. Use original captions for any shortened waits or manual repairs.
 
+## One service in fifteen seconds
+
+Use a continuous capture of a local Saaras session with fictional details. Keep the private preview, the **Share & transcribe** click and the editable transcript in view. The browser marks numbers for the student to check. State which build was recorded and whether the voice has been muted. A screen tour of the offline sample cannot establish a live provider response.
+
+For a longer local demonstration, keep the January example in its own timeline. The original request is corrected from 6 to 5 January 2032. A notice moves the application deadline from 15 to 12 January. The office asks for original ID and collection on 10 January. A check on the 9th is optional. The [August pilot](../eval/integrated-pilot.md) is a separate scripted test.
+
 ## Technical highlight
 
 One transaction associates a reviewed message with the correct student's desk and an immutable office copy. A staff member can reply to that copy without seeing private task history. The student must check proposed obligations. Task and ticket revisions guard against stale writes. The [planted swap](https://sudharsan-m-16.github.io/mudichachu/#trust) shows why checking for the right numbers in a sentence is only the beginning.
@@ -29,7 +35,7 @@ One transaction associates a reviewed message with the correct student's desk an
 ## Evidence and limits
 
 - [Live pilot](../eval/integrated-pilot.md) covers six services across one scripted completion and separate probes. No external mail was delivered. Two reply probes failed. Independent review is pending.
-- [Original comparison](../eval/report.md) retains the 3/6 assisted result. The [regression suite](../eval/office-release.md) tests implementation invariants.
+- [Original comparison](../eval/report.md) retains the 3/6 assisted result. The [release checks](../eval/final-acceptance.md) tests implementation invariants.
 - [Capabilities](CAPABILITIES.md) separates fixed phrases, live translation attempts, supported inputs and human language validation. Do not count ten phrase cards as ten complete speech workflows.
 - [Participant guide](FIELD-TRIAL.md) includes consent, a device check and a private scoring form. No participant claims until observed.
 - The recorded YouTube URL is pending. Use the screen tour while it is unavailable. Once a captioned film is published, set `youtubeURL` in [site/config.mjs](../site/config.mjs) and verify the player from a signed-out browser.
@@ -37,4 +43,8 @@ One transaction associates a reviewed message with the correct student's desk an
 
 ## Before submitting
 
-Check the latest organizer instructions and eligibility directly on the [event page](https://www.sarvam.ai/year-end-hackathon) and Discord. Confirm public repo, CI, signed-out demo, video permissions, track, team details, service evidence and limitations. Review the AI-assisted development disclosure in the README. A progress update does not complete the final submission. Save receipts privately. The project never posts, submits a form or messages participants automatically.
+Check the latest organizer instructions and eligibility directly on the [event page](https://www.sarvam.ai/year-end-hackathon) and Discord. Confirm public repo, CI, signed-out demo, video permissions, track, team details, service evidence and limitations. Review the development disclosure below. A progress update does not complete the final submission. Save receipts privately. The project never posts, submits a form or messages participants automatically.
+
+## Development disclosure
+
+Pre-event planning included discussions with ChatGPT and Claude. Codex assisted implementation, testing and documentation. The participant study is still open. Automated browser sessions and the scripted pilot do not count as independent participants.

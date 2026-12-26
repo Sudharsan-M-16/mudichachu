@@ -50,4 +50,15 @@ The tool reports a count only below three consenting responses. Report raw count
 
 - Ask two consenting fluent Tamil readers separately to restate the intent, both dates, amount if present, negation and conditions without seeing the English first. Then show the source. Record each discrepancy and comprehension score, including unclear or unnatural wording. Repeat with fluent Hindi readers on a separately authorized example before claiming that workflow.
 - For an optional counter check ask a staff reviewer to find the next due request, request missing information, explain what a student should see and confirm that private source notes are absent. Use the simulated office or isolated operator-created test seats. Keep their feedback separate.
-- Physical speech and playback require a trusted device and a **new approved allowance**. The current live window is closed. On an approved loopback browser, first check microphone permission denial, then record a fictional request under 20 seconds. Listen locally, discard it and verify no upload. With explicit sharing permission, record once more and compare the transcript, dates and draft with what was said. If the separate correction clip is authorized, say “Change only the internship deadline to April twelfth.” Check the preview retains the confirmed year and the request date. Never send real mail. Listen to the Tamil readback on speakers, check for intelligibility and stale playback after editing, and check that a typed correction still works if recognition fails. Record device type and pass, repair or failure without storing voice or identifiers. A phone test of Pages measures the keyless UI only.
+
+## Device-only sound check
+
+Use the [local offline server](../README.md#try-it-locally) on a trusted computer. No provider or grant is needed. Test the owner's equipment separately from the student study.
+
+1. On a fresh request open **Check microphone & playback**. Deny mic access once. Check that typing still works. Allow the mic in browser settings.
+2. Select **Start recording**. Say “I asked on March eighteenth. The deadline is April ninth.” Stop within 20 seconds and play it back. Check intelligibility on the intended speaker. Try a quiet recording and inspect the level warning.
+3. Choose **Discard** and verify the preview clears. Close the panel during a second recording and check the browser stops using the mic. No sharing button should appear. Record pass, failure or manual recovery and the device type only. Never save a voice file.
+
+## Separate live retest
+
+The previous grant is closed. Natural transcription, spoken correction and new Bulbul audio require fresh, bounded authorization. In a future approved test, preview and explicitly share only the fictional clip. Compare both transcript dates, their roles and the draft. If a second clip is approved, say “Change only the internship deadline to April twelfth.” Confirm that the preview retains the established year and request date. Try a typed repair if recognition fails. Listen to the Tamil readback and confirm that an edit disables the earlier audio and approval. Do not send mail. A phone test of Pages exercises only the offline sample.

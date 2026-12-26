@@ -62,6 +62,14 @@ The [task API](../app/tasks.py) uses a desk version for optimistic concurrency. 
 
 The task store is schema version 1. Task, ticket and reply data are bounded, including 40 tasks per desk, rolling task history and finite ticket revisions. These are workflow records, not tamper-proof audit logs. No SMTP, inbox scraping, browser automation, payments, n8n or phone calls run on the user's behalf.
 
+## Source comparison and pickup
+
+The [translation adapter](../app/translation.py) separates protected lines and user-marked names from English content before dispatch. The reader shows the original with the result. Marker, language and negative-instruction checks can withhold a suggestion. Unmatched document terms require a separate inspection. Word matches cannot certify meaning. Translation never authorizes a draft or writes a checklist.
+
+[Calendar suggestions](../web/core/next.mjs) inspect an open source step, including selected Tamil and Devanagari digit forms. A proposed date leaves storage untouched until the user saves it. Cancellations and completed steps suppress obsolete suggestions. The [counter card](../web/core/visit.mjs) computes vocabulary from the remaining steps. The original wording travels with the export.
+
+The personal offline microphone check uses the local audio stream and releases it on stop, cancellation or late permission. It has no transcription action. The separate live upload flow needs user consent and an available operation allowance.
+
 ## Trust boundaries
 
 - **Device** — raw speech preview and selected images are sensitive. The UI uses text nodes, explicit controls and a restricted CSP. Clipboard, downloads, chosen handoff URLs, history and backups are outside the app's deletion controls.

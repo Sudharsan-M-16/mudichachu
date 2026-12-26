@@ -2,7 +2,7 @@
 
 ## Current office release · 26 December 2026
 
-[Release evidence](../eval/office-release.md) · [Real service outcomes](../eval/integrated-pilot.md) · [Current capability matrix](CAPABILITIES.md) · [Browser and recovery commands](RUNBOOK.md)
+[Final checks](../eval/final-acceptance.md) · [Earlier office release](../eval/office-release.md) · [Real service outcomes](../eval/integrated-pilot.md) · [Current capability matrix](CAPABILITIES.md) · [Browser and recovery commands](RUNBOOK.md)
 
 | Gate | Evidence | Decision |
 |---|---|---|
@@ -11,6 +11,9 @@
 | Ticket and completion | Two issued roles, one fictional case, actual provider calls and restart. Isolated browser and API regressions also passed offline | Local pilot passed |
 | Persistence and recovery | Container restarts, replacement keys, stale edits, private task isolation and copied database | Local verification passed |
 | Public experience | Six-screen tour, sample ticket loop, counter cards and opt-in calendar. Browser adapters use no inference | Keyless only |
+| Local reading aid | English source, markers, quantity loss, ambiguous negation, named span privacy and original comparison. Simulated Tamil omission and Hindi and Telugu presentation | Offline only. Human language checks pending |
+| Reply dates and vocabulary | English, Tamil and Devanagari examples through review, save, export, reload and cancellation. Ten scripted vocabularies at three widths. Original steps only on export | Narrow local grammar. Manual fallback |
+| Sound check | Local synthetic audio, no POST, quiet level warning, playback, discard, denied and late permission. Mock file preview and correction tested separately | Browser checks passed. Real devices pending |
 | Participants and devices | [Study and consent](FIELD-TRIAL.md) ready. No independent trials | Pending |
 | Public live inference | Explicit hosting and budget decisions missing. Live mode refused on HTTPS | Disabled |
 
@@ -47,9 +50,11 @@ Use an isolated offline server with no work in progress. Tests reset the session
 playwright-cli run-code --filename tests/browser-access.js
 playwright-cli run-code --filename tests/browser.js
 playwright-cli run-code --filename tests/browser-fallback.js
-playwright-cli run-code --filename tests/preview.js
+playwright-cli run-code --filename tests/browser-startup.js
 playwright-cli close
 ```
+
+The WAV-only preview now runs against the simulated voice transport. See [current reproduction instructions](../eval/final-acceptance.md#browser-checks) for its separate fixture.
 
 The main script checks widths 1440, 1024, 768, 390, 340 and 320, keyboard, overflow, copy overlap, correction, fixture Tamil and exact clipboard equality. Saved evidence in docs/review-*.png. New captures go to .playwright-cli/. Fallback and preview scripts expose the offline-hidden recorder in isolation without changing server mode. Preview uses silence. No playback claim. WSL browser here had Windows system fonts available through temporary fontconfig. Use a Tamil-capable system font.
 

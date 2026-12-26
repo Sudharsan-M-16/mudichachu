@@ -2,7 +2,7 @@
 
 **Say it your way. Get it done.**
 
-[**Open the offline workspace**](https://sudharsan-m-16.github.io/mudichachu/#experience) · [Screen tour](https://sudharsan-m-16.github.io/mudichachu/#demo) · [Real Sarvam pilot](eval/integrated-pilot.md) · [Local setup](#try-it-locally) · [Release checks](eval/office-release.md)
+[**Open the offline workspace**](https://sudharsan-m-16.github.io/mudichachu/#experience) · [Screen tour](https://sudharsan-m-16.github.io/mudichachu/#demo) · [Real Sarvam pilot](eval/integrated-pilot.md) · [Local setup](#try-it-locally) · [Release checks](eval/final-acceptance.md)
 
 A student needs a certificate for an internship. They remember the deadline as **15 April**. The college notice says **12 April**. They asked for the certificate on **18 March**. Which date belongs in which sentence? And when the office replies, what do they need to bring?
 
@@ -17,10 +17,12 @@ Mudichachu helps students work through that whole request. Speak or type, check 
 1. Open [My Desk](https://sudharsan-m-16.github.io/mudichachu/#experience). Choose **Two deadlines → Compare with notice → Use 12 April**. Check that the request date stays 18 March.
 2. Confirm the facts, inspect the highlighted wording, choose **Explain in Tamil**, approve this version and **Save to My Desk**.
 3. Choose **Submit to simulated office → Mark as seen → Use example → Return simulated reply**.
-4. Choose **Review reply in My Desk → Review office checklist → Confirm and save**. Reload and open the checklist. Take the counter phrase with you. Mark the ID and pickup steps separately, complete the task and check **Activity**.
+4. Choose **Review reply in My Desk → Review office checklist → Confirm and save**. Reload. Open **Take checklist with me**, select a language and expand **Words in your checklist**. Check off the ID and pickup separately. Complete the task and check **Activity**.
 5. Try [swapping the dates](https://sudharsan-m-16.github.io/mudichachu/#trust). Both dates are present, yet both sentences are wrong.
 
 For an editable calendar example, reply with “Bring the signed form by 4 PM on 9 April 2032.” Review the proposed check on 8 April before saving. Downloading a reminder prepares a file. You import it into your calendar.
+
+The date suggestion uses a narrow grammar for English, Tamil and Hindi. It can read Tamil or Devanagari digits in supported instructions and keeps the original quote for inspection. If it cannot identify a single clear date, the manual picker remains available.
 
 ## Inside the local app
 
@@ -32,9 +34,9 @@ Two separate users can sign in on a single private installation. The office sees
 | **Handle the request** | **Take the next step** |
 | [![Staff review the submitted copy in a separate session](docs/screens/office.png)](docs/screens/office.png) | [![Office checklist with a fixed Tamil phrase for pickup](docs/screens/takeaway.png)](docs/screens/takeaway.png) |
 
-These screens show a fictional January example in offline account mode. [Watch the screen tour](https://sudharsan-m-16.github.io/mudichachu/#demo) or [test the two roles yourself](docs/RUNBOOK.md#two-local-accounts). The narrated YouTube link is pending.
+These screens show a fictional January example in offline account mode. [Watch the screen tour](https://sudharsan-m-16.github.io/mudichachu/#demo) or [test the two roles yourself](docs/RUNBOOK.md#two-local-accounts).
 
-## What the AI did
+## How Mudichachu uses Sarvam
 
 In [one local Chromium run](eval/integrated-pilot.md), **six Sarvam services** were exercised across a complete request and separate probes. A synthetic English voice said 16 August. An uploaded PNG said 14 August. A scripted reviewer chose the notice, kept 8 July as the request date and approved the exact draft. Another account returned collection instructions. The student reviewed the signed form, ID and 4 PM collection condition, then marked the task complete. The saved task survived a restart.
 
@@ -49,7 +51,9 @@ In [one local Chromium run](eval/integrated-pilot.md), **six Sarvam services** w
 
 [Product and language matrix](docs/CAPABILITIES.md) · [Timings, tokens and failures](eval/integrated-pilot.md) · [Earlier task pilot](eval/task-pilot.md) · [Original frozen evaluation](eval/report.md)
 
-**Evidence limits.** One scripted completion took 18.598 seconds including provider waits. That is an automation measurement. Independent student trials and fluent reviews are pending. The original assisted evaluation still stands at 3/6 under uneven budgets. Five controlled factual checks cover specific clean and planted examples. Neither set establishes general accuracy. Ten offline phrase cards provide fixed questions and role labels. They do not establish ten AI language workflows.
+**Evidence limits.** One scripted completion took 18.598 seconds including provider waits. That is an automation measurement. Independent student trials and fluent reviews are pending. The original assisted evaluation still stands at 3/6 under uneven budgets. Five controlled factual checks cover specific clean and planted examples. Neither set establishes general accuracy.
+
+**When the translation is uncertain** — The reader shows the English source alongside suggested wording. If key document terms cannot be matched, inspect the uncertain wording separately. A Tamil reply summary that drops a number is withheld while verified original steps remain available for review. Ten offline cards supply fixed questions, role labels and vocabulary for remaining steps. See the [offline checks](eval/final-acceptance.md). Fluent review is pending.
 
 ## Try it locally
 
@@ -59,7 +63,7 @@ Linux or WSL, Python 3.12 and [uv](https://docs.astral.sh/uv/). The initial sync
 git clone https://github.com/Sudharsan-M-16/mudichachu.git
 cd mudichachu
 uv sync --locked
-MUDICHACHU_MODE=offline uv run --offline uvicorn app.main:app --host 127.0.0.1 --port 8000 --no-access-log
+MUDICHACHU_MODE=offline uv run --offline uvicorn app.main:app --host 127.0.0.1 --port 8000 --no-proxy-headers --no-access-log
 ```
 
 Open [the local desk](http://127.0.0.1:8000). Try **Check details → Confirm & draft**. Change the internship deadline to “January 15,” check the retained year and confirm. Explain in Tamil, review and approve. Editing invalidates approval and readback. Offline mode uses fixtures for communication and manual checklist review. Arbitrary live speech and model generation require a [separately authorized local pilot](docs/PILOT.md). The documented run is closed.
@@ -70,6 +74,8 @@ Open [the local desk](http://127.0.0.1:8000). Try **Check details → Confirm & 
 | Local personal | Saved tasks in SQLite bound to a browser profile. Simulated office |
 | [Local accounts](docs/RUNBOOK.md#two-local-accounts) | Separate student and staff keys, one assigned office per identity, SQLite and expiring sessions |
 | Hosted live inference | Unavailable. Pages is static. The container rejects live mode on a public origin |
+
+For a [private sound check](docs/FIELD-TRIAL.md#device-only-sound-check), open **Check microphone & playback** below a fresh request in local offline mode. Play back a fictional sentence, then discard it. This test stays in the browser, uses no API credits and cannot transcribe speech.
 
 ## How it works
 
@@ -101,6 +107,8 @@ Save important work to My Desk. The working editor, approvals and audio expire w
 
 ## Reproduce
 
+The [acceptance report](eval/final-acceptance.md) covers 240 Python and 24 JavaScript tests, browser workflows, authenticated account isolation and the backup drill. The [older release results](eval/office-release.md) and [live pilot failures](eval/integrated-pilot.md) remain available.
+
 ```sh
 uv run --offline ruff check --isolated app eval tests scripts
 uv run --offline coverage run --branch --source=app -m pytest -q
@@ -116,4 +124,4 @@ Node 22+ is used for browser-module tests. Serve `dist` as the root to test the 
 
 [Architecture](docs/ARCHITECTURE.md) · [Runbook and rollback](docs/RUNBOOK.md) · [Status](docs/STATUS.md) · [Acceptance history](docs/ACCEPTANCE.md) · [Participant protocol](docs/FIELD-TRIAL.md) · [Demo guide](docs/SUBMISSION.md)
 
-Designed and built by Srisudharsan Mukundan for the Sarvam AI Year-End Hackathon, Stop Procrastinating. Pre-event planning included discussions with ChatGPT and Claude. Codex assisted implementation, testing and documentation. Organizer review and submission are separate.
+Designed and built by Srisudharsan Mukundan for the Sarvam AI Year-End Hackathon, Stop Procrastinating.
