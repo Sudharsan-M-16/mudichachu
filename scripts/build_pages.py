@@ -52,6 +52,8 @@ ASSETS = [
     ("docs/review-1440.png", "review-1440.png"),
 ]
 
+if target.resolve() != target:
+    raise SystemExit("Refusing linked output directory")
 if target.exists():
     shutil.rmtree(target)
 target.mkdir(parents=True, exist_ok=True)

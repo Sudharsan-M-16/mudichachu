@@ -25,7 +25,7 @@ from .domain import Strict, require
 from .provider import strict
 from .visitors import TTL, SessionEnded, require_current
 
-DEFAULT_DB = Path(".local/tasks.sqlite3")
+DEFAULT_DB = Path(os.environ.get("MUDICHACHU_DB", ".local/tasks.sqlite3"))
 SLUG = re.compile(r"[a-z0-9][a-z0-9_-]{1,31}")
 
 
