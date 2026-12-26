@@ -19,7 +19,7 @@ export function translation(parent,source,runtime,context='text') {
   el(privacy,'summary','Keep names unchanged')
   const names=el(el(privacy,'label','Names to keep · one per line'),'textarea','',{rows:2,maxlength:323,autocomplete:'off',spellcheck:'false'})
   el(privacy,'small','Use up to four exact names from the English text. The server substitutes markers for these names in this translation only. It cannot undo earlier sharing.')
-  el(form,'small','Shares the remaining English text with Mayura. Check conditions against the original. Translations are experimental.')
+  el(form,'small','Mayura receives the remaining English text. This reading aid can miss conditions or change the meaning.')
   const button=actionButton(form,'Share with Mayura',async()=>{
     if(button.disabled)return
     button.disabled=select.disabled=names.disabled=true
@@ -29,25 +29,39 @@ export function translation(parent,source,runtime,context='text') {
       const data=await runtime.translate(source,select.value+'-IN',keep)
       if(!panel.isConnected)return
       result.replaceChildren()
-      if(data.review_words?.length){
+      const language=select.value==='od'?'or':select.value
+      const missed=data.review_words?.length
+      const needsReview=missed||!['hi','ta'].includes(language)
+      if(needsReview){
         const warning=el(result,'div','',{className:'word-review'})
-        el(warning,'strong','Compare these words with the original')
-        el(warning,'p',data.review_words.join(' · '))
-        el(warning,'small','I couldn’t match these terms. Check their meaning before acting.')
+        el(warning,'strong',missed?'Compare these words with the original':'Meaning needs review')
+        if(missed)el(warning,'p',data.review_words.join(' · '))
+        el(warning,'small',missed?'These terms may be missing. Use the original instruction until you can check the meaning.':'There’s no vocabulary check for this language. Ask a fluent reader before acting.')
       }
-      el(result,'p',data.text,{lang:select.value==='od'?'or':select.value})
+      el(result,'b','Original instruction')
+      el(result,'p',source,{className:'translation-source',lang:'en'})
+      let target=result
+      if(needsReview){
+        target=el(result,'details')
+        el(target,'summary','Inspect uncertain wording')
+      }else el(result,'b','Suggested wording')
+      el(target,'p',data.text,{lang:language})
       if(data.locked?.length){
-        el(result,'b','Keep with this instruction · original wording')
-        for(const value of data.locked)el(result,'p',value,{lang:'en'})
+        el(target,'b','Read together with these original details')
+        for(const value of data.locked)el(target,'p',value,{lang:'en'})
       }
       el(result,'small','Mayura · Reading aid only. No task or date changed.')
     }catch(error){result.textContent=error.message}
     finally{select.disabled=button.disabled=names.disabled=false}
   },'light')
   const result=el(panel,'div','',{role:'status'})
+  if(source.length>1000){
+    button.disabled=true
+    result.textContent='This passage is over the 1,000-character limit. Review the original.'
+    return
+  }
   names.oninput=()=>result.replaceChildren()
   select.onchange=()=>{counterLanguage(select.value==='od'?'or':select.value);result.replaceChildren()}
-  if(source.length>1000){button.disabled=true;result.textContent='Choose a shorter passage of up to 1,000 characters.'}
 }
 
 function limitImage(bytes){

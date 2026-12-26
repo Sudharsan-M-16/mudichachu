@@ -217,6 +217,9 @@ details[open]>summary:after{content:'−'}
 .translate-panel [lang]{color:var(--ink);font-family:var(--sans);font-size:1.1rem;line-height:1.9}
 .translate-panel :is(button,select){margin-bottom:12px}
 .translate-panel [role=status]:not(:empty){background:var(--mint);padding:16px;border-radius:10px;overflow-wrap:anywhere}
+.translate-panel [role=status] b{display:block;color:var(--green);margin-top:12px}
+.translate-panel .translation-source{white-space:pre-wrap;border-inline-start:3px solid var(--leaf);padding-inline-start:12px}
+.translate-panel [role=status] details[open]>summary:after{content:'−'}
 #consent input{flex:none}
 @media(max-width:740px){
  .office-layout,.account-gate{grid-template-columns:minmax(0,1fr);gap:22px}

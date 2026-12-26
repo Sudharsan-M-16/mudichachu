@@ -22,6 +22,12 @@ SUPPORTED_LANGS = (
 MODES = ("formal", "modern-colloquial", "classic-colloquial", "code-mixed")
 
 TOKEN_PATTERN = re.compile(r"__M(\d+)__")
+COUNT_WORD = (
+    r"(?:zero|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|"
+    r"thirteen|fourteen|fifteen|sixteen|seventeen|eighteen|nineteen|twenty|thirty|"
+    r"forty|fifty|sixty|seventy|eighty|ninety|hundred|thousand|lakh|crore|dozen)"
+)
+COUNT_PATTERN = rf"\b{COUNT_WORD}(?:[ -]{COUNT_WORD})*\b"
 PROTECTED_SPAN = re.compile(
     r"(?:₹\s*(?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d{1,2})?|"
     r"\b(?:INR|Rs\.?)\s*(?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d{1,2})?|"
@@ -29,7 +35,7 @@ PROTECTED_SPAN = re.compile(
     r"\b\d{1,2}(?:st|nd|rd|th)?\s+(?:January|February|March|April|May|June|July|August|September|October|November|December)\s+\d{4}\b|"
     r"\b(?:January|February|March|April|May|June|July|August|September|October|November|December)\s+\d{1,2}(?:st|nd|rd|th)?,?\s+\d{4}\b|"
     r"\b\d{1,2}(?::\d{2})?\s*(?:am|pm)\b|"
-    r"\d+(?:[.,:/-]\d+)*)",
+    r"\d+(?:[.,:/-]\d+)*|" + COUNT_PATTERN + ")",
     re.IGNORECASE,
 )
 
@@ -292,6 +298,7 @@ def unmask_and_verify(translated: str, values: list[str], target_lang: str) -> s
     require(
         not INVISIBLE.search(residual)
         and not re.search(r"\d|₹|\b(?:INR|Rs)\b|__\s*m", residual, re.IGNORECASE)
+        and not re.search(COUNT_PATTERN, residual, re.IGNORECASE)
         and not any(c.isnumeric() for c in residual)
         and not COUNT_WORDS.get(target_lang, set()).intersection(
             re.split(r"[\s,;:!?।.()]+", residual)
@@ -368,6 +375,16 @@ class Mayura:
         )
         prose, locked = translation_parts(text.strip())
         masked, values = mask_protected(prose, keep)
+        # The application calls this route with an English source contract.
+        # Permit explicitly masked names, never relabel visible Indic prose as English.
+        if source_lang == "en-IN":
+            letters = [c for c in TOKEN_PATTERN.sub("", masked) if c.isalpha()]
+            require(
+                letters
+                and all(unicodedata.name(c, "").startswith("LATIN ") for c in letters),
+                "source_language",
+                "input",
+            )
         require(len(masked) <= 1000, "size", "input")
 
         payload = {

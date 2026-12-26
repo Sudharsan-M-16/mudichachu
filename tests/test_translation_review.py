@@ -143,3 +143,48 @@ def test_negative_reading_aid_keeps_terminal_date_and_never_publishes_reversal(
     )
     assert response.status_code == 200
     assert response.json()["locked"] == ["before 22 May 2033"]
+
+
+def test_reading_aid_preserves_spelled_out_counts_or_withholds_translation(
+    tmp_path, monkeypatch
+):
+    captured = []
+
+    def stub(req):
+        captured.append(json.loads(req.content)["input"])
+        return httpx.Response(200, json={"translated_text": "ரசீதைக் கொண்டு வாருங்கள்."})
+
+    c, _, _ = live_fixture(tmp_path, monkeypatch, stub)
+    result = translate(c, "Bring two copies of the receipt.")
+    assert result.status_code == 422
+    assert "ரசீ" not in result.text
+    assert captured == ["Bring __M0__ copies of the receipt."]
+
+
+def test_unsupported_source_language_and_negation_fail_before_sharing(
+    tmp_path, monkeypatch
+):
+    sent = []
+
+    def stub(req):
+        sent.append(req.url.path)
+        return httpx.Response(200, json={"translated_text": "रसीद लाएँ।"})
+
+    c, _, _ = live_fixture(tmp_path, monkeypatch, stub)
+    for source in ("ரசீது தேவையில்லை.", "रसीद मत लाएँ।", "Bring the ID. கட்டணம் வேண்டாம்."):
+        refused = translate(c, source, target="hi-IN")
+        assert refused.status_code == 422 and "English" in refused.json()["error"]
+    assert not sent
+
+
+def test_selected_native_names_remain_private_in_an_english_instruction(
+    tmp_path, monkeypatch
+):
+    def stub(req):
+        assert json.loads(req.content)["input"] == "Show the receipt to __M0__."
+        return httpx.Response(200, json={"translated_text": "__M0__ को रसीद दिखाएँ।"})
+
+    c, _, _ = live_fixture(tmp_path, monkeypatch, stub)
+    response = translate(c, "Show the receipt to அருண்.", ["அருண்"], target="hi-IN")
+    assert response.status_code == 200
+    assert "அருண்" in response.json()["text"]

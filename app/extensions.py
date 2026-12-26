@@ -182,17 +182,17 @@ def register(app, provider, *, public: bool, facts_fn, accounts=False):
                 )
             }
         except (ValueError, TypeError, KeyError, RecursionError) as exc:
-            return JSONResponse(
-                {
-                    "category": exc.category
-                    if isinstance(exc, Violation)
-                    else "validation",
-                    "error": "Use up to four exact names from the instruction. Avoid duplicate or overlapping names."
-                    if isinstance(exc, Violation) and exc.field == "keep"
-                    else "Could not verify this translation. Check the original text and any conditions.",
-                },
-                422,
-            )
+            error = "Could not verify this translation. Check the original text and any conditions."
+            category = "validation"
+            if isinstance(exc, Violation):
+                category = exc.category
+                if exc.field == "keep":
+                    error = "Use up to four exact names from the instruction. Avoid duplicate or overlapping names."
+                elif category == "source_language":
+                    error = "Use an English source. Mark exact names to keep. Nothing was shared with Mayura."
+                elif exc.field == "input" and category in {"condition", "polarity"}:
+                    error = "Check the original for conditions or negative instructions. Nothing was shared with Mayura."
+            return JSONResponse({"category": category, "error": error}, 422)
         except (Unavailable, TimeoutError):
             return JSONResponse(
                 {"error": "Translation unavailable. The original text is unchanged."},
