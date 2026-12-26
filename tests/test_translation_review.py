@@ -81,3 +81,65 @@ def test_missing_document_cues_are_flagged_with_original_instructions(
     assert set(first["review_words"]) == {"original", "ID", "signed", "form"}
     assert first["locked"] == ["by 2 PM on 21 August 2033"]
     assert not translate(c, original, target="hi-IN").json()["review_words"]
+
+
+def test_opposing_instructions_do_not_share_one_polarity_check(tmp_path, monkeypatch):
+    """A retained 'no' on the wrong sentence must not certify the whole reply."""
+    sent = []
+
+    def stub(req):
+        sent.append(req)
+        return httpx.Response(
+            200,
+            json={"translated_text": "படிவத்தை சமர்ப்பிக்க வேண்டாம். கட்டணம் செலுத்துங்கள்."},
+        )
+
+    client, _, _ = live_fixture(tmp_path, monkeypatch, stub)
+    for source in (
+        "Submit the form. Do not pay the fee.",
+        "Do not send the form but bring the receipt.",
+        "Do not pay or sign anything.",
+        "Do not bring ID\nPrint the receipt.",
+        "Do not upload the form unless they call.",
+    ):
+        r = translate(client, source)
+        assert r.status_code == 422 and "கட்டணம்" not in r.text
+    assert not sent
+
+
+def test_quantity_words_invisible_script_and_damaged_markers_fail_closed():
+    import pytest
+
+    from app.translation import unmask_and_verify
+
+    for target, sample in (
+        ("hi-IN", "कृपया पाँच प्रतियाँ लाएँ।"),
+        ("ta-IN", "இரண்டு நகல்கள் கொண்டு வாருங்கள்."),
+        ("hi-IN", "Send this message. ।"),
+        ("ta-IN", "Submit the file ி"),
+        ("ta-IN", "கட்டணம் __M__"),
+        ("hi-IN", "कृपया दें\u2060"),
+    ):
+        with pytest.raises(ValueError):
+            unmask_and_verify(sample, [], target)
+    for target, text in (
+        ("hi-IN", "कलम साथ लाएँ।"),
+        ("ta-IN", "நகல்களை மட்டும் அனுப்பவும்."),
+    ):
+        assert unmask_and_verify(text, [], target) == text
+
+
+def test_negative_reading_aid_keeps_terminal_date_and_never_publishes_reversal(
+    tmp_path, monkeypatch
+):
+    def stub(req):
+        return httpx.Response(200, json={"translated_text": "कृपया मूल फॉर्म जमा न करें।"})
+
+    client, _, _ = live_fixture(tmp_path, monkeypatch, stub)
+    response = translate(client, "Submit the original form.", target="hi-IN")
+    assert response.status_code == 422
+    response = translate(
+        client, "Do not submit the original form before 22 May 2033.", target="hi-IN"
+    )
+    assert response.status_code == 200
+    assert response.json()["locked"] == ["before 22 May 2033"]

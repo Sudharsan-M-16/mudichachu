@@ -20,7 +20,7 @@ const months=[
   'ஜனவரி பிப்ரவரி மார்ச் ஏப்ரல் மே ஜூன் ஜூலை ஆகஸ்ட் செப்டம்பர் அக்டோபர் நவம்பர் டிசம்பர்',
   'जनवरी फरवरी मार्च अप्रैल मई जून जुलाई अगस्त सितंबर अक्टूबर नवंबर दिसंबर',
 ].map(set=>set.split(' '))
-const uncertain=/\b(?:not|if|only|or|unless|except|without|never|no|instead|after|until|cancel\w*|ignore|approve|disregard|estimated|possibly|tomorrow|today|next|friday|monday|sunday|tuesday|wednesday|saturday|thursday)\b|n['’]t|வேண்டா|கூடா|இல்லை|அல்லது|என்றால்|மட்டும்|ரத்து|नहीं|मत\s|यदि|अगर|या\s|रद्द/iu
+const uncertain=/\b(?:not|if|only|or|unless|except|without|never|no|instead|after|until|cancel\w*|postpon\w*|wrong|change\w*|revis\w*|ignore|approve|disregard|estimated|possibly|tomorrow|today|next|friday|monday|sunday|tuesday|wednesday|saturday|thursday)\b|n['’]t|வேண்டா|கூடா|இல்லை|அல்லது|என்றால்|மட்டும்|ரத்து|ாதீ|ாமல்|नहीं|(?:^|\s)(?:मत|न|ना|या)\s|यदि|अगर|रद्द/iu
 const inWords=/(?:^|\s)(\d{1,2})\s+([\p{L}\p{M}]+)\s+(20\d\d)(?=$|[\s.।])/u
 const iso=/(?:^|\s)(20\d\d-\d\d-\d\d)(?=$|[\s.।])/u
 
@@ -50,11 +50,15 @@ function reviewDate(task,today){
     ['unclear','rejected'].includes(reply.kind)||task.ticket?.status==='rejected')return
   const source=reply.source
   if(typeof source!=='string'||source.length>1200||uncertain.test(source)||
-    /[\x00-\x09\x0b-\x1f\u202a-\u202e\u2066-\u2069]/.test(source))return
+    /[\x00-\x09\x0b-\x1f\x7f\u200b\u200e\u200f\u2028-\u202e\u2060-\u2069\ufeff]/.test(source))return
   const dated=reply.quotes.filter((q,i)=>task.checked?.[i]===false && /\d/.test(q))
   if(dated.length!==1)return
   const quote=dated[0].trim()
-  if(!source.includes(quote)||/\d/.test(source.replace(quote,'')))return
+  // An inline quotation can be an old or withdrawn instruction. Allow only
+  // a complete line, optionally alongside a simple undated document request.
+  const lines=source.split('\n').map(line=>line.trim()).filter(Boolean)
+  if(!lines.includes(quote)||/\p{N}/u.test(source.replace(quote,'')))return
+  if(lines.some(line=>line!==quote&&!/^(?:please )?(?:bring|present|show|submit) (?:(?:your|the|an?) )?(?:(?:original|signed) )?(?:student ID|ID|identity card|receipt|invoice|(?:application )?form)\.?$/i.test(line)))return
   const date=instructionDate(quote)
   const bound=day(task.facts?.find(f=>f.role==='application_deadline')?.value)
   if(!date||date<=today||[bound,day(task.deadline)].some(limit=>limit&&date>limit))return

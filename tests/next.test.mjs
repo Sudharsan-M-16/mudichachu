@@ -93,3 +93,20 @@ test('only single, unambiguous action dates qualify in three scripts',()=>{
     '1 மார்ச் 2032 அன்று கொண்டு வர வேண்டாம்.', '1 मार्च 2032 को पहचान पत्र नहीं लाएँ।'
   ])assert.equal(offer(input),undefined,input)
 })
+
+test('a quoted date cannot escape a correction, condition or an unreviewed second date',()=>{
+  const q='Bring the receipt on 6 July 2032.'
+  const offer=(source,quote=q)=>guidance({stage:'Action required',checked:[false],
+    reply:{source,quotes:[quote]}},today)?.reviewDate
+  for(const source of [
+    'Disregard this old message: '+q,
+    'The earlier instructions were wrong: '+q,
+    q+'\nDate revised to ७ जुलाई २०३२.',
+    q+'\nமேலே உள்ள தேதியைப் பயன்படுத்தாதீர்கள்.',
+    q+'\nकृपया इसे जमा न करें।',
+    q+'\nOnly if your claim is approved.',
+    q+'\nThe trip is postponed.',
+    'Bring the receipt on 6 July 2032.\u200b',
+  ])assert.equal(offer(source),undefined,source)
+  assert.equal(offer('Bring your ID.\n'+q)?.suggested,'2032-07-05')
+})

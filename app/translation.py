@@ -56,15 +56,68 @@ SCRIPT_RANGES = {
 
 NEGATIONS = {
     "ta-IN": r"வேண்டா|இல்லை|கூடா|முடியா|மாட்ட|தேவையில்லை|ாதீ|ாமல்|க்காத|யாத",
-    "hi-IN": r"नहीं|मत|नही|न करें|ना करें|बिना",
+    "hi-IN": r"नहीं|नही|बिना|(?:^|\s)(?:मत|न|ना)(?:\s|$)",
 }
 NEGATIVE_SOURCE = re.compile(
     r"\b(?:not|never|no|without|cannot)\b|n['’]t\b", re.IGNORECASE
 )
 CONDITIONS = re.compile(
-    r"\b(?:if|unless|except|provided that|subject to|only when|otherwise)\b",
+    r"\b(?:if|unless|except|provided that|subject to|only when|only after|otherwise)\b",
     re.IGNORECASE,
 )
+# A polarity comparison on the whole text cannot locate a negation inside it.
+# Withhold multi-clause negatives before dispatch instead of returning one
+# translated instruction which might have the right words in the wrong order.
+CLAUSE_BREAK = re.compile(
+    r"[\n\r;:!?।]|[.,](?!\d)|\b(?:or|and|but|then|however|instead|yet)\b", re.IGNORECASE
+)
+INVISIBLE = re.compile(
+    r"[\x00-\x09\x0b-\x1f\x7f\u200b\u200e\u200f\u2028-\u202e\u2060-\u2069\ufeff]"
+)
+COUNT_WORDS = {
+    "hi-IN": {
+        "शून्य",
+        "दो",
+        "तीन",
+        "चार",
+        "पाँच",
+        "पांच",
+        "छह",
+        "छः",
+        "सात",
+        "आठ",
+        "नौ",
+        "दस",
+        "सौ",
+        "हज़ार",
+        "हजार",
+        "लाख",
+        "करोड़",
+    },
+    "ta-IN": {
+        "பூஜ்யம்",
+        "இரண்டு",
+        "மூன்று",
+        "நான்கு",
+        "ஐந்து",
+        "ஆறு",
+        "ஏழு",
+        "எட்டு",
+        "ஒன்பது",
+        "பத்து",
+        "நூறு",
+        "ஆயிரம்",
+        "லட்சம்",
+        "கோடி",
+    },
+}
+
+
+def single_negative(text):
+    return (
+        not CLAUSE_BREAK.search(text.strip().rstrip(".!?।"))
+        and len(NEGATIVE_SOURCE.findall(text)) == 1
+    )
 
 
 def check_polarity(source, translation, language):
@@ -77,6 +130,16 @@ def check_polarity(source, translation, language):
             "polarity",
             "translated_text",
         )
+        if negative:
+            body = translation.strip().rstrip(".!?।")
+            require(
+                not CLAUSE_BREAK.search(body)
+                and not re.search(
+                    r"ஆனால்|மற்றும்|அல்லது|लेकिन|परंतु|अथवा|(?:^|\s)(?:और|या)\s", body
+                ),
+                "polarity",
+                "translated_text",
+            )
     else:
         require(not negative, "polarity", "input")
 
@@ -227,15 +290,17 @@ def unmask_and_verify(translated: str, values: list[str], target_lang: str) -> s
     )
     residual = TOKEN_PATTERN.sub("", translated)
     require(
-        not re.search(
-            r"\d|₹|\b(?:INR|Rs)\b|[\x00-\x09\x0b-\x1f\u202a-\u202e\u2066-\u2069]",
-            residual,
+        not INVISIBLE.search(residual)
+        and not re.search(r"\d|₹|\b(?:INR|Rs)\b|__\s*m", residual, re.IGNORECASE)
+        and not any(c.isnumeric() for c in residual)
+        and not COUNT_WORDS.get(target_lang, set()).intersection(
+            re.split(r"[\s,;:!?।.()]+", residual)
         ),
         "invented_quantity",
         "translated_text",
     )
     require(
-        bool(SCRIPT_RANGES[target_lang].search(residual)),
+        any(c.isalpha() and SCRIPT_RANGES[target_lang].fullmatch(c) for c in residual),
         "wrong_script",
         "translated_text",
     )
@@ -293,9 +358,11 @@ class Mayura:
             isinstance(text, str) and 0 < len(text.strip()) <= 1000, "size", "input"
         )
 
+        require(not INVISIBLE.search(text), "control", "input")
         require(not CONDITIONS.search(text), "condition", "input")
         require(
-            not NEGATIVE_SOURCE.search(text) or target_lang in NEGATIONS,
+            not NEGATIVE_SOURCE.search(text)
+            or (target_lang in NEGATIONS and single_negative(text)),
             "polarity",
             "input",
         )
