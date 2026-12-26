@@ -134,16 +134,40 @@ def run():
             "/original/tasks.sqlite3",
             "/data/tasks.sqlite3",
         )
-        for which in [desks, recovery]:
+        rotated = json.loads(
+            docker(
+                "run",
+                "--rm",
+                "--network=none",
+                *options(recovery),
+                "--entrypoint",
+                PYTHON,
+                IMAGE,
+                "-c",
+                "from app.accounts import rotate,ready,DEFAULT_DB;import json;"
+                "assert not ready(DEFAULT_DB);"
+                'print(json.dumps([rotate(DEFAULT_DB,k) for k in ("one","two")]))',
+            )
+        )
+        for which, access in [(desks, keys), (recovery, rotated)]:
             with installation(which) as c:
                 c.cookies.set("mudichachu", previous)
                 assert not c.get("/api/state").raise_for_status().json()["account"]
-                login(c, keys[0])
+                if which == recovery:
+                    c.headers["X-Nonce"] = (
+                        c.get("/api/state").raise_for_status().json()["nonce"]
+                    )
+                    for old in keys:
+                        assert (
+                            c.post("/api/account/login", json={"key": old}).status_code
+                            == 401
+                        )
+                login(c, access[0])
                 assert [row["text"] for row in tasks(c)] == [title]
-                login(c, keys[1])
+                login(c, access[1])
                 assert tasks(c) == []
     print(
-        "PASS private volume, non-root service, role login, restart, stale session and restored backup"
+        "PASS private volume, non-root service, role login, restart, stale session and restored backup with replacement keys"
     )
 
 

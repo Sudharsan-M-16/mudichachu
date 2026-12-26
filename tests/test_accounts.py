@@ -336,3 +336,34 @@ def test_expired_while_planning_never_returns_the_plan(tmp_path):
     )
     assert r.status_code == 401 and "travel bill" not in r.text
     assert not editor(c)["account"]
+
+
+def test_backup_cannot_reactivate_a_revoked_login_and_keeps_ticket(tmp_path):
+    from app.accounts import lookup, ready, revoke, rotate
+    from scripts.backup_tasks import backup_sqlite
+
+    path, codes = seed(tmp_path)
+    original = create(task_path=path, accounts=True)
+    student = login(original, codes[0])
+    s = approved(student)
+    post(student, "submit_ticket", 2, index=0, digest=s["digest"])
+    target = tmp_path / "recovery.db"
+    result = backup_sqlite(path, target)
+    assert lookup(path, codes[0]) and lookup(path, codes[2])
+    revoke(path, "learner21")
+    assert not any(lookup(target, code) for code in codes)
+    assert not ready(target)
+    assert result["disabled_logins"] == len(codes)
+    assert result["desk_rows"] == 1 and (target.stat().st_mode & 0o777) == 0o600
+
+    recovered = create(task_path=target, accounts=True)
+    assert login(recovered).get("/ready").status_code == 503
+    key = rotate(target, "learner21")
+    current = login(recovered, key)
+    assert current.get("/ready").status_code == 200
+    assert post(current, "list")["items"][0]["digest"] == s["digest"]
+    recovered_staff = login(recovered, rotate(target, "registrar"))
+    ticket = staff(recovered_staff)[0]
+    assert ticket["status"] == "received" and ticket["body"] == s["body"]
+    assert lookup(target, codes[0]) is None
+    assert lookup(path, key) is None

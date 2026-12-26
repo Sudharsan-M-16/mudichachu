@@ -1,4 +1,4 @@
-"""Atomic SQLite backup and integrity check helper for local Pending Desk data."""
+"""Create a private desk snapshot with account access disabled in the copy."""
 
 import argparse
 import os
@@ -35,6 +35,18 @@ def _snapshot(source, dest):
             raise RuntimeError(f"Source integrity check failed: {check}")
         with closing(sqlite3.connect(dest)) as dst_db:
             src_db.backup(dst_db)
+            # An older database must never revive a key revoked after the backup.
+            # Work only on the private copy, before it is linked at its final name.
+            disabled = 0
+            if dst_db.execute(
+                "SELECT 1 FROM sqlite_master WHERE type='table' AND name='accounts'"
+            ).fetchone():
+                dst_db.execute("PRAGMA secure_delete=ON")
+                with dst_db:
+                    disabled = dst_db.execute(
+                        "UPDATE accounts SET credential=NULL, expires=0, generation=generation+1"
+                        " WHERE credential IS NOT NULL"
+                    ).rowcount
             dst_check = dst_db.execute("PRAGMA integrity_check").fetchone()[0]
             if dst_check != "ok":
                 raise RuntimeError(f"Backup integrity check failed: {dst_check}")
@@ -47,12 +59,17 @@ def _snapshot(source, dest):
                 else 0
             )
     os.chmod(dest, 0o600)
-    return {"schema_version": version, "integrity": "ok", "desk_rows": count}
+    return {
+        "schema_version": version,
+        "integrity": "ok",
+        "desk_rows": count,
+        "disabled_logins": disabled,
+    }
 
 
 def main():
     parser = argparse.ArgumentParser(
-        description="Back up the local Mudichachu SQLite desk."
+        description="Back up the trusted local SQLite desk. Restored accounts need fresh keys."
     )
     parser.add_argument("source", type=Path)
     parser.add_argument("destination", type=Path)
