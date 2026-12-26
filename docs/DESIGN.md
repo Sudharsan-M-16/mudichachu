@@ -1,5 +1,7 @@
 # Writing desk · browser review
 
+For the latest release, see the [browser observations](../eval/office-release.md#browser-and-interaction-evidence) and [screen tour](https://sudharsan-m-16.github.io/mudichachu/#demo). The checks below refer to the earlier writing desk.
+
 |Viewport|Before|Request|Corrected email|
 |---|---|---|---|
 |Desktop|[1440](before-1440.png)|[1440](start-1440.png)|[1440](review-1440.png)|

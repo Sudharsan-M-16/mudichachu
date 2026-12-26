@@ -1,91 +1,71 @@
-# Mudichachu Architecture & Engineering Decisions
+# How an approved message becomes a finished task
 
-## Unified Product Architecture
-
-Mudichachu runs **one canonical interactive frontend** (`web/core/`) across two clearly isolated operating modes:
+[Walk through both roles](https://sudharsan-m-16.github.io/mudichachu/#demo) · [Service contracts and language evidence](CAPABILITIES.md) · [Operations](RUNBOOK.md)
 
 ```mermaid
-flowchart LR
-  subgraph UI["Canonical Frontend (web/core/)"]
-    T["tokens.css + self-hosted fonts"]
-    M["model.mjs (catalog, safe DOM, local notice parser)"]
-    D["desk-ui.mjs (Pending Desk, capabilities, workflows, notice & advisory views)"]
-    R["runtime.mjs (adapter contract)"]
-  end
-
-  subgraph Demo["Demo Mode (GitHub Pages / ?mode=demo)"]
-    DA["demo-adapter.mjs (mudichachu:demo:tasks:v2)"]
-    DS["demo-story.mjs (replayable fictional state)"]
-  end
-
-  subgraph Live["Live / Local Backend Mode (FastAPI)"]
-    LA["live-adapter.mjs (X-Nonce, version, digest)"]
-    API["app/main.py + app/tasks.py + app/extensions.py"]
-    DB["SQLite (schema v1, secure_delete, 0600)"]
-    SV["Sarvam Adapters (Saaras · 105B · Bulbul · Doc AI* · Mayura* · Prism*)"]
-  end
-
-  UI --> R
-  R --> DA
-  DA --> DS
-  R --> LA
-  LA --> API
-  API --> DB
-  API --> SV
+flowchart TB
+    Browser[Browser and shared desk UI] --> Mode{Which runtime?}
+    Mode -->|Pages| Fixture[Fictional examples and local rules]
+    Fixture --> Local[Browser storage]
+    Mode -->|Private installation| HTTP[Exact origin, session and nonce]
+    HTTP --> Seats{Role and office}
+    Seats -->|Student or personal| Editor[Working revision in memory]
+    Editor --> Verify[Evidence and correction preview]
+    Verify --> Review[Render facts, review and approve]
+    Review -->|Explicit save| Desk[Private SQLite desk]
+    Review -->|User action| Handoff[Copy or open draft]
+    Desk -->|Approved snapshot only| Ticket[Versioned office ticket]
+    Seats -->|Assigned staff| Queue[Office projection]
+    Ticket --> Queue
+    Queue -->|Review and commit reply| Ticket
+    Ticket -->|Pending student review| Plan[Checklist proposal]
+    Plan -->|Accept| Desk
+    Editor -. Consent in local live mode .-> Guard[Durable attempt reservation]
+    Plan -. Optional reply analysis .-> Guard
+    Guard --> Sarvam[Service adapters]
+    Sarvam --> Verify
 ```
 
-`*` Document AI, Mayura, and Prism have **offline contract-tested adapters**; live calls remain disabled until explicitly authorized by the owner.
+## State and authority
 
-### Operating Mode Isolation Guarantees
-- **Demo mode (`connect-src 'none'` on Pages, or `/?mode=demo`)**: stores the demo desk under `mudichachu:demo:tasks:v2` and Pages example progress under `mudichachu:desk:v1`, never calls `fetch`, never touches backend session cookies, and displays `Demo · Simulated · No API calls`.
-- **Local Backend mode (`MUDICHACHU_MODE=offline`)**: exercises the real FastAPI security, revision, digest, SQLite persistence, and notice-parsing boundaries with deterministic fixtures (`Offline` pill).
-- **Live mode (`MUDICHACHU_MODE=live`)**: dispatches only with explicit `GRANT_CONFIRMED=yes`, `MUDICHACHU_PILOT=1`, cumulative ledger reservation before dispatch, and zero automatic retries (`Live` pill). Errors never silently degrade to fake AI success.
+1. **Capture.** Speech and photo previews stay in the browser until shared. Text, speech transcripts and notice extractions are evidence. A model cannot call tools or set approval. The planner validates each proposed quote against its original location and checks the gaps between quotes. A person selects, revises or drops each proposed task. Original words remain private context even after editing the title.
+2. **Resolve.** When two sources disagree about the same role, show both. Bind the notice proposal to this editor state. Confirming requires a choice, or deliberately setting that notice aside. Unclear dates, incomplete years or multiple candidates need review. A fee is different from a reimbursement claim.
+3. **Write.** The [domain checks](../app/domain.py) associate amounts and dates with their roles. [Structured drafting](../app/structured.py) separates protected text from prose. If composition fails, the user can repair the request line. The server checks the assembled subject and body. A correction preview preserves the old year only for an already confirmed value of the same role. Editing invalidates approval and audio. No model score substitutes for a human decision.
+4. **Act.** The browser can retrieve the exact approved copy. A task-linked draft also requires the current owner, desk version and index. A selected intention can become an approved request on the same task. A subsequent response is a new message. Preparing a mail link, reporting it sent, sharing with this installation and closing a task are distinct actions.
+5. **Receive.** The office reads a projection of the submitted subject, body, student handle, application deadline, status, events and pending flag. It does not receive the private desk JSON. A response is a separate event. The student sees the original text and reviews the proposed checklist. Accepting clears an obsolete reminder and carries forward earlier unfinished quotes. A rejected summary cannot erase the source.
+6. **Finish.** Pending replies, earlier obligations and unchecked steps prevent premature completion. For an assigned office the decision must be resolved or rejected first. Rejection can be acknowledged as a closed outcome without implying approval. The student chooses whether to reopen. Cancelled tasks disappear from the office queue. Deleting a task also removes its ticket from the active database.
 
-## Approval and simulated office
+## Office protocol
 
-A desk belongs to one browser profile. A ticket lives inside its originating task. One transaction checks the expected desk version and writes both records. This avoids a second identity store or a cross-account message queue for a simulation. Public examples reconstruct valid transitions before producing a snapshot. Local snapshots require the server’s approved digest. Neither adapter trusts a supplied message body as proof of approval.
-
-```text
-Approved snapshot → received → seen → needs information → resolved or rejected
-                                 └→ resolved or rejected
-Office reply → pending review → selected checklist → user confirms completion
-```
-
-The desk version guards competing writes. A ticket revision counts office events. The immutable request, bounded ticket history and pending text remain attached to the task. Accepting the exact pending source records the ticket revision and clears the old reminder. Earlier open items carry forward. Resolving a ticket never approves an email or checks off the student's work. Cancel clears the reminder. Reopen restores the previous nonterminal state. The app keeps 40 tasks, 20 office events per ticket, 30 recent task events and up to four older reply snapshots per task. This is personal history, unsuitable for a regulated audit trail.
-
-SQLite is single-node, with a hashed browser cookie identifier and 30-day expiry cleaned opportunistically. Profile access grants access to its saved data. The public demo uses same-origin browser storage and Web Locks where supported. Clear both data sets on a shared device. Reloading preserves saved changes only. Production staff access would require authenticated roles, tenant-bound authorization and independently durable auditing.
-
-## Architecture Decision Records (ADRs)
-
-| ADR | Decision | Alternative Considered | Trade-off / Justification |
-|---|---|---|---|
-| ADR-01 | Vanilla ES modules + CSS tokens (`web/core/`) shared between FastAPI & Pages | React + Vite + npm build | Zero bundle/dependency churn, strict CSP with zero inline scripts, instant `node --test` and clean-clone CI. |
-| ADR-02 | FastAPI + single-process SQLite (`PRAGMA user_version=1`, `secure_delete=ON`) | Postgres + Redis + Celery | Appropriate for trusted loopback single-owner persistence; atomic backup via `scripts/backup_tasks.py`. Multi-tenant hosting would require Postgres/auth/IAM. |
-| ADR-03 | Verbatim quote + protected token validation (`app/insights.py`) | Naive `quote in source` check | Rejects clipped INR amounts (`₹750` from `₹7500`), dropped negations (`not`, `வேண்டாம்`, `नहीं`), reordered spans, and invented digits in Tamil explanations. |
-| ADR-04 | Explicit `desk_owner` cookie format check + server-minted preview ownership | Client-chosen cookie value | Mitigates session/cookie fixation while preserving separate browser profile desks. |
-| ADR-05 | Linked follow-up/response drafts (`prepare_task`) preserve `nonce`, clear approval/audio, bind to desk `version` | Copying draft text manually | Prevents stale approvals, keeps confirmed dates/roles intact, invalidates draft on intervening reply or task edit (HTTP 409). |
-| ADR-06 | Magic-byte upload validation + untrusted prompt-injection warnings | Extension-based upload trusting | Rejects HTML/SVG/JS-PDF/null-byte/traversal uploads and surfaces adversarial notice text without executing it. |
-| ADR-07 | Offline contract adapters for Document AI, Mayura, Prism + `GET /api/capabilities` | Hardcoded "coming soon" mocks | Fake transports verify selected request and response shapes. Live dispatch, access and billing controls remain separate work. |
-
-## Threat Model Summary
-
-| Surface | Threat | Mitigation |
+| Starting state | Authorized action | Result |
 |---|---|---|
-| Browser / DOM | XSS from untrusted notice, reply, or subject | Safe DOM creation (`textContent`), zero untrusted `innerHTML`, strict CSP (`default-src 'self'`, `connect-src 'none'` on Pages). |
-| Session / CSRF | Cross-origin mutation, cookie fixation, replay | Exact `Host`/`Origin` check, per-session `X-Nonce`, `HttpOnly; SameSite=Strict` cookies, 43-char base64url `desk_owner` check. |
-| State / Approval | Stale approval, silent edit, lost checklist item | Revision + SHA-256 digest binding; edits clear approval/audio; `outstanding` items carry across replies; `linked_current` returns HTTP 409 on intervening task changes. |
-| Uploads / Notices | Polyglot files, SVG/HTML, prompt injection | Magic-byte validation (`%PDF-`, PNG, JPEG, UTF-8 plain text), `/JavaScript` PDF rejection, size caps, `INJECTION_PATTERNS` advisory warning; text never executed as instructions. |
-| Provider Billing | Runaway loops / unauthorized spend | Pre-dispatch `fcntl`-locked ledger (`.local/calls.json`), zero retries, persistent block on `401/402/403`, optional DynamoDB atomic debit prototype (`app/budget.py`). |
-| Persistence | Schema mismatch or corrupt DB | `PRAGMA user_version` fail-closed check (HTTP 503), `PRAGMA integrity_check` in `scripts/backup_tasks.py`, `0600` file permissions, 30-day TTL purge. |
-| Enterprise Scope | Overclaiming IAM/multi-tenancy | Explicitly labelled **single-owner workflow demonstration** (`GET /api/workflows`, `GET /api/capabilities`). No SSO/RBAC/multi-tenant database claimed. |
+| Saved, approved, no ticket | Student confirms the exact snapshot for their unit | Received |
+| Received | Assigned staff mark seen | Seen |
+| Seen or needs information | Assigned staff preview and share one decision and reply | Needs information, resolved or rejected, with student review pending |
+| Pending | Student reviews the matching source and confirms steps | Pending flag clears, decision remains |
+| Needs information | Student shares a separately approved response bound to that ticket version | Received, with new shared event |
+| Resolved or rejected | Student requests another review | Received, original snapshot retained |
+| Final decision and no open steps | Student marks complete | Private task completed |
 
-## Sarvam Integration Matrix
+The [task API](../app/tasks.py) uses a desk version for optimistic concurrency. A preview also requires the same account, version and random preview token. [Staff commands](../app/accounts.py) run under a SQLite write transaction with a ticket version and unit predicate. They increment the private desk version so that a stale student tab cannot overwrite a response. A student never supplies their own role or target unit. Stale writes return 409. Refresh and review the new data before deciding again.
 
-| Product | Endpoint | Status | Job |
-|---|---|---|---|
-| Saaras v4 | `POST /speech-to-text` | Live-verified previously | Tamil/Tanglish/English speech input |
-| Sarvam 105B | `POST /v2/chat/completions` | Live-verified previously (multi-intent `plan` hit HTTP 422 on live pilot) | Extraction, drafting, Tamil explanation, reply analysis |
-| Bulbul v3 | `POST /text-to-speech` | Live-verified previously | Tamil explanation audio (`ishita`) |
-| Document AI | `POST /doc-ai/v1/job/extract` → status → results | Offline contract-ready (local text parser active) | Async PDF/image notice extraction |
-| Mayura (`mayura:v1`) | `POST /translate` | Offline contract-ready (placeholder-masked) | Colloquial Tamil & Hindi translation |
-| Prism (`sarvam-prism`) | `POST /v2/systemone` | Offline contract-ready (deterministic cues active) | Advisory `noul` check for added promises/attachments |
+## Why this architecture
+
+| Decision | Practical reason | Boundary |
+|---|---|---|
+| Plain modules and [one desk](../web/core/desk-ui.mjs) with two adapters | Pages and the server share controls, guidance and visit cards | Browser storage is a fictional demo. It has no server authority |
+| One FastAPI worker and [expiring visitor state](../app/visitors.py) | Editor snapshots and in-flight checks stay small and isolated | A restart invalidates sessions and unsaved editor changes |
+| SQLite on a private persistent volume | Transactional cross-profile tickets, version checks, no external database | Single writer, small queues. The office projects tickets from JSON. Benchmark real volume before considering normalized tables and a multi-node database |
+| Operator-issued access keys | Test two real roles without an external identity provider | Bearer possession grants access. No institutional verification, MFA or self-service recovery |
+| Manual calendar file and visible next action | No background job, external callback or hidden data transfer | A saved event keeps an opaque UID and advances the sequence on date changes. Import behavior depends on the calendar. Cancellation here cannot remove an external copy |
+| One [provider boundary](../app/provider.py) | Reserve before sending, reject malformed replies, record content-free diagnostics | POSIX locks are for one trusted installation. Live inference is disabled on a public origin |
+
+The task store is schema version 1. Task, ticket and reply data are bounded, including 40 tasks per desk, rolling task history and finite ticket revisions. These are workflow records, not tamper-proof audit logs. No SMTP, inbox scraping, browser automation, payments, n8n or phone calls run on the user's behalf.
+
+## Trust boundaries
+
+- **Device** — raw speech preview and selected images are sensitive. The UI uses text nodes, explicit controls and a restricted CSP. Clipboard, downloads, chosen handoff URLs, history and backups are outside the app's deletion controls.
+- **Session** — exact origin and host, HTTP-only SameSite cookies, secure cookie on HTTPS, per-session nonces, request length and content-type checks. Sign-in and sign-out rotate session identity. Server checks role generation before guarded operations and again after long work. Browser sign-out also clears peer tabs when BroadcastChannel is available.
+- **Storage** — local personal desks use a separate opaque persistent cookie. Account desks use a server-chosen private owner ID. Only a digest of each random sign-in credential is in the account database. SQLite data is plaintext at rest. Protect the filesystem and snapshots. Never use real student records in a public sample.
+- **Inference** — uploaded notices, model text and replies can contain false or unsafe instructions. [Page normalization](../app/pages.py) verifies one limited PNG, strips ancillary metadata and bounds inflation. Source checks reduce risk but can't establish the truth of a document, the intent of a sender or translation equivalence. The user must review all claims.
+- **Deployment** — the [runbook](RUNBOOK.md) covers recovery, service limits and the separate approval required for external hosting.

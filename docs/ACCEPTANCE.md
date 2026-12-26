@@ -1,5 +1,23 @@
 # Acceptance ledger
 
+## Current office release · 26 December 2026
+
+[Release evidence](../eval/office-release.md) · [Real service outcomes](../eval/integrated-pilot.md) · [Current capability matrix](CAPABILITIES.md) · [Browser and recovery commands](RUNBOOK.md)
+
+| Gate | Evidence | Decision |
+|---|---|---|
+| Plan and reply | Two new two-intent plans passed. The office reply yielded a grounded step. Separate ambiguous and negative controls failed | Partial live. Manual review remains mandatory |
+| Image, translation, advisory | PNG extracted. Hindi structural checks passed. Tamil marker loss blocked. Prism agreed with rules on two inputs | Limited pilot only |
+| Ticket and completion | Two issued roles, one fictional case, actual provider calls and restart. Isolated browser and API regressions also passed offline | Local pilot passed |
+| Persistence and recovery | Container restarts, replacement keys, stale edits, private task isolation and copied database | Local verification passed |
+| Public experience | Six-screen tour, sample ticket loop, counter cards and opt-in calendar. Browser adapters use no inference | Keyless only |
+| Participants and devices | [Study and consent](FIELD-TRIAL.md) ready. No independent trials | Pending |
+| Public live inference | Explicit hosting and budget decisions missing. Live mode refused on HTTPS | Disabled |
+
+## Historical record
+
+Keep earlier results in their original context. Operational commands and current access limits are in [Pilot controls](PILOT.md).
+
 Local status only. P runs uv run --offline pytest -q against tests/. F = test_flow.py, C = test_chain.py, S = test_security.py, W = test_provider.py. E runs uv run --offline python -m eval.run --offline. B uses Chromium as below. PASS applies only to the named observation. Live and device gates are separate.
 
 |BUILD ID|Status|Command and evidence|Remaining action|
