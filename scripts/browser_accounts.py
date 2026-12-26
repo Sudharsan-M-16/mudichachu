@@ -17,7 +17,7 @@ ORIGIN = "http://127.0.0.1:8001"
 HOST = "127.0.0.1"
 
 
-def run(chromium):
+def run(chromium, scenario="accounts"):
     from app.accounts import issue
 
     executable = shutil.which("playwright-cli")
@@ -34,7 +34,9 @@ def run(chromium):
                 ("student23", "student"),
             )
         ]
-        spec = (ROOT / "tests/browser-accounts.js").read_text()
+        if scenario not in ("accounts", "thread"):
+            raise ValueError("Unknown browser scenario")
+        spec = (ROOT / f"tests/browser-{scenario}.js").read_text()
         script = folder / "session.js"
         script.write_text(
             "async page=>{const run=("
@@ -87,7 +89,7 @@ def run(chromium):
                 milestone = re.search(r"account-stage=([a-z-]{1,32})", response.stdout)
                 label = milestone[1] if milestone else "launcher"
                 raise RuntimeError(
-                    f"Browser check failed at {label}. See tests/browser-accounts.js."
+                    f"Browser check failed at {label}. See tests/browser-{scenario}.js."
                 )
             return response.stdout
 
@@ -127,9 +129,7 @@ def run(chromium):
             output = cli("run-code", "--filename", str(script))
             if '"PASS issued seats' not in output:
                 raise RuntimeError("Browser check did not complete.")
-            print(
-                "PASS offline account isolation, student, assigned staff, checklist, sign-out"
-            )
+            print(f"PASS offline isolated profiles · {scenario}")
         finally:
             server.terminate()
             try:
@@ -145,4 +145,6 @@ if __name__ == "__main__":
     parser.add_argument(
         "--chromium", type=Path, help="Optional path to a local Chromium executable"
     )
-    run(parser.parse_args().chromium)
+    parser.add_argument("--scenario", choices=["accounts", "thread"], default="accounts")
+    args = parser.parse_args()
+    run(args.chromium, args.scenario)

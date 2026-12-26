@@ -14,7 +14,7 @@ from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
 
 from . import accounts as identity
-from . import extensions, fixtures, tasks
+from . import desk_audio, extensions, fixtures, tasks
 from .composition import basic, suggestion
 from .domain import (
     Draft,
@@ -705,12 +705,12 @@ def create(
             request.state.visitor = visitor
         if request.method == "POST":
             size = request.headers.get("content-length", "")
-            upload_path = request.url.path in ("/api/hear", "/api/notice/analyze")
+            upload_path = request.url.path in ("/api/hear", "/api/desk/voice", "/api/notice/analyze")
             max_bytes = (
                 5_300_000
                 if request.url.path == "/api/notice/analyze"
                 else 1060000
-                if request.url.path == "/api/hear"
+                if upload_path
                 else 32000
             )
             if (
@@ -842,6 +842,7 @@ def create(
     )
     if not public or accounts:
         tasks.register(app, provider, task_path, clock, prepare_task)
+        desk_audio.register(app, provider, task_path, clock)
 
     @app.post("/api/{action}")
     async def mutate(action: str, request: Request):

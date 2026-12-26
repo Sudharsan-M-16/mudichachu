@@ -2,6 +2,7 @@
 // Never sends network requests, never accesses live session cookies or credentials.
 import { WORKFLOW_TEMPLATES, parseNoticeLocal } from './model.mjs'
 
+import {roles} from './thread.mjs'
 import {restore, message, draft, facts, validateDay} from './demo-story.mjs'
 
 const closed = t => ['Completed','Cancelled'].includes(t.stage)
@@ -206,6 +207,25 @@ export function createDemoAdapter({ storage } = {}) {
         save()
         return reply()
       }
+      if(op==='question'||op==='ask'){
+        const t=items[data.index], ticket=t?.ticket
+        const q=String(data.text||'').trim()
+        check(t && !closed(t) && ticket && !ticket.pending && ticket.version<18 &&
+          ['resolved','needs information','rejected'].includes(ticket.status))
+        check(q && q.length<=500 && !/[\x00-\x1f\x7f\u202a-\u202e\u2066-\u2069]/u.test(q),'Ask in a single line, up to 500 characters.')
+        if(op==='question'){
+          proposal={purpose:'question',source:q,index:data.index,preview:crypto.randomUUID(),ticket_version:ticket.version}
+        }else{
+          check(proposal?.purpose==='question' && proposal.index===data.index &&
+            proposal.ticket_version===ticket.version && proposal.preview===data.preview && proposal.source===data.text)
+          ticket.status='received'
+          ticket.version++
+          ticket.events.push({...event(''),status:'question',text:q})
+          t.history=[...t.history,event('Office simulation · question')].slice(-30)
+          save()
+        }
+        return reply()
+      }
       if (op === 'lines' || op === 'suggest') {
         const text = String(data.text || '').trim()
         const quotes = text.split(/\r?\n/).map(s => s.trim()).filter(Boolean)
@@ -222,7 +242,7 @@ export function createDemoAdapter({ storage } = {}) {
         return reply()
       }
       if (op === 'accept') {
-        if (!proposal) throw Error('Preview first before saving.')
+        if (!proposal || proposal.purpose==='question') throw Error('Preview first before saving.')
         const p = proposal
         check(!data.preview || data.preview === p.preview)
         if (p.index === null) {
@@ -251,10 +271,20 @@ export function createDemoAdapter({ storage } = {}) {
           const t = items[p.index]
           if (!t) throw Error('Task not found.')
           check(!closed(t))
+          if(data.roles){
+            check(Array.isArray(data.roles)&&data.roles.length===p.quotes.length&&data.roles.every(k=>Object.hasOwn(roles,k)))
+            p.roles=data.roles
+          }
           if (t.ticket?.pending === p.source) t.ticket.pending = ''
           if (t.reply) {
-            const pending = t.reply.quotes.filter((_, idx) => !t.checked?.[idx])
-            t.outstanding = Array.from(new Set([...(t.outstanding || []), ...pending]))
+            t.outstanding ||= []
+            t.carry ||= t.outstanding.map(q=>({role:'action',source:q}))
+            t.reply.quotes.forEach((q,i)=>{
+              if(!t.checked[i]&&!t.outstanding.includes(q)){
+                t.outstanding.push(q)
+                t.carry.push({role:t.reply.roles?.[i]||'action',source:t.reply.source})
+              }
+            })
             check(t.outstanding.length <= 36, 'Resolve older checklist items first.')
             t.prior = [...(t.prior || []), t.reply].slice(-4)
           }
@@ -269,6 +299,7 @@ export function createDemoAdapter({ storage } = {}) {
       }
       const t = items[data.index]
       if (!t) throw Error('Task not found.')
+      const detail={}
       const ready = !t.ticket?.pending && !t.outstanding?.length && (!t.checked || t.checked.every(Boolean))
       if (op === 'delete') items.splice(data.index, 1)
       else if (op === 'archive') { check(closed(t)); t.archived = !t.archived }
@@ -297,9 +328,15 @@ export function createDemoAdapter({ storage } = {}) {
         } else if (op === 'check') {
           check(t.stage!=='Waiting' && typeof t.checked?.[data.part]==='boolean')
           t.checked[data.part] = !t.checked[data.part]
+          detail.evidence=t.reply.quotes[data.part]
+          detail.done=t.checked[data.part]
         } else if (op === 'resolve') {
           check(t.outstanding?.[data.part])
+          check(['resolved','superseded',''].includes(data.decision||''))
+          detail.evidence=t.outstanding[data.part]
           t.outstanding.splice(data.part,1)
+          t.carry?.splice(data.part,1)
+          op=data.decision||op
         } else if (op === 'complete') {
           check(ready, 'Resolve all checklist items first.')
           t.stage = 'Completed'
@@ -307,7 +344,7 @@ export function createDemoAdapter({ storage } = {}) {
         } else throw Error('Unknown desk action.')
       }
       const name = ['submit_ticket','seen','respond'].includes(op) ? 'Office simulation · '+t.ticket.status : op
-      t.history = [...(t.history || []), event(name)].slice(-30)
+      t.history = [...(t.history || []), {...event(name),...detail}].slice(-30)
       save()
       return reply()
   }

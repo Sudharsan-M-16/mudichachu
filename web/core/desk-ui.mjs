@@ -1,6 +1,9 @@
 // Canonical unified Pending Desk, Capabilities, Workflows and Notice UI components.
 // Safe DOM creation only (textContent / attributes). Never interprets untrusted text as HTML.
-import {checklist,guidance} from './next.mjs'
+import {checklist} from './next.mjs'
+import {nextFor as guidance,roles} from './thread.mjs'
+import {askPanel,briefing,labelStep,questionPreview,resourcePanel,templates} from './thread-ui.mjs'
+import {readOnDevice,cancelReading} from './spoken.mjs'
 import {openVisit} from './visit.mjs'
 import {reminder} from './demo-story.mjs'
 import {
@@ -178,7 +181,7 @@ export function renderAdvisory(container, advisory) {
 }
 
 const activityLabels=new Map(Object.entries({
-  complete:'Marked complete', check:'Updated a checklist step', accept:'Saved a reply checklist',
+  complete:'Marked complete', superseded:'Replaced an earlier requirement', check:'Updated a checklist step', accept:'Saved a reply checklist',
   'accept (demo)':'Saved a sample reply checklist', schedule:'Updated reminder', waiting:'Marked as waiting',
   priority:'Changed priority', deadline:'Updated deadline', archive:'Changed archive status', resolve:'Resolved an earlier step',
   reopen:'Reopened task', cancel:'Cancelled task', 'planned (demo)':'Confirmed a sample plan',
@@ -296,6 +299,7 @@ export function mountUnifiedDesk({ runtime, getState, onPrepared }) {
     if (home) {
       el(context,'h3', total ? total + (total===1?' open task':' open tasks') : 'What’s on your mind?')
       el(context,'span', demo ? 'Fictional data only · Saved in this browser' : account ? 'Saved to your account · Only submitted requests reach '+account.unit : 'Personal workspace · Saved on this computer')
+      if(total)briefing(context,items,showTask)
       return true
     }
     if (view === 'Settings') {
@@ -346,6 +350,7 @@ export function mountUnifiedDesk({ runtime, getState, onPrepared }) {
         const key = 'office'+index
         field.value = drafts.get(key) || ''
         field.oninput = () => drafts.set(key,field.value)
+        templates(card,field,decision)
         actionButton(card,'Use example',()=>{
           field.value = t.body.includes('₹') ? 'Bring the original receipt.\nInclude the signed claim form.' :
             'Bring your student ID.\nCollect the certificate at the academic office.'
@@ -371,6 +376,7 @@ export function mountUnifiedDesk({ runtime, getState, onPrepared }) {
     if (working) return
     working = true
     let savedCard
+    const previousProposal=currentProposal
     desk.inert = true
     statusEl.textContent = 'Checking…'
     preview.replaceChildren()
@@ -387,11 +393,12 @@ export function mountUnifiedDesk({ runtime, getState, onPrepared }) {
       lastItems = result.items || []
       if (['erase','delete'].includes(op) || (op==='list' && version!==before)) drafts.clear()
       if (op==='respond') drafts.delete('office'+data.index)
+      if (op==='ask') drafts.delete('ask'+data.index)
       if (op==='accept') drafts.delete('reply'+currentProposal?.index)
       const acceptedSource = currentProposal?.source
       currentProposal = result.proposal
       if (op==='submit_ticket' && !account) view = 'Office Desk'
-      if (['snapshot','save','add','accept'].includes(op)) {
+      if (['snapshot','save','add','accept','ask','question'].includes(op)) {
         view = 'My Desk'
         activeFilter = 'all'
         searchQuery = ''
@@ -404,7 +411,9 @@ export function mountUnifiedDesk({ runtime, getState, onPrepared }) {
       statusEl.textContent = p
         ? 'Check against the original before saving.'
         : lastItems.length + ' saved' + (account ? ' · '+account.handle : ' · Nothing sent')
-      if (p) {
+      if (p?.purpose==='question') {
+        savedCard=questionPreview(preview,p,lastItems[p.index],call)
+      } else if (p) {
         el(preview, 'h3', p.kind || 'Proposed tasks')
         el(preview, 'blockquote', p.source)
         if (p.tamil) el(preview, 'p', p.tamil, { lang: 'ta' })
@@ -412,9 +421,10 @@ export function mountUnifiedDesk({ runtime, getState, onPrepared }) {
         if (p.kind==='unclear') el(preview,'p','Confirm what the office needs before acting. No date has been assumed.')
         const ul = el(preview, 'ul')
         const fields = []
+        const roleFields = []
         for (const q of p.quotes) {
           const line = el(ul,'li')
-          if (p.index !== null) el(line,'span',q)
+          if (p.index !== null) roleFields.push(labelStep(line,q,roleFields.length))
           else {
             const guide = p.guidance?.[fields.length]
             const label = el(line,'label')
@@ -434,14 +444,19 @@ export function mountUnifiedDesk({ runtime, getState, onPrepared }) {
           el(
             preview,
             'p',
-            'Accepting this reply clears the old reminder and keeps any unresolved previous items.',
+            'Check each suggested label. A promise still needs confirmation. Saving clears the old reminder and keeps unresolved steps.',
           )
         }
-        actionButton(preview, 'Confirm and save', () => call('accept', { preview: p.preview, ...(fields.length ? {choices:fields.map(f=>f())} : {}) }))
+        actionButton(preview, 'Confirm and save', () => call('accept', { preview: p.preview, ...(fields.length ? {choices:fields.map(f=>f())} : {roles:roleFields.map(s=>s.value)}) }))
         actionButton(preview, 'Discard proposal', () => call('discard'))
       }
       if (!['list','check','complete','resolve','priority','schedule','deadline'].includes(op)) statusEl.scrollIntoView({ block: 'nearest' })
       if (p) preview.scrollIntoView({block:'center'})
+      if(op==='discard' && previousProposal?.purpose==='question'){
+        const form=get('saved-'+previousProposal.index)?.querySelector('.mc-question')
+        if(form){form.open=true;savedCard=form.querySelector('input')}
+      }
+      if(['accept','ask'].includes(op) && previousProposal?.index!=null)savedCard=get('saved-'+previousProposal.index)
       if (['save','snapshot','add'].includes(op)) {
         const index = (op === 'save' ? getState().linked?.index : null) ?? (lastItems.length - 1)
         savedCard = get('saved-' + index)
@@ -479,6 +494,7 @@ export function mountUnifiedDesk({ runtime, getState, onPrepared }) {
   }
 
   function renderCards(items) {
+    cancelReading()
     list.replaceChildren()
     if (!panel(items)) return
     const visible = items
@@ -511,6 +527,7 @@ export function mountUnifiedDesk({ runtime, getState, onPrepared }) {
   }
 
   function renderCard(t, index) {
+    const attach=(container,field,purpose,label)=>runtime.note?.(container,field,{purpose,target:index,version},label)
     const a = el(list, 'article','',{id:'saved-'+index,tabindex:'-1'})
     const act = async (op, data = {}) => {
       if(!await call(op, { index, ...data }))return
@@ -614,6 +631,10 @@ export function mountUnifiedDesk({ runtime, getState, onPrepared }) {
           },'light')
         } else el(a,'p','Waiting for the office. Refresh My Desk to check for replies.')
       }
+      if(!done && !ticket.pending && ticket.version<18 && ['resolved','rejected','needs information'].includes(ticket.status)
+          && !(currentProposal?.purpose==='question' && currentProposal.index===index)){
+        askPanel(a,t,act,drafts,index,attach)
+      }
       if (!account) actionButton(a,'View Office Desk',()=>selectView('Office Desk'),'light')
     } else if (!done && t.body && t.digest) {
       if (account) share('Review office submission','submit_ticket',t)
@@ -625,7 +646,20 @@ export function mountUnifiedDesk({ runtime, getState, onPrepared }) {
       t.outstanding.forEach((q, part) => {
         const row = el(box, 'div', '', { className: 'mc-meta-row' })
         el(row, 'span', q)
+        const earlier=t.carry?.[part]
+        if(earlier){
+          const why=el(row,'details')
+          el(why,'summary',roles[earlier.role]+' · source')
+          el(why,'blockquote',earlier.source,{dir:'auto'})
+        }
         if (!done) actionButton(row, 'Mark resolved', () => act('resolve', { part }), 'light')
+        if(!done){
+          const prompt=el(row,'div','',{hidden:true,className:'mc-supersede'})
+          el(prompt,'p','Did a later instruction replace this step? Keep it in your history without marking it done.')
+          const change=actionButton(prompt,'Confirm replacement',()=>act('resolve',{part,decision:'superseded'}))
+          actionButton(prompt,'Keep open',()=>{prompt.hidden=true;start.hidden=false;start.focus()},'light')
+          const start=actionButton(row,'Superseded',()=>{start.hidden=true;prompt.hidden=false;change.focus()},'light')
+        }
       })
     }
 
@@ -641,7 +675,11 @@ export function mountUnifiedDesk({ runtime, getState, onPrepared }) {
       el(source,'blockquote',t.reply.source)
       if (t.reply.translation_failed) el(a,'small','Tamil summary withheld. Check the original reply.')
       runtime.readIn?.(a,t.reply.source,'reply')
-      if (t.reply.tamil) el(a, 'p', t.reply.tamil, { lang: 'ta' })
+      if (t.reply.tamil && !t.reply.translation_failed){
+        el(a, 'p', t.reply.tamil, { lang: 'ta' })
+        readOnDevice(a,t.reply.tamil,'ta')
+      }
+      if(t.reply.roles?.some(r=>['status','promise','estimate','condition'].includes(r)))el(a,'small','Tick a step only after you have checked the condition or outcome.')
       if (t.stage === 'Clarify') {
         el(a, 'p', 'Ask which details are needed and when. Verify before marking resolved.')
       }
@@ -655,7 +693,9 @@ export function mountUnifiedDesk({ runtime, getState, onPrepared }) {
           act('check', { part })
         }
         l.className = 'mc-step'
-        l.append((box.checked?' Done · ':' To do · ') + q)
+        const words=el(l,'span',(box.checked?' Done · ':' To do · ') + q,{dir:'auto'})
+        const role=t.reply.roles?.[part]
+        if(roles[role])el(words,'small',roles[role],{className:'mc-role'})
       })
     }
 
@@ -673,7 +713,7 @@ export function mountUnifiedDesk({ runtime, getState, onPrepared }) {
         actionButton(a,todo.length?'Take checklist with me':'At the counter',e=>openVisit(t,e.currentTarget),'light')
       }
       const hint=guidance(t,today)
-      const pickup=hint?.reviewDate
+      const pickup=hint?.reviewDate||(!hint?.promised?.elapsed&&hint?.promised)
       if(hint?.suggested || pickup) {
         const offer=el(a,'div','',{className:'mc-offer'})
         const explanation=el(offer,'div')
@@ -684,7 +724,7 @@ export function mountUnifiedDesk({ runtime, getState, onPrepared }) {
         el(explanation,'strong','Check back on '+display(proposed)+'?')
         if(pickup){
           const why=el(explanation,'details','',{className:'mc-reason'})
-          el(why,'summary','One day before '+display(pickup.date)+' · see reply')
+          el(why,'summary',(hint.promised?'One day after ':'One day before ')+display(pickup.date)+' · see reply')
           el(why,'div','“'+pickup.source+'”')
         }else el(explanation,'div','One day before the deadline')
         actionButton(offer,'Review date',()=>{
@@ -745,6 +785,7 @@ export function mountUnifiedDesk({ runtime, getState, onPrepared }) {
         const reply = el(replyLabel, 'textarea', '', {maxlength:1200,rows:3})
         reply.value = drafts.get('reply'+index) || ''
         reply.oninput = ()=>drafts.set('reply'+index,reply.value)
+        attach(form,reply,'reply','Use a voice note')
         const suggest=ai=>reply.value.trim()?act('suggest',{ai,text:reply.value}):reply.focus()
         actionButton(form,'Preview manual checklist',()=>suggest(false),'light')
         if(live) actionButton(form,'Share reply with Sarvam for analysis',()=>suggest(true))
@@ -756,11 +797,13 @@ export function mountUnifiedDesk({ runtime, getState, onPrepared }) {
       actionButton(a, t.archived ? 'Unarchive' : 'Archive', () => act('archive'), 'light')
     }
 
+    resourcePanel(a,t,demo,done?()=>{}:attach)
     if (t.history?.length) {
       const history = el(a, 'details')
       el(history, 'summary', `History (${t.history.length})`)
       for (const event of t.history) {
         el(history, 'p', new Date(event.time * 1000).toLocaleString() + ' · ' + activityLabel(event.event))
+        if(event.evidence)el(history,'blockquote',(event.done===false?'Reopened · ':'')+event.evidence)
       }
       for (const reply of t.prior || []) el(history, 'blockquote', reply.source)
     }

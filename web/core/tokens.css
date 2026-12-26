@@ -263,3 +263,28 @@ dialog.mc-visit{width:min(92vw,530px);max-height:90dvh;overscroll-behavior:conta
 #taskDesk article>details>summary:hover{text-decoration:underline;text-underline-offset:4px}
 #taskDesk article>details[open]{padding-bottom:14px}
 #taskDesk article .mc-step:focus-within{outline:2px solid var(--green);outline-offset:1px}
+
+/* Questions stay beside the request that prompted them. */
+#taskDesk .mc-brief{flex:1 0 100%;background:var(--mint);border:0;border-radius:var(--radius-md);padding:3px 18px;margin:6px 0 0;min-width:0;box-sizing:border-box}
+#taskDesk .mc-brief summary,.mc-presets summary{color:var(--green);cursor:pointer;font:740 1rem/1.4 var(--sans);padding:11px 0;min-height:44px;box-sizing:border-box}
+#taskDesk .mc-brief ol{padding:0;margin:6px 0 14px;list-style:none}
+#taskDesk .mc-brief li{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:center;gap:8px;border-top:1px solid var(--line);padding:8px 0}
+#taskDesk .mc-brief li button{overflow-wrap:anywhere;text-align:start;white-space:normal;justify-content:start;max-width:100%;margin:0}
+#taskDesk .mc-brief li span{color:var(--ink)}
+#taskDesk .mc-step .mc-role{display:block;color:var(--green);margin:3px 0 0;font-size:.82rem}
+#taskDesk .mc-status [role=status] p{white-space:pre-line;overflow-wrap:anywhere;border-inline-start:3px solid var(--leaf);padding:6px 14px}
+#taskDesk #proposal ul{list-style:none;padding:0}
+#taskDesk #proposal li{border-block-start:1px solid var(--line);padding-block:6px 12px;overflow-wrap:anywhere}
+#taskDesk #proposal li p{margin:8px 0}
+#taskDesk #proposal li select{display:block;max-width:100%;width:100%;font:650 1rem/1.4 var(--sans);margin-block:4px 8px}
+.mc-presets{margin-block:10px;padding-inline:14px;border:1px solid var(--line);border-radius:var(--radius-md);background:var(--cream)}
+.mc-presets button{width:100%;margin:0 0 10px}
+.mc-read{display:flex;flex-wrap:wrap;align-items:center;gap:4px 12px;margin:6px 0 12px}
+.mc-read button{min-height:44px}
+.mc-read small:empty{display:none}
+@media(max-width:620px){
+ #taskDesk .mc-brief{padding-inline:12px}
+ #taskDesk .mc-brief li{grid-template-columns:minmax(0,1fr)}
+}
+#taskDesk .mc-supersede{width:100%;background:var(--paper);border-radius:var(--radius-sm);padding:8px 12px}
+#taskDesk .mc-supersede p{margin:0 0 6px}

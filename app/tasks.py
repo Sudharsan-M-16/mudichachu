@@ -40,6 +40,7 @@ class Command(Strict):
     category: str = Field(default="", max_length=24)
     priority: bool | None = None
     decision: str = Field(default="", max_length=20)
+    roles: list[str] | None = Field(default=None, max_length=12)
     choices: list[str | None] | None = Field(default=None, max_length=12)
 
 
@@ -145,11 +146,7 @@ def follow_up_status(task, today=None):
             "reason": f"Next check on {due}",
         }
     if stage == "Waiting":
-        recent = [
-            e
-            for e in task.get("history", [])
-            if e.get("event") == "waiting"
-        ]
+        recent = [e for e in task.get("history", []) if e.get("event") == "waiting"]
         if recent and time.time() - recent[-1].get("time", 0) < 86400:
             return {
                 "state": "recently_sent",
@@ -329,6 +326,46 @@ def set_reminder(task, when):
     task["due"] = when
 
 
+STEP_TYPES = {
+    "action",
+    "document",
+    "promise",
+    "estimate",
+    "condition",
+    "clarify",
+    "status",
+}
+
+
+def preserve_steps(task):
+    # Old databases only have the list of outstanding text. Preserve those too.
+    carry = task.setdefault(
+        "carry", [{"role": "action", "source": q} for q in task.get("outstanding", [])]
+    )
+    old = task["reply"]
+    roles = old.get("roles", ["action"] * len(old["quotes"]))
+    backlog = task.setdefault("outstanding", [])
+    for q, done, role in zip(old["quotes"], task["checked"], roles, strict=True):
+        if not done and q not in backlog:
+            backlog.append(q)
+            carry.append({"role": role, "source": old["source"]})
+    require(len(backlog) <= 36 and len(carry) == len(backlog))
+    task["prior"] = (task.get("prior", []) + [old])[-4:]
+
+
+def can_ask(task, account):
+    ticket = task.get("ticket")
+    require(
+        task["stage"] not in CLOSED
+        and ticket
+        and not ticket["pending"]
+        and ticket["status"] in ("needs information", "rejected", "resolved")
+        and ticket["version"] < 18
+        and (not account or account.unit == ticket["unit"])
+    )
+    return ticket
+
+
 def update(items, b, state, proposal, account=None):
     if b.op == "add":
         items.append(item(b.text, b.category or "academic", bool(b.priority)))
@@ -380,6 +417,7 @@ def update(items, b, state, proposal, account=None):
             )[-30:]
             return
         event = b.op
+        detail = {}
         pending = task.get("ticket", {}).get("pending")
         if account and task.get("ticket") and b.op in ("cancel", "reopen"):
             # Changing visibility invalidates any decision an officer has open.
@@ -389,7 +427,25 @@ def update(items, b, state, proposal, account=None):
             task.update(stage=task.pop("previous_stage", "Open"), archived=False)
         else:
             require(task["stage"] not in CLOSED)
-        if account and b.op in ("submit_ticket", "share_response", "reopen_ticket"):
+        if b.op == "ask":
+            ticket = can_ask(task, account)
+            require(ticket["version"] == proposal["ticket_version"])
+            ticket["version"] += 1
+            ticket["status"] = "received"
+            ticket["events"].append(
+                {
+                    "time": int(time.time()),
+                    "status": "question",
+                    "text": proposal["source"],
+                    "actor": account.handle if account else "Student (example)",
+                }
+            )
+            event = (
+                "Question shared with office"
+                if account
+                else "Office simulation · question"
+            )
+        elif account and b.op in ("submit_ticket", "share_response", "reopen_ticket"):
             student_ticket(task, b, account)
             event = "Office · " + task["ticket"]["events"][-1]["status"]
         elif b.op in ("submit_ticket", "seen", "respond"):
@@ -418,7 +474,11 @@ def update(items, b, state, proposal, account=None):
             )
         elif b.op == "resolve":
             require(b.part is not None and b.part < len(task.get("outstanding", [])))
-            task["outstanding"].pop(b.part)
+            require(b.decision in ("", "resolved", "superseded"))
+            event = b.decision or "resolve"
+            detail["evidence"] = task["outstanding"].pop(b.part)
+            if task.get("carry"):
+                task["carry"].pop(b.part)
         elif b.op == "waiting":
             require(
                 task["stage"] != "Waiting"
@@ -434,6 +494,9 @@ def update(items, b, state, proposal, account=None):
                 and task["stage"] != "Waiting"
             )
             task["checked"][b.part] = not task["checked"][b.part]
+            detail.update(
+                evidence=task["reply"]["quotes"][b.part], done=task["checked"][b.part]
+            )
         elif b.op == "complete":
             if account and "ticket" in task:
                 require(task["ticket"]["status"] in ("resolved", "rejected"))
@@ -450,19 +513,14 @@ def update(items, b, state, proposal, account=None):
                 proposal["ticket_version"] = task["ticket"]["version"]
             stage = "Clarify" if proposal["kind"] == "unclear" else "Action required"
             proposal.pop("preview")
-            if task["reply"]:
-                pending = [
-                    q
-                    for q, closed in zip(
-                        task["reply"]["quotes"], task["checked"], strict=True
-                    )
-                    if not closed
-                ]
-                task["outstanding"] = list(
-                    dict.fromkeys(task.get("outstanding", []) + pending)
+            if b.roles is not None:
+                require(
+                    len(b.roles) == len(proposal["quotes"])
+                    and set(b.roles) <= STEP_TYPES
                 )
-                require(len(task["outstanding"]) <= 36)
-                task["prior"] = (task.get("prior", []) + [task["reply"]])[-4:]
+                proposal["roles"] = b.roles
+            if task["reply"]:
+                preserve_steps(task)
             set_reminder(task, "")
             task.update(
                 stage=stage,
@@ -472,7 +530,7 @@ def update(items, b, state, proposal, account=None):
         else:
             raise ValueError()
         task["history"] = (
-            task["history"] + [{"event": event, "time": int(time.time())}]
+            task["history"] + [{"event": event, "time": int(time.time()), **detail}]
         )[-30:]
 
 
@@ -556,6 +614,26 @@ def register(app, provider, path, clock, prepare):
                     v.state = prepare(v.state, task, link)
                     v.notice_preview = None
                     v.desk_binding = owner
+                elif b.op == "question":
+                    require(
+                        b.index is not None
+                        and b.index < len(items)
+                        and 0 < len(b.text.strip()) <= 500
+                    )
+                    require(
+                        not re.search(
+                            r"[\x00-\x1f\x7f\u202a-\u202e\u2066-\u2069]", b.text
+                        )
+                    )
+                    ticket = can_ask(items[b.index], account)
+                    proposal = {
+                        "purpose": "question",
+                        "index": b.index,
+                        "source": b.text.strip(),
+                        "preview": secrets.token_urlsafe(20),
+                        "ticket_version": ticket["version"],
+                    }
+                    v.proposal = (owner, version, proposal)
                 elif b.op in ("plan", "suggest", "lines"):
                     require(b.text.strip())
                     if b.op == "suggest":
@@ -595,10 +673,21 @@ def register(app, provider, path, clock, prepare):
                     )
                     v.proposal = (owner, version, proposal)
                 else:
-                    if b.op == "accept" and (
+                    if b.op in ("accept", "ask") and (
                         not previous
                         or previous[:2] != (owner, version)
                         or b.preview != previous[2]["preview"]
+                        or (
+                            (b.op == "ask")
+                            != (previous[2].get("purpose") == "question")
+                        )
+                        or (
+                            b.op == "ask"
+                            and (
+                                b.text != previous[2]["source"]
+                                or b.index != previous[2]["index"]
+                            )
+                        )
                     ):
                         raise Conflict()
                     if b.op == "erase":

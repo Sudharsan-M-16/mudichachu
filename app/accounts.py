@@ -169,6 +169,8 @@ def access(path, visitors, request, visitor, issue_session):
         return None
     if not visitor.account:
         return JSONResponse({"error": "Sign in to open your desk."}, 401)
+    if route == "/api/desk/voice":
+        return None  # checks role, task ownership and revision before dispatch
     if (user.role == "staff") != (route == "/api/office"):
         return JSONResponse({"error": "This action belongs to the other desk."}, 403)
     return None

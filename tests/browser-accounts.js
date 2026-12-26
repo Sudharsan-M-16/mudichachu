@@ -83,9 +83,10 @@ async (page, keys) => {
     step='review'
     await tap(page,'Review office checklist')
     await tap(page,'Confirm and save')
+    step='takeaway'
     await tap(page,'Take checklist with me')
-    await see(page,'On this device')
     const takeaway=page.getByRole('dialog')
+    await see(takeaway,'On this device')
     if((await takeaway.innerText()).includes('Private scholarship'))throw Error('Unrelated task in takeaway')
     step='download'
     const result=page.waitForEvent('download')
@@ -105,7 +106,7 @@ async (page, keys) => {
     const peer=await page.context().newPage()
     await peer.goto(url)
     await peer.locator('#openDesk').click()
-    await see(peer,'Private scholarship')
+    await see(peer.locator('#tasks article').filter({hasText:'Private scholarship'}),'Private scholarship')
     step='reset'
     const cleared=page.waitForResponse(r=>r.url().endsWith('/api/reset'))
     await page.locator('#reset').click()

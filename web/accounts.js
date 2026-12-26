@@ -1,3 +1,5 @@
+import {addNote} from './thread-voice.js'
+import {templates} from './core/thread-ui.mjs'
 import {el,actionButton,badge} from './core/model.mjs'
 
 // The server chooses the role, unit and current ticket version on every request.
@@ -120,9 +122,10 @@ export async function accountEntry(getState) {
       if(e.text)el(history,'p',e.text)
     }
     const last=t.events.at(-1)
-    if(last.status==='student response'){
-      el(detail,'h3','Student response')
-      el(detail,'blockquote',last.text)
+    const incoming=last.status==='seen'?t.events.at(-2):last
+    if(['question','student response'].includes(incoming?.status)){
+      el(detail,'h3',incoming.status==='question'?'Student question':'Student response')
+      el(detail,'blockquote',incoming.text,{dir:'auto'})
     }
     if(t.awaiting_review){
       el(detail,'p','Awaiting student review',{className:'desk-note'})
@@ -140,6 +143,8 @@ export async function accountEntry(getState) {
       const preview=el(detail,'div','',{className:'desk-note',hidden:true})
       const save=()=>drafts.set(key,{text:reply.value,decision:decision.value})
       reply.oninput=decision.onchange=save
+      templates(compose,reply,decision)
+      addNote(compose,reply,{purpose:'staff',target:t.id,version:t.version},getState(),'Speak a reply')
       actionButton(compose,'Preview reply',()=>{
         if(!reply.value.trim()){reply.focus();return}
         const data={text:reply.value.trim(),decision:decision.value}

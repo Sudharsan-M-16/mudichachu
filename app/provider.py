@@ -515,7 +515,7 @@ class Sarvam:
 
     async def hear(self, raw, language):
         wav(raw)
-        require(language in ("ta-IN", "en-IN"))
+        require(language in ("ta-IN", "en-IN", "hi-IN"))
         result = await self.send(
             "stt",
             "/speech-to-text",

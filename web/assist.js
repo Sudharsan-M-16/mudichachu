@@ -1,3 +1,4 @@
+import {readOnDevice,cancelReading} from './core/spoken.mjs'
 import {counterLanguage} from './core/visit.mjs'
 import {el,actionButton} from './core/model.mjs'
 import {renderNoticeAnalysis} from './core/desk-ui.mjs'
@@ -46,6 +47,7 @@ export function translation(parent,source,runtime,context='text') {
         el(target,'summary','Inspect uncertain wording')
       }else el(result,'b','Suggested wording')
       el(target,'p',data.text,{lang:language})
+      if(!needsReview&&!data.locked?.length)readOnDevice(target,data.text,language)
       if(data.locked?.length){
         el(target,'b','Read together with these original details')
         for(const value of data.locked)el(target,'p',value,{lang:'en'})
@@ -61,7 +63,7 @@ export function translation(parent,source,runtime,context='text') {
     return
   }
   names.oninput=()=>result.replaceChildren()
-  select.onchange=()=>{counterLanguage(select.value==='od'?'or':select.value);result.replaceChildren()}
+  select.onchange=()=>{cancelReading();counterLanguage(select.value==='od'?'or':select.value);result.replaceChildren()}
 }
 
 function limitImage(bytes){

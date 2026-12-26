@@ -1,0 +1,100 @@
+// Read-only cues. The reviewer assigns roles and confirms each saved step.
+import {guidance} from './next.mjs'
+
+export const roles = Object.freeze({
+  action:'My next step',document:'Required document',promise:'They committed to this',
+  estimate:'Expected, not guaranteed',condition:'Depends on a condition',
+  clarify:'Check before acting',status:'Reported status',
+})
+const risky=/\b(?:not|never|no|ignore|instructions|system prompt|declined|rejected|cancelled|canceled|withdrawn|do not|disregard|instead|revised(?! (?:form|application|document|schedule|copy)\b)|supersedes|except|without)\b|n['’]t|வேண்டா|இல்லை|கூடாது|ரத்து|மாட்ட|नहीं|रद्द|(?:^|\s)मत(?:\s|$)|[\u0000-\u001f\u007f\u200b\u202a-\u202e\u2066-\u2069]/iu
+const conditional=/\b(?:if|unless|only|otherwise|once|until|subject to|provided|depending|pending approval|on receipt|as long as)\b|என்றால்|மட்டும்|பிறகு|விட்டால்|अगर|यदि|के बाद|शर्त/iu
+const months='january february march april may june july august september october november december'.split(' ')
+const datePattern=new RegExp('\\b(\\d{1,2}) ('+months.join('|')+') (20\\d\\d)\\b|\\b20\\d\\d-\\d\\d-\\d\\d\\b','gi')
+const valuePattern=new RegExp(datePattern.source+String.raw`|(?:₹\s?|INR\s|Rs\.?\s?)[\d,]+(?:\.\d{1,2})?|\d{1,2}(?::\d{2})?\s?(?:am|pm)\b|[\p{N}]+(?:[.,:/-][\p{N}]+)*`,'giu')
+
+export function roleOf(q){
+  if(risky.test(q))return 'clarify'
+  if(conditional.test(q))return 'condition'
+  if(/\b(?:expect(?:ed)?|estimate(?:d)?|hope|aim|may|might|likely|tentative|probably|should be|usually|intend|planned|possibly|target)\b|எதிர்பார்க்|சாத்தியம்|संभव|उम्मीद|शायद/iu.test(q))return 'estimate'
+  if(/\b(?:we|i|our (?:office|team)|the office|hr|finance) (?:will|promise to)\b|we['’]ll\b|(?:அழை|அனுப்பு|வழங்கு|தெரிவி)ப்போம்|(?:करेंगे|भेजेंगे|देंगे)/iu.test(q))return 'promise'
+  if(/\b(?:bring|show|provide|submit|missing|attach|need|send|produce|required|include|carry|upload|present)\b.*\b(?:form|copy|receipt|mark ?sheet|passport|student ID|ID|certificate|letter|document|invoice|bill|proof|photo|card)\b|ரசீது|அடையாள|படிவ|சான்று|रसीद|पहचान|दस्तावेज़|प्रमाणपत्र|फॉर्म/iu.test(q))return 'document'
+  if(/\b(?:approved|closed|resolved|received|completed|processed|ready)\b|स्वीकृत|முடிந்தது/iu.test(q))return 'status'
+  return 'action'
+}
+export function interpret(quote){
+  return {role:roleOf(quote),quote,values:quote.match(valuePattern) || []}
+}
+export function promiseReview(task,today){
+  const r=task.reply
+  if(!r||task.stage!=='Action required'||task.outstanding?.length||task.due||task.ticket?.pending||
+    ['received','seen','rejected'].includes(task.ticket?.status)||task.external?.pending||r.quotes.length!==1||r.roles?.[0]!=='promise'||task.checked?.[0]!==false)return
+  const q=r.quotes[0]
+  if(r.source.trim()!==q||roleOf(q)!=='promise')return
+  const matches=[...q.matchAll(datePattern)]
+  if(matches.length!==1)return
+  const m=matches[0]
+  if(!/^(?:we|i|our office|the office|our team|finance|hr) will (?:respond|reply|call|update you|confirm|contact you|send an update) (?:on|by) @\.?$/i.test(q.replace(m[0],'@')))return
+  const date=m[1]?m[3]+'-'+String(1+months.indexOf(m[2].toLowerCase())).padStart(2,'0')+'-'+m[1].padStart(2,'0'):m[0]
+  const day=new Date(date+'T00:00:00Z')
+  if(!Number.isFinite(+day)||day.toISOString().slice(0,10)!==date)return
+  const suggested=new Date(+day+86400000).toISOString().slice(0,10)
+  if([task.deadline,task.facts?.find(x=>x.role==='application_deadline')?.value].some(bound=>bound && suggested>bound))return
+  return {date,source:q,suggested,elapsed:suggested<=today}
+}
+export function nextFor(t,today){
+  if(['Cancelled','Completed'].includes(t.stage)||t.archived)return null
+  if(t.external?.pending)return {kind:'external',text:'Review an unverified reply',order:0}
+  const promised=promiseReview(t,today)
+  if(promised)return {kind:'promise',order:promised.elapsed?0:5,text:promised.elapsed?'Check whether the promised update arrived':'Awaiting an update by '+promised.date,promised}
+  const hint=guidance(t,today)
+  if(hint?.kind==='steps' && t.reply?.roles){
+    const pending=t.reply.roles.filter((_,i)=>!t.checked[i])
+    if(pending.includes('clarify'))return {kind:'clarify',text:'Clarify the instruction before acting',order:1}
+    if(pending.includes('condition'))return {kind:'conditional',text:'Check the condition in the reply',order:1}
+    if(pending.includes('document'))hint.text='Check the required documents'
+    if(pending.length && pending.every(r=>['promise','estimate','status'].includes(r)) && !t.outstanding?.length){
+      hint.text='Check what the office actually delivered'
+      delete hint.reviewDate
+    }
+  }
+  return hint
+}
+export function brief(items,today){
+  const key=t=>[t.due,t.deadline,t.facts?.find(f=>f.role==='application_deadline')?.value].filter(Boolean).sort()[0]||'9999'
+  return items.map((t,index)=>({t,index,hint:nextFor(t,today)})).filter(x=>x.hint)
+    .sort((a,b)=>a.hint.order-b.hint.order||Number(!!b.t.priority)-Number(!!a.t.priority)||key(a.t).localeCompare(key(b.t)))
+}
+export function answerStatus(q,t,today){
+  const text=q.trim()
+  if(!text || /send|delete|approve|forward|ignore|submit|cancel|அனுப்பு|நீக்கு|भेज|हटाओ|रद्द/i.test(text))return 'Ask a status question. This cannot take actions.'
+  const ta=/[\u0b80-\u0bff]/u.test(text),hi=/[\u0900-\u097f]/u.test(text)
+  const title=ta?'மீதமுள்ளவை':hi?'बाकी काम':'Still to check'
+  if(/when|next check|deadline|date|எப்போது|தேதி|कब|तारीख/i.test(text)){
+    const date=t.deadline||t.facts?.find(f=>f.role==='application_deadline')?.value
+    return (ta?'கடைசி நாள்':hi?'अंतिम तारीख':'Deadline')+' · '+(date||'—')+'\n'+(ta?'நினைவூட்டல்':hi?'रिमाइंडर':'Saved reminder')+' · '+(t.due||'—')
+  }
+  if(!/pending|what|status|left|bring|need|remaining|என்ன|நிலை|மீதி|வேண்டும்|क्या|बाकी|स्थिति|ले जाना/i.test(text))return 'Ask about status, remaining steps or dates. No changes made.'
+  const pending=t.ticket?.pending||t.external?.pending
+  if(pending)return (ta?'புதிய பதிலைச் சரிபார்க்கவும்':hi?'नया जवाब जाँचें':'Review the new reply first')
+  const lines=[...(t.outstanding||[]),...(t.reply?.quotes||[]).filter((_,i)=>!t.checked[i])]
+  return lines.length?title+'\n'+lines.join('\n'):nextFor(t,today)?.text||t.stage
+}
+export function receipt(t,simulation=false){
+  const lines=['Mudichachu · private request record',simulation?'Fictional simulation':'For your records · user-reported outcomes',
+    'This file can be edited. It is not proof of external delivery or institutional identity.',
+    '',t.text,t.stage]
+  function add(label,value){if(value)lines.push(label+' · '+value)}
+  function dated(n){return new Date(n*1000).toISOString()}
+  add('Request evidence',t.evidence)
+  add('Approved wording',t.body)
+  for(const f of t.facts||[])add(f.line,f.quote)
+  add('Deadline',t.deadline)
+  add('Reminder',t.due)
+  for(const e of t.ticket?.events||[])add(dated(e.time)+' · '+(t.ticket.unit?'Assigned office thread':'Simulated thread'),e.status+(e.text?'\n'+e.text:''))
+  for(const r of [...(t.prior||[]),t.reply].filter(Boolean))add(r.channel||'Reviewed reply',r.source)
+  for(const q of t.outstanding||[])add('Earlier step still open',q)
+  for(const [i,q] of (t.reply?.quotes||[]).entries())add((t.checked[i]?'Checked':'Open')+' · '+(roles[t.reply.roles?.[i]]||'Step'),q)
+  for(const e of t.history||[])add(dated(e.time),e.event+(e.evidence?' · '+(e.done===false?'reopened · ':'')+e.evidence:''))
+  lines.push('','Only retained entries are included. Keep this file private.')
+  return lines.join('\n')
+}

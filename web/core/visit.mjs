@@ -1,4 +1,5 @@
 // A private, offline aid at the counter. No storage or network access.
+import {readOnDevice,cancelReading} from './spoken.mjs'
 import {actionButton,el,downloadText} from './model.mjs'
 import {checklist,cardWords,counterLanguages,localizedFacts,wordHints} from './next.mjs'
 
@@ -27,11 +28,13 @@ export function openVisit(task,trigger){
   const card=el(dialog,'div','',{className:'visit-card','aria-live':'polite'})
   let dictionary
   function update(){
+    cancelReading()
     counterLanguage(select.value)
     card.replaceChildren()
     const words=cardWords(language)
     el(card,'strong',next?words.next:words.ask,{lang:language})
     el(card,'p',next?'What do I need to do next?':'What is the status of my request?')
+    readOnDevice(card,next?words.next:words.ask,language)
     const roles=localizedFacts(task.facts||[],language)
     if(roles.length){
       const facts=el(card,'dl')

@@ -1,6 +1,7 @@
-async function encode(chunks){
+async function encode(chunks, strict=false){
   const ctx=new OfflineAudioContext(1,320000,16000)
   const audio=await ctx.decodeAudioData(await new Blob(chunks).arrayBuffer())
+  if(strict && (!audio.length || audio.length>320000))throw Error('Use a clip of 20 seconds or less.')
   const source=ctx.createBufferSource()
   source.buffer=audio
   source.connect(ctx.destination)
@@ -24,9 +25,9 @@ async function encode(chunks){
   const peak=data.reduce((m,x)=>Math.max(m,Math.abs(x)),0)
   return {file:new Blob([view],{type:'audio/wav'}),peak,seconds:data.length/16000}
 }
-export function recorder(root,submit,canShare){
+export function recorder(root,submit,canShare,{forwarded=false,signal}={}){
   let stream,rec,timer,url,blob,version=0
-  const el=id=>root.querySelector('#'+id)
+  const el=id=>root.querySelector('[data-voice='+id+']')||root.querySelector('#'+id)
   function stop(){
     clearInterval(timer)
     if(rec?.state==='recording')rec.stop()
@@ -60,12 +61,24 @@ export function recorder(root,submit,canShare){
     el('preview').hidden=false
     el('sendAudio').hidden=!canShare()
   }
-  el('file').onchange=()=>{
-    if(!canShare())return
+  el('file').onchange=async()=>{
+    if(!forwarded&&!canShare())return
     const file=el('file').files[0]
     clear()
     root.open=true
-    preview(file)
+    if(!forwarded)return preview(file)
+    const token=version
+    if(!file || file.size<45 || file.size>1048576){
+      el('mic').textContent='Choose a short audio file under 1 MiB, or type the reply.'
+      return
+    }
+    el('mic').textContent='Checking the clip on this device…'
+    try{
+      const take=await encode([file],true)
+      if(token===version)preview(take.file,take)
+    }catch{
+      if(token===version)el('mic').textContent='Could not read the entire clip. Use up to 20 seconds of playable audio, or type it.'
+    }
   }
   el('record').onclick=async()=>{
     if(root.hidden||!root.open||el('record').disabled)return
@@ -123,7 +136,7 @@ export function recorder(root,submit,canShare){
   el('discard').onclick=()=>{
     clear()
     root.open=true
-    el('mic').textContent='Discarded. No audio shared.'
+    el('mic').textContent=forwarded?'Local audio removed.':'Discarded. No audio shared.'
     el('record').focus()
   }
   el('sendAudio').onclick=()=>{
@@ -137,8 +150,9 @@ export function recorder(root,submit,canShare){
   root.ontoggle=()=>{if(!root.open)clear()}
   document.addEventListener('visibilitychange',()=>{
     if(document.hidden&&(stream||el('record').disabled))clear()
-  })
-  window.addEventListener('session-ended',clear)
-  window.addEventListener('pagehide',clear)
+  },{signal})
+  window.addEventListener('session-ended',clear,{signal})
+  window.addEventListener('pagehide',clear,{signal})
+  signal?.addEventListener('abort',clear,{once:true})
   return clear
 }
