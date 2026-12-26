@@ -1,28 +1,36 @@
 # Mudichachu · முடிச்சாச்சு
 
-**Say it your way. Get it done.**
+[**Compare two deadlines →**](https://sudharsan-m-16.github.io/mudichachu/#deadlines) · [Open My Desk](https://sudharsan-m-16.github.io/mudichachu/#experience) · [Watch the screen tour](https://sudharsan-m-16.github.io/mudichachu/#demo) · [Sarvam pilot](eval/integrated-pilot.md) · [Local setup](#try-it-locally)
 
-[**Open the offline workspace**](https://sudharsan-m-16.github.io/mudichachu/#experience) · [Screen tour](https://sudharsan-m-16.github.io/mudichachu/#demo) · [Real Sarvam pilot](eval/integrated-pilot.md) · [Local setup](#try-it-locally) · [Release checks](eval/final-acceptance.md)
+[![Say it your way. Get it done. The student remembers 15 April. The notice says 12 April. Open the example to compare both sources.](site/social.png)](https://sudharsan-m-16.github.io/mudichachu/#deadlines)
 
-A student needs a certificate for an internship. They remember the deadline as **15 April**. The college notice says **12 April**. They asked for the certificate on **18 March**. Which date belongs in which sentence? And when the office replies, what do they need to bring?
+**The office closed the ticket. Your certificate is still at the office.**
 
-Mudichachu helps students work through that whole request. Speak or type, check the original words behind each fact, read the English message in Tamil, approve the exact copy, then keep the office reply and unfinished steps together until pickup. *Mudichachu* means “It’s done” in Tamil.
+You need it for an internship. You can explain that in Tanglish, but the email needs to be in English. The notice gives a different deadline from the one you remember. And the reply says to bring your original ID.
 
-[![An application deadline conflict in the fictional task workspace](docs/workspace.png)](https://sudharsan-m-16.github.io/mudichachu/#experience)
+Mudichachu keeps the request, the evidence and the work left to do together. Speak or type, check the dates against the original words, read the meaning in Tamil and approve the exact message. When the office replies, turn its instructions into a checklist you can take to the counter.
+
+*முடிச்சாச்சு means “It’s done.” You decide when that’s true.*
 
 ## Try the office loop
 
-**GitHub Pages runs a keyless simulation.** You play both roles. Use fictional details. No audio is uploaded, no Sarvam calls run and no external messages leave the page.
+The [public workspace](https://sudharsan-m-16.github.io/mudichachu/) runs entirely in your browser. You play both sides of a fictional exchange. No sign-in, audio upload, external messages or provider calls. The [local app](#inside-the-local-app) supports separate student and office accounts.
 
-1. Open [My Desk](https://sudharsan-m-16.github.io/mudichachu/#experience). Choose **Two deadlines → Compare with notice → Use 12 April**. Check that the request date stays 18 March.
-2. Confirm the facts, inspect the highlighted wording, choose **Explain in Tamil**, approve this version and **Save to My Desk**.
-3. Choose **Submit to simulated office → Mark as seen → Use example → Return simulated reply**.
-4. Choose **Review reply in My Desk → Review office checklist → Confirm and save**. Reload. Open **Take checklist with me**, select a language and expand **Words in your checklist**. Check off the ID and pickup separately. Complete the task and check **Activity**.
-5. Try [swapping the dates](https://sudharsan-m-16.github.io/mudichachu/#trust). Both dates are present, yet both sentences are wrong.
+1. **[Compare the dates](https://sudharsan-m-16.github.io/mudichachu/#deadlines).** Choose **Use 12 April**. The internship deadline changes. The certificate request stays on **18 March**. If you’ve tried it before, choose **Reset example** to start again.
+2. **Check the email.** Choose **Confirm & draft**, expand a highlighted sentence and open **Explain in Tamil**. Approve this wording, then **Save to My Desk**.
+3. **Play the office.** Choose **Submit to simulated office → Mark as seen → Use example → Return simulated reply**.
+4. **Finish the errand.** Choose **Review reply in My Desk → Review office checklist → Confirm and save**. Reload, open **Take checklist with me** and choose a language. Check off the ID and pickup separately, mark the task complete and look in **Activity**.
+
+Try [swapping the two dates in a draft](https://sudharsan-m-16.github.io/mudichachu/#trust). Both dates are present. Both sentences are wrong.
+
+<details>
+<summary>Turn a reply into a calendar reminder</summary>
 
 For an editable calendar example, reply with “Bring the signed form by 4 PM on 9 April 2032.” Review the proposed check on 8 April before saving. Downloading a reminder prepares a file. You import it into your calendar.
 
 The date suggestion uses a narrow grammar for English, Tamil and Hindi. It can read Tamil or Devanagari digits in supported instructions and keeps the original quote for inspection. If it cannot identify a single clear date, the manual picker remains available.
+
+</details>
 
 ## Inside the local app
 
@@ -42,18 +50,18 @@ In [one local Chromium run](eval/integrated-pilot.md), **six Sarvam services** w
 
 | Service | Responsibility | Limits seen in the pilot |
 |---|---|---|
-| Saaras v4 | Transcribe consented speech | Both dates survived transcription. A prior owner test needed manual correction |
-| Sarvam 105B | Split requests, extract facts, draft, explain and propose reply steps | Two new two-task plans passed after an earlier 422. Two other reply probes failed |
-| Document AI | Extract notice fields from a reviewed page | One PNG tested. Compare results with the original |
-| Mayura | Help read English notices or replies | Two Hindi checks passed structurally. One Tamil output was withheld and another needs a fluent review |
-| Bulbul v3 | Speak the current Tamil explanation | Browser decoded audio. Human listening quality remains unscored |
-| Prism | Flag unsupported promises or attachment claims | Agreed with local rules on two probes. No measured advantage |
+| [Saaras v4](app/provider.py#L516) | Transcribe consented speech | Both dates survived transcription. A prior owner test needed manual correction |
+| [Sarvam 105B](app/provider.py#L409) | Split requests, extract facts, draft, explain and propose reply steps | Two new two-task plans passed after an earlier 422. Two other reply probes failed |
+| [Document AI](app/documents.py#L343) | Extract notice fields from a reviewed page | One PNG tested. Compare results with the original |
+| [Mayura](app/translation.py#L340) | Help read English notices or replies | Two Hindi checks passed structurally. One Tamil output was withheld and another needs a fluent review |
+| [Bulbul v3](app/provider.py#L529) | Speak the current Tamil explanation | Browser decoded audio. Human listening quality remains unscored |
+| [Prism](app/verification.py#L109) | Flag unsupported promises or attachment claims | Agreed with local rules on two probes. No measured advantage |
 
 [Product and language matrix](docs/CAPABILITIES.md) · [Timings, tokens and failures](eval/integrated-pilot.md) · [Earlier task pilot](eval/task-pilot.md) · [Original frozen evaluation](eval/report.md)
 
-**Evidence limits.** One scripted completion took 18.598 seconds including provider waits. That is an automation measurement. Independent student trials and fluent reviews are pending. The original assisted evaluation still stands at 3/6 under uneven budgets. Five controlled factual checks cover specific clean and planted examples. Neither set establishes general accuracy.
+**Evidence limits.** A scripted run took 18.598 seconds including provider waits. Independent student trials and fluent reviews are pending. The original assisted evaluation still stands at 3/6 under uneven budgets. Five controlled factual checks cover specific clean and planted examples. Neither set establishes general accuracy.
 
-**When the translation is uncertain** — The reader shows the English source alongside suggested wording. If key document terms cannot be matched, inspect the uncertain wording separately. A Tamil reply summary that drops a number is withheld while verified original steps remain available for review. Ten offline cards supply fixed questions, role labels and vocabulary for remaining steps. See the [offline checks](eval/final-acceptance.md). Fluent review is pending.
+The reader keeps the **English source** alongside each translation. If key document terms cannot be matched, inspect the uncertain wording separately. A Tamil reply summary that drops a number is withheld while verified original steps remain available for review. Ten offline cards supply fixed questions, role labels and vocabulary for remaining steps. See the [offline checks](eval/final-acceptance.md). Fluent review is pending.
 
 ## Try it locally
 

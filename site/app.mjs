@@ -13,15 +13,16 @@ document.addEventListener('keydown',e=>{
  if(e.key==='Escape'&&$('nav').classList.contains('open')){menu(false);$('menu').focus()}
 })
 const frames=[
- [$('snippet').innerHTML,$('quote').textContent,'Illustrated transcript'],
- ['<strong>Check the source</strong>“March 18, 2032”<div class="tick">✓ Certificate requested</div>“April 9, 2032”<div class="tick">✓ Internship deadline</div>','Two details to confirm','Evidence'],
+ [$('snippet').innerHTML,$('quote').textContent,'Illustrated request'],
+ ['<strong>Check the source</strong><div>Requested · 18 March 2032</div><div>Deadline · 15 or 12 April?</div><div class="tick">Compare before drafting</div>','Two details to confirm','Evidence'],
  ['<strong>In your words</strong><span lang="ta">சான்றிதழ் என்ன ஆச்சுன்னு மட்டும் கேக்குறீங்க.</span>','Tamil explanation · text only','Sample meaning'],
- ['<strong>Ready for review</strong>Could you please let me know the status of my request?<div class="tick">✓ Dates checked</div>','You decide when to approve','Email preview']
+ ['<strong>Ready for review</strong>Could you please let me know the status of my request?','You decide when to approve','Email preview']
 ]
 let frame=0
 $('next').onclick=()=>{
  frame=(frame+1)%frames.length
  const [html,quote,title]=frames[frame]
+ $('next').closest('.art').dataset.frame=String(frame)
  $('snippet').innerHTML=html
  $('quote').textContent=quote
  $('frame').textContent='0'+(frame+1)+' / 04 · '+title
@@ -78,7 +79,17 @@ function content(t){
  const mail=`<div class="mail"><b>${d.subject}</b><p>${d.greeting}</p>${d.intro}${d.lines.map(f=>'<details><summary>'+f[3]+'</summary>'+f[0]+' · “'+f[2]+'”</details>').join('')}<p>${d.ask}</p>Thank you.</div>`
  switch(t.stage){
  case 'captured':return `<p>${c.category} · Sample transcript · No microphone</p><blockquote>“${c.request}”</blockquote><p>${c.intent}</p>${row(btn('inspect',t.id==='notice'?'Compare with notice →':'Check details →'))}`
- case 'conflict':return '<div class="note"><b>Two deadlines disagree.</b> Choose one before drafting.</div>'+info('You said','15 April 2032','Internship application deadline April 15, 2032')+info('Fictional pasted notice','12 April 2032','Internship deadline: April 12, 2032')+row(btn('mine','Use 15 April',true),btn('notice','Use 12 April',true))
+ case 'conflict':return `
+ <p class="date-gap"><strong>Three days apart.</strong> Whichever deadline you choose, the certificate request stays on <strong>18 March 2032</strong>.</p>
+ <div class="date-sources">
+   <section><h4>You said</h4><strong>15 April 2032</strong>
+     <q>Internship application deadline April 15, 2032.</q>
+     ${btn('mine','Use 15 April',true)}</section>
+   <section><h4>Notice</h4><strong>12 April 2032</strong>
+     <q>Internship deadline: April 12, 2032</q>
+     ${btn('notice','Use 12 April',true)}</section>
+ </div>
+ <details><summary>Read the full request</summary><p>${c.request}</p></details>`
  case 'facts':return '<p>To '+c.recipient+' · '+c.intent+'</p><details><summary>Original request</summary>'+c.request+'</details>'+facts(t).map(f=>info(...f)).join('')+row(btn('confirm','Confirm & draft →'))
  case 'review':return '<p>Check the wording yourself. Expand any highlighted sentence to see its source.</p>'+mail+(t.variant==='response'?'':'<details><summary>Explain in Tamil</summary><p lang="ta">'+tamil(t)+'</p></details>')+row(correction,btn('approve','Approve this wording ✓'))
  case 'preview':return '<p>Sample correction · “Deadline April 12-ku maathunga.”</p>'+info('Internship deadline','9 April 2032 → 12 April 2032','April 12')+'<p>Keep the confirmed year. The request stays on 18 March 2032. Review again before copying.</p>'+row(btn('apply','Confirm change'),btn('back','Keep original',true))
@@ -92,9 +103,12 @@ function content(t){
 function render(focus=true){
  list()
  const t=tasks.find(x=>x.id===active)
+ const savedStage=tasks.find(sample=>sample.id==='notice').stage
+ $('deadlineAction').textContent=['captured','conflict'].includes(savedStage)?'Compare the dates':'Return to the example'
  const ended=['completed','cancelled'].includes(t.stage)
- $('panel').innerHTML=`<div class="toolbar">Request → Confirm → Review → Act <span>${stages[t.stage]}</span></div>
- <h3 id="current" tabindex="-1">${cases[active].title}</h3>
+ const title=t.stage==='conflict'?'Which internship deadline belongs in the email?':cases[active].title
+ $('panel').innerHTML=`<div class="toolbar">Offline example · Fictional data <span>${stages[t.stage]}</span></div>
+ <h3 id="current" tabindex="-1">${title}</h3>
  ${content(t)}
  <div class="actions secondary">${ended?btn('archive',t.archived?'Unarchive':'Archive',true):btn('priority',t.priority?'Remove priority':'Set priority',true)+btn('cancel','Cancel task',true)}${btn('reset','Reset example',true)}</div>
  <details><summary>Task history · ${t.history.length}</summary>${cases[t.id].request}<ol>${t.history.map(op=>'<li>'+op.replace('due:','Reminder · ')+'</li>').join('')}</ol></details>`
@@ -114,8 +128,8 @@ $('panel').onclick=async e=>{
  const i=ids.indexOf(active),t=tasks[i]
  if(op==='track'){
    const saved=await workspace.snapshot(t)
-   if(saved) $('deskTasks').lastElementChild?.scrollIntoView({block:'start'})
-   else say($('taskStatus').textContent || 'Check My Desk.')
+   if(!saved) say($('taskStatus').textContent || 'Check My Desk.')
+   else history.replaceState(null,'','#experience')
    return
  }
  if(op==='copy'){
@@ -241,15 +255,34 @@ $('siteNoticeBtn').onclick=async()=>{
 }
 
 const workspace=mountUnifiedDesk({runtime:demoRuntime})
+function showExample(id,compareDates=false){
+ active=id
+ const i=ids.indexOf(id)
+ // An inbound link can only open a comparison. A visitor must choose a date.
+ let feedback=''
+ if(compareDates && tasks[i].stage==='captured'){
+   try{tasks[i]=step(tasks[i],'inspect')}
+   catch{feedback='This example has reached its history limit. Reset the example to compare again.'}
+ }
+ $('filter').value=tasks[i].archived?'Archived':'All tasks'
+ $('search').value=''
+ render(false)
+ say(feedback)
+ $('current').focus({preventScroll:true})
+ $('panel').scrollIntoView({block:'start'})
+}
 for(const button of document.querySelectorAll('[data-sample]')){
- button.onclick=()=>{
-   active=button.dataset.sample
-   $('filter').selectedIndex=0
-   $('search').value=''
-   render()
-   $('panel').setAttribute('tabindex','-1')
-   $('panel').focus({preventScroll:true})
-   $('panel').scrollIntoView({block:'start'})
+ button.onclick=()=>showExample(button.dataset.sample)
+}
+function openComparison(){
+ if(location.hash==='#deadlines')showExample('notice',true)
+}
+$('tryDeadline').onclick=e=>{
+ if(location.hash==='#deadlines' && !e.ctrlKey && !e.metaKey && !e.shiftKey && !e.altKey){
+  e.preventDefault()
+  openComparison()
  }
 }
+window.addEventListener('hashchange',openComparison)
+openComparison()
 document.querySelector('a[href="#noticeTools"]').onclick=()=>{$('noticeTools').open=true}

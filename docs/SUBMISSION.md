@@ -2,7 +2,7 @@
 
 **Stop Procrastinating** · Solo project by Srisudharsan Mukundan
 
-[Open the product](https://sudharsan-m-16.github.io/mudichachu/) · [Try the workspace](https://sudharsan-m-16.github.io/mudichachu/#experience) · [Six-screen tour](https://sudharsan-m-16.github.io/mudichachu/#demo) · [Source](https://github.com/Sudharsan-M-16/mudichachu)
+[Open the product](https://sudharsan-m-16.github.io/mudichachu/) · [Compare the dates](https://sudharsan-m-16.github.io/mudichachu/#deadlines) · [Try the workspace](https://sudharsan-m-16.github.io/mudichachu/#experience) · [Six-screen tour](https://sudharsan-m-16.github.io/mudichachu/#demo) · [Source](https://github.com/Sudharsan-M-16/mudichachu)
 
 ## The problem
 
@@ -12,7 +12,7 @@ A student can explain exactly what they need in Tanglish and still hesitate over
 
 | Time | Action | What the viewer can check |
 |---|---|---|
-| 0–10 s | Open Two deadlines in the fictional Pages sample | A student wants an update on a certificate |
+| 0–10 s | Open Compare the dates in the fictional Pages sample | A student wants an update on a certificate |
 | 10–25 s | Compare 15 April with the 12 April notice | Drafting waits for a decision. 18 March still describes the request |
 | 25–40 s | Confirm, inspect the two sentences and use Explain in Tamil | Highlighted facts and editable prose have different responsibilities |
 | 40–55 s | Approve this version, save it and submit to the simulated office | An approved copy goes into a fictional inbox. No external email is sent |

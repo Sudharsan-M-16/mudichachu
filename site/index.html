@@ -7,9 +7,13 @@
 <title>Mudichachu — Say it your way. Get it done.</title>
 <meta name="description" content="Turn a Tamil or Tanglish request into an English message you can check. Track the reply and finish the task. Try a fictional office in your browser.">
 <meta property="og:title" content="Mudichachu — Say it your way. Get it done.">
-<meta property="og:description" content="From a Tanglish request to a verified message and a follow-up. Try the interactive story.">
+<meta property="og:description" content="You remember the 15th. The notice says the 12th. Check a Tanglish request, approve the English and follow the reply through pickup.">
 <meta property="og:image" content="https://sudharsan-m-16.github.io/mudichachu/social.png">
-<meta property="og:image:alt" content="Mudichachu, an illustrated letter emerging from an emerald envelope">
+<meta property="og:image:alt" content="A letter shows two internship deadlines, 15 April in the request and 12 April in the notice.">
+<meta property="og:image:width" content="1600">
+<meta property="og:image:height" content="840">
+<meta name="twitter:image" content="https://sudharsan-m-16.github.io/mudichachu/social.png">
+<meta name="twitter:image:alt" content="Mudichachu compares an internship deadline with the original notice.">
 <meta property="og:type" content="website">
 <meta name="twitter:card" content="summary_large_image">
 <meta property="og:url" content="https://sudharsan-m-16.github.io/mudichachu/">
@@ -31,11 +35,14 @@
 <div class="lead">
 <div class="label"><b aria-hidden="true">✦</b> Less putting off. More getting done.</div>
 <h1>Say it your way.<br><em>Get it done.</em></h1>
-<p>Ask in Tamil or Tanglish. Check the English request, understand the reply and keep track of what’s left to do.</p>
-<div class="actions"><a class="btn" href="#experience">Open app <span>→</span></a><a class="btn light" href="#demo"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 1L15 8 3 15Z" fill="currentColor"/></svg>Watch demo</a></div>
+<p>Start in Tamil or Tanglish. Check the English request, catch a deadline mix-up and see what to bring when the office replies.</p>
+<div class="actions"><a class="btn" href="#experience">Open app <span aria-hidden="true">→</span></a><a class="btn light" href="#demo"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 1L15 8 3 15Z" fill="currentColor"/></svg>Watch demo</a></div>
 <small>Offline demo · No sign-in or API calls</small>
+<a class="date-entry" href="#deadlines" id="tryDeadline">
+<svg width="36" height="40" viewBox="0 0 36 40" fill="none" aria-hidden="true"><rect x="5" y="6" width="27" height="30" rx="4" stroke="currentColor" stroke-width="1.8"/><path d="M6 14h25M12 3v6m13-6v6" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="m12 25 4 4 9-10" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+<span><strong>You said the 15th. The notice says the 12th.</strong><span id="deadlineAction">Compare the dates</span> <span aria-hidden="true">→</span></span></a>
 </div>
-<div class="art" aria-label="Illustrated sample letter" role="group">
+<div class="art" aria-label="Illustrated sample letter" role="group" data-frame="0">
 <svg class="flight" aria-hidden="true" viewBox="0 0 520 500" fill="none">
 <g fill="#e4b55b"><circle cx="364" cy="212" r="136" opacity=".38"/><path d="M62 85q2 18 16 19-14 1-16 19-2-18-16-19 14-1 16-19M458 394q2 17 16 18-14 1-16 18-2-17-16-18 14-1 16-18M489 375l3 8 8 3-8 3-3 8-3-8-8-3 8-3Z"/></g>
 <path d="M2 222C94 202 131 57 75 61S92 185 201 107S346 5 436 47" stroke="#407562" stroke-width="1.6" stroke-dasharray="5 6"/>
@@ -44,7 +51,8 @@
 <div class="envelope"></div>
 <article class="letter" aria-live="polite">
 <div class="post"><img alt="" src="icon.svg" width="32" height="32"> Mudichachu <span aria-hidden="true">✦</span></div>
-<div id="snippet"><strong>Bonafide certificate</strong><div>Dear Office Team,</div>I’m following up on my certificate request.<div class="tick">✓ &nbsp; Requested · 18 March 2032</div><div class="tick">✓ &nbsp; Deadline · 9 April 2032</div></div>
+<div id="snippet"><strong>Bonafide certificate</strong><div class="mini-subject">Internship application deadline</div>
+<div class="mini-dates"><div><small>You said</small>15 Apr</div><div><small>Notice</small>12 Apr</div></div></div>
 </article>
 <svg class="fold" viewBox="0 0 400 210" aria-hidden="true">
 <path fill="#388168" d="M0 0L400 198V210H12Q0 210 0 198Z"/>
@@ -53,7 +61,7 @@
 </svg>
 <button class="voice" id="next" title="Show next illustrated step">
 <svg class="bars" aria-hidden="true" viewBox="0 0 216 32"><path d="M3 14v4 M9 13v6 M15 11v10 M21 5v22 M27 9v14 M33 3v26 M39 11v10 M45 13v6 M51 10v12 M57 12v8 M63 8v16 M69 2v28 M75 7v18 M81 11v10 M87 13v6 M93 12v8 M99 9v14 M105 6v20 M111 11v10 M117 8v16 M123 3v26 M129 10v12 M135 12v8 M141 14v4 M147 12v8 M153 10v12 M159 13v6 M165 8v16 M171 6v20 M177 10v12 M183 12v8 M189 14v4 M195 13v6 M201 12v8 M207 14v4 M213 15v2" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg><span id="quote">“Office-la bonafide certificate ketten…”</span><span class="visually-hidden"> Show next illustrated step</span><span aria-hidden="true">→</span></button>
-<small id="frame">01 / 04 · Illustrated transcript</small>
+<small id="frame">01 / 04 · Illustrated request</small>
 </div>
 </section>
 <section class="wash" id="experience" tabindex="-1"><div class="wrap">
@@ -93,7 +101,7 @@
 <details><summary>Manage samples</summary><p>Progress and reminder dates stay in this browser on this device. No background alerts. Import replaces sample progress.</p>
 <button id="export">Export history</button><label>Import history<input type="file" id="import" accept=".json"></label><button id="erase">Clear all progress</button></details>
 </aside>
-<div class="work"><div id="panel"></div><p id="status" role="status"></p></div>
+<div class="work" id="deadlines"><div id="panel"></div><p id="status" role="status"></p></div>
 </div></div></section>
 <section class="wrap pair" id="how" tabindex="-1">
 <div><div class="label">How it works · The local app</div>
@@ -154,7 +162,7 @@
 <pre tabindex="0">git clone https://github.com/Sudharsan-M-16/mudichachu.git
 cd mudichachu
 uv sync --locked
-MUDICHACHU_MODE=offline uv run --offline uvicorn app.main:app --host 127.0.0.1 --port 8000 --no-access-log</pre></details>
+MUDICHACHU_MODE=offline uv run --offline uvicorn app.main:app --host 127.0.0.1 --port 8000 --no-proxy-headers --no-access-log</pre></details>
 <details><summary>Architecture, privacy and limits</summary>
 <p>Local browser → FastAPI visitor session → evidence checks → reviewed revision → user handoff. Live mode adds a server-side usage guard before Sarvam requests. Use fictional inputs. Audio, text and images shared with Sarvam leave your device. In local account mode the assigned office sees the submitted copy. Your private notes stay with your account. Prefilled links can expose approved text to the chosen app and browser history.</p>
 <p>Pages uses the shared desk with a browser-only adapter. A single visitor plays both roles in the simulated office. It has no inbox access, document upload, real speech, automatic sending or team accounts. Saving an approval to My Desk takes an independent snapshot. Resetting a request example does not erase saved tasks.</p>

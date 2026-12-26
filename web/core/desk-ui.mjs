@@ -370,6 +370,7 @@ export function mountUnifiedDesk({ runtime, getState, onPrepared }) {
   async function call(op, data = {}) {
     if (working) return
     working = true
+    let savedCard
     desk.inert = true
     statusEl.textContent = 'Checking…'
     preview.replaceChildren()
@@ -441,7 +442,10 @@ export function mountUnifiedDesk({ runtime, getState, onPrepared }) {
       }
       if (!['list','check','complete','resolve','priority','schedule','deadline'].includes(op)) statusEl.scrollIntoView({ block: 'nearest' })
       if (p) preview.scrollIntoView({block:'center'})
-      if (['save','snapshot','add'].includes(op)) showTask((op==='save' ? getState().linked?.index : null) ?? (lastItems.length-1))
+      if (['save','snapshot','add'].includes(op)) {
+        const index = (op === 'save' ? getState().linked?.index : null) ?? (lastItems.length - 1)
+        savedCard = get('saved-' + index)
+      }
       return true
     } catch (error) {
       statusEl.textContent = error.message
@@ -450,6 +454,11 @@ export function mountUnifiedDesk({ runtime, getState, onPrepared }) {
     } finally {
       desk.inert = false
       working = false
+      // A busy (inert) desk cannot receive keyboard focus until it is unlocked.
+      if (savedCard) {
+        savedCard.focus({preventScroll:true})
+        savedCard.scrollIntoView({block:'start'})
+      }
     }
   }
 

@@ -1,6 +1,6 @@
 # Mudichachu · 26 December 2026
 
-[Open My Desk](https://sudharsan-m-16.github.io/mudichachu/#experience) · [Screen tour](https://sudharsan-m-16.github.io/mudichachu/#demo) · [Release evidence](../eval/final-acceptance.md) · [Acceptance](ACCEPTANCE.md)
+[Open My Desk](https://sudharsan-m-16.github.io/mudichachu/#experience) · [Compare the dates](https://sudharsan-m-16.github.io/mudichachu/#deadlines) · [Screen tour](https://sudharsan-m-16.github.io/mudichachu/#demo) · [Release evidence](../eval/final-acceptance.md) · [Acceptance](ACCEPTANCE.md)
 
 **Public sample** — A visitor plays the student and simulated office. Resolve two deadlines, review the English draft and Tamil example, approve a version, save it, return a reply and complete the checklist. Counter cards show words from unfinished steps. English, Tamil and Hindi date examples offer editable calendar checks. GitHub Pages uses fictional data and makes zero provider calls.
 

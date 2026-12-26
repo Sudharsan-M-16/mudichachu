@@ -1,6 +1,6 @@
 # Release acceptance · 26 December 2026
 
-[Try the public example](https://sudharsan-m-16.github.io/mudichachu/#experience) · [Capability boundaries](../docs/CAPABILITIES.md) · [Earlier live run](integrated-pilot.md) · [Previous release](office-release.md)
+[Try the public example](https://sudharsan-m-16.github.io/mudichachu/#experience) · [Compare the dates](https://sudharsan-m-16.github.io/mudichachu/#deadlines) · [Capability boundaries](../docs/CAPABILITIES.md) · [Earlier live run](integrated-pilot.md) · [Previous release](office-release.md)
 
 **Scope** — The release checks here used fictional data and zero new Sarvam requests. Browser roles were scripted. There were no new participants. Results below describe the exercised paths. They do not estimate population accuracy.
 
@@ -8,6 +8,7 @@
 
 | Case | Observation | Remaining uncertainty |
 |---|---|---|
+| Deadline comparison | An incoming link opens both sources without saving a choice. Keyboard selection, return visits and reloading a saved copy preserved the original request date and a single desk entry. Tested from 320 to 1440 px | Browser-local fictional data |
 | Original and translation disagree | The local reader keeps the source visible. In a simulated response with missing terms the suggestion required disclosure. A lost number in a Tamil reply summary suppressed the summary and kept the validated source steps for review. The earlier open step survived | An intact date and keywords cannot prove semantic equivalence |
 | Protected wording | Regression cases included compound negatives, counts in English words, masked names, a missing time and an unsupported source script. Ambiguous input was withheld or returned for review | Only the tested grammar and cues are covered |
 | Arriving at the office | A saved task offered the remaining checklist and matching word hints. All ten phrase cards fit seven Chromium widths. Vocabulary probes used three widths. Completed steps dropped out. Export retained the original instructions | Fixed text and a limited vocabulary need fluent review |
@@ -47,10 +48,10 @@ playwright-cli -s=release close
 | Personal offline server | `browser-access.js`, `browser-startup.js`, `browser-sound-check.js`, `browser-notice-tasks.js`, `browser-reply-date.js` |
 | Replace `app.main:app` with `reading_app:app --app-dir tests` | `browser-reading.js` and `browser-proposals.js` with simulated provider responses |
 | Replace it with `voice_app:app --app-dir tests` | `preview.js` and `browser-voice.js` with silent audio and simulated transport |
-| Serve built `dist` at loopback and open `/mudichachu/` | `browser-pages.js`, `browser-tour.js`, `browser-office.js`, `browser-visit.js`, `browser-reply-date.js` and `browser-performance.js` |
+| Serve built `dist` at loopback and open `/mudichachu/` | `browser-deadlines.js`, `browser-pages.js`, `browser-tour.js`, `browser-office.js`, `browser-visit.js`, `browser-reply-date.js` and `browser-performance.js` |
 
 Stop each server before switching targets. The [operator guide](../docs/RUNBOOK.md) covers the isolated account and storage exercises. The [field protocol](../docs/FIELD-TRIAL.md) covers the outstanding human checks.
 
 ## Local measurements
 
-In Chromium on loopback, the personal startup probe observed 46–60 ms across five widths. Its largest observed layout-shift sum was 0.0021. A separate 450 ms inspection saw up to 0.0199. These are short, environment-dependent observations. Earlier delayed loading had produced a shift near 0.405 at 390 px. Mode discovery now precedes revealing the form. [Performance probe](../tests/browser-performance.js) measures the separate static site with cold browser contexts. No Lighthouse score or WCAG conformance claim is inferred.
+In Chromium on loopback, the personal startup probe observed 46–65 ms across five widths in two runs. The largest observed layout-shift sum was 0.0187. A separate 450 ms inspection saw up to 0.0199. These are short, environment-dependent observations. Earlier delayed loading had produced a shift near 0.405 at 390 px. Mode discovery now precedes revealing the form. [Performance probe](../tests/browser-performance.js) measures the separate static site with cold browser contexts. On loopback the new deadline release showed 56 ms largest contentful paint at 1440 px and 888 ms median at 390 px across three cold runs (4× CPU slowdown, 150 ms latency, 200 kB/s down). Layout shift was 0.004 and 0.012 respectively. No Lighthouse score or WCAG conformance claim is inferred.

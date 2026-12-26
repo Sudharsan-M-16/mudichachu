@@ -6,6 +6,7 @@
 
 | Gate | Evidence | Decision |
 |---|---|---|
+| [Deadline comparison](https://sudharsan-m-16.github.io/mudichachu/#deadlines) | Keyboard entry, equal source choices, retained request date, refresh and focus on a single saved task across the browser checks | Pass on fictional data |
 | Plan and reply | Two new two-intent plans passed. The office reply yielded a grounded step. Separate ambiguous and negative controls failed | Partial live. Manual review remains mandatory |
 | Image, translation, advisory | PNG extracted. Hindi structural checks passed. Tamil marker loss blocked. Prism agreed with rules on two inputs | Limited pilot only |
 | Ticket and completion | Two issued roles, one fictional case, actual provider calls and restart. Isolated browser and API regressions also passed offline | Local pilot passed |
