@@ -13,6 +13,7 @@
 | Reply interpretation | Three exact passages usable. Numeric check withheld Tamil. Fixed hints show the original | Partial live result. Guard changes have offline checks only |
 | Notice | Source lines, conditional requirements, conflict gate and explicit replacement | One-page extraction pilot separate from offline lifecycle tests |
 | Leave example | Three roles, Tamil/Hindi prompts, 7 May reminder, reload and completion in Chromium | Deterministic sample. No real HR decision |
+| Container | Synthetic exclusion probe, UI file comparison, two account scopes, restart and restored copy with replacement credentials passed | Local Docker. No externally hosted backend |
 | Human use | [Participant and physical protocol](FIELD-TRIAL.md) prepared | Zero completed independent trials |
 
 ## Previous office release · 26 December 2026

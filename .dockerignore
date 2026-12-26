@@ -1,18 +1,16 @@
+# Allow runtime files individually. Unignoring a directory also includes
+# local files that are absent from the checkout.
 **
-!app/
-!app/*.py
-!web/
-!web/*.html
-!web/*.js
-!web/*.css
-!web/*.svg
 !pyproject.toml
 !uv.lock
-!web/core/
+!app/*.py
+!web/*.html
+!web/*.js
+!web/reply-space.mjs
+!web/*.css
+!web/*.svg
 !web/core/*.mjs
 !web/core/tokens.css
-!web/fonts/
 !web/fonts/*.woff2
 !web/fonts/*.txt
-!scripts/
 !scripts/backup_tasks.py

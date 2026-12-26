@@ -80,6 +80,8 @@ docker build -t mudichachu:office-check .
 uv run --offline python scripts/container_check.py
 ```
 
+Build from a clean checkout. Keep recordings, configuration, exports and private data outside the source directories. The build permits specific runtime paths and file types. A matching filename alone cannot establish that a file is safe. The drill checks the exclusion rules on a disposable tree with dummy files and compares the served home and reply pages and two reply modules to the checkout.
+
 This drill uses two disposable volumes, no externally exposed service, separate temporary test credentials and a loopback listener. It checks non-root execution, profile separation, restart, session expiry and recovery with replacement keys. It removes its containers and volumes. The image uses pinned base images, a locked environment, one worker and UID/GID 65532. Its default database path is `/data/tasks.sqlite3`. The filesystem must be writable there. Use a persistent volume, a read-only root filesystem, limited tmpfs, memory and process limits and no elevated capabilities. The drill is in [container_check.py](../scripts/container_check.py).
 
 ## Readiness and incidents

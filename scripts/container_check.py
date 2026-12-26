@@ -5,6 +5,8 @@ import secrets
 import subprocess
 import time
 from contextlib import ExitStack, contextmanager
+from pathlib import Path
+from tempfile import TemporaryDirectory
 
 import httpx
 
@@ -21,6 +23,53 @@ def docker(*args, timeout=25):
         # Never echo an argument, key, command output, or container contents.
         raise RuntimeError(f"Local Docker {args[0]} failed ({result.returncode})")
     return result.stdout.strip()
+
+
+def check_context():
+    """Probe the real Docker ignore rules with an entirely synthetic tree."""
+    root = Path(__file__).resolve().parents[1]
+    wanted = {
+        "app/check.py",
+        "scripts/backup_tasks.py",
+        "web/reply-space.mjs",
+        "web/app.js",
+        "web/index.html",
+        "web/core/desk.mjs",
+        "web/core/tokens.css",
+        "web/fonts/sample.woff2",
+        "web/fonts/sample.txt",
+        "pyproject.toml",
+        "uv.lock",
+    }
+    private = {
+        ".env",
+        "app/local-only.dummy",
+        "web/.env",
+        "web/core/drafts.wav",
+        "web/fonts/records.db",
+        "web/extra/notes.js",
+        "scripts/private.py",
+    }
+    with TemporaryDirectory() as tmp, ExitStack() as stack:
+        probe = Path(tmp)
+        (probe / ".dockerignore").write_bytes((root / ".dockerignore").read_bytes())
+        for name in wanted | private:
+            path = probe / name
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_bytes(b"test")
+        (probe / "Dockerfile").write_text("FROM scratch\nCOPY . /check/\n")
+        tag = "mudichachu:boundary-" + secrets.token_hex(8)
+        docker("build", "--network=none", "-q", "-t", tag, tmp)
+        stack.callback(docker, "image", "rm", tag)
+        # Inspect the synthetic filesystem without executing the probe image.
+        cid = docker("create", "--network=none", tag, "/unused")
+        stack.callback(docker, "rm", cid)
+        out = probe / "copied"
+        docker("cp", cid + ":/check", str(out))
+        paths = {f.relative_to(out).as_posix() for f in out.rglob("*") if f.is_file()}
+        assert not paths & private, "Docker included a private test file"
+        assert wanted <= paths, "Docker excluded a required test file"
+    print("PASS synthetic Docker context exclusions and required modules")
 
 
 @contextmanager
@@ -95,6 +144,7 @@ def tasks(c, op="list", **kwargs):
 
 
 def run():
+    check_context()
     with ExitStack() as stack:
         desks, recovery = [stack.enter_context(volume()) for _ in range(2)]
         # Generated in the isolated installation, captured only in process memory.
@@ -115,6 +165,16 @@ def run():
         )
         title = "Request the sample course outline"
         with installation(desks) as c:
+            for name in (
+                "index.html",
+                "reply.html",
+                "reply-panel.js",
+                "reply-space.mjs",
+            ):
+                local = Path(__file__).resolve().parents[1] / "web" / name
+                assert (
+                    c.get("/" + name).raise_for_status().content == local.read_bytes()
+                )
             login(c, keys[0])
             assert tasks(c, "add", text=title)[0]["text"] == title
             previous = c.cookies.get("mudichachu")

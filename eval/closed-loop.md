@@ -46,6 +46,10 @@ A later review found that pending steps could lose their warning when the fourth
 
 The two-profile check exercises an overlong reply, retaining a draft, opting out of transcription, editing that choice, keeping the authors separate, keyboard focus, a downloaded checklist and a new reply. The sender’s original text counts toward the 12-line, 1,200-character limit. On older desks a missing source label can be recovered only while the full matching message is still retained. No new inference was involved.
 
+### Container packaging
+
+A local test with six dummy files under otherwise allowed directories showed that all six could enter the Docker build context. The image checked at the time contained only expected project files. Narrower rules excluded the six, and the [container drill](../scripts/container_check.py) now checks a separate synthetic tree with seven private examples. The rebuilt image matched all 78 expected project files by content. The student and reply pages loaded from the container. The drill also checked recovery with fresh keys and removed both disposable volumes. No image was uploaded.
+
 ### Public page timing
 
 The [Chromium lab probe](../tests/browser-performance.js) used the built static site on loopback with cache disabled. At 1440 px one unthrottled load gave LCP 64 ms and CLS 0.0039. At 390 px with 4× CPU slowdown, 150 ms latency and 200,000 bytes/s down, three loads gave LCP 944, 920 and 928 ms, with CLS 0.0119 on each. These observations concern the static page on this machine. They exclude inference, external hosting and human workflow time.
