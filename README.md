@@ -1,6 +1,6 @@
 # Mudichachu · முடிச்சாச்சு
 
-[**Compare two deadlines →**](https://sudharsan-m-16.github.io/mudichachu/#deadlines) · [Open My Desk](https://sudharsan-m-16.github.io/mudichachu/#experience) · [Watch the screen tour](https://sudharsan-m-16.github.io/mudichachu/#demo) · [Sarvam pilot](eval/integrated-pilot.md) · [Local setup](#try-it-locally)
+[**Compare two deadlines →**](https://sudharsan-m-16.github.io/mudichachu/#deadlines) · [Read an HR reply](https://sudharsan-m-16.github.io/mudichachu/#reply) · [Open My Desk](https://sudharsan-m-16.github.io/mudichachu/#experience) · [Screen tour](https://sudharsan-m-16.github.io/mudichachu/#demo) · [Sarvam pilot](eval/integrated-pilot.md) · [Local setup](#try-it-locally)
 
 [![Say it your way. Get it done. The student remembers 15 April. The notice says 12 April. Open the example to compare both sources.](site/social.png)](https://sudharsan-m-16.github.io/mudichachu/#deadlines)
 
@@ -32,6 +32,16 @@ The date suggestion uses a narrow grammar for English, Tamil and Hindi. It can r
 
 </details>
 
+## “We’ll reply by 6 May.” Did they approve my leave?
+
+[Open the three-line reply](https://sudharsan-m-16.github.io/mudichachu/#reply). HR wants a **signed form**. You only need to notify HR **if your dates change**. The team promised **a reply**, so a reminder to check back makes sense. A leave approval would be a different message.
+
+| Read the promise | Check each line | Keep the original |
+|---|---|---|
+| [![The fictional HR reply with the promise expanded](docs/screens/reply-roles.png)](docs/screens/reply-roles.png) | [![A document, a condition and the office’s commitment awaiting review](docs/screens/reply-propose.png)](docs/screens/reply-propose.png) | [![Fixed Hindi guidance above each original English instruction](docs/screens/reply-guide.png)](docs/screens/reply-guide.png) |
+
+[Try the leave request](https://sudharsan-m-16.github.io/mudichachu/#leave). Save the approved request, use the simulated office’s example and review all three lines. Pick Tamil or Hindi for short prompts about the labels. Keep the exact words in view. Check off your part, then review **7 May 2034** as a possible reminder to check for their reply.
+
 ## Inside the local app
 
 Two separate users can sign in on a single private installation. The office sees an immutable copy of the approved message and shared history. The student retains their private drafts, chosen source evidence, notes and checklist. An office decision and the student’s completion are separate events.
@@ -44,18 +54,25 @@ Two separate users can sign in on a single private installation. The office sees
 
 These screens show a fictional January example in offline account mode. [Watch the screen tour](https://sudharsan-m-16.github.io/mudichachu/#demo) or [test the two roles yourself](docs/RUNBOOK.md#two-local-accounts).
 
+- **Got a voice note?** Preview up to 20 seconds, type what you heard or consent to transcription in an authorized pilot. Review the words before turning them into steps. Staff can also dictate a response and compare the two versions before sharing.
+- **Still unclear?** Ask a question on the same office ticket. The next answer leaves earlier obligations open until you finish or explicitly replace them. Take the open steps to the counter or download a private text record.
+- **Someone outside the office queue?** An issued student account can create a [one-reply link](docs/RUNBOOK.md#try-a-private-reply). Anyone holding it may see one approved message and leave an unverified response. The loopback installation works only on that computer.
+
 ## How Mudichachu uses Sarvam
 
 In [one local Chromium run](eval/integrated-pilot.md), **six Sarvam services** were exercised across a complete request and separate probes. A synthetic English voice said 16 August. An uploaded PNG said 14 August. A scripted reviewer chose the notice, kept 8 July as the request date and approved the exact draft. Another account returned collection instructions. The student reviewed the signed form, ID and 4 PM collection condition, then marked the task complete. The saved task survived a restart.
 
+In a [second local test](eval/staff-reply.md), a staff member’s fictional 13-second clip went through **Saaras** and **Dictate**. Both kept the same words. Dictate separated the three instructions. The student got three source excerpts, while a Tamil summary failed a number check and stayed hidden. Seven services were tried across the two pilots.
+
 | Service | Responsibility | Limits seen in the pilot |
 |---|---|---|
-| [Saaras v4](app/provider.py#L516) | Transcribe consented speech | Both dates survived transcription. A prior owner test needed manual correction |
-| [Sarvam 105B](app/provider.py#L409) | Split requests, extract facts, draft, explain and propose reply steps | Two new two-task plans passed after an earlier 422. Two other reply probes failed |
-| [Document AI](app/documents.py#L343) | Extract notice fields from a reviewed page | One PNG tested. Compare results with the original |
-| [Mayura](app/translation.py#L340) | Help read English notices or replies | Two Hindi checks passed structurally. One Tamil output was withheld and another needs a fluent review |
-| [Bulbul v3](app/provider.py#L529) | Speak the current Tamil explanation | Browser decoded audio. Human listening quality remains unscored |
-| [Prism](app/verification.py#L109) | Flag unsupported promises or attachment claims | Agreed with local rules on two probes. No measured advantage |
+| [Saaras v4](app/provider.py) | Transcribe consented speech | Both dates survived transcription. A prior owner test needed manual correction |
+| [Dictate](app/dictation.py) | Compare staff speech with a formatted reply | One synthetic English clip. Two line breaks added, no accuracy gain observed |
+| [Sarvam 105B](app/provider.py) | Split requests, extract facts, draft, explain and propose reply steps | Two new two-task plans passed after an earlier 422. Two other reply probes failed |
+| [Document AI](app/documents.py) | Extract notice fields from a reviewed page | One PNG tested. Compare results with the original |
+| [Mayura](app/translation.py) | Help read English notices or replies | Two Hindi checks passed structurally. One Tamil output was withheld and another needs a fluent review |
+| [Bulbul v3](app/provider.py) | Speak the current Tamil explanation | Browser decoded audio. Human listening quality remains unscored |
+| [Prism](app/verification.py) | Flag unsupported promises or attachment claims | Agreed with local rules on two probes. No measured advantage |
 
 [Product and language matrix](docs/CAPABILITIES.md) · [Timings, tokens and failures](eval/integrated-pilot.md) · [Earlier task pilot](eval/task-pilot.md) · [Original frozen evaluation](eval/report.md)
 
@@ -111,11 +128,11 @@ The browser shares one [desk interface](web/core/desk-ui.mjs) across modes. The 
 
 Use fictional or redacted data. Live inputs leave the device after explicit sharing. [Document AI retention](https://docs.sarvam.ai/doc-ai/resources/data-retention) defaults to 45 days. Calendar files, clipboard content and prefilled mail links leave the workspace when you use them. You choose the recipient and press send.
 
-Save important work to My Desk. The working editor, approvals and audio expire with the session. Saved records have a 30-day inactivity window. Export or delete local records under **Settings**. Protect backups separately. This is a single-installation pilot without institutional login, guaranteed mail delivery or automatic reminders.
+Save important work to My Desk. The working editor and copy permission expire with the session. A saved approved snapshot remains. Private link audio has a separate 24-hour limit and is removed on review. Saved records have a 30-day inactivity window. Export or delete local records under **Settings**. Protect backups separately. This is a single-installation pilot without institutional login, guaranteed mail delivery or automatic reminders.
 
 ## Reproduce
 
-The [acceptance report](eval/final-acceptance.md) covers 240 Python and 24 JavaScript tests, browser workflows, authenticated account isolation and the backup drill. The [older release results](eval/office-release.md) and [live pilot failures](eval/integrated-pilot.md) remain available.
+The [current checks](eval/closed-loop.md) cover 306 Python and 33 JavaScript tests, browser workflows, scoped links and two-account recovery. The [previous acceptance report](eval/final-acceptance.md) includes the earlier backup drill. The [older release results](eval/office-release.md) and [live pilot failures](eval/integrated-pilot.md) remain available.
 
 ```sh
 uv run --offline ruff check --isolated app eval tests scripts

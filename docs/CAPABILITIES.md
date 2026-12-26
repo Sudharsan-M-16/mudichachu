@@ -2,7 +2,7 @@
 
 [Public workspace](https://sudharsan-m-16.github.io/mudichachu/#experience) · [Pilot with timings and failures](../eval/integrated-pilot.md) · [Reproduction](../README.md#reproduce) · [Data handling](RUNBOOK.md)
 
-The browser sample has **zero AI calls**. A separately enabled local server called six Sarvam services on 26 December. This page distinguishes provider access, a usable result and human validation. For service availability in a specific session, see `/api/capabilities` on the local installation. A provider label does not guarantee available credit.
+The browser sample has **zero AI calls**. Two controlled pilots on the local server exercised seven Sarvam services on 26 December. [The staff comparison](../eval/staff-reply.md) used the same synthetic clip on both speech services. This page distinguishes provider access, a usable result and human validation. For service availability in a specific session, see `/api/capabilities` on the local installation. A provider label does not guarantee available credit.
 
 ## What runs where
 
@@ -10,8 +10,10 @@ The browser sample has **zero AI calls**. A separately enabled local server call
 |---|---|---|---|
 | Request and correction | Fictional branching examples | Fixed examples, editable values, real server checks | Natural speech or text, transcript repair, edited draft and approval |
 | Multiple tasks | Review individual lines | Review lines and save selected tasks | 105B proposes source spans for review |
-| Notice | Local English patterns | Pasted or local text, date and INR comparison | Also single-page image extraction after consent |
-| Reply | Type steps or use a sample | Manual review and saved checklist | 105B proposes verbatim steps and a Tamil summary |
+| Notice | Attach text to a saved request, choose source lines | Check text, roles, dates and INR amounts against an approved request | Also a single-page PNG after consent. Review the original before attaching instructions |
+| Reply | Type steps or use a sample. Label conditions and promises | Review a typed reply or preview a forwarded note and type a transcript | Consent to Saaras transcription or use Dictate for staff composition. 105B can propose source steps. A Tamil summary may be withheld |
+| Following up | Simulated questions, daily brief, editable calendar check | In-thread questions, reminders, proof export, device-only speech where available | Same user approvals. Optional consent for a spoken status question |
+| Private reply link | Unavailable | Student account can grant access to a single approved copy for one answer | Same private installation. Guests have zero inference permissions |
 | Reading aid | Written example, counter phrases | Written fixtures and vocabulary, private mic playback on loopback | Tamil readback, selected English text to Mayura, original evidence visible |
 | Approval | Demonstrates a local state change | Server checks exact message and revision | Same server check with optional claim advice |
 | Office | One visitor simulates both roles | Personal simulation or operator-issued student and staff identities | Signed-in ticket loop tested locally |
@@ -26,6 +28,7 @@ All paths are under `https://api.sarvam.ai`. The [gateway](../app/provider.py) c
 | Service and reference | Application contract | Pilot evidence and fallback |
 |---|---|---|
 | [Saaras v4](https://docs.sarvam.ai/api-reference/speech-to-text/transcribe) | POST `/speech-to-text` · `saaras:v4` · code-mixed speech, ta-IN or en-IN. Reviewed mono 16 kHz, 16-bit WAV up to 20 s | Synthetic English retained both dates. Earlier owner Tanglish needed correction repair. Edit the transcript or type |
+| [Dictate](https://docs.sarvam.ai/api-reference/dictate/clip) | POST `/v2/dictate` · `dictate-v1-2026-11-04` · [staff composition](../app/dictation.py) compares raw and formatted text before the author shares | English synthetic test, 1,068 ms. Same words as Saaras with two line breaks. Use the original or type manually. Hindi and Tamil settings are unvalidated |
 | [Sarvam 105B](https://docs.sarvam.ai/api-reference/chat/chat-completions-v2) | POST `/v2/chat/completions` · `sarvam-105b` · structured quotes, roles, draft wording, correction or explanation. [Prompts](../app/prompts.py) and [validation](../app/insights.py) | Two new plans and one actionable office reply passed. Two other replies failed. Manual line selection, clarification and basic wording remain available |
 | [Bulbul v3](https://docs.sarvam.ai/api-reference/text-to-speech/convert) | POST `/text-to-speech` · `bulbul:v3` · Tamil, Ishita. Generate and play separately, bound to reviewed text | Browser decoded a 173-character synthesis. Human assessment pending. Read the current written explanation if playback fails |
 | [Document AI](https://docs.sarvam.ai/doc-ai/extract/overview) | POST `/doc-ai/v1/job/extract` · `sarvam-vision-v1` · basic extraction. Bounded GET status and result under `/doc-ai/v1/job/{id}`. [Page validation](../app/pages.py) and [comparison](../app/documents.py) | One fictional PNG, five fields. Fee kept separate from a claim. Extracted spans need visual comparison with the page. Paste text if unavailable |
@@ -51,10 +54,13 @@ The [ten counter cards](../web/core/next.mjs) contain fixed questions and labels
 - **Reading an instruction** — The local English-to-Mayura path can mask up to four exact names. It protects numeric markers and a limited list of English number words, rejects unsupported source scripts after masking and withholds selected conditional or compound negative instructions. Compare the original with the suggestion. Tamil and Hindi have a limited document vocabulary check. Unmatched terms or other target languages put the suggestion behind **Inspect uncertain wording**. A matched word cannot prove correct meaning, polarity or role.
 - **Reading a reply** — The separate 105B checklist path can retain validated original steps if a Tamil summary fails. A simulated reply dropped the 4 PM time. The warning, intact steps and earlier outstanding obligation survived in [the browser check](../tests/browser-proposals.js). No model rerun is claimed.
 
-[Final offline acceptance, limitations and reproduction](../eval/final-acceptance.md)
+- **Checking commitments** — English cues suggest who owes what. The conditional line “If your dates change, notify HR” stays conditional. A reviewed promise to reply can suggest a next-day check. Ambiguous dates and qualified promises require manual review. An estimate or staff disposition cannot complete a task.
+- **Reading a step** — English, Tamil and Hindi prompts explain a reviewed label. The original words remain on screen. These phrases are fixed. A locally available voice can read text on request. The written controls work without speech. Typed status prompts recognize a small set of keywords in these three languages.
+
+[Release checks and reproduction](../eval/closed-loop.md) · [Earlier offline checks](../eval/final-acceptance.md)
 
 ## Boundaries
 
 - The [model catalog](https://docs.sarvam.ai/api/getting-started/models) and [Token Factory](https://docs.sarvam.ai/api/token-factory) inform model choice. Using the gateway is not a separate user-facing feature.
-- Dictation cleanup would change source evidence. The speech path keeps the original transcript and a visible user repair. Voice Agents, calls, Cowork, connectors and external workflow engines would require a new trust boundary and a demonstrated need beyond the internal queue. Content Studio and voice cloning have no job in completing a request. No credits are claimed for those products.
+- Dictate is limited to composing outgoing staff replies. Incoming audio uses Saaras or manual transcription. A raw transcript can itself be mistaken. Voice Agents, calls, Cowork, connectors and external workflow engines would require a new trust boundary and a demonstrated need beyond the internal queue. Content Studio and voice cloning have no job in completing a request. No credits are claimed for those products.
 - See [pilot controls](PILOT.md) for dispatch requirements and [Document AI retention](https://docs.sarvam.ai/doc-ai/resources/data-retention) for the provider's default 45-day document and result retention. Use fictional or properly redacted data.

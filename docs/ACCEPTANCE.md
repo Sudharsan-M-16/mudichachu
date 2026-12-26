@@ -1,6 +1,20 @@
 # Acceptance ledger
 
-## Current office release · 26 December 2026
+## Requests, replies and commitments · 26 December 2026
+
+[Reproduce the release](../eval/closed-loop.md) · [Staff comparison](../eval/staff-reply.md) · [Capability matrix](CAPABILITIES.md) · [Try a reply](https://sudharsan-m-16.github.io/mudichachu/#reply)
+
+| Gate | Observed result | Remaining limit |
+|---|---|---|
+| Separate accounts | Signed-in student question, assigned staff answer, stale edit rejection, unresolved work preserved, restart and explicit completion | Local installation only |
+| Guest answer | Single approved copy, expiry, revocation, concurrent reuse checks, audio preview and review | Link holders have no verified identity. No public sharing service |
+| Speech | Same synthetic words from Saaras and Dictate. Formatting added two line breaks | No meaningful natural-speech comparison yet |
+| Reply interpretation | Three exact passages usable. Numeric check withheld Tamil. Fixed hints show the original | Partial live result. Guard changes have offline checks only |
+| Notice | Source lines, conditional requirements, conflict gate and explicit replacement | One-page extraction pilot separate from offline lifecycle tests |
+| Leave example | Three roles, Tamil/Hindi prompts, 7 May reminder, reload and completion in Chromium | Deterministic sample. No real HR decision |
+| Human use | [Participant and physical protocol](FIELD-TRIAL.md) prepared | Zero completed independent trials |
+
+## Previous office release · 26 December 2026
 
 [Final checks](../eval/final-acceptance.md) · [Earlier office release](../eval/office-release.md) · [Real service outcomes](../eval/integrated-pilot.md) · [Current capability matrix](CAPABILITIES.md) · [Browser and recovery commands](RUNBOOK.md)
 

@@ -22,6 +22,10 @@ A student can explain exactly what they need in Tanglish and still hesitate over
 
 A different local scenario uses two [issued roles](RUNBOOK.md#two-local-accounts). Label it “Local accounts · fictional data.” For the public version label the screen “Offline · simulated office.” Label summaries of the pilot as recorded findings, including synthetic speech and automated decisions. Use original captions for any shortened waits or manual repairs.
 
+## A second example in fifteen seconds
+
+Open [Which part is yours?](https://sudharsan-m-16.github.io/mudichachu/#reply). Read one line at a time. The signed form belongs to the requester, notice to HR applies only if dates change, and 6 May is the office’s promised response date. Ask the viewer whether leave was granted. There is no evidence of approval. [Continue in My Desk](https://sudharsan-m-16.github.io/mudichachu/#leave) to review those labels and set a check for 7 May 2034. This interaction is entirely local.
+
 ## One service in fifteen seconds
 
 Use a continuous capture of a local Saaras session with fictional details. Keep the private preview, the **Share & transcribe** click and the editable transcript in view. The browser marks numbers for the student to check. State which build was recorded and whether the voice has been muted. A screen tour of the offline sample cannot establish a live provider response.
@@ -35,7 +39,8 @@ One transaction associates a reviewed message with the correct student's desk an
 ## Evidence and limits
 
 - [Live pilot](../eval/integrated-pilot.md) covers six services across one scripted completion and separate probes. No external mail was delivered. Two reply probes failed. Independent review is pending.
-- [Original comparison](../eval/report.md) retains the 3/6 assisted result. The [release checks](../eval/final-acceptance.md) tests implementation invariants.
+- [Staff dictation](../eval/staff-reply.md) adds the seventh locally exercised service. The same synthetic voice clip was used twice. Three exact passages survived a failed Tamil number check. No external call is made in the Pages demo.
+- [Original comparison](../eval/report.md) retains the 3/6 assisted result. The [release checks](../eval/closed-loop.md) test implementation invariants.
 - [Capabilities](CAPABILITIES.md) separates fixed phrases, live translation attempts, supported inputs and human language validation. Do not count ten phrase cards as ten complete speech workflows.
 - [Participant guide](FIELD-TRIAL.md) includes consent, a device check and a private scoring form. No participant claims until observed.
 - The recorded YouTube URL is pending. Use the screen tour while it is unavailable. Once a captioned film is published, set `youtubeURL` in [site/config.mjs](../site/config.mjs) and verify the player from a signed-out browser.

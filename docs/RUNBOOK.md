@@ -31,6 +31,32 @@ To remove access, run `uv run --offline python -m app.accounts revoke clerk` wit
 
 For personal mode use `MUDICHACHU_WORKSPACE=personal` and a separate database. Direct Windows-to-WSL forwarding on port 8001 needs `MUDICHACHU_ORIGIN=http://127.0.0.1:8001` and a trusted loopback forward to port 8000. The exact Host and Origin must match. Do not disable the checks.
 
+## Try a private reply
+
+Use **accounts** on loopback and a fresh saved approval that has no office ticket. This exercise stays on one computer. Choose either the assigned staff queue or this one-off guest route.
+
+1. As the student, choose **Get a private reply link**. Check what the exact subject and wording would reveal. Consider an audio answer only with permission. Changing that option clears the agreement. Select the agreement and **Create one-use link**. Copy once, hide it, and never put it in screenshots, issue reports, logs or analytics.
+2. In another private profile on the same computer open that URL. Review and submit one fictional answer. The receiver can see only this copy. Anyone with the URL has that power. A bearer link does not identify an office or its personnel.
+3. Refresh the student desk. Read **Unverified reply link**. Listen and type a transcript if audio is present. Review each proposed step. A link reply cannot invoke inference. Saving or discarding drops the clip. Opening the used link again should fail.
+4. On a different approved task issue a text-only link, choose **Revoke reply link** and check the old URL is unavailable. Also rotate or revoke the student credential if it may have been exposed. Revoke a lost link before issuing another. Revocation cannot retrieve a downloaded or copied message.
+
+A link expires after 24 hours, with a maximum of eight openings and a single answer. The URL secret is briefly in the address bar and may leak through clipboard sync, extensions or browsing history. A permitted voice answer requires the receiver’s consent too. Only minimal private audio is stored, for up to 24 hours from submission, at most three recordings per owner and 64 in the installation. Reads check expiry directly. Cleanup also runs on restart and during operation. This is logical deletion on disk. A private volume and a retention policy are required. The supplied backup removes clip rows, openings and usable sign-in credentials from its copy. Reissue access after recovery.
+
+## Test a conversation without credits
+
+Open **My Desk** on one account and **Office Desk** on its assigned staff account. Use fictional data. Previewing a recording or loading a short compatible audio note is local. With processing off, use the editable text field. Keep the source available to check what you typed. Sharing a reply and approving its checklist are separate actions.
+
+Use “Please send the signed form”, “If your dates change, contact HR”, and “We will reply by 6 May 2034” on separate lines. Review the three roles in the student account. Keep one step open while asking the office a question. Refresh both desks. A new answer should preserve unresolved steps. If a new instruction replaces one, explicitly supersede it. A future reminder suppresses unsolicited suggestions. Downloaded reminders require import.
+
+For isolated browser verification, supply an existing Chromium executable. Each run uses disposable accounts and data. Only the staff comparison in the [evaluation](../eval/staff-reply.md) used real speech providers.
+
+```sh
+for scenario in thread link leave
+do
+  uv run --offline python -m scripts.browser_accounts --chromium "$CHROMIUM" --scenario "$scenario" || exit 1
+done
+```
+
 ## Storage and recovery
 
 - Working sessions last 30 minutes or until a restart. Save to My Desk before leaving. Saved desks expire 30 days after the last desk write. Cleanup is opportunistic on desk operations. Account rows and operator-managed backups have separate lifetimes. In a personal workspace, losing the browser cookie loses the normal access path.

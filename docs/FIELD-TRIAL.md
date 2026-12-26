@@ -59,6 +59,12 @@ Use the [local offline server](../README.md#try-it-locally) on a trusted compute
 2. Select **Start recording**. Say “I asked on March eighteenth. The deadline is April ninth.” Stop within 20 seconds and play it back. Check intelligibility on the intended speaker. Try a quiet recording and inspect the level warning.
 3. Choose **Discard** and verify the preview clears. Close the panel during a second recording and check the browser stops using the mic. No sharing button should appear. Record pass, failure or manual recovery and the device type only. Never save a voice file.
 
+## Optional second task
+
+After recording the main task, open [the HR reply](https://sudharsan-m-16.github.io/mudichachu/#reply) with dates still unchanged. Ask only “What would you do now, and what are you waiting for?” Record the answer before opening the hints. The participant should recognize a required signed form, distinguish the conditional notification and understand that the team promised a reply by 6 May 2034. Record any false assumption of leave approval. Ask them to identify the original wording under one guidance prompt. Keep this observation separate from the primary study.
+
+On a test installation with issued accounts, use invented text or a consenting participant’s own short local preview. Decline microphone permission on one attempt, type the text and continue. Ask a clarification without closing the first obligation. Never record real voices for publication or send participant data to a provider as part of this study.
+
 ## Separate live retest
 
 The previous grant is closed. Natural transcription, spoken correction and new Bulbul audio require fresh, bounded authorization. In a future approved test, preview and explicitly share only the fictional clip. Compare both transcript dates, their roles and the draft. If a second clip is approved, say “Change only the internship deadline to April twelfth.” Confirm that the preview retains the established year and request date. Try a typed repair if recognition fails. Listen to the Tamil readback and confirm that an edit disables the earlier audio and approval. Do not send mail. A phone test of Pages exercises only the offline sample.

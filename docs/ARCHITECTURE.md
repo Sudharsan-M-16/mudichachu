@@ -20,6 +20,11 @@ flowchart TB
     Queue -->|Review and commit reply| Ticket
     Ticket -->|Pending student review| Plan[Checklist proposal]
     Plan -->|Accept| Desk
+    Desk -->|Ask about this request| Ticket
+    Desk -->|Approved copy and student consent| Link[Expiring one-reply link]
+    Link -->|Unverified answer, manual review| Plan
+    Desk -->|Review notice lines| Sources[Private evidence and conflicts]
+    Sources -->|Explicit confirmation| Desk
     Editor -. Consent in local live mode .-> Guard[Durable attempt reservation]
     Plan -. Optional reply analysis .-> Guard
     Guard --> Sarvam[Service adapters]
@@ -69,6 +74,14 @@ The [translation adapter](../app/translation.py) separates protected lines and u
 [Calendar suggestions](../web/core/next.mjs) inspect an open source step, including selected Tamil and Devanagari digit forms. A proposed date leaves storage untouched until the user saves it. Cancellations and completed steps suppress obsolete suggestions. The [counter card](../web/core/visit.mjs) computes vocabulary from the remaining steps. The original wording travels with the export.
 
 The personal offline microphone check uses the local audio stream and releases it on stop, cancellation or late permission. It has no transcription action. The separate live upload flow needs user consent and an available operation allowance.
+
+## Continuing a request
+
+- **Who does what.** The [shared thread UI](../web/core/thread-ui.mjs) proposes labels for short quoted steps. The requester can correct each role. An estimate and a conditional instruction carry different meanings from a commitment. A later reply retains earlier open work. A requester can explicitly supersede a step, ask the assigned office a question, or confirm completion after handling all outstanding items. An internal staff resolution records a report, with no authority to attest pickup.
+- **Timing.** [Server state](../app/tasks.py) and [browser examples](../web/core/thread.mjs) use saved dates and events. A reviewed promise can suggest checking the next day. Unanswered office tickets can prompt a status question after three days, a chosen date, or a near deadline. A future reminder takes precedence. After a question the prompt waits at least a day. A later suggestion to ask for a contact stays with the original office. There is no worker sending reminders or contacting a third party.
+- **New evidence.** [Notice review](../app/notice_steps.py) attaches selected lines and their source to an existing request. A version mismatch forces fresh review. A disputed date or amount does not rewrite the submitted message. Keep the old obligation open until someone knowingly resolves or supersedes it. Image extraction is an optional, consented local pilot. On Pages use fictional text.
+- **Two paths for speech.** [Audio handling](../app/desk_audio.py) rechecks account, task or ticket and version after inference. Staff may compare Dictate’s presentation with the original transcript. Edited text needs review. Incoming notes use Saaras or manual transcription. [On-device readback](../web/core/spoken.mjs) requires an explicitly local browser voice. A transcript, a label and the final submitted message are different artifacts.
+- **A private answer.** A student may instead issue [one capability](../app/reply_links.py) for an approved copy. The URL carries 32 random bytes in its fragment. The dedicated [receiver](../web/reply.js) removes it from the visible URL. The server stores a digest, issues a separate view permit and rechecks expiry, credential generation and body digest inside the write transaction. Up to eight views and one reply are allowed for 24 hours. There is no guest provider access. A holder is unverified even if they claim to be staff. Use assigned accounts for authenticated correspondence. See the [runbook](RUNBOOK.md#try-a-private-reply) for audio retention and revocation.
 
 ## Trust boundaries
 

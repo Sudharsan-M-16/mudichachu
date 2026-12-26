@@ -30,8 +30,13 @@ async page=>{
   }
   // The unclear first reply survives the new proposal until a human resolves it.
   if (await task.getByText('Complete task').count()) throw Error('Earlier obligation lost')
-  await task.locator('.mc-outstanding').getByText('Send it soon').waitFor({timeout:3000})
-  await task.getByRole('button',{name:'Mark resolved'}).click({timeout:3000})
+  const carried=task.locator('.mc-outstanding .mc-meta-row')
+  await carried.locator(':scope > span').filter({hasText:/^Send it soon$/}).waitFor({timeout:3000})
+  await carried.locator('summary').click({timeout:3000})
+  const evidence=carried.locator('blockquote')
+  if(!await evidence.isVisible() || (await evidence.innerText())!=='Send it soon')
+    throw Error('Earlier source is missing or replaced by the later reply')
+  await carried.getByRole('button',{name:'Mark resolved'}).click({timeout:3000})
   await task.getByText('Complete task').click({timeout:3000})
   await task.getByText('Completed',{exact:true}).waitFor()
   return 'PASS simulated model proposals through completion'
