@@ -11,6 +11,13 @@ async page=>{
   await page.route('**/api/desk/voice',async route=>{
     const req=route.request()
     const form=req.postData()||''
+    if(form.includes('dictate')){
+      shares.push(['staff','engine','en-IN','attempt','consent','yes','capture.wav'].every(x=>form.includes(x)))
+      const transcript='please bring form B we will respond by 16 March'
+      const candidate=shares.length===3?'Please bring form B.\nWe will respond by 16 March.':''
+      await route.fulfill({json:{engine:'Dictate',transcript,candidate}})
+      return
+    }
     shares.push(['purpose','reply','attempt','version','target','hi-IN','consent','yes','capture.wav'].every(part=>form.includes(part))&&!form.includes('personal-file'))
     // Simulate one rejected clip followed by a deliberate new action. No network.
     const body=shares.length===1?{}:{transcript:'रसीद लाएँ।'}
@@ -36,6 +43,8 @@ async page=>{
     parent.id='note-fixture'
     parent.append(field)
     addNote(parent,field,{purpose:'reply',target:0,version:1},{mode:'live',nonce:'test-only'},'Test note consent')
+    addNote(parent,field,{purpose:'staff',target:'fixture',version:2},{mode:'live',dictate:true,nonce:'test-only'},'Staff voice')
+    addNote(parent,field,{purpose:'staff',target:'fixture',version:2},{mode:'live',nonce:'test-only'},'No dictation allowance')
     readOnDevice(parent,'रसीद लाएँ।','hi','Test speech')
   })
   const hit=name=>page.getByRole('button',{name,exact:true}).click()
@@ -87,5 +96,44 @@ async page=>{
   await hit('Use reviewed text')
   if(await page.locator('#test-note').inputValue()!=='Keep this line.\nमूल रसीद लाएँ।')throw Error('Edited transcript lost')
   if(shares.join(',')!=='true,true'||faults.length)throw Error('Invalid form, script error or network')
-  return 'PASS private preview, long file rejected, consent invalidation, mocked failure without retry, manual correction, on-device only speech'
+  await hit('No dictation allowance')
+  if(await dialog.getByLabel('Transcription service').count())throw Error('Unavailable service shown')
+  await hit('Close')
+  await hit('Staff voice')
+  await upload(1)
+  await send.waitFor()
+  await consent.click()
+  await dialog.getByLabel('Transcription service').selectOption('dictate')
+  const dictate=dialog.getByRole('button',{name:'Share this clip with Dictate'})
+  if(await dictate.isEnabled()||await consent.isChecked())throw Error('Consent survived service change')
+  await dialog.getByLabel('Spoken language').selectOption('en-IN')
+  await consent.click()
+  await dictate.click()
+  const candidate=dialog.getByRole('button',{name:'Use formatted wording'})
+  await candidate.waitFor()
+  if(!((await dialog.locator('textarea').inputValue()).startsWith('please bring')))throw Error('Applied formatted text automatically')
+  for(const width of [320,390,1280]){
+    await page.setViewportSize({width,height:880})
+    await candidate.scrollIntoViewIfNeeded()
+    if(await dialog.evaluate(e=>e.scrollWidth>e.clientWidth+1))throw Error('Dialog overflow')
+    await page.screenshot({path:'.playwright-cli/voice-review-'+width+'.png'})
+  }
+  await candidate.click()
+  if(!((await dialog.locator('textarea').inputValue()).startsWith('Please bring form B.')))throw Error('No text to review')
+  await dialog.locator('textarea').fill('Edited by staff.')
+  if(await candidate.isEnabled())throw Error('Can overwrite a manual correction')
+  await upload(1)
+  await dictate.waitFor()
+  if(await candidate.isVisible()||(await dialog.locator('textarea').inputValue())!=='Edited by staff.')throw Error('Old comparison or edit lost')
+  await consent.click()
+  await page.evaluate(()=>{window.confirm=q=>{window.replacement=q;return true}})
+  await dictate.click()
+  await dialog.getByText('Formatting withheld',{exact:false}).waitFor()
+  if(!(await page.evaluate(()=>window.replacement?.startsWith('Replace the words'))))throw Error('Overwrote edit without asking')
+  if(await candidate.isVisible())throw Error('Degraded formatting shown')
+  await dialog.locator('textarea').fill('Please bring form C.')
+  await hit('Use reviewed text')
+  if(!(await page.locator('#test-note').inputValue()).endsWith('Please bring form C.'))throw Error('Staff correction lost')
+  if(shares.join(',')!=='true,true,true,true'||faults.length)throw Error('Invalid service, traffic or consent')
+  return 'PASS private preview, long file rejected, consent invalidation, mocked failure without retry, on-device only speech, staff service choice, review, hidden unsafe formatting and manual correction'
 }

@@ -2,10 +2,19 @@ import re
 from datetime import datetime
 
 from .domain import amount
+from .workflows import workflow_catalog
 
 example = "I requested a bonafide certificate on December 12, 2026. My internship application deadline is January 10, 2027. Please ask the office for an update."
 refund = "Please follow up with the office about my submitted reimbursement claim for ₹2,450."
 general = "Ask my professor for a recommendation letter."
+leave = next(
+    x["sample_request"] for x in workflow_catalog("hr") if x["id"] == "hr-leave-policy"
+)
+leave_example = (
+    "Planned leave documents",
+    "Could you clarify whether I need a medical certificate for planned leave?",
+    "திட்டமிட்ட விடுப்புக்கு மருத்துவச் சான்றிதழ் தேவையா என்று கேட்கிறீர்கள்.",
+)
 requests = {
     "certificate": (
         "Bonafide certificate follow-up",
@@ -23,6 +32,12 @@ requests = {
         "பரிந்துரைக் கடிதம் எழுத முடியுமா என்று பேராசிரியரிடம் கேட்கிறீர்கள்.",
     ),
 }
+
+
+def example_wording(data):
+    if data["workflow"] == "general" and data["recipient"] == "office":
+        return leave_example
+    return requests[data["workflow"]]
 
 
 def extract(source):
@@ -62,6 +77,9 @@ def extract(source):
         result["workflow"] = "reimbursement"
         fact("amount", text[len(refund.split("₹")[0]) : -1])
         point = text.split(" for ₹")[0]
+    elif text == leave:
+        result.update(workflow="general", recipient="office")
+        point = text
     elif text == general:
         result.update(workflow="general", recipient="professor")
         point = text
@@ -84,7 +102,7 @@ class Offline:
         if task == "extract":
             return extract(data["sources"][-1])
         if task == "draft":
-            subject, ask, _ = requests[data["workflow"]]
+            subject, ask, _ = example_wording(data)
             return {
                 "subject": subject,
                 "body": "\n".join([x["token"] for x in data["slots"]] + [ask]),

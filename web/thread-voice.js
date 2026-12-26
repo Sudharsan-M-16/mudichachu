@@ -33,19 +33,44 @@ export function addNote(parent, field, binding, state, label='Use a voice note')
     for(const [value,name] of [['ta-IN','Tamil / Tanglish'],['hi-IN','Hindi'],['en-IN','English']]){
       el(select,'option',name,{value})
     }
+    // Safer default for forwarded notes. Clean up only the staff member’s own draft.
+    let service
+    if(live&&purpose==='staff'&&state.dictate===true){
+      service=control('service','select',{},el(sharing,'label','Transcription service'))
+      el(service,'option','Saaras · transcript',{value:'stt'})
+      el(service,'option','Dictate · compare',{value:'dictate'})
+      el(sharing,'small','Use Dictate for your own reply. Use Saaras for a forwarded note.')
+    }
+    const cleaning=()=>service?.value==='dictate'
     const consent=el(sharing,'label','',{className:'mc-step'})
     const allow=el(consent,'input','',{type:'checkbox'})
-    consent.append('I have permission to share this clip with Saaras for transcription.')
+    const permission=el(consent,'span')
     const share=control('sendAudio','button',{type:'button',className:'primary',hidden:true},sharing)
-    share.textContent='Share this clip with Saaras'
+    const labelService=()=>{
+      const name=cleaning()?'Dictate':'Saaras'
+      permission.textContent='I have permission to share this clip with '+name+' for transcription.'
+      share.textContent='Share this clip with '+name
+    }
+    labelService()
+    const comparison=el(dialog,'section','',{hidden:true,className:'voice-compare','aria-label':'Check the wording'})
     const status=el(dialog,'p','',{role:'status'})
     const note=el(el(dialog,'label',purpose==='status'?'Question to check':'Review the words · edit before using'),'textarea','',
       {rows:4,maxlength:1200,spellcheck:'false',autocomplete:'off'})
     let pending=false, use=false
     const disarm=()=>{allow.checked=false;share.disabled=true}
-    panel.addEventListener('change',event=>{if(event.target!==allow)disarm()})
-    for(const b of row.querySelectorAll('button'))b.addEventListener('click',disarm)
-    panel.addEventListener('toggle',()=>{if(!panel.open)disarm()})
+    const clearResult=()=>{
+      disarm()
+      comparison.hidden=true
+      comparison.replaceChildren()
+      status.textContent=''
+    }
+    panel.addEventListener('change',event=>{
+      if(event.target===allow)return
+      labelService()
+      clearResult()
+    })
+    for(const b of row.querySelectorAll('button'))b.addEventListener('click',clearResult)
+    panel.addEventListener('toggle',()=>{if(!panel.open)clearResult()})
     disarm()
     allow.onchange=()=>{share.disabled=!allow.checked}
     const finish=actionButton(dialog,purpose==='status'?'Use this question':'Use reviewed text',()=>{
@@ -63,6 +88,9 @@ export function addNote(parent, field, binding, state, label='Use a voice note')
     const submit=async data=>{
       if(!live||!allow.checked||pending||signal.aborted||!field.isConnected)return
       if(note.value.trim()&&!confirm('Replace the words in this preview with the new transcript?'))return
+      const compare=cleaning()
+      clearResult()
+      if(compare)data.set('engine','dictate')
       pending=finish.disabled=panel.inert=note.readOnly=true
       status.textContent='Transcribing this clip once. No reply has been sent.'
       for(const [k,v] of Object.entries(binding))data.set(k,String(v))
@@ -79,9 +107,31 @@ export function addNote(parent, field, binding, state, label='Use a voice note')
           return
         }
         if(!r.ok||!field.isConnected||typeof result.transcript!=='string')throw Error()
+        if(signal.aborted||!dialog.open)return
+        if(compare&&result.engine!=='Dictate')throw Error()
         note.value=result.transcript
         status.textContent='Saaras transcript · check names, dates and negatives. Nothing saved.'
-        note.focus()
+        if(compare){
+          comparison.hidden=false
+          el(comparison,'h3','Dictate transcript')
+          el(comparison,'blockquote',result.transcript,{dir:'auto'})
+          if(result.candidate&&result.candidate!==result.transcript){
+            el(comparison,'h3','Formatting suggestion')
+            el(comparison,'blockquote',result.candidate,{dir:'auto'})
+            const apply=actionButton(comparison,'Use formatted wording',()=>{
+              if(pending||note.value!==result.transcript)return
+              note.value=result.candidate
+              apply.disabled=true
+              note.focus()
+            })
+            note.oninput=()=>{apply.disabled=true}
+            status.textContent='Compare both versions. Check names, dates and conditions before using the words.'
+          }else{
+            status.textContent=result.candidate?'No formatting changes. Review the transcript.':
+              'Formatting withheld. Check the transcript against the clip or type your reply.'
+          }
+          comparison.scrollIntoView({block:'nearest'})
+        }else note.focus()
       }catch{
         status.textContent='Transcription stopped. Recheck this task or type the words. No automatic retry.'
       }finally{

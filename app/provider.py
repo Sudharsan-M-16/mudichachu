@@ -13,6 +13,7 @@ from pathlib import Path
 
 import httpx
 
+from . import dictation
 from .domain import Violation, require
 from .insights import observe_chat, observe_http
 from .prompts import PROMPTS, SYSTEM
@@ -109,6 +110,7 @@ DEVICE_STEPS = {
 ENDPOINTS = {
     "llm": "/v2/chat/completions",
     "stt": "/speech-to-text",
+    "dictate": "/v2/dictate",
     "tts": "/text-to-speech",
     "page": "/doc-ai/v1/job/extract",
     "translate": "/translate",
@@ -178,6 +180,43 @@ def _extensions(path):
     return side, data, limits
 
 
+def dictation_limit():
+    raw = os.getenv("MUDICHACHU_DICTATE_CEILING", "")
+    require(
+        os.getenv("MUDICHACHU_MODE") == "live"
+        and os.getenv("MUDICHACHU_PILOT") == "1"
+        and os.getenv("GRANT_CONFIRMED") == "yes"
+        and os.getenv("MUDICHACHU_CONTINUATION") == "development"
+        and re.fullmatch(r"[1-9][0-9]?", raw)
+    )
+    return int(raw)
+
+
+def start_dictation(path=LEDGER):
+    """Operator-only initialization once, never from a request or on startup."""
+    dictation_limit()
+    require(strict(path.read_bytes())["blocked"] is False)
+    side = path.with_suffix(".dictate.json")
+    with side.open("x") as f:
+        os.fchmod(f.fileno(), 0o600)
+        json.dump({"dictate": 0}, f)
+        f.flush()
+        os.fsync(f.fileno())
+    return side
+
+
+def dictation_count(path):
+    limit = dictation_limit()
+    side = path.with_suffix(".dictate.json")
+    rows = strict(side.read_bytes())
+    require(
+        rows.keys() == {"dictate"}
+        and type(rows["dictate"]) is int
+        and 0 <= rows["dictate"] < limit
+    )
+    return side, rows["dictate"]
+
+
 def reserve(path, kind, operation=None):
     try:
         with path.with_suffix(".lock").open("a") as lock:
@@ -185,6 +224,11 @@ def reserve(path, kind, operation=None):
             c = strict(path.read_bytes())
             require(set(c) == set(CAPS) | {"blocked"} and c["blocked"] is False)
             require(all(type(c[k]) == int and 0 <= c[k] <= v for k, v in CAPS.items()))
+            if kind == "dictate":
+                require(operation == "staff_reply")
+                side, count = dictation_count(path)
+                _write_counter(side, {"dictate": count + 1})
+                return
             if kind in EXTRA:
                 require(operation == EXTRA[kind])
                 side, data, limits = _extensions(path)
@@ -303,6 +347,9 @@ class Sarvam:
 
     def enabled(self, kind):
         try:
+            if kind == "dictate":
+                dictation_count(self.path)
+                return strict(self.path.read_bytes()).get("blocked") is False
             if kind not in ("page", "translate", "prism"):
                 return False
             root = strict(self.path.read_bytes())
@@ -323,6 +370,14 @@ class Sarvam:
         require(kind in ENDPOINTS and path == ENDPOINTS[kind])
         require(set(kwargs) <= {"files", "headers", "data", "json"})
         require(set(kwargs.get("headers", {})) <= {"Idempotency-Key"})
+        if kind == "dictate":
+            require(operation == "staff_reply" and set(kwargs) == {"files", "data"})
+            fields = kwargs["data"]
+            require(fields == dictation.options(fields.get("language_code")))
+            require(set(kwargs["files"]) == {"file"})
+            name, clip, media = kwargs["files"]["file"]
+            require(name == "capture.wav" and media == "audio/wav")
+            wav(clip)
         if kind == "prism":
             require(
                 len(json.dumps(kwargs["json"], ensure_ascii=False).encode()) <= 4000
@@ -347,7 +402,7 @@ class Sarvam:
         # cannot turn an already reserved request into a local KeyError.
         if kind == "tts" and "text" in kwargs.get("json", {}):
             metric["characters"] = len(kwargs["json"]["text"])
-        if kind == "stt" and "file" in kwargs.get("files", {}):
+        if kind in ("stt", "dictate") and "file" in kwargs.get("files", {}):
             metric["duration_ms"] = round((len(kwargs["files"]["file"][1]) - 44) / 32)
         try:
             async with (
@@ -388,6 +443,8 @@ class Sarvam:
                             "total_tokens",
                             "pages_processed",
                             "pages_succeeded",
+                            "llm_input_tokens",
+                            "llm_output_tokens",
                         ):
                             if (
                                 type(usage.get(name)) is int
@@ -512,6 +569,17 @@ class Sarvam:
         if structured and task == "draft":
             return assemble(parsed, data["slots"])
         return parsed
+
+    async def dictate(self, raw, language):
+        wav(raw)
+        response = await self.send(
+            "dictate",
+            ENDPOINTS["dictate"],
+            operation="staff_reply",
+            files={"file": ("capture.wav", raw, "audio/wav")},
+            data=dictation.options(language),
+        )
+        return dictation.compare(response, language)
 
     async def hear(self, raw, language):
         wav(raw)

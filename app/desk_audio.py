@@ -61,7 +61,7 @@ def register(app, provider, path, clock):
         v.busy = True
         try:
             async with request.form(
-                max_files=1, max_fields=6, max_part_size=256
+                max_files=1, max_fields=7, max_part_size=256
             ) as form:
                 fields = {
                     "purpose",
@@ -72,11 +72,15 @@ def register(app, provider, path, clock):
                     "attempt",
                     "file",
                 }
+                dictate = "engine" in form
+                if dictate:
+                    require(form["engine"] == "dictate")
+                    fields.add("engine")
                 require(set(form) == fields and len(form.multi_items()) == len(fields))
                 scope, target = form["purpose"], form["target"]
                 require(scope in ("staff", "reply", "status", "question"))
                 staff = v.account and v.account.role == "staff"
-                if bool(staff) != (scope == "staff"):
+                if bool(staff) != (scope == "staff") or (dictate and not staff):
                     return error("Use the correct desk.", 403)
                 require(
                     re.fullmatch(
@@ -111,7 +115,14 @@ def register(app, provider, path, clock):
                 raise tasks.Conflict()
             attempts.add(attempt)
             try:
-                transcript = await provider.hear(raw, language)
+                if dictate:
+                    if not getattr(provider, "enabled", lambda _k: False)("dictate"):
+                        raise Unavailable("Staff dictation unavailable")
+                    result = await provider.dictate(raw, language)
+                    transcript = result["transcript"]
+                else:
+                    transcript = await provider.hear(raw, language)
+                    result = {"transcript": transcript}
             except SessionEnded:
                 raise
             except (ValueError, TypeError, KeyError, OSError):
@@ -128,7 +139,7 @@ def register(app, provider, path, clock):
                     r"[\x00-\x09\x0b-\x1f\x7f\u202a-\u202e\u2066-\u2069]", transcript
                 )
             )
-            return {"transcript": transcript}
+            return result
         except tasks.Conflict:
             return error(
                 "Clip already submitted or task changed. Refresh and review.", 409

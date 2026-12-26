@@ -14,7 +14,7 @@ from .domain import (
     require,
     verify,
 )
-from .fixtures import requests
+from .fixtures import example_wording
 from .provider import Unavailable
 
 INVALID = (ValueError, TypeError, IndexError, KeyError, RecursionError)
@@ -117,7 +117,7 @@ async def explain(s, fs, provider):
                 },
             )
         else:
-            subject, ask, ta = requests[s["workflow"]]
+            subject, ask, ta = example_wording(s)
             require(
                 s["subject"] == subject and s["body"] == s["original"] and ask in masked
             )

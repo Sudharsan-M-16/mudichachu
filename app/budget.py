@@ -6,7 +6,15 @@ from dataclasses import dataclass
 
 from .provider import Unavailable
 
-LIMITS = {"stt": 2, "llm": 5, "tts": 2, "page": 1, "prism": 2, "translate": 2}
+LIMITS = {
+    "stt": 2,
+    "llm": 5,
+    "tts": 2,
+    "page": 1,
+    "prism": 2,
+    "translate": 2,
+    "dictate": 1,
+}
 
 
 @dataclass(frozen=True)

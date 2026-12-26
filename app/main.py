@@ -80,7 +80,12 @@ def initial():
         "nonce": secrets.token_hex(24),
         "revision": 0,
         "example": fixtures.example,
-        "examples": [fixtures.example, fixtures.refund, fixtures.general],
+        "examples": [
+            fixtures.example,
+            fixtures.refund,
+            fixtures.general,
+            fixtures.leave,
+        ],
         "items": [],
         "sources": [],
         "stage": "input",
@@ -860,6 +865,10 @@ def create(
             result["accounts"] = True
             result["session_seconds"] = max(0, int(visitor.expires - clock()))
             result["account"] = visitor.account.public() if visitor.account else None
+            if visitor.account and visitor.account.role == "staff" and provider.live:
+                result["dictate"] = getattr(provider, "enabled", lambda _k: False)(
+                    "dictate"
+                )
         if result["digest"]:
             result["binding"] = {
                 "revision": state["revision"],
