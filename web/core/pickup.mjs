@@ -130,7 +130,7 @@ export function pickup(t,now=Date.now(),bag=packingFor(t,now)){
   const clashes=docs.some(a=>docs.some(b=>a.item===b.item&&(a.conditional!==b.conditional||a.kind!==b.kind)))
   const confirmed=windows.filter(w=>w.hours)
   const view={rows,docs,conditional:docs.some(d=>d.conditional),...confirmed[0]||windows[0]}
-  const result=(state,title,next,question='')=>({...view,state,title,next,question})
+  const result=(state,title,next,question='',topic='details')=>({...view,state,title,next,question,topic})
   const full='Could you confirm the pickup date, collection hours, counter and which documents I should bring?'
   if(t.external?.pending||t.ticket?.pending)return result('pending','New reply','Review the reply before leaving.')
   const withoutSlot=()=>{for(const key of ['place','day','date','start','end','hours','slotSource'])delete view[key]}
@@ -138,13 +138,13 @@ export function pickup(t,now=Date.now(),bag=packingFor(t,now)){
     withoutSlot()
     return result('conflict','Check the notice','Compare the notice with your approved request.',full)
   }
-  if(rows.some(row=>row.guest))return result('verify','Check the sender','Confirm the link reply with a trusted contact.','Could the office confirm these pickup instructions directly?')
+  if(rows.some(row=>row.guest))return result('verify','Check the sender','Confirm the link reply with a trusted contact.','Could the office confirm these pickup instructions directly?','contact')
   if(clashes||new Set(windows.map(w=>[w.day,w.place.toLowerCase()].join('|'))).size>1||
     new Set(confirmed.map(w=>w.hours)).size>1){
     withoutSlot()
     return result('conflict','Instructions disagree','Compare both sources before travelling.',clashes?
       'Which documents are required for collection, and do I need originals or copies?':
-      'I have different collection instructions. Which date, hours and counter should I use?')
+      'I have different collection instructions. Which date, hours and counter should I use?',clashes?'documents':'conflict')
   }
   if(['seen','received'].includes(t.ticket?.status))return result('pending','Waiting for the office','Check for an updated reply.')
   if(t.ticket&&(t.reply?.ticket_version!==t.ticket.version||t.ticket.events?.at(-1)?.text!==t.reply?.source))
@@ -154,26 +154,50 @@ export function pickup(t,now=Date.now(),bag=packingFor(t,now)){
     return result('unknown','Check with the office','A condition or instruction still needs clarification.',full)
   }
   if(!view.day)return result('unknown','Pickup details needed','Ask for a dated collection window and place.',full)
-  if(!view.hours)return result('unknown','Hours missing','Check the collection hours before leaving.','What are the pickup hours on '+view.date+' at '+view.place+'?')
+  if(!view.hours)return result('unknown','Hours missing','Check the collection hours before leaving.','What are the pickup hours on '+view.date+' at '+view.place+'?','hours')
   const deadline=t.facts?.find(f=>f.role==='application_deadline')?.value
   const requested=t.facts?.find(f=>f.role==='request_date')?.value
   if([deadline,t.deadline].some(d=>d&&view.day>d)||requested&&view.day<requested)
-    return result('conflict','Check the dates','The pickup falls outside the dates on your request.','Could you check the pickup date against my request and deadline?')
+    return result('conflict','Check the dates','The pickup falls outside the dates on your request.','Could you check the pickup date against my request and deadline?','deadline')
   const stamp=india(now), day=stamp.slice(0,10)
   const minute=Number(stamp.slice(11,13))*60+Number(stamp.slice(14,16))
   if(day>view.day||day===view.day&&minute>=view.end)
-    return result('past','Pickup window passed','Ask for another collection time.','I missed the collection window. When and where can I collect it next?')
-  if(!docs.length)return result('unknown','Check what to bring','No document list was confirmed.','What should I bring for collection? Do you need originals or copies?')
+    return result('past','Pickup window passed','Ask for another collection time.','The collection window has passed. When and where can I collect it next?','past')
+  if(!docs.length)return result('unknown','Check what to bring','No document list was confirmed.','What should I bring for collection? Do you need originals or copies?','documents')
   if(docs.some(d=>d.applies&&d.kind==='unspecified'))
     return result('unknown','Check which version to bring','The office did not say which document format it accepts.',
-      'Should I bring originals or are photocopies enough?')
+      'Should I bring originals or are photocopies enough?','documents')
   const early=day<view.day||minute<view.start
   if(bag.expired&&!early)return result('verify','Check again today','The previous packing check has expired.')
   if(view.conditional&&!['self','proxy'].includes(bag.person))
-    return result('condition','Who is collecting?','Check which requirements apply to you.','What do I need if I collect on someone else’s behalf?')
+    return result('condition','Who is collecting?','Check which requirements apply to you.','What do I need if I collect on someone else’s behalf?','proxy')
   const missing=docs.filter(d=>d.applies&&!d.packed)
   if(missing.length)return result('missing',missing.length===1?'One item to pack':missing.length+' items to pack','Pack '+missing[0].name+'.')
   if(!bag.current)return result('verify','Review before leaving','Check that the instructions are current and apply to you.')
   if(early)return result('later','Packed for later','Pickup starts '+view.date+' at '+clock(view.start)+' IST.')
   return result('ready','Ready for pickup','Your items are packed. The stated window ends at '+clock(view.end)+' IST.')
+}
+// Fixed questions. Preserve office text and dates literally, even in a different script.
+const questions={
+  details:['எந்த நாளில், எந்த நேரத்தில், எங்கே வர வேண்டும்? என்னென்ன ஆவணங்களைக் கொண்டு வர வேண்டும்?',
+    'किस दिन, किस समय और कहाँ आना है? कौन से दस्तावेज़ साथ लाने हैं?'],
+  contact:['இந்த விவரங்களை அலுவலகம் நேரடியாக உறுதிப்படுத்த முடியுமா?',
+    'क्या दफ़्तर इन निर्देशों की सीधे पुष्टि कर सकता है?'],
+  documents:['என்னென்ன ஆவணங்கள் வேண்டும்? அசல் வேண்டுமா, நகல் போதுமா?',
+    'कौन से दस्तावेज़ लाने हैं? मूल दस्तावेज़ चाहिए या फ़ोटोकॉपी चलेगी?'],
+  conflict:['வெவ்வேறு தகவல்கள் கிடைத்துள்ளன. எந்த நாள், நேரம், கவுன்டர் சரி?',
+    'मुझे अलग-अलग जानकारी मिली है। सही तारीख, समय और काउंटर बता सकते हैं?'],
+  deadline:['என் கோரிக்கையையும் கடைசித் தேதியையும் பார்த்து, நான் வர வேண்டிய தேதியை உறுதிப்படுத்த முடியுமா?',
+    'मेरे अनुरोध और आखिरी तारीख को देखकर बता सकते हैं कि मुझे किस दिन आना है?'],
+  past:['குறிப்பிட்ட நேரம் முடிந்துவிட்டது. அடுத்து எப்போது, எங்கே வரலாம்?',
+    'बताया गया समय निकल गया है। अब कब और कहाँ आना है?'],
+  proxy:['வேறொருவர் சார்பாகப் பெற என்ன கொண்டு வர வேண்டும்?',
+    'किसी और की ओर से लेने के लिए मुझे क्या लाना होगा?'],
+}
+export function pickupQuestion(view,language){
+  if(!view.question)return ''
+  if(!['ta','hi'].includes(language))return view.question
+  if(view.topic==='hours'&&view.place&&view.date)
+    return view.date+' · '+view.place+' — '+(language==='ta'?'எந்த நேரத்தில் வரலாம்?':'किस समय आना है?')
+  return (questions[view.topic]||questions.details)[language==='ta'?0:1]
 }

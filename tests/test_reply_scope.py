@@ -1,0 +1,90 @@
+"""False confidence must not survive the service boundary."""
+
+import pytest
+from test_tasks import connect, post
+
+from app.domain import Violation
+from app.insights import Meaning, evidence
+from app.reply_checks import verify_summary
+from app.translation import review_terms
+
+
+def test_receipt_or_future_review_cannot_become_a_decision(tmp_path):
+    class Incorrect:
+        live = True
+
+        async def chat(self, _op, data):
+            return {
+                "kind": "accepted",
+                "quotes": [data["source"]],
+                "tamil": "பரிசீலிப்போம்.",
+            }
+
+    c = connect(tmp_path / "desk", Incorrect())
+    post(c, "add", text="Reimbursement")
+    for text in (
+        "Your claim was received.",
+        "We will review your claim.",
+        "We will approve after submission.",
+        "Approved?",
+        "Approved claims are paid monthly.",
+        "If approved, we will write to you.",
+        "The original request was approved. This one is still under review.",
+        "நாளை பதில் சொல்வோம்.",
+    ):
+        r = post(c, "suggest", 1, ai=True, text=text, index=0)
+        p = r["proposal"]
+        assert p["kind"] == "unclear" and not p["tamil"] and p["quotes"] == [text]
+        assert r["diagnostic"]["recovery"] == "clarification"
+    assert post(c, "accept", 1)["items"][0]["stage"] == "Clarify"
+
+
+def test_missing_signature_and_copy_from_source_span_fail_even_before_translation():
+    for omitted in [
+        "A photocopy is enough.",
+        "Signed copies only.",
+        "கையொப்பம் அவசியம்.",
+        "मूल प्रति लाएँ।",
+    ]:
+        source = "Collect at the office.\n" + omitted
+        with pytest.raises(Violation) as error:
+            evidence(
+                Meaning,
+                {
+                    "quotes": [source.splitlines()[0]],
+                    "kind": "requires_action",
+                    "tamil": "வாருங்கள்.",
+                },
+                source,
+            )
+        assert error.value.category == "evidence"
+
+
+def test_different_copy_time_and_decision_cues_withhold_only_the_summary():
+    for source, tamil in [
+        ("Bring your ID at 8 AM.", "இரவு 8 மணிக்கு அடையாள அட்டையுடன் வரவும்."),
+        ("Arrive between 9 AM and 3 PM.", "மாலை 9 முதல் காலை 3 வரை வரவும்."),
+        ("Keep the copy.", "அசலை வைத்துக்கொள்ளவும்."),
+        ("Bring the original and a copy.", "அசலைக் கொண்டு வாருங்கள்."),
+        ("Send a receipt.", "ரசீதைக் கொடுங்கள். விண்ணப்பம் நிராகரிக்கப்பட்டது."),
+    ]:
+        with pytest.raises(Violation) as error:
+            verify_summary(source, tamil)
+        assert error.value.category == "translation"
+    verify_summary("Come at 5 PM.", "மாலை 5 மணிக்கு வரவும்.")
+    verify_summary("I am here.", "நான் இங்கே இருக்கிறேன்.")
+
+
+def test_unexpected_and_displaced_document_forms_also_need_comparison():
+    assert review_terms(
+        "Bring the original ID.", "असली पहचान पत्र की छायाप्रति लाएँ।", "hi-IN"
+    )
+    assert review_terms(
+        "Bring the original ID and a copy of the form.",
+        "அடையாள அட்டையின் நகலையும் படிவத்தின் அசலையும் கொண்டு வாருங்கள்.",
+        "ta-IN",
+    )
+    assert review_terms("Bring the ID.", "அசல் அடையாள அட்டையைக் கொண்டு வாருங்கள்.", "ta-IN")
+    assert not review_terms(
+        "Bring a copy of your ID.", "पहचान पत्र की कॉपी लाएँ।", "hi-IN"
+    )

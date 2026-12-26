@@ -733,22 +733,26 @@ def identity(token):
     return hashlib.sha256(token.encode()).hexdigest()
 
 
-def linked_current(request, path, link):
+def linked_task(request, path, link):
+    """Return only the task bound to the current session and unchanged desk."""
     try:
-        if request.state.visitor.account:
-            owner = request.state.visitor.account.owner
-            return (
-                owner == request.state.visitor.desk_binding
-                and store(Path(path), owner)[0] == link["version"]
-            )
+        visitor = request.state.visitor
         key = request.cookies.get(COOKIE, "")
-        return (
-            bool(key)
-            and identity(key) == request.state.visitor.desk_binding
-            and store(Path(path), identity(key))[0] == link["version"]
+        owner = (
+            visitor.account.owner if visitor.account else identity(key) if key else None
         )
-    except (AttributeError, sqlite3.Error, OSError, ValueError):
-        return False
+        if not owner or owner != visitor.desk_binding:
+            return None
+        version, items = store(Path(path), owner)
+        if version == link["version"] and 0 <= link["index"] < len(items):
+            return items[link["index"]]
+    except (AttributeError, sqlite3.Error, OSError, ValueError, KeyError, TypeError):
+        return None
+    return None
+
+
+def linked_current(request, path, link):
+    return linked_task(request, path, link) is not None
 
 
 def register(app, provider, path, clock, prepare):

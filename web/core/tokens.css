@@ -345,3 +345,7 @@ dialog.mc-visit{width:min(92vw,530px);max-height:90dvh;overscroll-behavior:conta
 .mc-pack .bag-evidence summary,.mc-visit .visit-words summary{background:transparent;color:var(--green);justify-content:flex-start;border-radius:0}
 .mc-pack .bag-evidence summary:hover,.mc-visit .visit-words summary:hover{text-decoration:underline}
 .mc-window [role=status]:empty{display:none}
+.mc-pack .bag-ask details{margin:6px 0 0}
+.mc-pack .bag-ask summary{color:var(--green);background:transparent;font-weight:750;line-height:1.6;padding:10px 0;min-height:46px}
+.mc-pack .bag-ask [lang=ta],.mc-pack .bag-ask [lang=hi]{font-size:1.02rem;line-height:1.8;overflow-wrap:anywhere}
+.mc-pack .bag-ask .mc-read{margin-top:10px}

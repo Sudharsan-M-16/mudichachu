@@ -191,3 +191,28 @@ test('HR example suggests no review before the document and condition are checke
   t.checked[1]=true
   assert.equal(promiseReview(t,'2034-04-30')?.suggested,'2034-05-07')
 })
+test('new notices compare active labelled amounts, leaving caps and resolved older values alone',async()=>{
+  const a=createDemoAdapter({storage:null})
+  let version=0
+  async function cmd(op,extra={}){
+    const r=await a.taskCommand(op,{index:0,...extra},version)
+    version=r.version
+    return r
+  }
+  const offer=async text=>(await cmd('notice_steps',{preview:(await a.analyzeNotice(text)).steps_ref})).proposal
+  await cmd('add',{text:'Reimbursement'})
+  const first='Travel claim amount: ₹1,730'
+  const current='Claim amount: ₹1,765'
+  const same='Bring the original receipt.'
+  const p=await offer(first+'\n'+same)
+  await cmd('accept',{preview:p.preview,roles:['action','document']})
+  assert.equal((await offer('Fee cap: ₹2,500')).conflicts.length,0)
+  const q=await offer(current+'\n'+same)
+  assert.deepEqual(q.conflicts,[{line:current,role:'amount',current:null,from:first}])
+  assert.deepEqual(q.already_open,[same])
+  await assert.rejects(cmd('accept',{preview:q.preview,roles:['skip','skip']}))
+  const saved=await cmd('accept',{preview:q.preview,roles:['clarify','skip'],decision:'verify'})
+  assert.deepEqual(saved.items[0].outstanding,[first,same,current])
+  await cmd('resolve',{part:0,decision:'superseded'})
+  assert.equal((await offer('Travel claim: ₹1765')).conflicts.length,0)
+})

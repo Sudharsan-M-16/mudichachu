@@ -9,7 +9,14 @@ from pydantic import Field, ValidationError
 
 from .documents import PARTIAL_DATE, detect_prompt_injection
 from .domain import VALUE, Strict, Violation, explicit_value
-from .reply_checks import NEGATIVE, RESPONSE, verify_summary
+from .qualifiers import document_cues, time_cues
+from .reply_checks import (
+    NEGATIVE,
+    REJECTION,
+    RESPONSE,
+    unsupported_decision,
+    verify_summary,
+)
 
 _active = ContextVar("task_diagnostic", default=None)
 
@@ -165,7 +172,12 @@ def evidence(model, raw, source):
             raise Violation("evidence", "detached_condition")
     if model is Meaning:
         if any(
-            ACTION.search(gap) or RESPONSE.search(gap) or NEGATIVE.search(gap)
+            ACTION.search(gap)
+            or RESPONSE.search(gap)
+            or NEGATIVE.search(gap)
+            or REJECTION.search(gap)
+            or document_cues(gap)
+            or time_cues(gap)
             for gap in gaps
         ):
             raise Violation("evidence", "omitted_requirement")
@@ -176,6 +188,13 @@ def evidence(model, raw, source):
             )
         ):
             raise Violation("evidence", "contradiction")
+        if unsupported_decision(data.kind, source):
+            return {
+                **data.model_dump(),
+                "kind": "unclear",
+                "needs_clarification": True,
+                "tamil": "",
+            }
         verify_summary(source, data.tamil)
     return data.model_dump()
 
@@ -209,7 +228,9 @@ async def infer(provider, op, text, diag):
             diag.update(recovery="original_only", detail=exc.field)
         if op == "plan":
             data["guidance"] = guidance(data["quotes"], text)
-        elif VAGUE.search(text) and data["kind"] != "unclear":
+        elif data.get("needs_clarification") or (
+            VAGUE.search(text) and data["kind"] != "unclear"
+        ):
             diag["recovery"] = "clarification"
             data.update(kind="unclear", tamil="", needs_clarification=True)
         diag.update(outcome="validated", spans=len(data["quotes"]))

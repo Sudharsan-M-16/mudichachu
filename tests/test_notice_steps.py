@@ -124,3 +124,70 @@ def test_mocked_document_ai_keeps_page_and_conditional_evidence(tmp_path, monkey
     assert task["outstanding"] == [p["quotes"][i] for i in (1, 3, 4, 5)]
     assert "private-name" not in str(task)
     assert len(calls) == 3
+
+
+def test_revised_circular_compares_open_selected_lines_by_role(tmp_path):
+    c = connect(tmp_path / "desk")
+    post(c, "add", text="Train reimbursement")
+    line = "Travel claim amount: ₹1,635"
+
+    def preview(version, source):
+        ref = analyze(c, source)["steps_ref"]
+        return post(c, "notice_steps", version, preview=ref, index=0)["proposal"]
+
+    preview(1, line + "\nBring the original receipt.")
+    post(c, "accept", 1, roles=["action", "document"])
+    assert not preview(2, "Policy cap: ₹1,850")["conflicts"]
+    assert not preview(2, "Claim amount: ₹1635")["conflicts"]
+    changed = "Travel claim amount: ₹1,675"
+    second = changed + "\nBring the original receipt."
+    p = preview(2, second)
+    assert p["conflicts"] == [
+        {"line": changed, "current": None, "from": line, "role": "amount"}
+    ]
+    assert p["already_open"] == ["Bring the original receipt."]
+    post(c, "accept", 2, 422, roles=["skip", "skip"])
+    preview(2, second)
+    t = post(c, "accept", 2, decision="verify", roles=["clarify", "skip"])["items"][0]
+    assert t["outstanding"] == [line, "Bring the original receipt.", changed]
+    assert t["carry"][2]["conflict"]
+    post(c, "resolve", 3, part=0, index=0, decision="superseded")
+    assert not preview(4, "Travel claim: ₹1675")["conflicts"]
+
+
+def test_an_unrelated_line_cannot_consume_the_only_comparable_date(tmp_path):
+    c = connect(tmp_path / "desk")
+    approved(c)
+    line = "Internship deadline: 21 January 2027"
+    for prefix in [
+        "Other internship deadline: 21 January 2027",
+        "\n".join(f"Session {i}: {i} January 2027" for i in range(1, 10)),
+    ]:
+        ref = analyze(c, prefix + "\n" + line)["steps_ref"]
+        p = post(c, "notice_steps", 2, index=0, preview=ref)["proposal"]
+        assert [q["line"] for q in p["conflicts"]] == [line]
+
+
+def test_first_draft_checks_an_already_saved_notice_across_the_capture_boundary(
+    tmp_path,
+):
+    from test_continuity import editor
+    from test_first_request import FIRST
+
+    c = connect(tmp_path / "desk")
+    post(c, "add", text=FIRST)
+    ref = analyze(c, "Travel claim amount: ₹3,670")["steps_ref"]
+    post(c, "notice_steps", 1, index=0, preview=ref)
+    post(c, "accept", 1, roles=["action"])
+    post(c, "begin", 2, index=0, revision=0)
+    s = editor(c, "interpret", text=FIRST).json()
+    s = editor(c, "confirm", include=[i["id"] for i in s["items"]]).json()
+    response = editor(c, "draft")
+    assert response.status_code == 409 and "REVIEW_TASK_NOTICE" in response.text
+    assert not editor(c)["body"] and not editor(c)["approved"]
+    post(c, "resolve", 2, index=0, part=0, decision="superseded")
+    assert editor(c, "draft").status_code == 409
+    post(c, "begin", 3, index=0, revision=s["revision"])
+    s = editor(c, "interpret", text=FIRST).json()
+    editor(c, "confirm", include=[i["id"] for i in s["items"]])
+    assert "3,660" in editor(c, "draft").json()["body"]

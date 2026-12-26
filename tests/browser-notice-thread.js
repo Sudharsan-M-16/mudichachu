@@ -58,6 +58,30 @@ async page=>{
   await hit('I verified this detail')
   await task.getByRole('button',{name:/Submit to simulated office/}).waitFor()
   if(await task.getByRole('button',{name:'Complete task'}).count())throw Error('closed without documents')
+  // Later circulars can disagree even on a value missing from the approved email.
+  const attach=async words=>{
+    if(!await accordion.evaluate(e=>e.open))await accordion.locator('summary').first().click()
+    await field.fill(words)
+    await click(trigger)
+    await hit('Add to a saved request')
+    await page.getByLabel('Which saved request').selectOption('0')
+    await hit('Compare and review steps')
+    await review.getByLabel('Notice line 1').waitFor()
+  }
+  await attach('Travel claim amount: ₹1,725\nBring your original receipt.')
+  const repeated=review.getByLabel('Notice line 2')
+  if(!await repeated.isDisabled()||await repeated.inputValue()!=='skip')throw Error('duplicated work')
+  await review.getByLabel('Notice line 1').selectOption('action')
+  await hit('Save selected steps')
+  await task.getByText('Saved notices (2)').waitFor()
+  await attach('Travel claim amount: ₹1,752\nAttach a signed claim form.')
+  await review.getByText('Check against Travel claim amount: ₹1,725',{exact:true}).waitFor()
+  if(!await review.getByLabel('Notice line 1').isDisabled())throw Error('lost active comparison')
+  await review.getByRole('checkbox').check()
+  await hit('Save selected steps')
+  await task.getByText('Saved notices (3)').waitFor()
+  await task.getByText('Verify notice',{exact:true}).first().waitFor()
+  await fit()
   if(faults.length)throw Error(faults.join(','))
-  return 'PASS '+(local?'local':'Pages')+' attach notice to approved task, conflict gate, conditions, exact source, reload and explicit clarification, 4 widths'
+  return 'PASS '+(local?'local':'Pages')+' attach notice to approved task, conflict gate, conditions, exact source, revised amounts, reload and explicit clarification, 4 widths'
 }

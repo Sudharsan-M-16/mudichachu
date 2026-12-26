@@ -169,3 +169,47 @@ test('the daily brief distinguishes the next actor and offers one evidenced chec
   assert.equal(rows[0].t,t)
   assert.match(rows[0].hint.text,/pack|original/i)
 })
+test('a visitor can ask for missing information in Tamil or Hindi with the exact counter and date',async()=>{
+  const {pickupQuestion}=await import('../web/core/pickup.mjs')
+  const {answerStatus}=await import('../web/core/thread.mjs')
+  const t=task(id,slot.replace(' from 10 AM to 1 PM',''))
+  const view=pickup(t,now)
+  const original=structuredClone(t)
+  for(const [lang,question,pattern] of [
+    ['ta','இப்போது அலுவலகம் போகலாமா?',/எந்த நேரத்தில்/],
+    ['hi','लेने कब आऊँ?',/किस समय/],
+    ['en','office ku ippo polama?',/pickup hours/],
+  ]){
+    const words=pickupQuestion(view,lang)
+    assert.match(words,pattern)
+    assert.match(words,/Window 3/)
+    assert.match(words,/10 April 2032/)
+    assert.match(answerStatus(question,t,'2032-04-10'),pattern)
+  }
+  const wrong=task(slot,slot.replace('Window 3','Counter 4'))
+  assert.doesNotMatch(answerStatus('When can I pick it up?',wrong,'2032-04-10'),/Counter 4|Window 3|2032/)
+  assert.deepEqual(t,original)
+  assert.equal(pickupQuestion(pickup(task(id,slot),now),'ta'),'')
+})
+test('previewing or abandoning an example creates no empty task, and a stale review cannot be applied to another task',async()=>{
+  const {samplePickup}=await import('../web/core/pickup.mjs')
+  let data
+  const options={storage:{getItem:()=>data,setItem:(_,s)=>{data=s}}}
+  const call=createDemoAdapter(options).taskCommand
+  const input={text:samplePickup()}
+  const draft=await call('pickup_example',input)
+  assert.equal(draft.items.length,0)
+  assert.equal(data,undefined)
+  await call('discard')
+  const restored=createDemoAdapter(options)
+  const review=await restored.taskCommand('pickup_example',input)
+  await assert.rejects(restored.taskCommand('accept',{preview:draft.proposal.preview}))
+  const roles=['document','condition','action']
+  const commit=()=>restored.taskCommand('accept',{preview:review.proposal.preview,roles})
+  const saved=await commit()
+  assert.equal(saved.items.length,1)
+  assert.equal(saved.items[0].reply.source,input.text)
+  assert.equal(saved.version,1)
+  await assert.rejects(commit())
+  await assert.rejects(restored.taskCommand('pickup_example',input))
+})

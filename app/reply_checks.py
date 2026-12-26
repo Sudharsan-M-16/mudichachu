@@ -3,6 +3,7 @@
 import re
 
 from .domain import months, require
+from .qualifiers import document_cues, time_cues
 from .translation import NEGATIONS
 
 NEGATIVE = re.compile(
@@ -63,9 +64,40 @@ MONTHS = {
 TOKENS = re.compile(r"[A-Za-z]+|[\u0900-\u0963]+|[\u0b80-\u0bff]+")
 CURRENCY = re.compile(r"₹|\b(?:inr|rs|rupees?)\b|ரூபா|ரூ\.|रुप[यए]", re.IGNORECASE)
 APPROVAL = re.compile(
-    r"\b(?:approved|accepted|granted|sanctioned)\b|அங்கீகரி|ஏற்கப்பட்|அனுமதிக்கப்பட்|ஒப்புதல் அளி|मंजूर|स्वीकृत",
+    r"\b(?:approved|accepted|granted|sanctioned)\b|அங்கீகரி|ஏற்கப்பட்|ஏற்றுக்கொள்ளப்பட்|அனுமதிக்கப்பட்|ஒப்புதல் அளி|(?<!ना)मंजूर|(?<!अ)स्वीकृत",
     re.IGNORECASE,
 )
+REJECTION = re.compile(
+    r"\b(?:rejected|denied|declined)\b|நிராகரி|மறுக்கப்பட்|अस्वीकृत|नामंजूर",
+    re.IGNORECASE,
+)
+# A categorical decision should be an explicit statement about this request.
+# Receipts, examples and conditional promises must stay open for clarification.
+_SUBJECT = (
+    r"(?:(?:(?:your|the) )?(?:leave request|leave|application|claim|request|"
+    r"reimbursement|refund)(?: has been| is| was)? )?"
+)
+_DECISIONS = {
+    "accepted": re.compile(
+        _SUBJECT + r"(?:approved|accepted|granted|sanctioned)|"
+        r"(?:(?:உங்கள் )?(?:கோரிக்கை|விண்ணப்பம்) )?(?:ஏற்கப்பட்டது|அங்கீகரிக்கப்பட்டது)|"
+        r"(?:(?:आपका )?(?:आवेदन|अनुरोध) )?(?:स्वीकृत|मंजूर)(?: है| हुआ है)?",
+        re.IGNORECASE,
+    ),
+    "rejected": re.compile(
+        _SUBJECT + r"(?:rejected|denied|declined)|"
+        r"(?:(?:உங்கள் )?(?:கோரிக்கை|விண்ணப்பம்) )?நிராகரிக்கப்பட்டது|"
+        r"(?:(?:आपका )?(?:आवेदन|अनुरोध) )?(?:अस्वीकृत|नामंजूर)(?: है| हुआ है)?",
+        re.IGNORECASE,
+    ),
+}
+
+
+def unsupported_decision(kind, source):
+    pattern = _DECISIONS.get(kind)
+    return bool(pattern and not pattern.fullmatch(source.strip().rstrip(".!।")))
+
+
 CONDITION = re.compile(
     r"\b(?:if|unless|only when|provided that|subject to|in case)\b|ஆனால்|எனில்|என்றால்|ினால்|த்தால்|ட்டால்|பட்சத்தில்|यदि|अगर|शर्त",
     re.IGNORECASE,
@@ -104,6 +136,8 @@ def verify_summary(source, tamil):
     )
     numbers = r"\d+(?:[.,:/-]\d+)*"
     check(re.findall(numbers, source) == re.findall(numbers, tamil), "missing_number")
+    check(document_cues(source) == document_cues(tamil), "check_document")
+    check(time_cues(source) == time_cues(tamil), "check_clock")
     check(named_months(source) == named_months(tamil), "check_month")
     # These cues have to survive in the explanation, even for a one-line reply.
     for field, pattern in [
@@ -111,6 +145,7 @@ def verify_summary(source, tamil):
         ("currency", CURRENCY),
         ("condition", CONDITION),
         ("approval", APPROVAL),
+        ("rejection", REJECTION),
         ("before", BEFORE),
         ("after", AFTER),
     ]:

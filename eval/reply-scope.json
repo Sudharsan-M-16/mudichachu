@@ -1,0 +1,18 @@
+[
+  ["accepted","We will get back to you on 16 June 2032.","16 ஜூன் 2032 அன்று பதில் தருவோம்.","clarify"],
+  ["accepted","If approved, we will send a message.","ஒப்புதல் அளித்தால் தகவல் தருவோம்.","clarify"],
+  ["accepted","The office received your application.","விண்ணப்பம் அலுவலகத்தில் கிடைத்தது.","clarify"],
+  ["rejected","हम दो दिन में जवाब देंगे।","இரண்டு நாட்களில் பதில் சொல்வோம்.","clarify"],
+  ["requires_action","Come at 4 PM.","காலை 4 மணிக்கு வாருங்கள்.","withhold"],
+  ["requires_action","Please return the original certificate.","சான்றிதழின் நகலைத் திருப்பிக் கொடுங்கள்.","withhold"],
+  ["requires_action","Attach a photocopy.","அசலை இணைக்கவும்.","withhold"],
+  ["requires_action","मूल रसीद दिखाएँ।","ரசீதின் நகலைக் காட்டுங்கள்.","withhold"],
+  ["requires_action","Bring the signed receipt.","ரசீதைக் கொண்டு வாருங்கள்.","withhold"],
+  ["requires_action","Bring the original ID and a copy of the letter.","அடையாள அட்டையின் நகலையும் கடிதத்தின் அசலையும் கொண்டு வாருங்கள்.","withhold"],
+  ["requires_action","Bring the original ID at 11 AM.","காலை 11 மணிக்கு அசல் அடையாள அட்டையைக் கொண்டு வாருங்கள்.","retain"],
+  ["requires_action","Send a copy of the fee receipt.","கட்டண ரசீதின் நகலை அனுப்புங்கள்.","retain"],
+  ["accepted","Your leave request has been approved.","உங்கள் விடுப்புக் கோரிக்கைக்கு ஒப்புதல் அளிக்கப்பட்டது.","retain"],
+  ["rejected","Your application was rejected.","உங்கள் விண்ணப்பம் நிராகரிக்கப்பட்டது.","retain"],
+  ["requires_action","The office opens at 2 PM.","அலுவலகம் பிற்பகல் 2 மணிக்குத் திறக்கும்.","retain"],
+  ["requires_action","Please bring the signed form.","கையொப்பமிட்ட படிவத்தைக் கொண்டு வரவும்.","retain"]
+]

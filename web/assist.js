@@ -38,7 +38,7 @@ export function translation(parent,source,runtime,context='text') {
         const warning=el(result,'div','',{className:'word-review'})
         el(warning,'strong',missed?'Compare these words with the original':'Meaning needs review')
         if(missed)el(warning,'p',data.review_words.join(' · '))
-        el(warning,'small',missed?'These terms may be missing. Use the original instruction until you can check the meaning.':'There’s no vocabulary check for this language. Ask a fluent reader before acting.')
+        el(warning,'small',missed?'These details may be missing, added or in a different order. Use the original until you can check the meaning.':'There’s no vocabulary check for this language. Ask a fluent reader before acting.')
       }
       el(result,'b','Original instruction')
       el(result,'p',source,{className:'translation-source',lang:'en'})

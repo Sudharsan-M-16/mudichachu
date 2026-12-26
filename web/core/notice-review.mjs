@@ -1,4 +1,4 @@
-import {el,actionButton} from './model.mjs'
+import {el,actionButton,parseNoticeLocal} from './model.mjs'
 import {roles,roleOf} from './thread.mjs'
 
 export const needsVerification=t=>Boolean(t.carry?.some(row=>row.conflict))
@@ -18,10 +18,13 @@ const labels={
   application_deadline:/^(?:the )?internship (?:application )?(?:deadline|last date|due date)$/i,
   request_date:/^(?:bonafide )?certificate (?:request date|requested on)$/i,
 }
-function conflicts(notice,task){
+function labelled(lines){
   const grouped=new Map()
-  for(const {quote,line,value} of [...notice.amounts,...notice.deadlines]){
-    const [left,right]=line.split(quote)
+  for(const {quote,line,value} of lines.flatMap(text=>{
+    const parsed=parseNoticeLocal(text)
+    return [...parsed.amounts,...parsed.deadlines]
+  })){
+    const left=line.slice(0,line.indexOf(quote)),right=line.slice(left.length+quote.length)
     if(value==null||line.length>=200||!['','.'].includes(right?.trim()))continue
     const title=left.replace(/(?:\s+is)?[\s:\-–—]+$/i,'')
     const role=Object.keys(labels).find(k=>labels[k].test(title))
@@ -29,12 +32,18 @@ function conflicts(notice,task){
     if(!grouped.has(role))grouped.set(role,[])
     grouped.get(role).push({line,value})
   }
+  return grouped
+}
+function conflicts(notice,task){
   const result=[]
-  for(const [role,group] of grouped){
+  const active=labelled((task.outstanding||[]).filter((q,i)=>task.carry?.[i]?.channel==='Fictional notice'))
+  for(const [role,group] of labelled(notice.source_lines)){
     const fact=task.facts?.find(f=>f.role===role)
     const ambiguous=new Set(group.map(row=>row.value)).size>1
     for(const {line,value} of group){
+      const previous=active.get(role)?.find(row=>row.value!==value)
       if(fact&&value!==fact.value)result.push({role,line,current:fact.value,from:fact.quote})
+      else if(previous)result.push({role,line,current:null,from:previous.line})
       else if(ambiguous)result.push({role,line,current:null,from:'Another line in this notice'})
     }
   }
@@ -45,7 +54,7 @@ export function noticeProposal(t,record,index){
   if(!t||t.ticket?.pending||t.external||t.archived||['Completed','Cancelled'].includes(t.stage)||
     t.notices?.length>=8||t.notices?.some(n=>n.quotes.join('\n')===quotes.join('\n')))throw Error('Choose another active task or review the notice already saved.')
   return {purpose:'notice',ref:record.ref,index,preview:crypto.randomUUID(),channel:'Fictional notice',
-    quotes,source:record.source,conflicts:conflicts(record.notice,t)}
+    quotes,source:record.source,already_open:quotes.filter(q=>t.outstanding?.includes(q)),conflicts:conflicts(record.notice,t)}
 }
 export function applyNotice(t,p,data){
   const selected=data.roles,conflict=new Set(p.conflicts.map(c=>c.line))
@@ -87,6 +96,11 @@ export function noticePreview(box,p,t,call){
   el(box,'small',p.channel+' · Read the full wording before selecting a step. The complete excerpt stays in your private desk.')
   el(box,'blockquote',p.source,{dir:'auto'})
   const conflicts=p.conflicts
+  if(conflicts.some(c=>p.already_open?.includes(c.line))){
+    el(box,'p','A conflicting line is already open. Check that earlier instruction in My Desk, then review this notice again.',{role:'alert'})
+    actionButton(box,'Return to task',()=>call('discard'),'light')
+    return heading
+  }
   if(conflicts.length){
     const alert=el(box,'div','',{className:'mc-outstanding'})
     el(alert,'strong','These details disagree')
@@ -94,7 +108,7 @@ export function noticePreview(box,p,t,call){
       el(alert,'p',(mismatch.current===null?'Check against ':'Approved wording · ')+mismatch.from)
       el(alert,'p','Notice · '+mismatch.line)
     }
-    el(alert,'p','This review cannot change approved facts. Verify the conflicting lines before sharing. Correct any outdated message separately.')
+    el(alert,'p','Check which instruction applies. Earlier steps stay open until you resolve or replace them. Any approved wording stays unchanged.')
   }
   el(box,'p','Keep each instruction with its conditions. Leave headings and unrelated lines as context.')
   const list=el(box,'ul')
@@ -105,7 +119,13 @@ export function noticePreview(box,p,t,call){
     el(field,'option','Context only',{value:'skip'})
     for(const [key,label] of Object.entries(roles))el(field,'option',label,{value:key})
     const role=roleOf(q)
-    field.disabled=conflicts.some(c=>c.line===q)
+    const repeated=p.already_open?.includes(q)
+    field.disabled=conflicts.some(c=>c.line===q)||repeated
+    if(repeated){
+      el(row,'small','Already open on this request. You can review the earlier step in My Desk.')
+      field.value='skip'
+      return field
+    }
     const likelyAction=/^(please |kindly )?(bring|collect|submit|confirm|return|send|show|upload|attach|present|sign)\b/i.test(q)
     field.value=field.disabled?'clarify':role!=='action'||likelyAction?role:'skip'
     return field
@@ -114,7 +134,7 @@ export function noticePreview(box,p,t,call){
   if(conflicts.length){
     const line=el(box,'label','',{className:'mc-step'})
     agree=el(line,'input','',{type:'checkbox'})
-    line.append('Keep my approved message unchanged and add a step to verify each mismatch.')
+    line.append('Add a step to verify each mismatch. Keep the earlier details until I check them.')
   }
   const feedback=el(box,'p','',{role:'status'})
   const save=actionButton(box,'Save selected steps',()=>{

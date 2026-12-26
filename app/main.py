@@ -14,7 +14,7 @@ from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
 
 from . import accounts as identity
-from . import desk_audio, extensions, fixtures, reply_links, tasks
+from . import desk_audio, extensions, fixtures, notice_steps, reply_links, tasks
 from .composition import basic, suggestion
 from .domain import (
     Draft,
@@ -912,16 +912,22 @@ def create(
             require(action in FIELDS and set(b) - {"revision"} <= FIELDS[action])
             require_current()
             old = visitor.state
-            if (
-                "linked" in old
-                and action != "reset"
-                and not tasks.linked_current(request, task_path, old["linked"])
-            ):
-                return failure(
-                    "STALE_TASK",
-                    "The saved task changed. Reopen it in Pending Desk.",
-                    409,
-                )
+            if "linked" in old and action != "reset":
+                linked = tasks.linked_task(request, task_path, old["linked"])
+                if linked is None:
+                    return failure(
+                        "STALE_TASK",
+                        "The saved task changed. Reopen it in My Desk.",
+                        409,
+                    )
+                if action in (
+                    "draft", "recover", "approve", "copy", "nudge"
+                ) and notice_steps.needs_review(linked, facts(old)):
+                    return failure(
+                        "REVIEW_TASK_NOTICE",
+                        "A saved notice and this request disagree. Check the open details in My Desk, then reopen the request.",
+                        409,
+                    )
             if (
                 request.headers.get("x-nonce") != old["nonce"]
                 or type(b["revision"]) != int

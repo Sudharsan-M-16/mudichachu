@@ -4,7 +4,7 @@ import re
 import secrets
 import time
 
-from .documents import compare_with_facts, comparison_scope
+from .documents import compare_with_facts, comparison_scope, extract_notice_facts
 from .domain import require
 
 CHANNELS = {
@@ -48,6 +48,33 @@ def blocked(task):
     return any(step.get("conflict") for step in task.get("carry", []))
 
 
+def labelled(lines):
+    """Scope each complete line before any display limit or date deduplication."""
+    rows = {"amounts": [], "deadlines": []}
+    for line in lines:
+        if len(line) >= 200:
+            continue
+        scoped = comparison_scope(extract_notice_facts(line))
+        for key, entries in rows.items():
+            entries.extend(r for r in scoped[key] if r["role"] != "notice_only")
+    return rows
+
+
+def active(task):
+    # The requester may have left a line as context only, or since superseded it.
+    return labelled(
+        q
+        for q, row in zip(
+            task.get("outstanding", []), task.get("carry", []), strict=False
+        )
+        if row.get("channel") in CHANNELS.values()
+    )
+
+
+def needs_review(task, facts):
+    return blocked(task) or bool(compare_with_facts(active(task), facts)["conflicts"])
+
+
 def propose(visitor, task, cmd):
     ref, _, notice, channel, source = visitor.notice_steps
     require(
@@ -61,7 +88,8 @@ def propose(visitor, task, cmd):
     require(
         len(prior) < 8 and all(row["quotes"] != notice["source_lines"] for row in prior)
     )
-    scoped = comparison_scope(notice)
+    scoped = labelled(notice["source_lines"])
+    previous = active(task)
     different = compare_with_facts(scoped, task.get("facts", []))["conflicts"]
     conflicts = [
         {
@@ -77,6 +105,24 @@ def propose(visitor, task, cmd):
         lines = [
             x for x in scoped["deadlines"] + scoped["amounts"] if x["role"] == role
         ]
+        earlier = [
+            x for x in previous["deadlines"] + previous["amounts"] if x["role"] == role
+        ]
+        for entry in lines:
+            different_line = next(
+                (x["line"] for x in earlier if x["value"] != entry["value"]), None
+            )
+            if different_line and not any(
+                c["line"] == entry["line"] for c in conflicts
+            ):
+                conflicts.append(
+                    {
+                        "current": None,
+                        "line": entry["line"],
+                        "role": role,
+                        "from": different_line,
+                    }
+                )
         if len({x["value"] for x in lines}) > 1:
             for entry in lines:
                 if not any(c["line"] == entry["line"] for c in conflicts):
@@ -95,6 +141,9 @@ def propose(visitor, task, cmd):
         "preview": secrets.token_urlsafe(20),
         "source": source,
         "quotes": notice["source_lines"],
+        "already_open": [
+            q for q in notice["source_lines"] if q in task.get("outstanding", [])
+        ],
         "channel": channel,
         "conflicts": conflicts,
     }

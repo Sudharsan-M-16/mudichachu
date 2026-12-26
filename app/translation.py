@@ -5,6 +5,7 @@ import unicodedata
 from typing import Any
 
 from .domain import VALUE, explicit_value, frames, require
+from .qualifiers import document_cues, time_cues
 
 SUPPORTED_LANGS = (
     "ta-IN",
@@ -179,6 +180,7 @@ def locked_sentence(line):
 # These cues are for the reader. Presence of vocabulary is never proof of meaning.
 REVIEW_WORDS = (
     (r"originals?", r"அசல்|ஒரிஜினல்|மூல", r"असली|मूल|ओरिजिनल"),
+    (r"(?:photo)?cop(?:y|ies)", r"நகல|ஜெராக்ஸ்", r"कॉपी|प्रतिलिपि|छायाप्रति|प्रति"),
     (
         r"(?:student )?(?:ID|identity)(?: card)?",
         r"அடையாள|ஐடி|ஐ\.டி|\bID\b",
@@ -201,6 +203,10 @@ def review_terms(source, translated, target):
             tamil if target == "ta-IN" else hindi, translated, re.IGNORECASE
         ):
             fields.append(found[0])
+    if not fields and document_cues(source) != document_cues(translated):
+        fields.append("Original, copy or signature")
+    if time_cues(source) != time_cues(translated):
+        fields.append("Time of day")
     return fields
 
 

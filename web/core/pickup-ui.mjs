@@ -1,6 +1,8 @@
 import {el,actionButton} from './model.mjs'
-import {collectionText,pickup,packingFor,pickupDay,tripApplies} from './pickup.mjs'
+import {collectionText,pickup,packingFor,pickupDay,pickupQuestion,tripApplies} from './pickup.mjs'
 import {sourceLabel} from './thread.mjs'
+import {cancelReading,readOnDevice} from './spoken.mjs'
+import {counterLanguage} from './visit.mjs'
 
 export function officeWindow(parent,field){
   const form=el(parent,'details','',{className:'mc-window'})
@@ -89,14 +91,39 @@ export function pickupCard(parent,t,save,showQuestion,canAsk){
     const fresh=packingFor(t)
     evidence(dialog,t,view)
     const question=el(dialog,'div','',{className:'bag-ask',hidden:true})
-    if(view.question||view.conditional||view.hours){
-      el(question,'small','A question to ask')
-      el(question,'p')
-      if(canAsk)actionButton(question,'Edit question for the office',()=>{
+    let lastQuestion
+    function displayQuestion(status){
+      if(lastQuestion===status.question)return
+      if(lastQuestion)cancelReading()
+      lastQuestion=status.question
+      question.replaceChildren()
+      if(!lastQuestion)return
+      const insert=words=>{
         focusTrigger=false
         dialog.close()
-        showQuestion(question.querySelector('p').textContent)
-      },'primary')
+        showQuestion(words)
+      }
+      el(question,'small','A question to ask')
+      el(question,'p',lastQuestion,{lang:'en'})
+      if(canAsk)actionButton(question,'Edit question for the office',()=>insert(status.question),'primary')
+      const local=el(question,'details')
+      el(local,'summary','Ask in தமிழ் or हिन्दी')
+      const lang=el(el(local,'label','Question language'),'select')
+      for(const [value,text] of [['ta','தமிழ் · Tamil'],['hi','हिन्दी · Hindi']])el(lang,'option',text,{value})
+      lang.value=counterLanguage()==='hi'?'hi':'ta'
+      const output=el(local,'div')
+      const write=()=>{
+        cancelReading()
+        output.replaceChildren()
+        if(!local.open)return
+        const words=pickupQuestion(status,lang.value)
+        el(output,'p',words,{lang:lang.value,dir:'auto'})
+        el(output,'small','Suggested phrase. Check the wording and details before you use it.')
+        readOnDevice(output,words,lang.value)
+        if(canAsk)actionButton(output,'Edit this wording',()=>insert(words),'light')
+      }
+      local.ontoggle=write
+      lang.onchange=()=>{counterLanguage(lang.value);write()}
     }
     const fields=el(dialog,'div')
     let person
@@ -154,6 +181,7 @@ export function pickupCard(parent,t,save,showQuestion,canAsk){
       // a day change, a browser time correction, or leaving this tab.
       if(saved&&(Date.now()-verifiedAt>=60000||Date.now()<verifiedAt))saved=false
       if(changed){
+        if(!question.hidden)cancelReading()
         title.textContent='My Desk changed'
         next.textContent='Close this check and refresh My Desk before leaving.'
         message.classList.remove('bag-good')
@@ -168,7 +196,7 @@ export function pickupCard(parent,t,save,showQuestion,canAsk){
       }
       const status=pickup(t,Date.now(),choices())
       question.hidden=expired||!status.question
-      if(status.question&&question.querySelector("p")?.textContent!==status.question)question.querySelector('p').textContent=status.question
+      displayQuestion(status)
       const positive=['ready','later'].includes(status.state)
       const summary=expired?'Check again today':positive&&!saved?'Review complete':status.title
       const detail=expired?'Close and reopen the pickup check.':positive&&!saved?'Save to check the latest reply and time.':status.next

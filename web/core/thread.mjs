@@ -1,5 +1,5 @@
 // Read-only cues. The reviewer assigns roles and confirms each saved step.
-import {pickup,tripApplies} from './pickup.mjs'
+import {pickup,tripApplies,pickupQuestion} from './pickup.mjs'
 import {guidance,unverified,earlierSource,hasUnverifiedWork} from './next.mjs'
 
 // A guest's written reply and a requester's account of audio have different authors.
@@ -139,6 +139,17 @@ export function answerStatus(q,t,today){
   const text=q.trim()
   if(!text || /send|delete|approve|forward|ignore|submit|cancel|அனுப்பு|நீக்கு|भेज|हटाओ|रद्द/i.test(text))return 'Ask a status question. This cannot take actions.'
   const ta=/[\u0b80-\u0bff]/u.test(text),hi=/[\u0900-\u097f]/u.test(text)
+  if(/pick ?(?:it )?up|collect|can i (?:go|come)|(?:po|vara)laa?ma|போகலாமா|வரலாமா|பெறலாம்|लेने|जा सक|आऊँ/iu.test(text)){
+    const view=tripApplies(t)&&pickup(t)
+    if(view?.question)return pickupQuestion(view,ta?'ta':hi?'hi':'en')
+    if(t.ticket?.pending||t.external?.pending)return ta?'புதிய பதிலைச் சரிபார்க்கவும்.':hi?'नया जवाब जाँचें।':'Review the new reply before leaving.'
+    if(view&&['condition','later','missing','ready','verify'].includes(view.state)&&view.hours&&
+      !view.rows.some(r=>r.guest)){
+      const cue=ta?'கிளம்பும் முன் ஆவணங்களையும் நேரத்தையும் சரிபாருங்கள்.':hi?'निकलने से पहले दस्तावेज़ और समय जाँचें।':'Check the packing list and time before leaving.'
+      return [cue,view.place,view.date,view.hours].join('\n')
+    }
+    return ta?'முதலில் அலுவலகத்தில் கேட்டுத் தெளிவுபடுத்துங்கள்.':hi?'पहले दफ़्तर से पुष्टि करें।':'Confirm the collection details with the office first.'
+  }
   const title=ta?'மீதமுள்ளவை':hi?'बाकी काम':'Still to check'
   if(/when|next check|deadline|date|எப்போது|தேதி|कब|तारीख/i.test(text)){
     const date=t.deadline||t.facts?.find(f=>f.role==='application_deadline')?.value
