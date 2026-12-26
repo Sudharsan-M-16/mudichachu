@@ -8,6 +8,7 @@ from fastapi.responses import JSONResponse
 from .documents import (
     DocumentAI,
     compare_with_facts,
+    comparison_scope,
     extract_notice_facts,
     validate_upload,
 )
@@ -58,18 +59,21 @@ def capabilities(provider, public: bool) -> dict:
             "document_ai": {
                 "status": status("page"),
                 "verified_live": False,
+                "local_pilot": True,
                 "local_fallback": True,
                 "role": "One-page image extraction with source references. Pasted text stays local.",
             },
             "mayura": {
                 "status": status("translate"),
                 "verified_live": False,
+                "local_pilot": True,
                 "local_fallback": True,
                 "role": "Written help for notices, messages and replies. Protected values checked locally.",
             },
             "prism": {
                 "status": status("prism"),
                 "verified_live": False,
+                "local_pilot": True,
                 "local_fallback": True,
                 "role": "Advisory System-1 claim check (deterministic cues active offline)",
             },
@@ -93,24 +97,30 @@ def linkable(notice, state, facts):
         or notice["prompt_injection_warnings"]
     ):
         return None
-    if (
-        any(f["role"] == "application_deadline" for f in facts)
-        and len(notice["deadlines"]) == 1
-    ):
-        row = notice["deadlines"][0]
-        if row["role"] == "application_deadline":
-            return row
-    if any(f["role"] == "amount" for f in facts) and len(notice["amounts"]) == 1:
-        row = notice["amounts"][0]
-        if "claim" in row["line"].lower() and "fee" not in row["line"].lower():
-            return row
+    supported = {f["role"] for f in facts} & {"application_deadline", "amount"}
+    candidates = [
+        row
+        for group in ("deadlines", "amounts")
+        for row in notice[group]
+        if row["role"] in supported
+    ]
+    return candidates[0] if len(candidates) == 1 else None
+
+
+def review_pending(visitor):
+    preview = getattr(visitor, "notice_preview", None)
+    if preview and preview[0] is visitor.state:
+        return preview[3]
     return None
 
 
-def register(app, provider, *, public: bool, facts_fn):
+def register(app, provider, *, public: bool, facts_fn, accounts=False):
     @app.get("/api/capabilities")
     async def get_capabilities():
-        return capabilities(provider, public)
+        data = capabilities(provider, public)
+        if accounts:
+            data["enterprise_model"] = "operator-issued-seats"
+        return data
 
     @app.get("/api/workflows")
     async def get_workflows(category: str = ""):
@@ -185,7 +195,6 @@ def register(app, provider, *, public: bool, facts_fn):
         if visitor.busy:
             return JSONResponse({"error": "Wait for the active request."}, 429)
         visitor.busy = True
-        visitor.notice_preview = None
         state = visitor.state
         citations = []
         try:
@@ -252,12 +261,29 @@ def register(app, provider, *, public: bool, facts_fn):
                     },
                     409,
                 )
-            comparison = compare_with_facts(extracted, facts_fn(state))
-            link = linkable(extracted, state, facts_fn(state))
+            scoped = comparison_scope(extracted)
+            comparison = compare_with_facts(scoped, facts_fn(state))
+            link = linkable(scoped, state, facts_fn(state))
             result = {"notice": extracted, "comparison": comparison}
-            if link:
-                result["link"] = secrets.token_urlsafe(24)
-                visitor.notice_preview = (state, result["link"], link)
+            conflicts = comparison["conflicts"]
+            pending = review_pending(visitor)
+            # Reading an unrelated notice cannot silently remove a review gate.
+            if conflicts and state["stage"] == "ready" and not state["comparison"]:
+                token = secrets.token_urlsafe(24)
+                pending = {
+                    "preview": token,
+                    "line": "\n".join(row["notice_line"] for row in conflicts),
+                    "comparable": bool(link),
+                }
+                visitor.notice_preview = (state, token, link, pending)
+                if link:
+                    result["link"] = token
+            elif not pending:
+                visitor.notice_preview = None
+                if link:
+                    result["link"] = secrets.token_urlsafe(24)
+                    visitor.notice_preview = (state, result["link"], link, None)
+            result["notice_review"] = pending
             return result
         except (ValueError, TypeError, KeyError, RecursionError) as exc:
             return JSONResponse(

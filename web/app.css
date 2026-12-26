@@ -222,3 +222,6 @@ details[open]>summary:after{content:'−'}
  .workspace-id{gap:4px}
  .workspace-id div{flex:1;min-width:0;overflow-wrap:anywhere}
 }
+#noticeGate{background:var(--amber);color:var(--amber-ink);padding:18px;margin-bottom:16px;border-radius:14px}
+#noticeGate p{white-space:pre-line;overflow-wrap:anywhere;line-height:1.5}
+#noticeGate small{display:block;margin:8px 0 14px;color:var(--amber-ink)}

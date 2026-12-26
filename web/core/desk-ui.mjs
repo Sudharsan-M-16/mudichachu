@@ -1,5 +1,7 @@
 // Canonical unified Pending Desk, Capabilities, Workflows and Notice UI components.
 // Safe DOM creation only (textContent / attributes). Never interprets untrusted text as HTML.
+import {checklist,guidance} from './next.mjs'
+import {openVisit} from './visit.mjs'
 import {reminder} from './demo-story.mjs'
 import {
   CATEGORIES,
@@ -27,7 +29,7 @@ export function renderCapabilities(container, data) {
   for (const [key, info] of Object.entries(products)) {
     const card = el(grid, 'div', '', { className: 'mc-cap-card' })
     el(card, 'strong', labels[key] || key)
-    const liveVerified = Boolean(info.verified_live)
+    const liveVerified = Boolean(info.verified_live || info.local_pilot)
     const tone =
       info.status === 'live-configured'
         ? ''
@@ -39,7 +41,7 @@ export function renderCapabilities(container, data) {
     el(
       card,
       'small',
-      liveVerified ? 'Live-verified previously' : 'Offline contract / fallback only',
+      liveVerified ? 'Tested in a separate local pilot' : 'Offline contract / fallback only',
     )
   }
   const langs = data.languages || {}
@@ -215,6 +217,7 @@ export function mountUnifiedDesk({ runtime, getState, onPrepared }) {
     el(catSelect, 'option', 'Waiting', { value: 'waiting' })
     el(catSelect, 'option', 'Action required', { value: 'action' })
     el(catSelect, 'option', 'Completed', { value: 'completed' })
+    el(catSelect, 'option', 'Archived', { value: 'archived' })
     for (const c of CATEGORIES) el(catSelect, 'option', c.label, { value: 'cat:' + c.id })
     search.oninput = () => {
       searchQuery = search.value.trim().toLowerCase()
@@ -255,8 +258,9 @@ export function mountUnifiedDesk({ runtime, getState, onPrepared }) {
   const editor = get('deskEntry')
   const controls = get('deskSettings')
   const context = el(null,'div','',{className:'mc-context'})
+  const priority = el(null,'div','',{className:'mc-focus',hidden:true})
   const alt = el(null,'div','',{id:'deskPane'})
-  editor.before(bar, context)
+  editor.before(bar, context, priority)
   list.after(alt)
   const drafts = new Map()
   const note = t => active(t) && t.ticket?.pending ? 'Review office reply' : t.stage
@@ -276,6 +280,7 @@ export function mountUnifiedDesk({ runtime, getState, onPrepared }) {
     for (const node of [editor, list, filterBar, preview]) node.hidden = !home
     filterBar.hidden = !home || !items.length
     controls.hidden = view !== 'Settings'
+    priority.hidden=true
     context.replaceChildren()
     alt.replaceChildren()
     const total = items.filter(active).length
@@ -440,9 +445,11 @@ export function mountUnifiedDesk({ runtime, getState, onPrepared }) {
 
   function matchesFilter(t) {
     if (searchQuery && !String(t.text || '').toLowerCase().includes(searchQuery)) return false
-    if (activeFilter === 'all') return !t.archived
+    if (activeFilter === 'archived') return Boolean(t.archived)
+    if (t.archived) return false
+    if (activeFilter === 'all') return true
     if (activeFilter === 'priority') return Boolean(t.priority) && t.stage !== 'Completed'
-    if (activeFilter === 'waiting') return t.stage === 'Waiting'
+    if (activeFilter === 'waiting') return t.stage === 'Waiting' || (active(t) && ['received','seen'].includes(t.ticket?.status))
     if (activeFilter === 'action') {
       if (!active(t)) return false
       return Boolean(t.ticket?.pending) || t.stage === 'Action required' || t.stage === 'Clarify' || Boolean(t.outstanding?.length)
@@ -462,6 +469,24 @@ export function mountUnifiedDesk({ runtime, getState, onPrepared }) {
     if (!visible.length && items.length) {
       el(list, 'p', 'No tasks match the current search or filter.')
       return
+    }
+    const today=todayISO()
+    const upcoming=visible.map(({t,index})=>({t,index,hint:guidance(t,today)}))
+      .filter(entry=>entry.hint)
+      .sort((a,b)=>a.hint.order-b.hint.order||Number(Boolean(b.t.priority))-Number(Boolean(a.t.priority))||
+        (a.t.due||deadline(a.t)||'9999').localeCompare(b.t.due||deadline(b.t)||'9999'))
+    if (upcoming.length && !currentProposal) {
+      priority.hidden=false
+      priority.replaceChildren()
+      const {t,index,hint}=upcoming[0]
+      const text=el(priority,'div')
+      el(text,'small','Next up · '+hint.text)
+      el(text,'b',t.text)
+      actionButton(priority,'Jump to task ↓',()=>{
+        const card=get('saved-'+index)
+        card?.focus({preventScroll:true})
+        card?.scrollIntoView({block:'start'})
+      })
     }
     visible.forEach(({ t, index }) => renderCard(t, index))
   }
@@ -507,7 +532,7 @@ export function mountUnifiedDesk({ runtime, getState, onPrepared }) {
     const done = !active(t)
     function share(label, op, snapshot) {
       const panel=el(a,'div','',{className:'desk-note',hidden:true})
-      el(panel,'strong',snapshot.subject)
+      el(panel,'strong',snapshot.subject||snapshot.text)
       el(panel,'blockquote',snapshot.body)
       el(panel,'small','Staff at '+account.unit+' will see your account name, this message and the request deadline. Private tasks and source quotes stay with you.')
       const submit=actionButton(panel,'Submit to '+account.unit,()=>act(op,{digest:snapshot.digest}),'primary')
@@ -588,6 +613,21 @@ export function mountUnifiedDesk({ runtime, getState, onPrepared }) {
       if (t.deadline) {
         el(a, 'small', (t.deadline < today ? 'Deadline passed · ' : 'Deadline · ') + t.deadline)
       }
+      const todo=checklist(t)
+      if((t.body||todo.length) && !t.ticket?.pending){
+        actionButton(a,todo.length?'Take checklist with me':'At the counter',e=>openVisit(t,e.currentTarget),'light')
+      }
+      const hint=guidance(t,today)
+      if(hint?.suggested) {
+        const offer=el(a,'div','',{className:'mc-offer'})
+        el(offer,'span','Suggested check · '+hint.suggested+' · one day before the deadline')
+        actionButton(offer,'Review date',()=>{
+          date.value=hint.suggested
+          hintText.textContent='Check the date, then save the reminder. No calendar event has been added.'
+          date.focus()
+        },'light')
+      }
+      const hintText=el(a,'small','',{role:'status'})
       const timing = el(a,'div','',{className:'mc-timing'})
       const dateLabel = el(timing, 'label', 'Check again on ')
       const date = el(dateLabel, 'input', '', { type: 'date' })
@@ -621,11 +661,12 @@ export function mountUnifiedDesk({ runtime, getState, onPrepared }) {
         el(follow, 'p', 'Could you please update me on my earlier request regarding “' + t.text + '”?')
         el(follow, 'small', 'Suggestion only. Review in the request editor before sending.')
       }
-      const replyLabel = el(a, 'label', 'Office reply · one line per manual step')
+      const replyLabel = el(a, 'label', t.ticket?.pending?'Office reply · original wording':'Office reply · one line per manual step')
       const reply = el(replyLabel, 'textarea', '', { maxlength: '1200' })
-      reply.value = drafts.get('reply'+index) ?? t.ticket?.pending ?? ''
+      reply.value = t.ticket?.pending || drafts.get('reply'+index) || ''
+      reply.readOnly=Boolean(t.ticket?.pending)
       reply.oninput = ()=>drafts.set('reply'+index,reply.value)
-      actionButton(a, 'Preview manual checklist', () => act('suggest', { text: reply.value }))
+      if (!t.ticket?.pending) actionButton(a, 'Preview manual checklist', () => act('suggest', { text: reply.value }))
       if (live) {
         actionButton(a, 'Share reply with Sarvam for analysis', () =>
           act('suggest', { ai: true, text: reply.value }),

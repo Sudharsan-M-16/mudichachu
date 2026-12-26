@@ -341,9 +341,11 @@ class Sarvam:
         metric = {"operation": operation, "http": None}
         if kind == "translate":
             metric["characters"] = len(kwargs["json"]["input"])
-        if kind == "tts":
+        # Low-level transport checks may have no audio. Optional metrics
+        # cannot turn an already reserved request into a local KeyError.
+        if kind == "tts" and "text" in kwargs.get("json", {}):
             metric["characters"] = len(kwargs["json"]["text"])
-        if kind == "stt":
+        if kind == "stt" and "file" in kwargs.get("files", {}):
             metric["duration_ms"] = round((len(kwargs["files"]["file"][1]) - 44) / 32)
         try:
             async with (

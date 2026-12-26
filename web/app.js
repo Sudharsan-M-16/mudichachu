@@ -139,7 +139,8 @@ function render(){
   $('intent').textContent=(s.recipient||'')+' · '+s.workflow
   $('factsTitle').textContent=pending?'Review the change':ready?'Check the details':'Confirmed details'
   show('tip',ready)
-  show('comparison',ready&&(!!s.comparison||s.items.some(i=>i.role==='application_deadline')))
+  renderNoticeGate()
+  show('comparison',ready&&!s.notice_review&&(!!s.comparison||s.items.some(i=>i.role==='application_deadline')))
   show('compareForm',!s.comparison)
   show('decision',!!s.comparison)
   show('useRequest',s.conflict)
@@ -267,11 +268,35 @@ function render(){
     $('role').focus()
   }
 }
+let readingPage=false
+function renderNoticeGate(){
+  const pending=s.notice_review
+  show('noticeGate',!!pending)
+  $('reviewLine').textContent=pending?.line||''
+  show('reviewNotice',!!pending?.comparable)
+  $('reviewTip').textContent=pending?.comparable?'Check which value applies before drafting.':'There is no single safe comparison. Check the original and revise the request if needed.'
+  for(const button of document.querySelectorAll('#noticeLabOut .compare-offer button')){
+    if(!pending && (s.comparison||s.stage!=='ready'||s.notice))button.parentElement.remove()
+  }
+}
+function pageReview(loading,payload){
+  readingPage=loading
+  if(payload && s.stage==='ready'){
+    s.notice_review=payload.notice_review
+    renderNoticeGate()
+    if(s.notice_review)show('comparison',false)
+  }
+  updateSelection()
+}
+$('reviewNotice').onclick=()=>act('attach',{preview:s.notice_review.preview,review:true})
+$('dismissNotice').onclick=()=>{
+  if(confirm('Keep the details from your request and set this notice aside?'))act('dismiss',{preview:s.notice_review.preview,review:true})
+}
 function updateSelection(){
   const missing=s.stage==='ready'&&!$('items').querySelector('input[data-point="true"]:checked')
   const unchecked=!$('comparison').hidden&&!s.comparison&&$('noticeLine').value.trim()
-  $('confirm').disabled=!!(missing||s.conflict||unchecked)
-  $('selectionHint').textContent=missing?'Choose a request before drafting.':unchecked?'Compare the notice or clear the line before drafting.':''
+  $('confirm').disabled=!!(missing||s.conflict||unchecked||s.notice_review||readingPage)
+  $('selectionHint').textContent=s.notice_review?'Review the notice first.':readingPage?'Checking the notice…':missing?'Choose a request before drafting.':unchecked?'Compare the notice or clear the line before drafting.':''
 }
 function updateValueHint(){
   const money=s.items.find(i=>i.id===$('role').value)?.kind==='amount'
@@ -465,7 +490,7 @@ async function init(){
       $('source').focus()
       say('Loaded fictional template. Review before clicking Check details.')
     })).catch(()=>{})
-    clearPage=noticeTools(activeRuntime,mounted.desk,act)
+    clearPage=noticeTools(activeRuntime,mounted.desk,act,pageReview)
     $('prismBtn').onclick=()=>act('prism',{digest:s.digest,consent:true},()=>{
       render()
       $('advisoryOut').scrollIntoView({block:'center'})

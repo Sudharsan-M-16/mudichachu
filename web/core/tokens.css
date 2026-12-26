@@ -4,6 +4,15 @@
 @font-face{font-family:Manrope;src:url(../fonts/manrope-latin-wght-normal.woff2) format("woff2");font-weight:200 800;font-display:swap}
 @font-face{font-family:Tamil;src:url(../fonts/noto-sans-tamil-tamil-wght-normal.woff2) format("woff2");font-weight:100 900;font-display:swap}
 
+@font-face{font-family:Devanagari;src:url(../fonts/noto-sans-devanagari-devanagari-wght-normal.woff2) format("woff2");font-weight:100 900;font-display:swap;unicode-range:U+0900-097F}
+@font-face{font-family:Bengali;src:url(../fonts/noto-sans-bengali-bengali-wght-normal.woff2) format("woff2");font-weight:100 900;font-display:swap;unicode-range:U+0980-09FF}
+@font-face{font-family:Gurmukhi;src:url(../fonts/noto-sans-gurmukhi-gurmukhi-wght-normal.woff2) format("woff2");font-weight:100 900;font-display:swap;unicode-range:U+0A00-0A7F}
+@font-face{font-family:Gujarati;src:url(../fonts/noto-sans-gujarati-gujarati-wght-normal.woff2) format("woff2");font-weight:100 900;font-display:swap;unicode-range:U+0A80-0AFF}
+@font-face{font-family:Oriya;src:url(../fonts/noto-sans-oriya-oriya-wght-normal.woff2) format("woff2");font-weight:100 900;font-display:swap;unicode-range:U+0B00-0B7F}
+@font-face{font-family:Telugu;src:url(../fonts/noto-sans-telugu-telugu-wght-normal.woff2) format("woff2");font-weight:100 900;font-display:swap;unicode-range:U+0C00-0C7F}
+@font-face{font-family:Kannada;src:url(../fonts/noto-sans-kannada-kannada-wght-normal.woff2) format("woff2");font-weight:100 900;font-display:swap;unicode-range:U+0C80-0CFF}
+@font-face{font-family:Malayalam;src:url(../fonts/noto-sans-malayalam-malayalam-wght-normal.woff2) format("woff2");font-weight:100 900;font-display:swap;unicode-range:U+0D00-0D7F}
+
 :root{
   --cream:#f8f6ef;
   --wash:#efefe5;
@@ -20,7 +29,7 @@
   --red-bg:#ffebe5;
   --gold:#e4b55b;
   --display:Fraunces,Georgia,"Times New Roman",serif;
-  --sans:Manrope,Tamil,system-ui,"Nirmala UI","Noto Sans Tamil",sans-serif;
+  --sans:Manrope,Tamil,Devanagari,Bengali,Gurmukhi,Gujarati,Oriya,Telugu,Kannada,Malayalam,system-ui,"Nirmala UI","Noto Sans Tamil",sans-serif;
   --radius-sm:10px;
   --radius-md:14px;
   --radius-lg:20px;
@@ -190,3 +199,39 @@ div#taskDesk{background:white;border:1px solid var(--line);border-radius:24px;pa
 #taskDesk .mc-step input{flex:none;display:inline;margin:0}
 #taskDesk .mc-step:has(:checked){background:var(--mint)}
 .mc-cap-grid,.mc-wf-grid{grid-template-columns:repeat(auto-fit,minmax(min(238px,100%),1fr))}
+
+/* Next action and private counter card. Only requested scripts load a font. */
+#taskDesk .mc-focus{display:flex;justify-content:space-between;align-items:center;gap:16px;padding:16px 20px;border-left:4px solid var(--leaf);background:var(--cream);margin-bottom:20px;border-radius:0 var(--radius-md) var(--radius-md) 0}
+#taskDesk .mc-focus small{color:var(--green);margin:0 0 4px;font-weight:750}
+.mc-focus b{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;font:520 1.2rem/1.35 var(--display)}
+.mc-focus button{flex:none}
+.mc-offer{display:flex;align-items:center;gap:12px;justify-content:space-between;padding:10px 14px;margin-top:14px;border-radius:12px;background:var(--mint);font:600 .94rem/1.55 var(--sans)}
+#taskDesk .mc-offer button{flex:none}
+#taskDesk small:empty{display:none}
+#taskDesk :is(button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,summary:focus-visible){outline:3px solid #885116;outline-offset:3px}
+dialog.mc-visit{width:min(92vw,530px);max-height:90dvh;overscroll-behavior:contain;overflow-wrap:anywhere;margin:auto;border:1px solid var(--line);border-radius:22px;padding:clamp(16px,3vw,30px);color:var(--ink);background:var(--paper);box-shadow:0 24px 90px #0c302763;font:550 1rem/1.6 var(--sans)}
+.mc-visit::backdrop{background:rgb(14 43 33 / .63)}
+.mc-visit .visit-header{display:flex;justify-content:space-between;align-items:center}
+.mc-visit h2{font:530 clamp(1.9rem,5vw,2.5rem)/1.1 var(--display);letter-spacing:-.04em;color:var(--ink);margin:14px 0}
+.mc-visit h3{font:540 1.55rem var(--display);margin:18px 0 8px}
+.mc-visit label,.mc-visit small{display:block;color:var(--muted);margin:8px 0;font:650 .91rem/1.48 var(--sans)}
+.mc-visit ul{padding-left:20px}
+.mc-visit li{white-space:pre-line;margin-block:8px}
+.mc-visit button,.mc-visit select{margin:0;padding:10px 15px;background:white;color:var(--green);font:730 1rem/1.45 var(--sans);min-height:44px;border-radius:10px;border:1px solid var(--leaf);cursor:pointer}
+.mc-visit select{display:block;margin-top:6px;width:100%}
+.mc-visit .primary{margin-top:12px;background:var(--green);color:white;display:block;width:100%}
+.mc-visit .visit-card{border-radius:14px;background:var(--mint);padding:20px;margin:16px 0}
+.visit-card strong{color:var(--ink);font:650 1.24rem/1.75 var(--sans)}
+.visit-card p{font:550 1rem/1.5 var(--sans);color:var(--green);margin:4px 0}
+.visit-card dl{display:grid;grid-template-columns:1fr auto;align-items:center;gap:12px;padding:16px 0 8px;border-top:1px solid #a3bfaf;margin:16px 0 0}
+.visit-card dt{font:550 .97rem/1.7 var(--sans)}
+.visit-card dd{font-variant-numeric:tabular-nums;font-weight:750;margin:0}
+@media(max-width:470px){
+ .visit-card dl{grid-template-columns:1fr;gap:4px}
+ .visit-card dd{margin:0 0 8px}
+ .mc-visit .visit-card{padding:12px 14px}
+}
+@container(max-width:540px){
+ #taskDesk :is(.mc-focus,.mc-offer){flex-direction:column;align-items:stretch;gap:8px;padding:14px}
+ #taskDesk :is(.mc-focus,.mc-offer) button{margin:0;width:100%}
+}

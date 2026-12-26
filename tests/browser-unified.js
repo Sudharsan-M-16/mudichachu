@@ -15,7 +15,15 @@ async page => {
   await page.goto(origin + '/')
   await at('capDrawer').locator('summary').click()
   await at('capGrid').getByText('Document AI').waitFor({ timeout: 3000 })
-  await at('capGrid').getByText('Offline contract / fallback only').first().waitFor({ timeout: 3000 })
+  // Prior evidence is separate from what is enabled for this session.
+  const cards = at('capGrid').locator('.mc-cap-card')
+  if (await cards.count() !== 6 || await cards.getByText('Tested in a separate local pilot').count() !== 6) {
+    throw Error('Missing pilot attribution')
+  }
+  for (const product of ['Document AI', 'Mayura', 'Prism']) {
+    await cards.filter({ hasText: product }).getByText('contract-ready').waitFor({ timeout: 3000 })
+  }
+  if (await at('capGrid').getByText('live-configured').count()) throw Error('Offline advertised live')
   await at('workflowDrawer').locator('summary').click()
   await at('workflowCatalog').getByText('Leave policy clarification').waitFor({ timeout: 3000 })
   await at('noticeLab').locator('summary').click()

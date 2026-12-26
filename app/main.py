@@ -41,6 +41,7 @@ FIELDS = {
     "interpret": {"text"},
     "compare": {"text"},
     "attach": {"preview", "review"},
+    "dismiss": {"preview", "review"},
     "prism": {"consent", "digest"},
     "resolve": {"choice"},
     "confirm": {"include"},
@@ -254,6 +255,9 @@ async def apply(s, a, b, provider, current):
                 require(p.text.strip(), "semantic", path + ".text")
                 s["serial"] += 1
                 s["items"].append(p.model_dump() | {"id": "p" + str(s["serial"])})
+    elif a == "dismiss":
+        require(stage == "ready" and not s["comparison"] and b.get("review") is True)
+        s["notice"] = "Kept your original details. The notice was set aside."
     elif a == "attach":
         require(stage == "ready" and not s["comparison"] and b.get("review") is True)
         row = b["bound"]
@@ -767,6 +771,8 @@ def create(
 
     def snapshot(state, visitor):
         result = state | health()
+        if pending := extensions.review_pending(visitor):
+            result["notice_review"] = pending
         if accounts:
             result["accounts"] = True
             result["account"] = visitor.account.public() if visitor.account else None
@@ -784,7 +790,9 @@ def create(
 
     if accounts:
         identity.register(app, task_path, visitors, cookie, public)
-    extensions.register(app, provider, public=public and not accounts, facts_fn=facts)
+    extensions.register(
+        app, provider, public=public and not accounts, facts_fn=facts, accounts=accounts
+    )
     if not public or accounts:
         tasks.register(app, provider, task_path, clock, prepare_task)
 
@@ -824,12 +832,23 @@ def create(
                 or b["revision"] != old["revision"]
             ):
                 return stale
-            if action == "attach":
+            if action in ("compare", "confirm", "attach", "dismiss") and visitor.busy:
+                return failure("BUSY", "Wait for the current request.", 429)
+            pending = extensions.review_pending(visitor)
+            if pending and action not in ("attach", "dismiss", "reset"):
+                return failure(
+                    "REVIEW_NOTICE",
+                    "Review or set aside the conflicting notice first.",
+                    409,
+                )
+            if action in ("attach", "dismiss"):
                 preview = getattr(visitor, "notice_preview", None)
                 if (
                     not preview
                     or old is not preview[0]
                     or b.get("preview") != preview[1]
+                    or (action == "attach" and preview[2] is None)
+                    or (action == "dismiss" and not pending)
                 ):
                     return stale
                 b["bound"] = preview[2]

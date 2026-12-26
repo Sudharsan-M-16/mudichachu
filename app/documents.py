@@ -216,6 +216,45 @@ def extract_notice_facts(text: str, source_label: str = "notice") -> dict[str, A
     }
 
 
+# Only a labelled assertion can be compared with a confirmed role. Fees,
+# reimbursement policy caps and interview dates are useful independent context.
+ROLE_LABELS = {
+    "application_deadline": re.compile(
+        r"(?:the )?internship (?:application )?(?:deadline|last date|due date)",
+        re.IGNORECASE,
+    ),
+    "request_date": re.compile(
+        r"(?:bonafide )?certificate (?:request date|requested on)", re.IGNORECASE
+    ),
+    "amount": re.compile(
+        r"(?:(?:my|your|submitted) )?(?:travel )?(?:reimbursement )?claim(?: amount)?",
+        re.IGNORECASE,
+    ),
+}
+
+
+def comparison_scope(notice):
+    """Conservatively scope untrusted notice lines before comparing values."""
+    scoped = dict(notice)
+    for group in ("amounts", "deadlines"):
+        rows = []
+        for item in notice[group]:
+            label = ROLE_LABELS.get(item["role"])
+            left, match, right = item["line"].partition(item["quote"])
+            prefix = re.sub(r"(?:\s+is)?[\s:\-–—]+$", "", left, flags=re.IGNORECASE)
+            if (
+                not label
+                or not label.fullmatch(prefix)
+                or not match
+                or right.strip() not in ("", ".")
+                or len(item["line"]) >= 200
+            ):
+                item = {**item, "role": "notice_only"}
+            rows.append(item)
+        scoped[group] = rows
+    return scoped
+
+
 def compare_with_facts(
     notice: dict[str, Any], user_facts: list[dict[str, Any]]
 ) -> dict[str, Any]:

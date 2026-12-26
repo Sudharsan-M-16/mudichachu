@@ -1,10 +1,11 @@
+import {counterLanguage} from './core/visit.mjs'
 import {el,actionButton} from './core/model.mjs'
 import {renderNoticeAnalysis} from './core/desk-ui.mjs'
 
 const $=id=>document.getElementById(id)
 const languages={ta:'தமிழ் · Tamil',hi:'हिन्दी · Hindi',bn:'বাংলা · Bengali',gu:'ગુજરાતી · Gujarati',
   kn:'ಕನ್ನಡ · Kannada',ml:'മലയാളം · Malayalam',mr:'मराठी · Marathi',od:'ଓଡ଼ିଆ · Odia',pa:'ਪੰਜਾਬੀ · Punjabi',te:'తెలుగు · Telugu'}
-let preferred='ta'
+
 
 export function translation(parent,source,runtime,context='text') {
   if(!runtime?.translations || !source?.trim())return
@@ -13,7 +14,7 @@ export function translation(parent,source,runtime,context='text') {
   const form=el(panel,'div')
   const select=el(el(form,'label','Reading language'),'select')
   for(const [code,name] of Object.entries(languages))el(select,'option',name,{value:code})
-  select.value=preferred
+  select.value=counterLanguage()==='or'?'od':counterLanguage()
   el(form,'small','Shares this English text with Mayura. Keep private details out. Compare the meaning with the original. Translations are experimental.')
   const button=actionButton(form,'Share with Mayura',async()=>{
     if(button.disabled)return
@@ -33,7 +34,7 @@ export function translation(parent,source,runtime,context='text') {
     finally{select.disabled=button.disabled=false}
   },'light')
   const result=el(panel,'div','',{role:'status'})
-  select.onchange=()=>{preferred=select.value;result.replaceChildren()}
+  select.onchange=()=>{counterLanguage(select.value==='od'?'or':select.value);result.replaceChildren()}
   if(source.length>1000){button.disabled=true;result.textContent='Choose a shorter passage of up to 1,000 characters.'}
 }
 
@@ -82,7 +83,7 @@ async function renderPage(file){
   }finally{bitmap.close()}
 }
 
-export function noticeTools(runtime,desk,apply){
+export function noticeTools(runtime,desk,apply,onReview){
   const file=$('noticeDocFile')
   const button=$('analyzeNoticeBtn')
   const status=$('noticeLabStatus')
@@ -129,6 +130,8 @@ export function noticeTools(runtime,desk,apply){
     button.disabled=true
     out.replaceChildren()
     let payload=text.value
+    onReview(true)
+    file.disabled=text.disabled=$('removePage').disabled=true
     try {
       if(choice){
         payload=new FormData()
@@ -145,6 +148,7 @@ export function noticeTools(runtime,desk,apply){
       status.textContent=prepared?'Reading one page with Document AI. This can take up to 30 seconds…':'Reading your text locally…'
       const data=await runtime.analyzeNotice(payload)
       if(version!==sequence)return
+      onReview(false,data)
       renderNoticeAnalysis(out,data,desk)
       const notice=data.notice
       if(notice.citations){
@@ -162,11 +166,19 @@ export function noticeTools(runtime,desk,apply){
           await apply('attach',{preview:data.link,review:true})
         },'primary')
       }
+      if(data.notice_review && !data.link){
+        actionButton(out,'Go to unresolved notice',()=>{
+          $('noticeGate').scrollIntoView({block:'center'})
+          $(data.notice_review.comparable?'reviewNotice':'dismissNotice').focus()
+        })
+      }
       if(!notice.prompt_injection_warnings?.length)translation(out,notice.source_lines.join('\n'),runtime,'notice')
       status.textContent=notice.live_inference?'Document AI read one page. Check each excerpt against the preview.':'Local text check complete. Review any differences.'
     }catch(error){
       if(version===sequence)status.textContent=error.message
     }finally{
+      file.disabled=text.disabled=$('removePage').disabled=false
+      onReview(false)
       if(version===sequence){
         if(prepared)consent.checked=false
         button.disabled=Boolean(prepared)

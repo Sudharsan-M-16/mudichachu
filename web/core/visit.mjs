@@ -1,0 +1,57 @@
+// A private, offline aid at the counter. No storage or network access.
+import {actionButton,el,downloadText} from './model.mjs'
+import {checklist,cardWords,counterLanguages,localizedFacts} from './next.mjs'
+
+let language='ta'
+export function counterLanguage(code){
+  if(counterLanguages.includes(code))language=code
+  return language
+}
+
+export function openVisit(task,trigger){
+  const steps=checklist(task)
+  const next=Boolean(steps.length||task.reply)
+  const dialog=el(document.body,'dialog','',{className:'mc-visit','aria-labelledby':'visitTitle'})
+  const close=()=>dialog.close()
+  dialog.addEventListener('close',()=>{
+    dialog.remove()
+    trigger?.focus({preventScroll:true})
+  },{once:true})
+  const top=el(dialog,'div','',{className:'visit-header'})
+  el(top,'small','On this device')
+  actionButton(top,'Close',close)
+  el(dialog,'h2',steps.length?'Your office checklist':'At the counter',{id:'visitTitle'})
+  const select=el(el(dialog,'label','Phrase language'),'select')
+  for(const code of counterLanguages)el(select,'option',cardWords(code).name,{value:code})
+  select.value=language
+  const card=el(dialog,'div','',{className:'visit-card','aria-live':'polite'})
+  function update(){
+    counterLanguage(select.value)
+    card.replaceChildren()
+    const words=cardWords(language)
+    el(card,'strong',next?words.next:words.ask,{lang:language})
+    el(card,'p',next?'What do I need to do next?':'What is the status of my request?')
+    const roles=localizedFacts(task.facts||[],language)
+    if(roles.length){
+      const facts=el(card,'dl')
+      for(const f of roles){
+        el(facts,'dt',f.title,{lang:language})
+        el(facts,'dd',f.value)
+      }
+      el(card,'small','Dates use year-month-day. Cross-check the approved copy.')
+    }
+  }
+  select.onchange=update
+  update()
+  el(dialog,'small','Fixed phrases and labels. Check the wording with a fluent speaker. No AI call.')
+  if(steps.length){
+    el(dialog,'h3','Still to do')
+    const list=el(dialog,'ul')
+    for(const step of steps)el(list,'li',step)
+    el(dialog,'small','Check the full reply for conditions. The text file contains just the steps above. Keep your download private.')
+    actionButton(dialog,'Download checklist',()=>downloadText(
+      steps.map(s=>'[ ] '+s).join('\n')+'\n','mudichachu-checklist.txt','text/plain;charset=utf-8'
+    ),'primary')
+  }
+  dialog.showModal()
+}
