@@ -4,7 +4,11 @@ import fcntl
 import io
 import json
 import os
+import re
+import tempfile
+import time
 import wave
+from collections import deque
 from pathlib import Path
 
 import httpx
@@ -101,6 +105,78 @@ DEVICE_STEPS = {
 }
 
 
+ENDPOINTS = {
+    "llm": "/v2/chat/completions",
+    "stt": "/speech-to-text",
+    "tts": "/text-to-speech",
+    "page": "/doc-ai/v1/job/extract",
+    "translate": "/translate",
+    "prism": "/v2/systemone",
+}
+EXTRA = {
+    "page": "doc_ai_submit",
+    "translate": "mayura_translate",
+    "prism": "prism_verify",
+    "poll": "doc_ai_poll",
+    "result": "doc_ai_results",
+}
+
+
+def _write_counter(path, counts):
+    # Serialize under the same flock as all other reservations. Flush before dispatch.
+    with tempfile.NamedTemporaryFile(mode="w", dir=path.parent, delete=False) as f:
+        temp = Path(f.name)
+        try:
+            json.dump(counts, f)
+            f.flush()
+            os.fsync(f.fileno())
+            temp.replace(path)
+            fd = os.open(path.parent, os.O_RDONLY | os.O_DIRECTORY)
+            try:
+                os.fsync(fd)
+            finally:
+                os.close(fd)
+        finally:
+            temp.unlink(missing_ok=True)
+
+
+def start_extensions(path=LEDGER):
+    """One-time, explicit initialization. Never create a ledger from a request."""
+    require(path.is_file())
+    side = path.with_suffix(".extensions.json")
+    with side.open("x") as f:
+        os.fchmod(f.fileno(), 0o600)
+        json.dump(dict.fromkeys(EXTRA, 0), f)
+    return side
+
+
+def _extensions(path):
+    require(
+        os.getenv("MUDICHACHU_MODE") == "live"
+        and os.getenv("MUDICHACHU_PILOT") == "1"
+        and os.getenv("GRANT_CONFIRMED") == "yes"
+        and os.getenv("MUDICHACHU_CONTINUATION") == "development"
+    )
+    raw = os.getenv("MUDICHACHU_EXT_CEILING", "")
+    require(re.fullmatch(r"[0-9]{1,3}:[0-9]{1,3}:[0-9]{1,3}", raw))
+    page, translate, prism = map(int, raw.split(":"))
+    limits = {
+        "page": page,
+        "translate": translate,
+        "prism": prism,
+        "poll": 8 * page,
+        "result": page,
+    }
+    side = path.with_suffix(".extensions.json")
+    data = strict(side.read_bytes())
+    require(
+        data.keys() == limits.keys()
+        and all(type(v) is int and 0 <= v <= limits[k] for k, v in data.items())
+    )
+    require(data["poll"] <= data["page"] * 8 and data["result"] <= data["page"])
+    return side, data, limits
+
+
 def reserve(path, kind, operation=None):
     try:
         with path.with_suffix(".lock").open("a") as lock:
@@ -108,8 +184,17 @@ def reserve(path, kind, operation=None):
             c = strict(path.read_bytes())
             require(set(c) == set(CAPS) | {"blocked"} and c["blocked"] is False)
             require(all(type(c[k]) == int and 0 <= c[k] <= v for k, v in CAPS.items()))
+            if kind in EXTRA:
+                require(operation == EXTRA[kind])
+                side, data, limits = _extensions(path)
+                require(data[kind] < limits[kind])
+                if kind in {"poll", "result"}:
+                    require(data[kind] < data["page"] * (8 if kind == "poll" else 1))
+                data[kind] += 1
+                _write_counter(side, data)
+                return
             if kind:
-                require(c[kind] < CAPS[kind])
+                require(kind in CAPS and c[kind] < CAPS[kind])
                 # Absolute ceilings survive restarts. Never add a grant to current counts.
                 pilot = os.getenv("MUDICHACHU_PILOT") == "1"
                 grant = os.getenv("MUDICHACHU_CONTINUATION")
@@ -188,9 +273,7 @@ def reserve(path, kind, operation=None):
                 c[kind] += 1
             else:
                 c["blocked"] = True
-            tmp = path.with_suffix(".tmp")
-            tmp.write_text(json.dumps(c))
-            tmp.replace(path)
+            _write_counter(path, c)
     except (ValueError, OSError, RecursionError):
         raise Unavailable(
             "Calls paused. Check grant, attempt limits and ledger."
@@ -202,6 +285,7 @@ class Sarvam:
     live = True
 
     def __init__(self, key, path=LEDGER, transport=None, *, budget=None):
+        self.metrics = deque(maxlen=128)
         self.budget = budget
         if not key or not key.strip():
             raise Unavailable("Live access unavailable.")
@@ -216,22 +300,65 @@ class Sarvam:
             headers={"api-subscription-key": key, "accept-encoding": "identity"},
         )
 
+    def enabled(self, kind):
+        try:
+            if kind not in ("page", "translate", "prism"):
+                return False
+            root = strict(self.path.read_bytes())
+            _, data, limits = _extensions(self.path)
+            return root["blocked"] is False and data[kind] < limits[kind]
+        except (ValueError, KeyError, OSError, RecursionError):
+            return False
+
+    async def get(self, path, *, operation):
+        match = re.fullmatch(
+            r"/doc-ai/v1/job/[A-Za-z0-9_-]{1,80}/(status|results)", path
+        )
+        require(match)
+        kind = "poll" if match[1] == "status" else "result"
+        return await self._dispatch("GET", kind, path, operation)
+
     async def send(self, kind, path, *, operation=None, **kwargs):
+        require(kind in ENDPOINTS and path == ENDPOINTS[kind])
+        require(set(kwargs) <= {"files", "headers", "data", "json"})
+        require(set(kwargs.get("headers", {})) <= {"Idempotency-Key"})
+        if kind == "prism":
+            require(
+                len(json.dumps(kwargs["json"], ensure_ascii=False).encode()) <= 4000
+            )
+        if kind == "translate":
+            require(0 < len(kwargs["json"]["input"]) <= 1000)
+        if kind == "page":
+            require(0 < len(kwargs["files"]["file"][1]) <= 1_000_000)
         if self.budget is not None:
             await asyncio.to_thread(self.budget.reserve, kind)
-        reserve(self.path, kind, operation or kind)
+        return await self._dispatch("POST", kind, path, operation or kind, **kwargs)
+
+    async def _dispatch(self, method, kind, path, operation, **kwargs):
+        reserve(self.path, kind, operation)
         seconds = 60 if kind == "llm" else 45
+        started = time.perf_counter()
+        metric = {"operation": operation, "http": None}
+        if kind == "translate":
+            metric["characters"] = len(kwargs["json"]["input"])
+        if kind == "tts":
+            metric["characters"] = len(kwargs["json"]["text"])
+        if kind == "stt":
+            metric["duration_ms"] = round((len(kwargs["files"]["file"][1]) - 44) / 32)
         try:
             async with (
                 asyncio.timeout(seconds + 5),
                 self.client.stream(
-                    "POST", path, timeout=httpx.Timeout(seconds, connect=5), **kwargs
+                    method, path, timeout=httpx.Timeout(seconds, connect=5), **kwargs
                 ) as r,
             ):
+                metric["http"] = r.status_code
                 observe_http(r.status_code)
                 if r.status_code in (401, 402, 403):
                     reserve(self.path, None)
-                if r.status_code != 200:
+                if r.status_code != 200 and not (
+                    kind == "page" and r.status_code in (201, 202)
+                ):
                     raise Unavailable(
                         {
                             402: "Billing stopped. Check the grant.",
@@ -246,13 +373,34 @@ class Sarvam:
                     raw.extend(chunk)
                     require(len(raw) <= (8200000 if kind == "tts" else 250000))
                 try:
-                    return strict(raw)
+                    payload = strict(raw)
+                    usage = payload.get("usage")
+                    if isinstance(usage, dict):
+                        for name in (
+                            "input_tokens",
+                            "output_tokens",
+                            "prompt_tokens",
+                            "completion_tokens",
+                            "total_tokens",
+                            "pages_processed",
+                            "pages_succeeded",
+                        ):
+                            if (
+                                type(usage.get(name)) is int
+                                and 0 <= usage[name] <= 10**7
+                            ):
+                                metric[name] = usage[name]
+                    return payload
                 except (ValueError, RecursionError):
                     raise Violation("malformed", "response") from None
         except (TimeoutError, httpx.HTTPError):
             raise Unavailable(
                 "Connection failed or timed out. No retry made."
             ) from None
+
+        finally:
+            metric["ms"] = round((time.perf_counter() - started) * 1000)
+            self.metrics.append(metric)
 
     async def chat(self, task, data):
         structured = task in self.structured_tasks and (

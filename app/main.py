@@ -32,11 +32,14 @@ from .domain import (
 from .provider import IncompleteExtraction, Unavailable, configured, strict
 from .review import INVALID, explain, listen, propose
 from .structured import masked_points
+from .verification import Prism
 from .visitors import TTL, Visitors
 
 FIELDS = {
     "interpret": {"text"},
     "compare": {"text"},
+    "attach": {"preview","review"},
+    "prism": {"consent","digest"},
     "resolve": {"choice"},
     "confirm": {"include"},
     "draft": set(),
@@ -123,6 +126,7 @@ def invalidate(s):
         digest="",
     )
     s.pop("copy", None)
+    s.pop("advisory",None)
 
 
 def source(s, text, kind):
@@ -248,6 +252,19 @@ async def apply(s, a, b, provider, current):
                 require(p.text.strip(), "semantic", path + ".text")
                 s["serial"] += 1
                 s["items"].append(p.model_dump() | {"id": "p" + str(s["serial"])})
+    elif a == "attach":
+        require(stage=="ready" and not s["comparison"] and b.get("review") is True)
+        row=b["bound"]
+        src=source(s,row["line"],"notice")
+        matches=[f for f in facts(s) if f["role"]==row["role"]]
+        require(len(matches)==1)
+        old=matches[0]
+        candidate=Fact(kind=old["kind"],role=old["role"],label=old["label"],
+                       value=row["value"],quote=row["quote"],source_id=src["id"])
+        verify(candidate,src["text"],s["workflow"])
+        conflict=candidate.value!=old["value"]
+        s.update(comparison={"request":old,"notice":decorate(candidate,old["id"]),"line":row["line"]},
+                 conflict=conflict,decision="" if conflict else "match")
     elif a == "compare":
         require(stage == "ready" and not s["comparison"])
         deadline = [item for item in facts(s) if item["role"] == "application_deadline"]
@@ -367,6 +384,15 @@ async def apply(s, a, b, provider, current):
             s["composition"] = "ai" if provider.live else "fixture"
         s["original"] = s["body"]
         s["original_subject"] = s["subject"]
+    elif a == "prism":
+        require(stage=="review" and b.get("consent") is True and not s["approved"]
+                and not s.get("advisory") and not s["issues"])
+        if not getattr(provider,"enabled",lambda k:False)("prism"):
+            raise Unavailable("Prism is unavailable. Check the wording yourself.")
+        context="\n".join(i.get("line") or i["quote"] for i in s["items"])
+        result=await Prism(provider).verify(confirmed_context=context,subject=s["subject"],body=s["body"])
+        s["advisory"]=result
+        s["warning"]=s["warning"] or result["requires_ack"]
     elif a == "speak":
         require(stage == "review")
         await explain(s, facts(s), provider)
@@ -738,18 +764,23 @@ def create(provider=None, *, task_path=".local/tasks.sqlite3", clock=time.monoto
                 or b["revision"] != old["revision"]
             ):
                 return stale
+            if action=="attach":
+                preview=getattr(visitor,"notice_preview",None)
+                if not preview or old is not preview[0] or b.get("preview")!=preview[1]:
+                    return stale
+                b["bound"]=preview[2]
             if (
-                action in ("approve", "copy", "speak", "listen", "nudge")
+                action in ("approve", "copy", "speak", "listen", "nudge","prism")
                 and b.get("digest") != old["digest"]
             ):
                 return stale
-            if action in ("interpret", "draft", "speak", "hear", "listen"):
+            if action in ("interpret", "draft", "speak", "hear", "listen", "prism"):
                 if visitor.busy:
                     return failure("BUSY", "Wait for the current request.", 429)
                 visitor.busy = reserved = True
             new = copy.deepcopy(old)
             new["diagnostic"] = None
-            if action not in ("approve", "copy", "speak", "listen"):
+            if action not in ("approve", "copy", "speak", "listen","prism"):
                 new["revision"] += 1
             processing = True
             await apply(
@@ -766,6 +797,7 @@ def create(provider=None, *, task_path=".local/tasks.sqlite3", clock=time.monoto
             ):
                 return stale
             visitor.state = new
+            visitor.notice_preview=None
             result = snapshot(new)
             new.pop("copy", None)
             return result
@@ -808,6 +840,8 @@ def create(provider=None, *, task_path=".local/tasks.sqlite3", clock=time.monoto
                     "Check the source wording, dates with years and INR amounts. Nothing was confirmed.",
                     diagnostic=info,
                 )
+            if processing and action == "prism":
+                return failure("PRISM","Could not verify the advisory response. Review the wording yourself.")
             if processing and action == "compare":
                 return failure(
                     "NOTICE",

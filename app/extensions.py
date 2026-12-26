@@ -1,10 +1,20 @@
 """Capability discovery, workflow catalog, local notice analysis and advisory checks."""
 
+import secrets
+
 from fastapi import Request
 from fastapi.responses import JSONResponse
 
-from .documents import compare_with_facts, extract_notice_facts, validate_upload
-from .provider import strict
+from .documents import (
+    DocumentAI,
+    compare_with_facts,
+    extract_notice_facts,
+    validate_upload,
+)
+from .domain import Violation, require
+from .pages import cited_lines, normalize_page
+from .provider import Unavailable, strict
+from .translation import SUPPORTED_LANGS, Mayura
 from .verification import deterministic_advisory
 from .workflows import workflow_catalog
 
@@ -12,6 +22,14 @@ from .workflows import workflow_catalog
 def capabilities(provider, public: bool) -> dict:
     """Report actual, verifiable integration availability — never claim unverified products."""
     live = bool(getattr(provider, "live", False)) and not public
+
+    def status(kind):
+        return (
+            "live-configured"
+            if live and getattr(provider, "enabled", lambda _k: False)(kind)
+            else "contract-ready"
+        )
+
     return {
         "mode": "sample" if public else ("live" if live else "offline"),
         "live": live,
@@ -38,19 +56,19 @@ def capabilities(provider, public: bool) -> dict:
                 "role": "Tamil speech synthesis for reviewed explanations",
             },
             "document_ai": {
-                "status": "contract-ready",
+                "status": status("page"),
                 "verified_live": False,
                 "local_fallback": True,
-                "role": "Async PDF/image notice extraction (local text notice parser active offline)",
+                "role": "One-page image extraction with source references. Pasted text stays local.",
             },
             "mayura": {
-                "status": "contract-ready",
+                "status": status("translate"),
                 "verified_live": False,
                 "local_fallback": True,
-                "role": "Placeholder-masked spoken Tamil and Hindi translation contract",
+                "role": "Written help for notices, messages and replies. Protected values checked locally.",
             },
             "prism": {
-                "status": "contract-ready",
+                "status": status("prism"),
                 "verified_live": False,
                 "local_fallback": True,
                 "role": "Advisory System-1 claim check (deterministic cues active offline)",
@@ -59,10 +77,34 @@ def capabilities(provider, public: bool) -> dict:
         "languages": {
             "en-IN": "active",
             "ta-IN": "active",
-            "hi-IN": "contract-and-fallback-only",
+            "hi-IN": "translation only",
         },
         "enterprise_model": "single-owner-demonstration",
     }
+
+
+def linkable(notice, state, facts):
+    """Never silently change a fact. Bind a single unambiguous value for explicit review."""
+    if (
+        state["stage"] != "ready"
+        or state["comparison"]
+        or notice["invalid_dates"]
+        or notice["missing_years"]
+        or notice["prompt_injection_warnings"]
+    ):
+        return None
+    if (
+        any(f["role"] == "application_deadline" for f in facts)
+        and len(notice["deadlines"]) == 1
+    ):
+        row = notice["deadlines"][0]
+        if row["role"] == "application_deadline":
+            return row
+    if any(f["role"] == "amount" for f in facts) and len(notice["amounts"]) == 1:
+        row = notice["amounts"][0]
+        if "claim" in row["line"].lower() and "fee" not in row["line"].lower():
+            return row
+    return None
 
 
 def register(app, provider, *, public: bool, facts_fn):
@@ -86,52 +128,156 @@ def register(app, provider, *, public: bool, facts_fn):
             "workflows": workflow_catalog(category),
         }
 
-    @app.post("/api/notice/analyze")
-    async def analyze_notice(request: Request):
-        visitor = request.state.visitor
+    def enabled(kind):
+        return (
+            not public
+            and provider.live
+            and getattr(provider, "enabled", lambda _k: False)(kind)
+        )
+
+    @app.post("/api/translate")
+    async def translate(request: Request):
+        v = request.state.visitor
+        if v.busy:
+            return JSONResponse({"error": "Wait for the active request."}, 429)
+        if not enabled("translate"):
+            return JSONResponse(
+                {"error": "Mayura is unavailable. Review the original wording."}, 503
+            )
+        v.busy = True
         try:
-            ctype = request.headers.get("content-type", "").split(";")[0].strip().lower()
-            if ctype == "multipart/form-data":
-                async with request.form(max_files=1, max_fields=2, max_part_size=2048) as form:
-                    upload = form.get("file")
-                    if upload is None or not hasattr(upload, "read"):
-                        return JSONResponse({"error": "Attach a notice file."}, 422)
-                    raw = await upload.read()
-                    filename = getattr(upload, "filename", "notice.txt") or "notice.txt"
-                info = validate_upload(raw, filename)
-                if info.kind != "text":
-                    return JSONResponse(
-                        {
-                            "error": (
-                                "Uploaded binary validated ("
-                                f"{info.kind.upper()}, {info.size} bytes). "
-                                "Live Sarvam Document AI extraction is disabled without separate owner authorization. "
-                                "Paste the notice text or upload a .txt extract to run local comparison."
-                            ),
-                            "upload": {"kind": info.kind, "size": info.size, "mime": info.mime},
-                            "document_ai": {"status": "not-dispatched", "verified_live": False},
-                        },
-                        501,
-                    )
-                text = raw.decode("utf-8")
-                label = "uploaded-text-notice"
-            else:
-                body = strict(await request.body())
-                if not isinstance(body, dict):
-                    raise ValueError()
-                text = body.get("text", "")
-                label = "pasted-notice"
-            extracted = extract_notice_facts(text, source_label=label)
-            user_facts = facts_fn(visitor.state) if visitor else []
-            comparison = compare_with_facts(extracted, user_facts)
-            return {"notice": extracted, "comparison": comparison}
-        except (ValueError, UnicodeDecodeError):
+            b = strict(await request.body())
+            require(set(b) == {"consent", "text", "target"} and b["consent"] is True)
+            require(b["target"] in SUPPORTED_LANGS and b["target"] != "en-IN")
+            require(isinstance(b["text"], str) and b["text"].strip())
+            result = await Mayura(provider).translate(
+                b["text"],
+                target_lang=b["target"],
+                mode="modern-colloquial"
+                if b["target"] in ("ta-IN", "hi-IN")
+                else "formal",
+            )
+            return {
+                k: result[k]
+                for k in ("target_language_code", "text", "protected_count", "locked")
+            }
+        except (ValueError, TypeError, KeyError, RecursionError) as exc:
             return JSONResponse(
                 {
-                    "error": "Could not inspect this notice. Use plain text, PDF, PNG or JPEG within size limits."
+                    "category": exc.category
+                    if isinstance(exc, Violation)
+                    else "validation",
+                    "error": "Could not verify this translation. Check the original text and any conditions.",
                 },
                 422,
             )
+        except (Unavailable, TimeoutError):
+            return JSONResponse(
+                {"error": "Translation unavailable. The original text is unchanged."},
+                503,
+            )
+        finally:
+            v.busy = False
+
+    @app.post("/api/notice/analyze")
+    async def analyze_notice(request: Request):
+        visitor = request.state.visitor
+        if visitor.busy:
+            return JSONResponse({"error": "Wait for the active request."}, 429)
+        visitor.busy = True
+        visitor.notice_preview = None
+        state = visitor.state
+        citations = []
+        try:
+            ctype = (
+                request.headers.get("content-type", "").split(";")[0].strip().lower()
+            )
+            if ctype == "multipart/form-data":
+                async with request.form(
+                    max_files=1, max_fields=2, max_part_size=2048
+                ) as form:
+                    require(
+                        len(form.multi_items()) == len(form)
+                        and set(form) <= {"file", "language", "consent"}
+                    )
+                    upload = form.get("file")
+                    require(hasattr(upload, "read"))
+                    raw = await upload.read(1_000_001)
+                    filename = upload.filename or "notice.txt"
+                    consent = form.get("consent")
+                    language = form.get("language", "en-IN")
+                info = validate_upload(raw, filename)
+                if info.kind == "text":
+                    require(filename.lower().endswith(".txt"))
+                    text = raw.decode("utf-8")
+                    label = "uploaded-text-notice"
+                else:
+                    if not enabled("page"):
+                        return JSONResponse(
+                            {
+                                "error": "Document AI is unavailable. Paste text or use a .txt file.",
+                                "document_ai": {
+                                    "status": "not-dispatched",
+                                    "verified_live": False,
+                                },
+                            },
+                            501,
+                        )
+                    require(consent == "yes" and info.kind == "png")
+                    clean = normalize_page(raw)
+                    results = await DocumentAI(provider).extract(
+                        clean,
+                        "notice.png",
+                        secrets.token_urlsafe(24),
+                        language=language,
+                    )
+                    text, citations = cited_lines(results)
+                    label = "document-ai-page-1"
+            else:
+                body = strict(await request.body())
+                require(set(body) == {"text"})
+                text = body["text"]
+                label = "pasted-notice"
+            extracted = extract_notice_facts(text, source_label=label)
+            if citations:
+                extracted.update(
+                    live_inference=True,
+                    engine="Document AI · page 1",
+                    citations=citations,
+                )
+            if visitor.state is not state:
+                return JSONResponse(
+                    {
+                        "error": "The request changed. Compare again using the current wording."
+                    },
+                    409,
+                )
+            comparison = compare_with_facts(extracted, facts_fn(state))
+            link = linkable(extracted, state, facts_fn(state))
+            result = {"notice": extracted, "comparison": comparison}
+            if link:
+                result["link"] = secrets.token_urlsafe(24)
+                visitor.notice_preview = (state, result["link"], link)
+            return result
+        except (ValueError, TypeError, KeyError, RecursionError) as exc:
+            return JSONResponse(
+                {
+                    "category": exc.category
+                    if isinstance(exc, Violation)
+                    else "validation",
+                    "error": "Could not verify the page or source references. Review the original and paste the relevant text.",
+                },
+                422,
+            )
+        except (TimeoutError, Unavailable):
+            return JSONResponse(
+                {
+                    "error": "Document AI did not finish. No changes were made. Paste text for local review."
+                },
+                503,
+            )
+        finally:
+            visitor.busy = False
 
     @app.post("/api/verify/advisory")
     async def verify_advisory(request: Request):
@@ -140,7 +286,11 @@ def register(app, provider, *, public: bool, facts_fn):
             body = strict(await request.body())
             subject = body.get("subject", visitor.state.get("subject", ""))
             text = body.get("body", visitor.state.get("body", ""))
-            if not isinstance(subject, str) or not isinstance(text, str) or not text.strip():
+            if (
+                not isinstance(subject, str)
+                or not isinstance(text, str)
+                or not text.strip()
+            ):
                 return JSONResponse({"error": "Draft text required."}, 422)
             return deterministic_advisory(subject, text)
         except ValueError:

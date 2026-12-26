@@ -3,9 +3,21 @@
 import re
 from typing import Any
 
-from .domain import require
+from .domain import VALUE, explicit_value, require
 
-SUPPORTED_LANGS = ("ta-IN", "hi-IN", "en-IN")
+SUPPORTED_LANGS = (
+    "ta-IN",
+    "hi-IN",
+    "en-IN",
+    "bn-IN",
+    "gu-IN",
+    "kn-IN",
+    "ml-IN",
+    "mr-IN",
+    "od-IN",
+    "pa-IN",
+    "te-IN",
+)
 MODES = ("formal", "modern-colloquial", "classic-colloquial", "code-mixed")
 
 TOKEN_PATTERN = re.compile(r"__M(\d+)__")
@@ -30,12 +42,87 @@ SCRIPT_RANGES = {
     "ta-IN": re.compile(r"[\u0B80-\u0BFF]"),
     "hi-IN": re.compile(r"[\u0900-\u097F]"),
     "en-IN": re.compile(r"[A-Za-z]"),
+    "bn-IN": re.compile(r"[\u0980-\u09ff]"),
+    "gu-IN": re.compile(r"[\u0a80-\u0aff]"),
+    "kn-IN": re.compile(r"[\u0c80-\u0cff]"),
+    "ml-IN": re.compile(r"[\u0d00-\u0d7f]"),
+    "mr-IN": re.compile(r"[\u0900-\u097f]"),
+    "od-IN": re.compile(r"[\u0b00-\u0b7f]"),
+    "pa-IN": re.compile(r"[\u0a00-\u0a7f]"),
+    "te-IN": re.compile(r"[\u0c00-\u0c7f]"),
 }
+
+
+NEGATIONS = {
+    "ta-IN": r"வேண்டா|இல்லை|கூடா|முடியா|மாட்ட|தேவையில்லை|ாதீ|ாமல்|க்காத|யாத",
+    "hi-IN": r"नहीं|मत|नही|न करें|ना करें|बिना",
+}
+NEGATIVE_SOURCE = re.compile(
+    r"\b(?:not|never|no|without|cannot)\b|n['’]t\b", re.IGNORECASE
+)
+CONDITIONS = re.compile(r"\b(?:unless|except|only if|provided that)\b", re.IGNORECASE)
+
+
+def check_polarity(source, translation, language):
+    """Withhold risky translations. A script or polarity check cannot prove meaning."""
+    negative = bool(NEGATIVE_SOURCE.search(source))
+    require(not CONDITIONS.search(source), "condition", "input")
+    if language in NEGATIONS:
+        require(
+            negative == bool(re.search(NEGATIONS[language], translation)),
+            "polarity",
+            "translated_text",
+        )
+    else:
+        require(not negative, "polarity", "input")
 
 
 def scan_multilingual(text: str) -> bool:
     """Detect unprotected Hindi date, month, weekday or currency cues."""
     return bool(HINDI_SCAN.search(text or ""))
+
+
+# A model may remove a marker. Avoid placing movable tokens in the first
+# place when the source has a complete, role-labelled line or terminal time.
+LABELLED = re.compile(
+    r"(?:internship (?:application )?deadline|deadline|application fee|fee|claim amount|request date)\s*:\s*(.+)",
+    re.IGNORECASE,
+)
+CLOCK = re.compile(r"\b(\d{1,2})(?::(\d{2}))?\s*(am|pm)\b", re.IGNORECASE)
+
+
+def translation_parts(source):
+    require(
+        not TOKEN_PATTERN.search(source) and not re.search(r"\d/\d", source),
+        "ambiguous",
+        "input",
+    )
+    for match in VALUE.finditer(source):
+        explicit_value(match[0])
+    for t in CLOCK.finditer(source):
+        require(1 <= int(t[1]) <= 12 and int(t[2] or 0) < 60, "time", "input")
+    locked, prose = [], []
+    for line in source.splitlines():
+        label = LABELLED.fullmatch(line.strip())
+        if label and VALUE.fullmatch(label[1]):
+            locked.append(line.strip())
+        else:
+            prose.append(line)
+    text = "\n".join(prose).strip()
+    require(text, "missing_prose", "input")
+    tail = re.search(r"\s((?:by|before|until|on) (.+?))\.?$", text, re.IGNORECASE)
+    if tail:
+        parts = re.split(r" on ", tail[2], maxsplit=1, flags=re.IGNORECASE)
+        if (len(parts) == 1 or CLOCK.fullmatch(parts[0])) and (
+            CLOCK.fullmatch(parts[-1])
+            or (
+                VALUE.fullmatch(parts[-1])
+                and isinstance(explicit_value(parts[-1]), str)
+            )
+        ):
+            locked.append(tail[1])
+            text = text[: tail.start()].rstrip(" .") + "."
+    return text, locked
 
 
 def mask_protected(text: str) -> tuple[str, list[str]]:
@@ -53,7 +140,11 @@ def mask_protected(text: str) -> tuple[str, list[str]]:
 
 def unmask_and_verify(translated: str, values: list[str], target_lang: str) -> str:
     """Restore markers only when every marker appears exactly once with no invented digits."""
-    require(isinstance(translated, str) and translated.strip(), "malformed", "translated_text")
+    require(
+        isinstance(translated, str) and translated.strip(),
+        "malformed",
+        "translated_text",
+    )
     require(target_lang in SUPPORTED_LANGS, "schema", "target_language_code")
     found = TOKEN_PATTERN.findall(translated)
     expected = [str(i) for i in range(len(values))]
@@ -64,7 +155,10 @@ def unmask_and_verify(translated: str, values: list[str], target_lang: str) -> s
     )
     residual = TOKEN_PATTERN.sub("", translated)
     require(
-        not re.search(r"[0-9\u0966-\u096F\u0BE6-\u0BEF₹]", residual),
+        not re.search(
+            r"\d|₹|\b(?:INR|Rs)\b|[\x00-\x09\x0b-\x1f\u202a-\u202e\u2066-\u2069]",
+            residual,
+        ),
         "invented_quantity",
         "translated_text",
     )
@@ -113,12 +207,27 @@ class Mayura:
         target_lang: str = "ta-IN",
         mode: str = "modern-colloquial",
     ) -> dict[str, Any]:
-        require(source_lang in (*SUPPORTED_LANGS, "auto"), "schema", "source_language_code")
-        require(target_lang in SUPPORTED_LANGS and source_lang != target_lang, "schema", "target_language_code")
+        require(
+            source_lang in (*SUPPORTED_LANGS, "auto"), "schema", "source_language_code"
+        )
+        require(
+            target_lang in SUPPORTED_LANGS and source_lang != target_lang,
+            "schema",
+            "target_language_code",
+        )
         require(mode in MODES, "schema", "mode")
-        require(isinstance(text, str) and 0 < len(text.strip()) <= 1000, "size", "input")
+        require(
+            isinstance(text, str) and 0 < len(text.strip()) <= 1000, "size", "input"
+        )
 
-        masked, values = mask_protected(text.strip())
+        require(not CONDITIONS.search(text), "condition", "input")
+        require(
+            not NEGATIVE_SOURCE.search(text) or target_lang in NEGATIONS,
+            "polarity",
+            "input",
+        )
+        prose, locked = translation_parts(text.strip())
+        masked, values = mask_protected(prose)
         require(len(masked) <= 1000, "size", "input")
 
         payload = {
@@ -129,7 +238,10 @@ class Mayura:
             "mode": mode,
             "numerals_format": "international",
         }
-        if mode in ("modern-colloquial", "classic-colloquial") and target_lang in ("ta-IN", "hi-IN"):
+        if mode in ("modern-colloquial", "classic-colloquial") and target_lang in (
+            "ta-IN",
+            "hi-IN",
+        ):
             payload["output_script"] = "spoken-form-in-native"
 
         raw = await self.sender.send(
@@ -138,13 +250,29 @@ class Mayura:
             operation="mayura_translate",
             json=payload,
         )
-        require(isinstance(raw, dict) and isinstance(raw.get("translated_text"), str), "schema", "translated_text")
+        require(
+            isinstance(raw, dict) and isinstance(raw.get("translated_text"), str),
+            "schema",
+            "translated_text",
+        )
+        require(
+            raw.get("source_language_code", source_lang) == source_lang
+            or source_lang == "auto",
+            "schema",
+            "source_language_code",
+        )
+        require(len(raw["translated_text"]) <= 2500, "size", "translated_text")
         verified = unmask_and_verify(raw["translated_text"], values, target_lang)
+        if source_lang == "en-IN":
+            check_polarity(text, verified, target_lang)
         return {
             "request_id": str(raw.get("request_id", ""))[:80],
-            "source_language_code": str(raw.get("source_language_code", source_lang))[:16],
+            "source_language_code": str(raw.get("source_language_code", source_lang))[
+                :16
+            ],
             "target_language_code": target_lang,
             "mode": mode,
             "text": verified,
-            "protected_count": len(values),
+            "locked": locked,
+            "protected_count": len(values) + len(locked),
         }
