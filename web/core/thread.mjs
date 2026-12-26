@@ -44,6 +44,7 @@ export function promiseReview(task,today){
 export function nextFor(t,today){
   if(['Cancelled','Completed'].includes(t.stage)||t.archived)return null
   if(t.external?.pending)return {kind:'external',text:'Review an unverified reply',order:0}
+  if(t.carry?.some(c=>c.conflict))return {kind:'conflict',text:'Verify the notice against the approved wording',order:0}
   const promised=promiseReview(t,today)
   if(promised)return {kind:'promise',order:promised.elapsed?0:5,text:promised.elapsed?'Check whether the promised update arrived':'Awaiting an update by '+promised.date,promised}
   const hint=guidance(t,today)
@@ -94,6 +95,7 @@ export function receipt(t,simulation=false){
   if(t.external?.pending)add('Pending unverified link reply',t.external.text||'Audio only · clip not included')
   for(const e of t.ticket?.events||[])add(dated(e.time)+' · '+(t.ticket.unit?'Assigned office thread':'Simulated thread'),e.status+(e.text?'\n'+e.text:''))
   for(const r of [...(t.prior||[]),t.reply].filter(Boolean))add(r.channel||'Reviewed reply',r.source)
+  for(const n of t.notices||[])add(n.channel,n.source)
   for(const q of t.outstanding||[])add('Earlier step still open',q)
   for(const [i,q] of (t.reply?.quotes||[]).entries())add((t.checked[i]?'Checked':'Open')+' · '+(roles[t.reply.roles?.[i]]||'Step'),q)
   for(const e of t.history||[])add(dated(e.time),e.event+(e.evidence?' · '+(e.done===false?'reopened · ':'')+e.evidence:''))

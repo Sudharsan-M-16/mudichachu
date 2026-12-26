@@ -24,6 +24,7 @@ export function translation(parent,source,runtime,context='text') {
   const button=actionButton(form,'Share with Mayura',async()=>{
     if(button.disabled)return
     button.disabled=select.disabled=names.disabled=true
+    cancelReading()
     result.textContent='Translating…'
     try{
       const keep=names.value.split(/\r?\n/).map(v=>v.trim()).filter(Boolean)
@@ -62,7 +63,8 @@ export function translation(parent,source,runtime,context='text') {
     result.textContent='This passage is over the 1,000-character limit. Review the original.'
     return
   }
-  names.oninput=()=>result.replaceChildren()
+  names.oninput=()=>{cancelReading();result.replaceChildren()}
+  panel.addEventListener('toggle',()=>{if(!panel.open)cancelReading()})
   select.onchange=()=>{cancelReading();counterLanguage(select.value==='od'?'or':select.value);result.replaceChildren()}
 }
 

@@ -122,7 +122,7 @@ const AMOUNT_RE = /(?:₹|INR|Rs\.?)\s*(?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d{1,2})?/
 const PARTIAL_DATE_RE =
   /\b(?:January|February|March|April|May|June|July|August|September|October|November|December)\s+\d{1,2}\b|\b\d{1,2}\s+(?:January|February|March|April|May|June|July|August|September|October|November|December)\b/gi
 
-function realDate(raw) {
+function isoDay(raw) {
   const parts = raw.toLowerCase().replace(',', '').split(/[ -]+/)
   let [year, month, day] = parts
   if (!raw.includes('-')) {
@@ -132,7 +132,7 @@ function realDate(raw) {
     day = +parts[0] ? parts[0] : parts[1]
   }
   const d = new Date(Date.UTC(+year, month-1, +day))
-  return d.getUTCFullYear()===+year && d.getUTCMonth()===month-1 && d.getUTCDate()===+day
+  return d.getUTCFullYear()===+year && d.getUTCMonth()===month-1 && d.getUTCDate()===+day ? d.toISOString().slice(0,10) : null
 }
 
 // Only exact uncut source lines can be proposed. The user still selects each task.
@@ -158,10 +158,10 @@ export function parseNoticeLocal(text) {
   for (const line of lines) {
     const fullDates = Array.from(line.matchAll(FULL_DATE_RE))
     for (const m of fullDates) {
-      if (!realDate(m[0])) { invalid.push(m[0]); continue }
+      if (!isoDay(m[0])) { invalid.push(m[0]); continue }
       deadlines.push({
         label: /internship/i.test(line) ? 'Internship application deadline' : 'Notice date',
-        quote: m[0],
+        quote: m[0], value:isoDay(m[0]),
         line: line.slice(0, 200),
       })
     }
@@ -171,7 +171,8 @@ export function parseNoticeLocal(text) {
       if (!insideFull && !missingYears.includes(p[0])) missingYears.push(p[0])
     }
     for (const a of line.matchAll(AMOUNT_RE)) {
-      amounts.push({ label: 'Notice amount', quote: a[0], line: line.slice(0, 200) })
+      const value=Math.round(Number(a[0].replace(/[^0-9.]/g,'').replace(/^\./,''))*100)
+      amounts.push({ label: 'Notice amount', quote: a[0], line: line.slice(0, 200), value:Number.isSafeInteger(value)?value:null })
     }
     for (const r of line.matchAll(REQ_RE)) {
       const low = r[0].toLowerCase()

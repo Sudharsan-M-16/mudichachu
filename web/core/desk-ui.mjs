@@ -1,5 +1,6 @@
 // Canonical unified Pending Desk, Capabilities, Workflows and Notice UI components.
 // Safe DOM creation only (textContent / attributes). Never interprets untrusted text as HTML.
+import {needsVerification,noticePreview,pickTask} from './notice-review.mjs'
 import {checklist} from './next.mjs'
 import {nextFor as guidance,roles} from './thread.mjs'
 import {askPanel,briefing,labelStep,questionPreview,resourcePanel,templates} from './thread-ui.mjs'
@@ -143,8 +144,12 @@ export function renderNoticeAnalysis(container, payload, desk) {
   if (desk && candidates.length && !hasConflicts) {
     el(box,'small','Check the full notice for conditions before saving. Dates are never scheduled automatically.')
     actionButton(box,'Review as tasks →',()=>desk.reviewLines(candidates))
-  } else if (notice.requirements?.length) {
+  } else if (notice.requirements?.length && !payload.steps_ref) {
     el(box,'small','Review the original wording. Resolve uncertainty and enter tasks manually.')
+  }
+  if(desk?.reviewNotice && payload.steps_ref){
+    const destination=el(box,'div')
+    actionButton(box,'Add to a saved request',()=>desk.reviewNotice(destination,payload.steps_ref),'light')
   }
   if (!notice.deadlines?.length && !notice.amounts?.length && !notice.requirements?.length) {
     el(box, 'p', 'No explicit dates with years, INR amounts or listed documents found.')
@@ -275,7 +280,7 @@ export function mountUnifiedDesk({ runtime, getState, onPrepared }) {
   editor.before(bar, context, priority)
   list.after(alt)
   const drafts = new Map()
-  const note = t => active(t) && t.external ? 'Unverified reply to review' : active(t) && t.ticket?.pending ? 'Review office reply' : t.stage
+  const note = t => active(t) && needsVerification(t)?'Verify notice':active(t) && t.external ? 'Unverified reply to review' : active(t) && t.ticket?.pending ? 'Review office reply' : t.stage
   const deadline = t => t.deadline || t.facts?.find(f=>f.role==='application_deadline')?.value || ''
   const active = t => !['Completed','Cancelled'].includes(t.stage)
   const when = n => new Date(n * 1000).toLocaleString()
@@ -394,9 +399,9 @@ export function mountUnifiedDesk({ runtime, getState, onPrepared }) {
       if (['erase','delete'].includes(op) || (op==='list' && version!==before)) drafts.clear()
       if (op==='respond') drafts.delete('office'+data.index)
       if (op==='ask') drafts.delete('ask'+data.index)
-      if(op==='accept' && previousProposal?.channel)drafts.delete('clip'+previousProposal.index)
+      if(op==='accept' && previousProposal?.channel==='Unverified reply link')drafts.delete('clip'+previousProposal.index)
       if(['reject_reply','cancel'].includes(op))drafts.delete('clip'+data.index)
-      if (op==='accept') drafts.delete('reply'+currentProposal?.index)
+      if (op==='accept' && currentProposal?.purpose!=='notice') drafts.delete('reply'+currentProposal?.index)
       const acceptedSource = currentProposal?.source
       currentProposal = result.proposal
       if (op==='submit_ticket' && !account) view = 'Office Desk'
@@ -415,7 +420,9 @@ export function mountUnifiedDesk({ runtime, getState, onPrepared }) {
       statusEl.textContent = p
         ? 'Check against the original before saving.'
         : lastItems.length + ' saved' + (account ? ' · '+account.handle : ' · Nothing sent')
-      if (p?.purpose==='question') {
+      if(p?.purpose==='notice'){
+        savedCard=noticePreview(preview,p,lastItems[p.index],call)
+      }else if (p?.purpose==='question') {
         savedCard=questionPreview(preview,p,lastItems[p.index],call)
       } else if (p) {
         el(preview, 'h3', p.kind || 'Proposed tasks')
@@ -608,6 +615,8 @@ export function mountUnifiedDesk({ runtime, getState, onPrepared }) {
       const open=actionButton(a,label,()=>{panel.hidden=false;open.hidden=true;submit.focus()})
       actionButton(panel,'Back',()=>{panel.hidden=true;open.hidden=false;open.focus()},'light')
     }
+    const blocked=needsVerification(t)
+    if(blocked)el(a,'p','Check the notice against the approved request before sharing again.',{className:'desk-note'})
     if (t.ticket) {
       const ticket=t.ticket
       const destination=account ? 'Shared with '+ticket.unit : 'Simulated office'
@@ -628,7 +637,7 @@ export function mountUnifiedDesk({ runtime, getState, onPrepared }) {
       } else if (account && !done) {
         const last=t.messages?.at(-1)
         if (ticket.status==='needs information') {
-          if (last && !last.shared && last.in_reply_to===ticket.version) share('Review response for office','share_response',last)
+          if (!blocked && last && !last.shared && last.in_reply_to===ticket.version) share('Review response for office','share_response',last)
           else el(a,'p','The office needs more information. Open a response draft, review it and save your approval here.')
         } else if (['resolved','rejected'].includes(ticket.status)) {
           actionButton(a,'Reopen with office',()=>{
@@ -641,7 +650,7 @@ export function mountUnifiedDesk({ runtime, getState, onPrepared }) {
         askPanel(a,t,act,drafts,index,attach)
       }
       if (!account) actionButton(a,'View Office Desk',()=>selectView('Office Desk'),'light')
-    } else if (!done && t.body && t.digest) {
+    } else if (!done && !blocked && t.body && t.digest) {
       if (account){
         if(!t.link?.active&&!t.external)share('Review office submission','submit_ticket',t)
         if(!(t.external&&currentProposal?.channel&&currentProposal.index===index)){
@@ -650,19 +659,27 @@ export function mountUnifiedDesk({ runtime, getState, onPrepared }) {
       }
       else actionButton(a,'Submit to simulated office →',()=>act('submit_ticket',{digest:t.digest}))
     }
+    if(t.notices?.length){
+      const saved=el(a,'details')
+      el(saved,'summary','Saved notices ('+t.notices.length+')')
+      for(const n of t.notices){
+        el(saved,'small',n.channel+' · '+when(n.time))
+        el(saved,'blockquote',n.source,{dir:'auto'})
+      }
+    }
     if (t.outstanding?.length) {
       const box = el(a, 'div', '', { className: 'mc-outstanding' })
-      el(box, 'strong', 'Unresolved items from earlier replies')
+      el(box, 'strong', t.carry?.some(row=>row.channel)?'Outstanding requirements':'Unresolved items from earlier replies')
       t.outstanding.forEach((q, part) => {
         const row = el(box, 'div', '', { className: 'mc-meta-row' })
         el(row, 'span', q)
         const earlier=t.carry?.[part]
         if(earlier){
           const why=el(row,'details')
-          el(why,'summary',roles[earlier.role]+' · source')
+          el(why,'summary',roles[earlier.role]+' · '+(earlier.channel||'source'))
           el(why,'blockquote',earlier.source,{dir:'auto'})
         }
-        if (!done) actionButton(row, 'Mark resolved', () => act('resolve', { part }), 'light')
+        if (!done) actionButton(row, earlier?.conflict?'I verified this detail':'Mark resolved', () => act('resolve', { part }), 'light')
         if(!done){
           const prompt=el(row,'div','',{hidden:true,className:'mc-supersede'})
           el(prompt,'p','Did a later instruction replace this step? Keep it in your history without marking it done.')
@@ -885,5 +902,37 @@ export function mountUnifiedDesk({ runtime, getState, onPrepared }) {
     selectView('My Desk')
     await call('lines',{text:lines.join('\n')})
   }
-  return { refresh: () => call('list'), snapshot: story => call('snapshot',{story}), selectView, reviewLines }
+  async function reviewNotice(destination,ref){
+    if(working)return
+    destination.replaceChildren()
+    if(currentProposal){
+      el(destination,'p','Finish or discard the current proposal in My Desk first.')
+      return
+    }
+    // The target is selected against this exact version. A desk refresh must
+    // never silently redirect a notice to another item at the same index.
+    if(!await call('list'))return
+    const stamp=version
+    const available=lastItems.map((t,index)=>({t,index})).filter(({t})=>
+      active(t)&&!t.ticket?.pending&&!t.external&&!t.link?.active)
+    if(!available.length){
+      el(destination,'p','Save an open task in My Desk or review pending replies first.')
+      return
+    }
+    pickTask(destination,available,async index=>{
+      if(working)return
+      if(desk.tagName==='DETAILS'&&!desk.open){
+        desk.open=true
+        await new Promise(resolve=>desk.addEventListener('toggle',resolve,{once:true}))
+        if(loading)await loading
+      }
+      if(version!==stamp||currentProposal){
+        destination.textContent='The desk changed. Choose the request again.'
+        return
+      }
+      selectView('My Desk')
+      await call('notice_steps',{index,preview:ref})
+    })
+  }
+  return { refresh: () => call('list'), snapshot: story => call('snapshot',{story}), selectView, reviewLines, reviewNotice }
 }

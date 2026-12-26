@@ -250,6 +250,7 @@ demoRuntime.workflows().then(data=>renderWorkflowCatalog($('sharedWorkflows'),da
  $('siteNoticeText').value=tpl.sample_notice||tpl.sample_request
  $('siteNoticeText').focus()
 }))
+$('siteNoticeText').oninput=()=>$('siteNoticeOut').replaceChildren()
 $('siteNoticeBtn').onclick=async()=>{
  renderNoticeAnalysis($('siteNoticeOut'),await demoRuntime.analyzeNotice($('siteNoticeText').value),workspace)
 }

@@ -2,6 +2,7 @@
 // Never sends network requests, never accesses live session cookies or credentials.
 import { WORKFLOW_TEMPLATES, parseNoticeLocal } from './model.mjs'
 
+import {retainNotice,noticeProposal,applyNotice,needsVerification} from './notice-review.mjs'
 import {roles} from './thread.mjs'
 import {restore, message, draft, facts, validateDay} from './demo-story.mjs'
 
@@ -48,6 +49,7 @@ export function createDemoAdapter({ storage } = {}) {
   }
   let version = 0
   let proposal = null
+  let recentNotice
   let items = []
   let damaged = false
   try { items = load() } catch { damaged = true }
@@ -123,7 +125,8 @@ export function createDemoAdapter({ storage } = {}) {
     },
     async analyzeNotice(text) {
       const notice = parseNoticeLocal(text)
-      return { notice, comparison: { matches: [], conflicts: [], notice_only: notice.deadlines, requires_user_choice: false } }
+      recentNotice=retainNotice(notice,text)
+      return { notice, steps_ref:recentNotice?.ref, comparison: { matches: [], conflicts: [], notice_only: notice.deadlines, requires_user_choice: false } }
     },
     async taskCommand(op, data = {}, expected = version) {
       const apply = () => execute(op, data, expected)
@@ -207,6 +210,11 @@ export function createDemoAdapter({ storage } = {}) {
         save()
         return reply()
       }
+      if(op==='notice_steps'){
+        check(recentNotice && recentNotice.ref===data.preview && !data.text && !data.ai,'Analyze the notice again.')
+        proposal=noticeProposal(items[data.index],recentNotice,data.index)
+        return reply()
+      }
       if(op==='question'||op==='ask'){
         const t=items[data.index], ticket=t?.ticket
         const q=String(data.text||'').trim()
@@ -245,6 +253,12 @@ export function createDemoAdapter({ storage } = {}) {
         if (!proposal || proposal.purpose==='question') throw Error('Preview first before saving.')
         const p = proposal
         check(!data.preview || data.preview === p.preview)
+        if(p.purpose==='notice'){
+          check(recentNotice?.ref===p.ref,'Analyze the notice again.')
+          applyNotice(items[p.index],p,data)
+          save()
+          return reply()
+        }
         if (p.index === null) {
           const titles = data.choices ?? p.quotes
           check(titles.length === p.quotes.length && titles.some(q => q !== null), 'Choose at least one request.')
@@ -310,6 +324,7 @@ export function createDemoAdapter({ storage } = {}) {
         delete t.previous_stage
       } else {
         check(!closed(t))
+        if(op==='submit_ticket')check(!needsVerification(t),'Verify the notice conflict before sharing.')
         if (['submit_ticket','seen','respond'].includes(op)) ticketAction(t,op,data)
         else if (op === 'cancel') {
           t.previous_stage = t.stage

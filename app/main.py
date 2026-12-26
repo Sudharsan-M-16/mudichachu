@@ -967,6 +967,8 @@ def create(
                 request, task_path, new["linked"]
             ):
                 return stale
+            if action == "reset":
+                visitor.notice_steps = None
             visitor.state = new
             visitor.notice_preview = None
             result = snapshot(new, visitor)

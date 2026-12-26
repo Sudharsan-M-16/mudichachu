@@ -20,6 +20,7 @@ ASSETS = [
     ("web/core/demo-story.mjs", "story.mjs"),
     ("web/core/demo-story.mjs", "core/demo-story.mjs"),
     ("web/core/tokens.css", "core/tokens.css"),
+    ("web/core/notice-review.mjs", "core/notice-review.mjs"),
     ("web/core/thread.mjs", "core/thread.mjs"),
     ("web/core/thread-ui.mjs", "core/thread-ui.mjs"),
     ("web/core/spoken.mjs", "core/spoken.mjs"),

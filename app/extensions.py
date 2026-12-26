@@ -5,6 +5,7 @@ import secrets
 from fastapi import Request
 from fastapi.responses import JSONResponse
 
+from . import notice_steps
 from .documents import (
     DocumentAI,
     compare_with_facts,
@@ -209,6 +210,7 @@ def register(app, provider, *, public: bool, facts_fn, accounts=False):
         visitor.busy = True
         state = visitor.state
         citations = []
+        visitor.notice_steps = None
         try:
             ctype = (
                 request.headers.get("content-type", "").split(";")[0].strip().lower()
@@ -277,6 +279,8 @@ def register(app, provider, *, public: bool, facts_fn, accounts=False):
             comparison = compare_with_facts(scoped, facts_fn(state))
             link = linkable(scoped, state, facts_fn(state))
             result = {"notice": extracted, "comparison": comparison}
+            if ref := notice_steps.remember(visitor, extracted, label, text):
+                result["steps_ref"] = ref
             conflicts = comparison["conflicts"]
             pending = review_pending(visitor)
             # Reading an unrelated notice cannot silently remove a review gate.

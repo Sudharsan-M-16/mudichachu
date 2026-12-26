@@ -14,7 +14,7 @@ from fastapi import Request
 from fastapi.responses import JSONResponse
 from pydantic import Field
 
-from . import reply_links
+from . import notice_steps, reply_links
 from .domain import Strict, require
 from .insights import infer
 from .provider import Unavailable, strict
@@ -427,6 +427,8 @@ def update(items, b, state, proposal, account=None):
             return
         event = b.op
         detail = {}
+        if b.op in ("issue_link", "submit_ticket", "share_response"):
+            require(not notice_steps.blocked(task))
         pending = task.get("ticket", {}).get("pending")
         external = task.get("external")
         if external:
@@ -546,6 +548,9 @@ def update(items, b, state, proposal, account=None):
             )
             task.update(stage="Completed")
             set_reminder(task, "")
+        elif b.op == "accept" and proposal.get("purpose") == "notice":
+            notice_steps.apply(task, proposal, b, STEP_TYPES)
+            event = "Added notice requirements"
         elif b.op == "accept":
             if external:
                 require(account and proposal.get("channel") == "Unverified reply link")
@@ -660,6 +665,19 @@ def register(app, provider, path, clock, prepare):
                     v.state = prepare(v.state, task, link)
                     v.notice_preview = None
                     v.desk_binding = owner
+                elif b.op == "notice_steps":
+                    if not notice_steps.current(v, b.preview):
+                        raise Conflict()
+                    require(
+                        b.index is not None
+                        and b.index < len(items)
+                        and items[b.index]["stage"] not in CLOSED
+                    )
+                    selected = items[b.index]
+                    if not reply_links.active(selected, account):
+                        selected.pop("link", None)
+                    proposal = notice_steps.propose(v, items[b.index], b)
+                    v.proposal = (owner, version, proposal)
                 elif b.op == "question":
                     require(
                         b.index is not None
@@ -746,6 +764,10 @@ def register(app, provider, path, clock, prepare):
                         or previous[:2] != (owner, version)
                         or b.preview != previous[2]["preview"]
                         or (
+                            previous[2].get("purpose") == "notice"
+                            and not notice_steps.current(v, previous[2]["ref"])
+                        )
+                        or (
                             (b.op == "ask")
                             != (previous[2].get("purpose") == "question")
                         )
@@ -775,6 +797,8 @@ def register(app, provider, path, clock, prepare):
                             account,
                         )
                     version, items = store(path, owner, version, items, account=account)
+                    if b.op == "erase":
+                        v.notice_steps = None
                     if b.op == "save" and "linked" in v.state:
                         v.state["linked"].update(version=version, saved=b.digest)
             decorated = [
