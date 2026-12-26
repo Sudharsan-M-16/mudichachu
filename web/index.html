@@ -76,7 +76,8 @@
 <label id="warning"><input type="checkbox" id="ack"> I checked any extra numbers, timing, claims or personal opinions.</label></div>
 <button class="primary" id="approve">Approve email</button>
 <button id="advisoryBtn" type="button" hidden>Check added claims (advisory)</button>
-<div id="advisoryOut"></div>
+<button id="prismBtn" hidden>Share draft and facts with Prism</button>
+<div id="advisoryOut" role="status"></div><div id="translationOut"></div>
 <div id="finish" hidden>
 <h2 lang="ta">முடிச்சாச்சு!</h2>
 <p>Approved. Choose a recipient and send it yourself. Opening a draft shares the text with that app and may leave it in browser history.</p>
@@ -121,11 +122,18 @@
 </details>
 <details id="noticeLab" hidden>
 <summary>Notice &amp; document analyzer</summary>
-<p>Paste a circular or upload a text extract to spot deadlines with years, missing years, INR fees, required documents and prompt-injection text. Binary PDF/PNG/JPEG uploads validate magic bytes locally; live Sarvam Document AI remains gated without owner authorization.</p>
+<p>Find deadlines, fees and what to bring. Paste an English notice or upload its text. For a PDF, copy the relevant lines or choose a screenshot of one page.</p>
 <label for="noticeDocText">Notice text</label>
 <textarea id="noticeDocText" rows="4" maxlength="8000" placeholder="Internship deadline: 12 January 2027&#10;Bring original student ID."></textarea>
-<label for="noticeDocFile">Or upload notice (.txt, .pdf, .png, .jpg)</label>
-<input id="noticeDocFile" type="file" accept=".txt,.pdf,.png,.jpg,.jpeg">
+<label for="noticeDocFile">Or choose a text file (.txt)</label>
+<input id="noticeDocFile" type="file" accept=".txt">
+<button id="removePage" type="button" hidden>Remove file</button>
+<div id="sharePage" hidden>
+<div id="pagePreview"></div>
+<label for="pageLanguage">Language on the page</label><select id="pageLanguage"><option value="en-IN">English</option><option value="ta-IN">Tamil</option><option value="hi-IN">Hindi</option></select>
+<p>Use a fictional or redacted page. Sarvam Document AI keeps uploads and results for 45 days by default. Image extraction can miss words. Local date and fee checks work best in English.</p>
+<label><input id="documentConsent" type="checkbox"> I reviewed this page and agree to share it with Sarvam.</label>
+</div>
 <button id="analyzeNoticeBtn" type="button">Analyze notice</button>
 <p id="noticeLabStatus" role="status"></p>
 <div id="noticeLabOut"></div>

@@ -1,3 +1,5 @@
+import {accountEntry} from './accounts.js'
+import {translation,noticeTools} from './assist.js'
 import {mountTasks} from './tasks.js'
 import {recorder} from './recorder.js'
 import {createRuntime,detectMode} from './core/runtime.mjs'
@@ -11,7 +13,7 @@ const say=text=>{
   $('status').classList.toggle('success',text.startsWith('Copied'))
 }
 const node=(name,text)=>Object.assign(document.createElement(name),{textContent:text})
-let s,epoch=0,busy=false,spoken=false,controller
+let s,epoch=0,busy=false,spoken=false,controller,clearPage
 function lock(value){
   busy=value
   $('status').classList.toggle('busy',value)
@@ -24,7 +26,7 @@ async function act(action,data={},next=render){
   controller=new AbortController()
   const ticket=++epoch
   lock(true)
-  say(({speak:'Preparing Tamil explanation…',listen:'Generating Tamil audio…',hear:'Checking audio and requesting transcription…',correct:spoken?'Checking the spoken correction…':'Checking the new value…',draft:'Drafting your email…',interpret:'Checking your request…'})[action]||'Working…')
+  say(({prism:'Checking the draft against your confirmed details…',speak:'Preparing Tamil explanation…',listen:'Generating Tamil audio…',hear:'Checking audio and requesting transcription…',correct:spoken?'Checking the spoken correction…':'Checking the new value…',draft:'Drafting your email…',interpret:'Checking your request…'})[action]||'Working…')
   try{
     const headers={'X-Nonce':s.nonce}
     let body=data
@@ -137,7 +139,7 @@ function render(){
   $('intent').textContent=(s.recipient||'')+' · '+s.workflow
   $('factsTitle').textContent=pending?'Review the change':ready?'Check the details':'Confirmed details'
   show('tip',ready)
-  show('comparison',ready&&s.items.some(i=>i.role==='application_deadline'))
+  show('comparison',ready&&(!!s.comparison||s.items.some(i=>i.role==='application_deadline')))
   show('compareForm',!s.comparison)
   show('decision',!!s.comparison)
   show('useRequest',s.conflict)
@@ -146,9 +148,12 @@ function render(){
   $('sources').textContent=''
   if(s.comparison){
     const {request,notice}=s.comparison
-    $('difference').textContent=s.conflict?'These deadlines differ. Which should I use?':
+    const amount=request.role==='amount'
+    $('useRequest').textContent=amount?'Use my amount':'Use my date'
+    $('useNotice').textContent=amount?'Use notice amount':'Use notice date'
+    $('difference').textContent=amount?(s.conflict?'These amounts differ. Which applies to the claim?':s.decision==='match'?'Both amounts match.':s.decision==='notice'?'Using the notice amount.':'Using your amount.'):s.conflict?'These deadlines differ. Which should I use?':
       s.decision==='match'?'Both dates match.':s.decision==='notice'?'Using the notice date.':'Using your date.'
-    $('sources').textContent='Your request · “'+request.quote+'”\nNotice · “'+notice.quote+'”'
+    $('sources').textContent='Your request · “'+request.quote+'”\nNotice · “'+(s.comparison.line||notice.quote)+'”'
   }
   $('items').replaceChildren()
   const corrected=s.items.some(i=>i.role&&s.sources.some(src=>src.id===i.source_id&&['spoken','manual','notice'].includes(src.kind)))
@@ -216,6 +221,8 @@ function render(){
       if(s.audio)$('readback').append(Object.assign(node('audio',''),{controls:true,src:'data:audio/wav;base64,'+s.audio}))
     }
     show('editor',false)
+    show('translationOut',true)
+    show('advisoryOut',true)
     show('paper',true)
     show('edit',true)
     show('fallback',false)
@@ -226,6 +233,13 @@ function render(){
     show('approve',!blocked&&!s.approved)
     show('advisoryBtn',!blocked&&runtimeMode!=='demo')
     $('advisoryOut').replaceChildren()
+    $('translationOut').replaceChildren()
+    show('prismBtn',!blocked && !s.approved && !s.advisory && !!activeRuntime?.prism)
+    if(s.advisory){
+      show('advisoryBtn',false)
+      renderAdvisory($('advisoryOut'),s.advisory)
+    }
+    if(!blocked)translation($('translationOut'),s.body,activeRuntime,'draft')
     show('finish',s.approved)
     show('copy',s.approved)
     show('nudge',!s.nudge)
@@ -313,6 +327,7 @@ function clearWork(revise){
     for(const el of document.querySelectorAll('#desk textarea,#desk input')){
       if(!revise||el.id!=='source')el.value=''
     }
+    clearPage?.()
     $('noticeLine').value=''
     $('paper').replaceChildren()
     $('change').textContent=''
@@ -356,7 +371,7 @@ $('edit').onclick=()=>act('edit',{subject:s.subject,body:s.body},()=>{
   render()
   $('subject').value=s.subject
   $('body').value=s.body
-  for(const id of ['paper','edit','approve','finish','copy','readback','result','repair','speak','listen','consent','toRepair'])show(id,false)
+  for(const id of ['paper','edit','approve','finish','copy','readback','result','repair','speak','listen','consent','toRepair','prismBtn','advisoryBtn','advisoryOut','translationOut'])show(id,false)
   show('editor',true)
   $('subject').focus()
 })
@@ -416,9 +431,12 @@ async function init(){
     say('Demo mode active. Data stays in separate browser-local storage and never touches the backend.')
     return
   }
-  s=await (await fetch('/api/state')).json()
+  const response=await fetch('/api/state')
+  if(!response.ok)throw Error('Reload to begin.')
+  s=await response.json()
+  if(await accountEntry(s))return
   runtimeMode=s.mode==='live'?'live':'local-offline'
-  if(location.protocol==="http:"){
+  if(location.protocol==="http:"||s.account){
     const mounted=mountTasks(()=>s,async result=>{
       s=await (await fetch('/api/state')).json()
       render()
@@ -426,8 +444,20 @@ async function init(){
     })
     activeRuntime=mounted.runtime
     $('noticeLab').hidden=$('workflowDrawer').hidden=$('capDrawer').hidden=false
-    $('modeSwitch').hidden=false
-    activeRuntime.capabilities().then(c=>renderCapabilities($('capGrid'),c)).catch(()=>{})
+    $('modeSwitch').hidden=!!s.account
+    const capabilities=await activeRuntime.capabilities().catch(()=>null)
+    if(capabilities){
+      renderCapabilities($('capGrid'),capabilities)
+      activeRuntime.prism=capabilities.products.prism.status==='live-configured'
+      if(capabilities.products.mayura.status==='live-configured'){
+        activeRuntime.translations=true
+        activeRuntime.readIn=(parent,value,kind)=>translation(parent,value,activeRuntime,kind)
+      }
+      if(capabilities.products.document_ai.status==='live-configured'){
+        $('noticeDocFile').accept='.txt,.png,.jpg,.jpeg'
+        document.querySelector('label[for=noticeDocFile]').textContent='Or choose a .txt, PNG or JPEG · one page'
+      }
+    }
     activeRuntime.workflows().then(w=>renderWorkflowCatalog($('workflowCatalog'),w.workflows,tpl=>{
       $('source').value=tpl.sample_request
       $('noticeDocText').value=tpl.sample_notice
@@ -435,19 +465,11 @@ async function init(){
       $('source').focus()
       say('Loaded fictional template. Review before clicking Check details.')
     })).catch(()=>{})
-    $('analyzeNoticeBtn').onclick=async()=>{
-      const file=$('noticeDocFile').files?.[0]
-      try{
-        let payload=$('noticeDocText').value
-        if(file){const fd=new FormData();fd.append('file',file);payload=fd}
-        const out=await activeRuntime.analyzeNotice(payload)
-        renderNoticeAnalysis($('noticeLabOut'),out,mounted.desk)
-        $('noticeLabStatus').textContent='Notice analyzed locally. Review conflicts and requirements.'
-      }catch(err){
-        $('noticeLabStatus').textContent=err.message
-        $('noticeLabOut').replaceChildren()
-      }
-    }
+    clearPage=noticeTools(activeRuntime,mounted.desk,act)
+    $('prismBtn').onclick=()=>act('prism',{digest:s.digest,consent:true},()=>{
+      render()
+      $('advisoryOut').scrollIntoView({block:'center'})
+    })
     $('advisoryBtn').onclick=async()=>{
       try{
         const adv=await activeRuntime.advisoryCheck(s.subject,s.body)
@@ -457,7 +479,7 @@ async function init(){
       }
     }
   }
-  if (location.protocol!=='http:') document.querySelector('.mc-shortcuts').hidden=true
+  if (location.protocol!=='http:'&&!s.account) document.querySelector('.mc-shortcuts').hidden=true
   const offline=s.mode==='offline'
   $('mode').textContent=offline?'Offline':'Live'
   $('mode').classList.toggle('live',!offline)
@@ -465,6 +487,7 @@ async function init(){
   show('examples',offline)
   $('privacy').textContent=offline?'Fictional examples only. Try changing a date or amount. No Sarvam calls, recording or audio in this demo.':'Sarvam processes your request, shared audio and draft. Leave out names and private details.'
   if(!offline){
+    $('extract').textContent='Share & check details →'
     $('privacy').before(Object.assign(node('p','தமிழில் பேசலாம் அல்லது எழுதலாம்.'),{lang:'ta'}))
   }
   if(location.protocol==='https:')$('privacy').append(' Use fictional details. Your session ends after 30 minutes or a server restart.')

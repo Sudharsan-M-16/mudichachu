@@ -1,0 +1,177 @@
+import {el,actionButton} from './core/model.mjs'
+import {renderNoticeAnalysis} from './core/desk-ui.mjs'
+
+const $=id=>document.getElementById(id)
+const languages={ta:'தமிழ் · Tamil',hi:'हिन्दी · Hindi',bn:'বাংলা · Bengali',gu:'ગુજરાતી · Gujarati',
+  kn:'ಕನ್ನಡ · Kannada',ml:'മലയാളം · Malayalam',mr:'मराठी · Marathi',od:'ଓଡ଼ିଆ · Odia',pa:'ਪੰਜਾਬੀ · Punjabi',te:'తెలుగు · Telugu'}
+let preferred='ta'
+
+export function translation(parent,source,runtime,context='text') {
+  if(!runtime?.translations || !source?.trim())return
+  const panel=el(parent,'details','',{className:'translate-panel'})
+  el(panel,'summary','Read this '+context+' in another language')
+  const form=el(panel,'div')
+  const select=el(el(form,'label','Reading language'),'select')
+  for(const [code,name] of Object.entries(languages))el(select,'option',name,{value:code})
+  select.value=preferred
+  el(form,'small','Shares this English text with Mayura. Keep private details out. Compare the meaning with the original. Translations are experimental.')
+  const button=actionButton(form,'Share with Mayura',async()=>{
+    if(button.disabled)return
+    button.disabled=select.disabled=true
+    result.textContent='Translating…'
+    try{
+      const data=await runtime.translate(source,select.value+'-IN')
+      if(!panel.isConnected)return
+      result.replaceChildren()
+      el(result,'p',data.text,{lang:select.value==='od'?'or':select.value})
+      if(data.locked?.length){
+        el(result,'b','Keep with this instruction · original wording')
+        for(const value of data.locked)el(result,'p',value,{lang:'en'})
+      }
+      el(result,'small','Mayura · Reading aid only. No task or date changed.')
+    }catch(error){result.textContent=error.message}
+    finally{select.disabled=button.disabled=false}
+  },'light')
+  const result=el(panel,'div','',{role:'status'})
+  select.onchange=()=>{preferred=select.value;result.replaceChildren()}
+  if(source.length>1000){button.disabled=true;result.textContent='Choose a shorter passage of up to 1,000 characters.'}
+}
+
+function limitImage(bytes){
+  const view = new DataView(bytes)
+  let width=0,height=0
+  if(bytes.byteLength>=24 && view.getUint32(0)===0x89504e47 && view.getUint32(4)===0x0d0a1a0a){
+    width=view.getUint32(16)
+    height=view.getUint32(20)
+  }else if(bytes.byteLength>6 && view.getUint16(0)===0xffd8){
+    for(let i=2;i+10<bytes.byteLength;){
+      if(view.getUint8(i)!==0xff)break
+      const marker=view.getUint8(i+1)
+      if([0xc0,0xc1,0xc2].includes(marker)){
+        height=view.getUint16(i+5)
+        width=view.getUint16(i+7)
+        break
+      }
+      const length=view.getUint16(i+2)
+      if(length<2)break
+      i+=length+2
+    }
+  }
+  if(!width||!height||width*height>16000000)throw Error('Choose a PNG or JPEG up to 16 megapixels, or paste the notice text.')
+}
+
+async function renderPage(file){
+  if(file.size>5_000_000)throw Error('Choose a file up to 5 MB.')
+  limitImage(await file.arrayBuffer())
+  const bitmap=await createImageBitmap(file)
+  try{
+    const canvas=document.createElement('canvas')
+    const longest=Math.max(bitmap.width,bitmap.height)
+    for(const size of [1600,1280,960,720]){
+      const scale=Math.min(size/longest,1)
+      canvas.width=Math.round(bitmap.width*scale)
+      canvas.height=Math.round(bitmap.height*scale)
+      const ctx=canvas.getContext('2d',{alpha:false})
+      ctx.fillStyle='white'
+      ctx.fillRect(0,0,canvas.width,canvas.height)
+      ctx.drawImage(bitmap,0,0,canvas.width,canvas.height)
+      const png=await new Promise(resolve=>canvas.toBlob(resolve,'image/png'))
+      if(png && png.size<=1_000_000)return {canvas,png}
+    }
+    throw Error('Crop to the relevant page or paste the notice text.')
+  }finally{bitmap.close()}
+}
+
+export function noticeTools(runtime,desk,apply){
+  const file=$('noticeDocFile')
+  const button=$('analyzeNoticeBtn')
+  const status=$('noticeLabStatus')
+  const out=$('noticeLabOut')
+  const text=$('noticeDocText')
+  const consent=$('documentConsent')
+  let prepared,sequence=0
+  function clear(){
+    sequence++
+    prepared=null
+    out.replaceChildren()
+    $('pagePreview').replaceChildren()
+    $('sharePage').hidden=true
+    $('removePage').hidden=!file.files.length
+    consent.checked=false
+    status.textContent=''
+    button.disabled=false
+    button.textContent='Analyze notice'
+  }
+  text.oninput=()=>{file.value='';clear()}
+  file.onchange=async()=>{
+    clear()
+    const choice=file.files?.[0],version=sequence
+    if(!choice||/\.txt$/i.test(choice.name))return
+    button.disabled=true
+    status.textContent='Preparing a local preview…'
+    try{
+      const image=await renderPage(choice)
+      if(version!==sequence)return
+      prepared=image.png
+      image.canvas.setAttribute('aria-label','Local preview of the selected notice. Compare the extracted details with this image.')
+      $('pagePreview').append(image.canvas)
+      $('sharePage').hidden=false
+      status.textContent='Check the preview for private details before sharing.'
+      button.textContent='Share page with Document AI'
+    }catch(error){if(version===sequence)status.textContent=error.message}
+  }
+  consent.onchange=()=>{button.disabled=!consent.checked||!prepared}
+  $('removePage').onclick=()=>{file.value='';clear();text.focus()}
+  button.onclick=async()=>{
+    if(button.disabled)return
+    const version=++sequence
+    const choice=file.files?.[0]
+    button.disabled=true
+    out.replaceChildren()
+    let payload=text.value
+    try {
+      if(choice){
+        payload=new FormData()
+        if(prepared){
+          if(!consent.checked)throw Error('Review the page and confirm before sharing.')
+          payload.append('file',prepared,'notice.png')
+          payload.append('consent','yes')
+          payload.append('language',$('pageLanguage').value)
+        }else{
+          if(!/\.txt$/i.test(choice.name)||choice.size>100000)throw Error('Use a short .txt file or paste text.')
+          payload.append('file',choice)
+        }
+      }
+      status.textContent=prepared?'Reading one page with Document AI. This can take up to 30 seconds…':'Reading your text locally…'
+      const data=await runtime.analyzeNotice(payload)
+      if(version!==sequence)return
+      renderNoticeAnalysis(out,data,desk)
+      const notice=data.notice
+      if(notice.citations){
+        const refs=el(out,'details','',{className:'citations'})
+        el(refs,'summary','Source excerpts · page 1')
+        for(const item of notice.citations){
+          el(refs,'b',item.field+' · page '+item.page)
+          el(refs,'blockquote',item.text)
+        }
+      }
+      if(data.link){
+        const panel=el(out,'div','',{className:'compare-offer'})
+        el(panel,'span','Check the source first. Decide which value to keep on the next screen.')
+        actionButton(panel,'Compare with my request',async()=>{
+          await apply('attach',{preview:data.link,review:true})
+        },'primary')
+      }
+      if(!notice.prompt_injection_warnings?.length)translation(out,notice.source_lines.join('\n'),runtime,'notice')
+      status.textContent=notice.live_inference?'Document AI read one page. Check each excerpt against the preview.':'Local text check complete. Review any differences.'
+    }catch(error){
+      if(version===sequence)status.textContent=error.message
+    }finally{
+      if(version===sequence){
+        if(prepared)consent.checked=false
+        button.disabled=Boolean(prepared)
+      }
+    }
+  }
+  return ()=>{file.value='';text.value='';clear()}
+}

@@ -159,3 +159,66 @@ h1{font-size:clamp(2.8rem,4.45vw,4.1rem);letter-spacing:-.04em;text-wrap:balance
 #taskDesk label,#taskDesk small{display:block;margin:12px 0}
 #taskDesk textarea,#taskDesk input[type=date]{max-width:100%;min-width:0}
 #taskDesk p{white-space:pre-line}
+
+/* Local access and the office inbox use the same paper, type and reading order. */
+:root{background:var(--cream);color:var(--ink);--rule:var(--line)}
+::selection{background:var(--amber);color:var(--ink)}
+input,textarea{caret-color:var(--green)}
+header strong,h1,h2{letter-spacing:-.038em}
+header,#desk,main{min-width:0}
+header #modeSwitch{border-radius:7px;text-transform:none;letter-spacing:normal}
+#guide em,.account-gate em,.office-heading em{font-style:italic}
+#desk :is(button,summary),.office-room :is(button,summary),.access-form button{border-radius:10px}
+.workspace-id,.office-heading,.compare-offer{display:flex;gap:14px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+.workspace-id{margin:10px 0 16px}
+.workspace-id div{display:flex;column-gap:16px;align-items:baseline;flex-wrap:wrap}
+.workspace-id strong{font:700 .96rem var(--sans);letter-spacing:normal}
+.workspace-id span,.office-detail .mc-meta-row span{color:var(--muted);font-size:.9rem}
+.workspace-id button{background:none;border:none;text-decoration:underline;text-underline-offset:4px}
+.with-account nav{margin-block:12px 22px}
+.account-gate{max-width:970px;margin:clamp(40px,12vh,135px) auto;display:grid;align-items:center;grid-template-columns:1.1fr 1fr;gap:8%}
+.account-gate h1{font-size:clamp(3.6rem,6.3vw,5.6rem)}
+.account-gate p{font-size:1.1rem;max-width:35ch}
+.account-gate a{display:inline-block;color:var(--green);text-underline-offset:4px;font-weight:650;padding:10px 0}
+.access-form,.office-detail{padding:clamp(18px,3vw,40px);border-radius:16px;background:white;box-shadow:var(--shadow-soft)}
+.access-form label{margin:0 0 6px;font:500 1.8rem var(--serif);letter-spacing:-.03em}
+.access-form input{margin:20px 0 14px}
+.access-form button{width:100%;padding-block:14px}
+.access-form p{color:var(--red);font-size:.94rem}
+.office-room{margin:0 0 5rem}
+.office-heading h1{font-size:clamp(2.6rem,5vw,4rem);margin:0}
+.office-layout{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2.1fr);gap:clamp(18px,3vw,48px);margin-top:26px;align-items:start}
+.office-list{display:grid;gap:12px}
+.office-list button{text-align:left;padding:20px;border:1px solid var(--line);overflow-wrap:anywhere;min-width:0}
+.office-list b{display:block;font:500 1.24rem/1.35 var(--display);margin-block:6px}
+.office-list button[aria-pressed=true]{background:var(--ink);color:white}
+.office-list button[aria-pressed=true] small{color:var(--mint)}
+.office-detail{min-width:0}
+.office-detail h2{margin:20px 0;font-weight:500;font-size:clamp(1.9rem,3vw,2.6rem)}
+.office-detail blockquote,.office-detail p,.citations blockquote,.desk-note p{white-space:pre-line;line-height:1.65;margin:12px 0 20px}
+.office-detail blockquote{font:400 1.16rem/1.62 var(--display)}
+.office-detail textarea{font:500 1rem/1.55 var(--sans)}
+.office-detail summary,.translate-panel summary,#noticeLab .citations summary{background:none;color:var(--green);border-block:1px solid var(--line);border-radius:0;justify-content:start;padding:10px 0}
+.office-detail summary:after,.translate-panel summary:after{content:'+'}
+details[open]>summary:after{content:'−'}
+.office-detail details small{margin-top:10px}
+.office-detail [role=status],.desk-note,.compare-offer{padding:16px;border-radius:10px;background:var(--mint);color:var(--ink)}
+.compare-offer{margin:16px 0}
+#pagePreview canvas{display:block;max-height:28rem;max-width:100%;margin:18px auto}
+#sharePage{max-width:45rem}
+.translate-panel [lang]{color:var(--ink);font-family:var(--sans);font-size:1.1rem;line-height:1.9}
+.translate-panel :is(button,select){margin-bottom:12px}
+.translate-panel [role=status]:not(:empty){background:var(--mint);padding:16px;border-radius:10px;overflow-wrap:anywhere}
+#consent input{flex:none}
+@media(max-width:740px){
+ .office-layout,.account-gate{grid-template-columns:minmax(0,1fr);gap:22px}
+ .account-gate{margin-top:4vh}
+ .account-gate h1{font-size:clamp(2.6rem,10vw,3.6rem)}
+ .account-gate p{font-size:1rem;margin-bottom:2px}
+ .office-list button{padding:14px}
+ .office-list b{font-size:1.1rem}
+ .office-detail button{width:100%}
+ .office-heading button{font-size:.9rem;padding-inline:10px}
+ .workspace-id{gap:4px}
+ .workspace-id div{flex:1;min-width:0;overflow-wrap:anywhere}
+}

@@ -1,0 +1,81 @@
+// The local test launcher supplies fresh, short-lived keys for an isolated SQLite database.
+async (page, keys) => {
+  const browser=page.context().browser()
+  const other=await browser.newContext({viewport:{width:390,height:844},reducedMotion:'reduce'})
+  const staff=await other.newPage()
+  const problems=[]
+  const by=(p,name)=>p.getByRole('button',{name,exact:true})
+  const tap=(p,name)=>by(p,name).click({timeout:3500})
+  const see=(p,word)=>p.getByText(word,{exact:false}).first().waitFor({timeout:3500})
+  async function fit(p,label){
+    if(await p.evaluate(()=>document.documentElement.scrollWidth>innerWidth))throw Error('Overflow '+label)
+    await p.screenshot({path:'.playwright-cli/'+label+'.png',animations:'disabled'})
+  }
+  async function enter(p,key){
+    const f=p.locator('#accessKey')
+    await f.fill(key,{timeout:3000})
+    await f.press('Enter')
+    await f.waitFor({state:'hidden',timeout:5000})
+  }
+  try {
+    const url=page.url()
+    for (const p of [page,staff]){
+      p.on('pageerror',e=>problems.push(e.name))
+      p.on('console',m=>{if(m.type()==='error')problems.push('console error')})
+    }
+    await page.setViewportSize({width:1440,height:980})
+    await staff.goto(url)
+    await see(staff,'Open your desk')
+    await fit(staff,'login-mobile')
+    await fit(page,'login-desktop')
+    await enter(page,keys[0])
+    await enter(staff,keys[1])
+    await see(staff,'No requests')
+    await page.locator('#extract').click()
+    await page.locator('#openNotice').click()
+    await page.locator('#noticeDocText').fill('Internship application deadline: 19 January 2027\nBring a signed letter.')
+    await page.locator('#analyzeNoticeBtn').click()
+    await tap(page,'Compare with my request')
+    await see(page,'These deadlines differ')
+    await page.locator('#useNotice').click()
+    await page.locator('#confirm').click()
+    await page.locator('#reviewed').check()
+    await page.locator('#approve').click()
+    await page.locator('#track').click()
+    await page.getByLabel('New task or several requests').fill('Private scholarship')
+    await tap(page,'Save one task')
+    await tap(page,'Review office submission')
+    await see(page,'19 January 2027')
+    await tap(page,'Submit to north')
+    await see(page,'Shared with north')
+    await tap(staff,'Refresh inbox')
+    await see(staff,'19 January 2027')
+    if((await staff.locator('body').innerText()).includes('Private scholarship'))throw Error('Student-only text in office')
+    await tap(staff,'Mark as seen')
+    const reply=staff.getByLabel('Office reply')
+    await reply.fill('Bring the signed letter.\nCollect your certificate.')
+    await staff.getByLabel('Decision').selectOption('resolved')
+    await fit(staff,'staff-mobile')
+    await tap(staff,'Preview reply')
+    await tap(staff,'Share reply with student')
+    await see(staff,'Awaiting student review')
+    await page.reload()
+    await page.locator('#openDesk').click()
+    await tap(page,'Review office checklist')
+    await tap(page,'Confirm and save')
+    await fit(page,'ticket-desktop')
+    for (const text of ['Bring the signed letter','Collect your certificate']){
+      await page.getByRole('checkbox',{name:new RegExp('To do.*'+text)}).click()
+    }
+    await page.locator('#saved-0').getByRole('button',{name:'Complete task'}).click()
+    await page.locator('#saved-0').getByText('Completed',{exact:true}).first().waitFor({timeout:3500})
+    await tap(page,'Sign out')
+    await see(page,'Open your desk')
+    await enter(page,keys[2])
+    await page.locator('#openDesk').click()
+    await see(page,'0 saved')
+    if(await page.locator('#tasks article').count())throw Error('Other account visible')
+    if(problems.length)throw Error(problems.join(','))
+    return 'PASS issued seats, document conflict, separate profiles, staff reply, completion and sign-out'
+  } finally {await other.close()}
+}

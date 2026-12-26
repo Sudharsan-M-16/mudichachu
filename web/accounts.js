@@ -1,0 +1,162 @@
+import {el,actionButton,badge} from './core/model.mjs'
+
+// The server chooses the role, unit and current ticket version on every request.
+export async function accountEntry(state) {
+  if(!state.accounts) return false
+  const $=id=>document.getElementById(id)
+  const user=state.account
+  const staff=user?.role==='staff'
+  const destination=document.querySelector('main')
+  const message=$('status')
+  for(const item of [document.querySelector('nav'),document.querySelector('.mc-shortcuts'),$('reset')]) item.hidden=!user||staff
+  document.body.classList.add('with-account')
+  const goHome=()=>location.replace(location.pathname)
+  window.addEventListener('pageshow',event=>{if(event.persisted) goHome()})
+  async function post(path,data) {
+    const response=await fetch('/api/'+path,{
+      method:'POST', headers:{'Content-Type':'application/json','X-Nonce':state.nonce},
+      body:JSON.stringify(data)
+    })
+    const result=await response.json()
+    if(!response.ok) {
+      if(response.status===401 && user) goHome()
+      throw Error(typeof result.error==='string'?result.error:result.error?.message||'Refresh and check your session.')
+    }
+    return result
+  }
+  if(!user){
+    $('mode').textContent='Private workspace'
+    const gate=el(destination,'section','',{className:'account-gate'})
+    const story=el(gate,'div')
+    const title=el(story,'h1','Open your ')
+    el(title,'em','desk.')
+    el(story,'p','Students can follow a request from the first draft to a reply. Staff see the approved copies shared with their office.')
+    el(story,'a','Try the fictional workspace instead',{href:'/?mode=demo'})
+    const form=el(gate,'form','',{className:'access-form',autocomplete:'off'})
+    el(form,'label','Personal access key',{for:'accessKey'})
+    el(form,'small','Use the private key issued by your office. Your role is already assigned.',{id:'keyHelp'})
+    const key=el(form,'input','',{id:'accessKey',type:'password',autocomplete:'off',autocapitalize:'off',
+      'aria-describedby':'keyHelp',required:true,maxlength:43,spellcheck:'false'})
+    const button=el(form,'button','Sign in',{type:'submit',className:'primary'})
+    const hint=el(form,'p','',{role:'alert'})
+    el(form,'small','Sign out after use. Sessions expire after 30 minutes or a server restart.')
+    form.onsubmit=async e=>{
+      e.preventDefault()
+      if(button.disabled)return
+      button.disabled=true
+      hint.textContent='Opening your desk…'
+      const value=key.value.trim()
+      key.value=''
+      try{await post('account/login',{key:value});goHome()}
+      catch(err){hint.textContent=err.message;key.focus();button.disabled=false}
+    }
+    return true
+  }
+  const strip=el(null,'div','',{className:'workspace-id'})
+  const identity=el(strip,'div')
+  el(identity,'strong',user.handle)
+  el(identity,'span',(staff?'Office':'Student')+' · '+user.unit)
+  const exit=actionButton(strip,'Sign out',async()=>{
+    exit.disabled=true
+    try{await post('account/logout',{});document.body.inert=true;goHome()}
+    catch(err){message.textContent='Sign out failed. Reload and sign out again.';exit.disabled=false}
+  })
+  destination.prepend(strip)
+  if(!staff){
+    document.querySelector('#taskDesk > summary').textContent='My Desk · Tasks and office replies'
+    document.querySelector('#deskSettings p').textContent='Your account stores saved tasks on this installation. Submitting a snapshot shares it with '+user.unit+' staff. Deleting a task withdraws it from this inbox. Export any records you need first.'
+    return false
+  }
+  $('mode').textContent='Office Desk'
+  const workspace=el(destination,'section','',{className:'office-room'})
+  const heading=el(workspace,'div','',{className:'office-heading'})
+  const title=el(heading,'h1','Office ')
+  el(title,'em','inbox')
+  actionButton(heading,'Refresh inbox',()=>command('list'))
+  const count=el(workspace,'p','',{role:'status'})
+  const queue=el(workspace,'div','',{className:'office-layout'})
+  const requests=el(queue,'div','',{className:'office-list',role:'group','aria-label':'Assigned requests'})
+  const detail=el(queue,'article','',{className:'office-detail',tabindex:'-1'})
+  const drafts=new Map()
+  let busy=false
+  let selected
+  function open(t,focus){
+    selected=t.id
+    for(const b of requests.children)b.setAttribute('aria-pressed',String(b.dataset.ticket===selected))
+    detail.replaceChildren()
+    const meta=el(detail,'div','',{className:'mc-meta-row'})
+    badge(meta,t.status)
+    el(meta,'span',t.student+' · Revision '+t.version)
+    if(t.deadline)el(meta,'span','Application due '+t.deadline)
+    el(detail,'h2',t.subject)
+    el(detail,'blockquote',t.body)
+    const history=el(detail,'details')
+    el(history,'summary','Shared history ('+t.events.length+')')
+    for(const e of t.events){
+      el(history,'small',new Date(e.time*1000).toLocaleString()+' · '+e.actor+' · '+e.status)
+      if(e.text)el(history,'p',e.text)
+    }
+    const last=t.events.at(-1)
+    if(last.status==='student response'){
+      el(detail,'h3','Student response')
+      el(detail,'blockquote',last.text)
+    }
+    if(t.awaiting_review){
+      el(detail,'p','Awaiting student review',{className:'desk-note'})
+      el(detail,'blockquote',last.text)
+    }else if(t.status==='received')actionButton(detail,'Mark as seen',()=>command('seen',t),'primary')
+    else if(['seen','needs information'].includes(t.status)){
+      const key=t.id+'-'+t.version
+      const compose=el(detail,'div')
+      const decision=el(el(compose,'label','Decision'),'select')
+      for(const text of ['needs information','resolved','rejected'])el(decision,'option',text)
+      const reply=el(el(compose,'label','Office reply'),'textarea','',{rows:3,maxlength:1200,required:true,
+        placeholder:'Give a clear next step. Include the year on dates.'})
+      reply.value=drafts.get(key)?.text||''
+      decision.value=drafts.get(key)?.decision||'needs information'
+      const preview=el(detail,'div','',{className:'desk-note',hidden:true})
+      const save=()=>drafts.set(key,{text:reply.value,decision:decision.value})
+      reply.oninput=decision.onchange=save
+      actionButton(compose,'Preview reply',()=>{
+        if(!reply.value.trim()){reply.focus();return}
+        const data={text:reply.value.trim(),decision:decision.value}
+        preview.replaceChildren()
+        el(preview,'strong',data.decision+' · '+t.student)
+        el(preview,'p',data.text)
+        const send=actionButton(preview,'Share reply with student',()=>command('respond',t,data),'primary')
+        actionButton(preview,'Edit',()=>{preview.hidden=true;compose.hidden=false;reply.focus()})
+        preview.hidden=false
+        compose.hidden=true
+        send.focus()
+      },'primary')
+    }else el(detail,'p','The office marked this request '+t.status+'. The student controls their own checklist.')
+    if(focus)detail.focus()
+  }
+  async function command(op,t,extra={}){
+    if(busy)return
+    busy=true
+    workspace.inert=true
+    count.textContent=op==='list'?'Loading requests…':'Saving the decision…'
+    try{
+      const result=await post('office',t?{op,id:t.id,version:t.version,...extra}:{op})
+      if(t)drafts.delete(t.id+'-'+t.version)
+      const inbox=result.tickets
+      requests.replaceChildren()
+      detail.replaceChildren()
+      queue.hidden=!inbox.length
+      count.textContent=inbox.length?inbox.length+(inbox.length===1?' request':' requests')+' · '+user.unit+' · Earliest deadlines first':'No requests yet. Approved submissions to '+user.unit+' will appear here.'
+      for(const ticket of inbox){
+        const item=actionButton(requests,'',()=>open(ticket,true))
+        item.dataset.ticket=ticket.id
+        el(item,'small',ticket.student+' · '+ticket.status)
+        el(item,'b',ticket.subject)
+        if(ticket.deadline)el(item,'small','Due '+ticket.deadline)
+      }
+      if(inbox.length)open(inbox.find(t=>t.id===selected)||inbox[0],false)
+      message.textContent=''
+    }catch(err){message.textContent=err.message;count.textContent='Your previous view is unchanged. Refresh to check the current decision.'}
+    finally{workspace.inert=false;busy=false}
+  }
+  await command('list')
+  return true
+}
