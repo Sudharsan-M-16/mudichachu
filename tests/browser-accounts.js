@@ -3,6 +3,7 @@ async (page, keys) => {
   const browser=page.context().browser()
   const other=await browser.newContext({viewport:{width:390,height:844},reducedMotion:'reduce'})
   const staff=await other.newPage()
+  let step='open'
   const problems=[]
   const by=(p,name)=>p.getByRole('button',{name,exact:true})
   const tap=(p,name)=>by(p,name).click({timeout:3500})
@@ -28,9 +29,11 @@ async (page, keys) => {
     await see(staff,'Open your desk')
     await fit(staff,'login-mobile')
     await fit(page,'login-desktop')
+    step='login'
     await enter(page,keys[0])
     await enter(staff,keys[1])
     await see(staff,'No requests')
+    step='notice'
     await page.locator('#extract').click()
     await page.locator('#openNotice').click()
     await page.locator('#noticeDocText').fill('Internship application deadline: 19 January 2027\nBring a signed letter.')
@@ -48,11 +51,13 @@ async (page, keys) => {
     await see(page,'19 January 2027')
     const subject=page.locator('#saved-0 h3').first()
     if(!(await page.locator('#saved-0 .desk-note').innerText()).includes(await subject.innerText()))throw Error('Missing submission subject')
+    step='submit'
     await tap(page,'Submit to north')
     await see(page,'Shared with north')
     await tap(staff,'Refresh inbox')
     await see(staff,'19 January 2027')
     if((await staff.locator('body').innerText()).includes('Private scholarship'))throw Error('Student-only text in office')
+    step='staff'
     await tap(staff,'Mark as seen')
     const reply=staff.getByLabel('Office reply')
     await reply.fill('Bring the signed letter.\nCollect your certificate.')
@@ -63,46 +68,56 @@ async (page, keys) => {
     await see(staff,'Awaiting student review')
     await page.reload()
     await page.locator('#openDesk').click()
+    step='review'
     await tap(page,'Review office checklist')
     await tap(page,'Confirm and save')
     await tap(page,'Take checklist with me')
     await see(page,'On this device')
     const takeaway=page.getByRole('dialog')
     if((await takeaway.innerText()).includes('Private scholarship'))throw Error('Unrelated task in takeaway')
+    step='download'
     const result=page.waitForEvent('download')
     await tap(page,'Download checklist')
     const file=await result
     if(file.suggestedFilename()!=='mudichachu-checklist.txt')throw Error('Wrong export')
     await page.keyboard.press('Escape')
     await fit(page,'ticket-desktop')
+    step='checklist'
     for (const text of ['Bring the signed letter','Collect your certificate']){
       await page.getByRole('checkbox',{name:new RegExp('To do.*'+text)}).click()
+      await page.getByRole('checkbox',{name:new RegExp('Done.*'+text),checked:true}).waitFor({timeout:3500})
     }
     await page.locator('#saved-0').getByRole('button',{name:'Complete task'}).click()
     await page.locator('#saved-0').getByText('Completed',{exact:true}).first().waitFor({timeout:3500})
+    step='second-tab'
     const peer=await page.context().newPage()
     await peer.goto(url)
     await peer.locator('#openDesk').click()
     await see(peer,'Private scholarship')
+    step='reset'
     const cleared=page.waitForResponse(r=>r.url().endsWith('/api/reset'))
     await page.locator('#reset').click()
     if(!(await cleared).ok())throw Error('Clear failed')
     await page.locator('#extract').waitFor({state:'visible'})
+    step='sign-out'
     await tap(page,'Sign out')
     await see(peer,'Open your desk')
     if((await peer.locator('body').innerText()).includes('Private scholarship'))throw Error('Stale tab')
     await peer.close()
     await see(page,'Open your desk')
+    step='switch'
     await enter(page,keys[2])
     await page.locator('#openDesk').click()
     await see(page,'0 saved')
     if(await page.locator('#tasks article').count())throw Error('Other account visible')
+    step='claim'
     await page.locator('#example').selectOption({index:1})
     for(const id of ['extract','confirm','reviewed','approve','track'])await page.locator('#'+id).click()
     await tap(page,'Review office submission')
     await tap(page,'Submit to north')
     await see(page,'Shared with north')
     await tap(staff,'Refresh inbox')
+    step='filter'
     await see(staff,'2 requests')
     const group=staff.getByLabel('Show requests')
     const search=staff.getByLabel('Search this office')
@@ -122,5 +137,9 @@ async (page, keys) => {
     await fit(staff,'filtered-office')
     if(problems.length)throw Error(problems.join(','))
     return 'PASS issued seats, document conflict, separate profiles, staff reply, completion and sign-out'
+  } catch(error) {
+    // No access keys, response bodies or registry data in shared diagnostics.
+    const category=error.name==='TimeoutError'?'timeout':'check'
+    throw Error('account-stage='+step+'-'+category)
   } finally {await other.close()}
 }

@@ -3,6 +3,7 @@
 import argparse
 import json
 import os
+import re
 import shutil
 import socket
 import subprocess
@@ -83,8 +84,10 @@ def run(chromium):
                 check=False,
             )
             if response.returncode != 0 or "### Error" in response.stdout:
+                milestone = re.search(r"account-stage=([a-z-]{1,32})", response.stdout)
+                label = milestone[1] if milestone else "launcher"
                 raise RuntimeError(
-                    "Browser check failed. Review the failing step in tests/browser-accounts.js."
+                    f"Browser check failed at {label}. See tests/browser-accounts.js."
                 )
             return response.stdout
 
