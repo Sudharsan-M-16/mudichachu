@@ -23,7 +23,7 @@ from pydantic import Field
 from . import tasks
 from .domain import Strict, require
 from .provider import strict
-from .visitors import TTL
+from .visitors import TTL, SessionEnded, require_current
 
 DEFAULT_DB = Path(".local/tasks.sqlite3")
 SLUG = re.compile(r"[a-z0-9][a-z0-9_-]{1,31}")
@@ -39,6 +39,21 @@ class Account:
 
     def public(self):
         return {"handle": self.handle, "role": self.role, "unit": self.unit}
+
+    def active(self, db):
+        return bool(
+            db.execute(
+                """SELECT 1 FROM accounts WHERE owner=? AND role=? AND unit=?
+                                 AND generation=? AND credential IS NOT NULL AND expires>?""",
+                (
+                    self.owner,
+                    self.role,
+                    self.unit,
+                    self.generation,
+                    time.time(),
+                ),
+            ).fetchone()
+        )
 
 
 @contextmanager
@@ -137,19 +152,7 @@ def lookup(path, key):
 
 def active(path, account):
     with database(path) as db:
-        return bool(
-            db.execute(
-                """SELECT 1 FROM accounts WHERE owner=? AND role=? AND unit=?
-                                 AND generation=? AND credential IS NOT NULL AND expires>?""",
-                (
-                    account.owner,
-                    account.role,
-                    account.unit,
-                    account.generation,
-                    time.time(),
-                ),
-            ).fetchone()
-        )
+        return account.active(db)
 
 
 def access(path, visitors, request, visitor, issue_session):
@@ -213,6 +216,8 @@ def queue(db, unit, identifier=""):
 
 def office_action(path, user, cmd):
     with database(path, write=cmd.op != "list") as db:
+        if user.role != "staff" or not user.active(db):
+            raise SessionEnded
         if cmd.op != "list":
             require(cmd.id and cmd.version)
             row = next(queue(db, user.unit, cmd.id), None)
@@ -305,6 +310,7 @@ def register(app, path, visitors, cookie, secure):
     async def office(request: Request):
         try:
             cmd = OfficeCommand.model_validate(strict(await request.body()))
+            require_current()
             v = request.state.visitor
             if (
                 visitors.clock() >= v.expires

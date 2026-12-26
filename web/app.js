@@ -38,6 +38,10 @@ async function act(action,data={},next=render){
     const response=await fetch('/api/'+action,{method:'POST',headers,body,signal:controller.signal})
     const result=await response.json().catch(()=>{throw Error('Could not read the response. Reload to check your work.')})
     if(ticket!==epoch)return
+    if(s.account && (response.status===401 || result.error?.code==='SESSION')){
+      window.dispatchEvent(new Event('session-ended'))
+      return
+    }
     if(!response.ok && action==='correct' && spoken &&
        ['INCOMPLETE_CORRECTION','CORRECTION'].includes(result.error?.code)){
       lock(false)
@@ -459,11 +463,18 @@ async function init(){
   const response=await fetch('/api/state')
   if(!response.ok)throw Error('Reload to begin.')
   s=await response.json()
-  if(await accountEntry(s))return
+  if(await accountEntry(()=>s))return
   runtimeMode=s.mode==='live'?'live':'local-offline'
   if(location.protocol==="http:"||s.account){
     const mounted=mountTasks(()=>s,async result=>{
-      s=await (await fetch('/api/state')).json()
+      const current=await fetch('/api/state')
+      if(!current.ok)throw Error('Could not reopen the task. Reload when connected.')
+      const next=await current.json()
+      if(next.nonce!==s.nonce){
+        if(s.account)window.dispatchEvent(new Event('session-ended'))
+        throw Error('The workspace changed. Reload before continuing.')
+      }
+      s=next
       render()
       say('Linked draft opened for fresh review.')
     })

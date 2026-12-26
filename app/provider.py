@@ -17,6 +17,7 @@ from .domain import Violation, require
 from .insights import observe_chat, observe_http
 from .prompts import PROMPTS, SYSTEM
 from .structured import INSTRUCTIONS, assemble, output_schema
+from .visitors import require_current
 
 LEDGER = Path(".local/calls.json")
 EVAL_CAPS = {"stt": 4, "llm": 38, "tts": 2}
@@ -335,6 +336,7 @@ class Sarvam:
         return await self._dispatch("POST", kind, path, operation or kind, **kwargs)
 
     async def _dispatch(self, method, kind, path, operation, **kwargs):
+        require_current()
         reserve(self.path, kind, operation)
         seconds = 60 if kind == "llm" else 45
         started = time.perf_counter()

@@ -8,6 +8,9 @@ export function createLiveAdapter({ getState }) {
       throw Error('Could not read server response. Reload to check your work.')
     })
     if (!r.ok) {
+      if (getState?.()?.account && (r.status === 401 || data.error?.code === 'SESSION')) {
+        window.dispatchEvent(new Event('session-ended'))
+      }
       const msg =
         typeof data.error === 'string'
           ? data.error

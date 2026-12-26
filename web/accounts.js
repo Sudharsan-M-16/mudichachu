@@ -1,7 +1,8 @@
 import {el,actionButton,badge} from './core/model.mjs'
 
 // The server chooses the role, unit and current ticket version on every request.
-export async function accountEntry(state) {
+export async function accountEntry(getState) {
+  const state=getState()
   if(!state.accounts) return false
   const $=id=>document.getElementById(id)
   const user=state.account
@@ -10,16 +11,21 @@ export async function accountEntry(state) {
   const message=$('status')
   for(const item of [document.querySelector('nav'),document.querySelector('.mc-shortcuts'),$('reset')]) item.hidden=!user||staff
   document.body.classList.add('with-account')
-  const goHome=()=>location.replace(location.pathname)
+  const goHome=()=>{
+    // Wipe any previously rendered private content before navigating away.
+    document.body.inert=true
+    document.body.replaceChildren()
+    location.replace(location.pathname)
+  }
   window.addEventListener('pageshow',event=>{if(event.persisted) goHome()})
   async function post(path,data) {
     const response=await fetch('/api/'+path,{
-      method:'POST', headers:{'Content-Type':'application/json','X-Nonce':state.nonce},
+      method:'POST', headers:{'Content-Type':'application/json','X-Nonce':getState().nonce},
       body:JSON.stringify(data)
     })
     const result=await response.json()
     if(!response.ok) {
-      if(response.status===401 && user) goHome()
+      if(user && (response.status===401 || result.error?.code==='SESSION')) goHome()
       throw Error(typeof result.error==='string'?result.error:result.error?.message||'Refresh and check your session.')
     }
     return result
@@ -52,13 +58,22 @@ export async function accountEntry(state) {
     }
     return true
   }
+  // Only a sign-out notification crosses tabs. Never store keys, messages or
+  // student identities in browser storage. The server remains authoritative.
+  const peers='BroadcastChannel' in window ? new BroadcastChannel('mudichachu-session') : null
+  peers?.addEventListener('message',e=>{if(e.data==='signed-out')goHome()})
+  const expires=Date.now()+(state.session_seconds+1)*1000
+  const checkExpiry=()=>{ if(Date.now()>=expires)goHome() }
+  document.addEventListener('visibilitychange',checkExpiry)
+  window.addEventListener('session-ended',goHome,{once:true})
+  setTimeout(goHome,(state.session_seconds+1)*1000)
   const strip=el(null,'div','',{className:'workspace-id'})
   const identity=el(strip,'div')
   el(identity,'strong',user.handle)
   el(identity,'span',(staff?'Office':'Student')+' · '+user.unit)
   const exit=actionButton(strip,'Sign out',async()=>{
     exit.disabled=true
-    try{await post('account/logout',{});document.body.inert=true;goHome()}
+    try{await post('account/logout',{});peers?.postMessage('signed-out');goHome()}
     catch(err){message.textContent='Sign out failed. Reload and sign out again.';exit.disabled=false}
   })
   destination.prepend(strip)

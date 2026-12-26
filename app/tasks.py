@@ -17,6 +17,7 @@ from pydantic import Field
 from .domain import Strict, require
 from .insights import infer
 from .provider import Unavailable, strict
+from .visitors import SessionEnded, require_current
 
 TTL = 30 * 86400
 COOKIE = "desk_owner"
@@ -53,7 +54,7 @@ def ensure_schema(db):
         db.execute(f"PRAGMA user_version = {SCHEMA_VERSION}")
 
 
-def store(path, owner, version=None, items=None):
+def store(path, owner, version=None, items=None, *, account=None):
     if version is None and not path.exists():
         return 0, []
     path.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
@@ -62,6 +63,14 @@ def store(path, owner, version=None, items=None):
         db.execute("PRAGMA secure_delete=ON")
         ensure_schema(db)
         db.execute("DELETE FROM desks WHERE expires<=?", (time.time(),))
+        # The preceding DELETE holds the SQLite writer lock. A key cannot be
+        # rotated between this final authorization check and commit.
+        if account and (
+            account.owner != owner
+            or account.role != "student"
+            or not account.active(db)
+        ):
+            raise SessionEnded
         row = db.execute(
             "SELECT version,items FROM desks WHERE owner=?", (owner,)
         ).fetchone()
@@ -479,13 +488,14 @@ def register(app, provider, path, clock, prepare):
         diag = {}
         try:
             b = Command.model_validate(strict(await request.body()))
+            require_current()
             previous = getattr(v, "proposal", None)
             account = v.account
             if account:
                 if account.role != "student" or b.op in ("seen", "respond"):
                     return JSONResponse({"error": "Access denied."}, 403)
                 owner = account.owner
-                version, items = store(path, owner)
+                version, items = store(path, owner, account=account)
             else:
                 raw = request.cookies.get(COOKIE)
                 raw = raw if raw and re.fullmatch(r"[a-zA-Z0-9_-]{43}", raw) else None
@@ -528,6 +538,7 @@ def register(app, provider, path, clock, prepare):
                     if b.ai:
                         require(provider.live)
                         data = await infer(provider, b.op, b.text, diag)
+                        require_current()
                     else:
                         data = {
                             "kind": "manual review",
@@ -575,7 +586,7 @@ def register(app, provider, path, clock, prepare):
                             previous[2] if previous else None,
                             account,
                         )
-                    version, items = store(path, owner, version, items)
+                    version, items = store(path, owner, version, items, account=account)
                     if b.op == "save" and "linked" in v.state:
                         v.state["linked"]["version"] = version
             decorated = [

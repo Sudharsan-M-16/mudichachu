@@ -35,7 +35,7 @@ from .provider import IncompleteExtraction, Unavailable, configured, strict
 from .review import INVALID, explain, listen, propose
 from .structured import masked_points
 from .verification import Prism
-from .visitors import TTL, Visitors
+from .visitors import TTL, SessionEnded, Visitors, authority, require_current
 
 FIELDS = {
     "interpret": {"text"},
@@ -633,7 +633,13 @@ def create(
     @app.middleware("http")
     async def guard(request, call_next):
         started = clock()
-        response = await guarded(request, call_next)
+        try:
+            response = await guarded(request, call_next)
+        except SessionEnded:
+            response = failure(
+                "SESSION", "Sign in again to resume your saved tasks.", 401
+            )
+        response.headers["Cache-Control"] = "no-store"
         if public:
             response.headers["Strict-Transport-Security"] = "max-age=31536000"
             path = request.url.path
@@ -739,7 +745,28 @@ def create(
             if issue and visitor.expires <= clock():
                 visitor, issued = visitors.find(None, True)
                 request.state.visitor = visitor
-        response = await call_next(request)
+        user = getattr(getattr(request.state, "visitor", None), "account", None)
+        if user and request.url.path != "/api/account/logout":
+            # The credential can expire, rotate or be revoked during an upload
+            # or remote job. Check again before dispatch, save and disclosure.
+            def check():
+                try:
+                    if (
+                        visitor.account is user
+                        and visitor.expires > clock()
+                        and identity.active(task_path, user)
+                    ):
+                        return
+                except (OSError, sqlite3.Error):
+                    pass
+                visitor.expires = 0
+                raise SessionEnded
+
+            with authority(check):
+                response = await call_next(request)
+                check()
+        else:
+            response = await call_next(request)
         if issued:
             response.set_cookie(
                 cookie,
@@ -775,6 +802,7 @@ def create(
             result["notice_review"] = pending
         if accounts:
             result["accounts"] = True
+            result["session_seconds"] = max(0, int(visitor.expires - clock()))
             result["account"] = visitor.account.public() if visitor.account else None
         if result["digest"]:
             result["binding"] = {
@@ -815,6 +843,7 @@ def create(
             else:
                 b = strict(await request.body())
             require(action in FIELDS and set(b) - {"revision"} <= FIELDS[action])
+            require_current()
             old = visitor.state
             if (
                 "linked" in old
@@ -873,6 +902,7 @@ def create(
                 provider,
                 lambda: visitor.state is old and clock() < visitor.expires,
             )
+            require_current()
             if visitor.state is not old or clock() >= visitor.expires:
                 return stale
             if "linked" in new and not tasks.linked_current(
@@ -884,6 +914,8 @@ def create(
             result = snapshot(new, visitor)
             new.pop("copy", None)
             return result
+        except SessionEnded:
+            raise
         except IncompleteExtraction:
             return failure(
                 "INCOMPLETE_EXTRACTION",

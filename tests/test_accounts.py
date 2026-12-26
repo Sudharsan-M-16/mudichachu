@@ -283,3 +283,56 @@ def test_backup_does_not_overwrite_existing_data(tmp_path):
     backup_sqlite(path, other)
     with pytest.raises(FileExistsError):
         backup_sqlite(path, other)
+
+
+def test_revoke_while_receiving_a_command_prevents_commit(tmp_path, monkeypatch):
+    """Authorization must still hold when a pending upload finishes."""
+    from starlette.requests import Request
+
+    from app.accounts import revoke, rotate
+
+    path, codes = seed(tmp_path)
+    app = create(task_path=path, accounts=True)
+    student = login(app, codes[0])
+    original = Request.body
+
+    async def interrupted(request):
+        body = await original(request)
+        if request.url.path == "/api/tasks":
+            revoke(path, "learner21")
+        return body
+
+    with monkeypatch.context() as mp:
+        mp.setattr(Request, "body", interrupted)
+        result = student.post(
+            "/api/tasks", json={"op": "add", "version": 0, "text": "Unapproved save"}
+        )
+    replacement = login(app, rotate(path, "learner21"))
+    assert post(replacement, "list")["items"] == []
+    assert result.status_code == 401
+
+
+def test_expired_while_planning_never_returns_the_plan(tmp_path):
+    from app.accounts import rotate
+
+    path, codes = seed(tmp_path)
+
+    class DuringPlanning:
+        live = True
+
+        async def chat(self, task, data):
+            rotate(path, "learner21")
+            return {"quotes": ["Ask for transcript", "Check travel bill"]}
+
+    c = login(create(DuringPlanning(), task_path=path, accounts=True), codes[0])
+    r = c.post(
+        "/api/tasks",
+        json={
+            "op": "plan",
+            "version": 0,
+            "ai": True,
+            "text": "Ask for transcript and Check travel bill",
+        },
+    )
+    assert r.status_code == 401 and "travel bill" not in r.text
+    assert not editor(c)["account"]

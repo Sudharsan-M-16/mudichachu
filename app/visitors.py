@@ -1,6 +1,8 @@
 """One process. The cookie is an opaque lookup key, never a client-supplied ID."""
 
 import secrets
+from contextlib import contextmanager
+from contextvars import ContextVar
 from dataclasses import dataclass
 
 TTL = 1800
@@ -43,3 +45,26 @@ class Visitors:
         visitor = Visitor(self.initial(), self.clock() + TTL)
         self.sessions[key] = visitor
         return visitor, key
+
+
+class SessionEnded(Exception):
+    """The grant in force when the request arrived no longer applies."""
+
+
+# Each request gets its own check. Never put the active user on the shared provider.
+_authorize = ContextVar("request_authority", default=None)
+
+
+@contextmanager
+def authority(check):
+    token = _authorize.set(check)
+    try:
+        yield
+    finally:
+        _authorize.reset(token)
+
+
+def require_current():
+    check = _authorize.get()
+    if check is not None:
+        check()
