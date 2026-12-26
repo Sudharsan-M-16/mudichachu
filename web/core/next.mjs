@@ -25,6 +25,19 @@ const inWords=/(?:^|\s)(\d{1,2})\s+([\p{L}\p{M}]+)\s+(20\d\d)(?=$|[\s.।])/u
 const iso=/(?:^|\s)(20\d\d-\d\d-\d\d)(?=$|[\s.।])/u
 
 function instructionDate(quote){
+  // Normalize a copy for parsing. Only one digit set per instruction, and
+  // only with its corresponding month and grammar. Keep the original quote.
+  const native=quote.match(/[०-९௦-௯]/u)?.[0]
+  const script=native && (native<'௦' ? 2 : 1)
+  if(native){
+    const zero=script===1?'௦':'०'
+    if(/[0-9]/.test(quote))return
+    quote=quote.replace(/[०-९௦-௯]/gu,digit=>{
+      const n=digit.charCodeAt(0)-zero.charCodeAt(0)
+      return n>=0 && n<=9 ? String(n) : digit
+    })
+  }
+  if(/(?![0-9])\p{N}/u.test(quote))return
   const words=inWords.exec(quote)
   const digits=iso.exec(quote)
   if(!words&&!digits)return
@@ -35,6 +48,7 @@ function instructionDate(quote){
     if(language<0)return
     date=words[3]+'-'+String(months[language].indexOf(month)+1).padStart(2,'0')+'-'+words[1].padStart(2,'0')
   }
+  if(native && script!==language)return
   const clause=quote.replace((words||digits)[0],' @').trim()
   const qualified=[
     /^(?:please )?(?:bring|collect|submit|pick up|return|provide|present|take|show|upload|deliver|visit) [\p{L}\p{M} ,'-]{1,100} (?:before |by )?(?:(?:1[012]|0?[1-9])(?::[0-5]\d)?\s*[ap]m )?(?:on )?@\.?$/iu,
@@ -51,7 +65,7 @@ function reviewDate(task,today){
   const source=reply.source
   if(typeof source!=='string'||source.length>1200||uncertain.test(source)||
     /[\x00-\x09\x0b-\x1f\x7f\u200b\u200e\u200f\u2028-\u202e\u2060-\u2069\ufeff]/.test(source))return
-  const dated=reply.quotes.filter((q,i)=>task.checked?.[i]===false && /\d/.test(q))
+  const dated=reply.quotes.filter((q,i)=>task.checked?.[i]===false && /\p{N}/u.test(q))
   if(dated.length!==1)return
   const quote=dated[0].trim()
   // An inline quotation can be an old or withdrawn instruction. Allow only
@@ -136,4 +150,32 @@ export function localizedFacts(rows,lang) {
     facts.push({title:words[f.role],value,role:f.role})
   }
   return facts
+}
+
+// Vocabulary at the counter, never a translation or a list of requirements.
+// Match only these English nouns. The complete source stays on the checklist.
+const nouns=['student id','original id','signed form','receipt','front desk','certificate','application form','invoice']
+const labels={
+  ta:['மாணவர் அடையாள அட்டை','அசல் அடையாள அட்டை','கையொப்பமிட்ட படிவம்','ரசீது','வரவேற்பு மேசை','சான்றிதழ்','விண்ணப்பப் படிவம்','விலைப்பட்டியல்'],
+  hi:['छात्र पहचान पत्र','मूल पहचान पत्र','हस्ताक्षरित फ़ॉर्म','रसीद','स्वागत कक्ष','प्रमाणपत्र','आवेदन पत्र','बिल'],
+  te:['విద్యార్థి గుర్తింపు కార్డు','అసలు గుర్తింపు కార్డు','సంతకం చేసిన ఫారం','రసీదు','స్వాగత కేంద్రం','ధ్రువపత్రం','దరఖాస్తు ఫారం','బిల్లు'],
+  kn:['ವಿದ್ಯಾರ್ಥಿ ಗುರುತಿನ ಚೀಟಿ','ಮೂಲ ಗುರುತಿನ ಚೀಟಿ','ಸಹಿ ಮಾಡಿದ ನಮೂನೆ','ರಸೀದಿ','ಸ್ವಾಗತ ಕೌಂಟರ್','ಪ್ರಮಾಣಪತ್ರ','ಅರ್ಜಿ ನಮೂನೆ','ಬಿಲ್'],
+  ml:['വിദ്യാർഥി തിരിച്ചറിയൽ കാർഡ്','അസൽ തിരിച്ചറിയൽ കാർഡ്','ഒപ്പിട്ട ഫോം','രസീത്','സ്വീകരണ കൗണ്ടർ','സർട്ടിഫിക്കറ്റ്','അപേക്ഷാ ഫോം','ബിൽ'],
+  bn:['শিক্ষার্থীর পরিচয়পত্র','মূল পরিচয়পত্র','স্বাক্ষরিত ফর্ম','রসিদ','অভ্যর্থনা কাউন্টার','শংসাপত্র','আবেদনপত্র','বিল'],
+  mr:['विद्यार्थी ओळखपत्र','मूळ ओळखपत्र','स्वाक्षरी केलेला फॉर्म','पावती','स्वागत कक्ष','प्रमाणपत्र','अर्जाचा नमुना','बिल'],
+  gu:['વિદ્યાર્થી ઓળખપત્ર','અસલ ઓળખપત્ર','સહી કરેલું ફોર્મ','રસીદ','સ્વાગત કાઉન્ટર','પ્રમાણપત્ર','અરજીપત્રક','બિલ'],
+  or:['ଛାତ୍ର ପରିଚୟପତ୍ର','ମୂଳ ପରିଚୟପତ୍ର','ଦସ୍ତଖତ ହୋଇଥିବା ଫର୍ମ','ରସିଦ','ସ୍ୱାଗତ କାଉଣ୍ଟର','ପ୍ରମାଣପତ୍ର','ଆବେଦନ ଫର୍ମ','ବିଲ୍'],
+  pa:['ਵਿਦਿਆਰਥੀ ਪਛਾਣ ਪੱਤਰ','ਅਸਲ ਪਛਾਣ ਪੱਤਰ','ਦਸਤਖ਼ਤ ਕੀਤਾ ਫਾਰਮ','ਰਸੀਦ','ਸਵਾਗਤ ਕਾਊਂਟਰ','ਸਰਟੀਫਿਕੇਟ','ਅਰਜ਼ੀ ਫਾਰਮ','ਬਿੱਲ'],
+}
+const nounPattern=new RegExp('(?:^|[\\s(,])('+nouns.join('|')+')(?=$|[\\s).,;:!?])','gi')
+export function wordHints(steps,lang){
+  if(!counterLanguages.includes(lang))throw Error('Choose a listed language.')
+  const seen=new Map()
+  for(const step of steps){
+    for(const [,source] of step.matchAll(nounPattern)){
+      const index=nouns.indexOf(source.toLowerCase())
+      if(!seen.has(index))seen.set(index,{source,label:labels[lang][index]})
+    }
+  }
+  return [...seen.values()]
 }

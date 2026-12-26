@@ -54,9 +54,31 @@ async page=>{
   await hit('Review reply in My Desk →')
   await hit('Review office checklist')
   await hit('Confirm and save')
+  await hit('Take checklist with me')
+  const words=at('.mc-visit .visit-words')
+  if(await words.count()!==1)throw Error('Missing original ID guide')
+  await words.locator('summary').focus()
+  await page.keyboard.press('Enter')
+  for(const width of [1440,390,320]){
+    await page.setViewportSize({width,height:850})
+    for(const label of names){
+      await select.selectOption({label})
+      await page.evaluate(()=>document.fonts.ready)
+      const def=words.locator('dd')
+      if(await words.locator('dt').innerText()!=='original ID'||await def.getAttribute('lang')!==await select.inputValue()||
+        !(await def.innerText()).trim()||await at('.mc-visit li').last().innerText()!=='Do not pay again.')throw Error('Lost term, label or negative')
+      await fit()
+      if((width===390&&label==='Tamil')||(width===1440&&label==='Hindi')||(width===320&&label==='Odia')){
+        await words.scrollIntoViewIfNeeded()
+        await page.screenshot({path:'.playwright-cli/terms-'+label+'.png'})
+      }
+    }
+  }
+  await page.keyboard.press('Escape')
   await card.getByRole('checkbox',{name:/original ID/}).click()
   await card.locator('input:checked').waitFor()
   await hit('Take checklist with me')
+  if(await words.count())throw Error('A completed item left a stale word hint')
   if((await page.getByRole('dialog').innerText()).includes('Bring an original'))throw Error('Included a completed item')
   const download=page.waitForEvent('download')
   await hit('Download checklist')
@@ -67,5 +89,5 @@ async page=>{
   if(text!=='[ ] Do not pay again.\n')throw Error('Export leaked unrelated fields')
   await page.keyboard.press('Escape')
   if(errors.length)throw Error(errors.join(','))
-  return 'PASS browser-local review and date opt-in, 10 script cards × 7 widths, keyboard and download minimization'
+  return 'PASS local date opt-in, 10 script cards × 7 widths, 10 glossaries × 3 widths, keyboard and minimal export'
 }

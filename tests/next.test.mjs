@@ -110,3 +110,42 @@ test('a quoted date cannot escape a correction, condition or an unreviewed secon
   ])assert.equal(offer(source),undefined,source)
   assert.equal(offer('Bring your ID.\n'+q)?.suggested,'2032-07-05')
 })
+
+test('native numeral dates stay evidence-linked and reject mixed or unsupported scripts',()=>{
+  const suggest=source=>guidance({stage:'Action required',checked:[false],reply:{source,quotes:[source]}},today).reviewDate
+  for(const sentence of [
+    '१ मार्च २०३२ को अपना पहचान पत्र लाएँ।',
+    '௧ மார்ச் ௨௦௩௨ அன்று உங்கள் அடையாள அட்டையைக் கொண்டு வாருங்கள்.'
+  ]){
+    assert.deepEqual(suggest(sentence),{source:sentence,date:'2032-03-01',suggested:'2032-02-29'})
+  }
+  for(const sentence of [
+    '१ मार्च 20३२ को अपना पहचान पत्र लाएँ।',
+    '१ मार्च २०३२ को अपना पहचान पत्र न लाएँ।',
+    '३१ फरवरी २०३२ को अपना पहचान पत्र लाएँ।',
+    '௨௯ பிப்ரவரி ௨௦௩௧ அன்று உங்கள் அட்டையைக் கொண்டு வாருங்கள்.',
+    '௧ மார்ச் ௨௦௩௨ அன்று உங்கள் அடையாள அட்டையைக் கொண்டு வர வேண்டாம்.',
+    '१ மார்ச் २०३२ அன்று உங்கள் அட்டையைக் கொண்டு வாருங்கள்.',
+    'Bring ID on १ March २०३२.',
+    'Bring ID on 1 March 2032. १२ जून',
+    '௧ மார்ச் ௨௦௩௨ அன்று உங்கள் அட்டையைக் கொண்டு வாருங்கள். அல்லது நாளை.'
+  ])assert.equal(suggest(sentence),undefined,sentence)
+})
+
+test('fixed glossary quotes original terms in remaining steps, never rewrites obligations',async()=>{
+  const {wordHints}=await import('../web/core/next.mjs')
+  const original=['No student ID required. Show the receipt at the front desk.', 'Bring a signed form. Keep your receipt.']
+  const task={stage:'Action required',reply:{quotes:original},checked:[false,false]}
+  const before=structuredClone(task)
+  for(const code of counterLanguages){
+    const entries=wordHints(checklist(task),code)
+    assert.deepEqual(entries.map(row=>row.source),['student ID','receipt','front desk','signed form'])
+    assert.ok(entries.every(row=>row.label && /[^\x00-\x7f]/.test(row.label)))
+  }
+  assert.deepEqual(task,before)
+  task.checked[0]=true
+  assert.deepEqual(wordHints(checklist(task),'ta').map(row=>row.label),['கையொப்பமிட்ட படிவம்','ரசீது'])
+  assert.deepEqual(wordHints(['Take the certificate.'],'hi'),[{source:'certificate',label:'प्रमाणपत्र'}])
+  assert.deepEqual(wordHints(['Invalid, IDK or counterfeited. Ask for formality.'],'ta'),[])
+  assert.throws(()=>wordHints([],'constructor'))
+})

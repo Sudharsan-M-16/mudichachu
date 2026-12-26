@@ -1,6 +1,6 @@
 // A private, offline aid at the counter. No storage or network access.
 import {actionButton,el,downloadText} from './model.mjs'
-import {checklist,cardWords,counterLanguages,localizedFacts} from './next.mjs'
+import {checklist,cardWords,counterLanguages,localizedFacts,wordHints} from './next.mjs'
 
 let language='ta'
 export function counterLanguage(code){
@@ -25,6 +25,7 @@ export function openVisit(task,trigger){
   for(const code of counterLanguages)el(select,'option',cardWords(code).name,{value:code})
   select.value=language
   const card=el(dialog,'div','',{className:'visit-card','aria-live':'polite'})
+  let dictionary
   function update(){
     counterLanguage(select.value)
     card.replaceChildren()
@@ -40,18 +41,31 @@ export function openVisit(task,trigger){
       }
       el(card,'small','Dates use year-month-day. Cross-check the approved copy.')
     }
+    if(dictionary){
+      dictionary.replaceChildren()
+      for(const term of wordHints(steps,language)){
+        el(dictionary,'dt',term.source,{lang:'en'})
+        el(dictionary,'dd',term.label,{lang:language})
+      }
+    }
   }
   select.onchange=update
-  update()
   el(dialog,'small','Fixed phrases and labels. Check the wording with a fluent speaker. No AI call.')
   if(steps.length){
     el(dialog,'h3','Still to do')
     const list=el(dialog,'ul')
     for(const step of steps)el(list,'li',step)
-    el(dialog,'small','Check the full reply for conditions. The text file contains just the steps above. Keep your download private.')
+    if(wordHints(steps,language).length){
+      const glossary=el(dialog,'details','',{className:'visit-words'})
+      el(glossary,'summary','Words in your checklist')
+      el(glossary,'small','Vocabulary only. Read each full line to see what’s required and what to skip.')
+      dictionary=el(glossary,'dl','',{'aria-live':'polite'})
+    }
+    el(dialog,'small','Check the full reply for conditions. The download contains just the original steps. Keep it private.')
     actionButton(dialog,'Download checklist',()=>downloadText(
       steps.map(s=>'[ ] '+s).join('\n')+'\n','mudichachu-checklist.txt','text/plain;charset=utf-8'
     ),'primary')
   }
+  update()
   dialog.showModal()
 }

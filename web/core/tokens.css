@@ -230,7 +230,14 @@ dialog.mc-visit{width:min(92vw,530px);max-height:90dvh;overscroll-behavior:conta
 .visit-card dl{display:grid;grid-template-columns:1fr auto;align-items:center;gap:12px;padding:16px 0 8px;border-top:1px solid #a3bfaf;margin:16px 0 0}
 .visit-card dt{font:550 .97rem/1.7 var(--sans)}
 .visit-card dd{font-variant-numeric:tabular-nums;font-weight:750;margin:0}
+.mc-visit .visit-words{border-block:1px solid var(--line);padding:0;margin:16px 0}
+.visit-words summary{font-weight:730;color:var(--green);cursor:pointer;padding-block:12px;min-height:44px}
+.visit-words dl{display:grid;grid-template-columns:2fr 3fr;align-items:baseline;gap:12px;margin:12px 0 18px}
+.visit-words dt{color:var(--muted);font-size:.94rem}
+.visit-words dd{margin:0;font:650 1.06rem/1.7 var(--sans)}
 @media(max-width:470px){
+ .visit-words dl{grid-template-columns:1fr;gap:0}
+ .visit-words dd:not(:last-child){margin-bottom:12px}
  .visit-card dl{grid-template-columns:1fr;gap:4px}
  .visit-card dd{margin:0 0 8px}
  .mc-visit .visit-card{padding:12px 14px}
