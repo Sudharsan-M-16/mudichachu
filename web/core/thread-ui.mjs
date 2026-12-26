@@ -1,6 +1,7 @@
 import {actionButton,el,downloadText,todayISO} from './model.mjs'
 import {roles,interpret,answerStatus,receipt,brief} from './thread.mjs'
 import {readOnDevice,cancelReading} from './spoken.mjs'
+import {counterLanguage} from './visit.mjs'
 
 export function labelStep(line,q,index){
   const {role,values}=interpret(q)
@@ -15,21 +16,30 @@ export function askPanel(parent,t,act,drafts,index,attach){
   const key='ask'+index
   const form=el(parent,'details','',{className:'mc-disclosure'})
   form.classList.add('mc-question')
-  el(form,'summary','Ask the office a question')
+  const offer=t.follow_up?.offer
+  const referral=offer==='contact'
+  const title=referral?'Ask who can help':'Review a follow-up'
+  el(form,'summary',offer?title:'Ask the office a question')
+  if(offer)el(form,'p',t.follow_up.reason+'. '+(referral?'Ask the same office for a better contact. Nothing is forwarded to another desk.':'Check for a reply elsewhere first.'))
   const field=el(el(form,'label','Your question'),'input','',{maxlength:500,autocomplete:'off',placeholder:'Can I bring a copy instead?'})
-  field.value=drafts.get(key)||''
+  const first='Could you confirm whether my request reached the right desk and when I should check back?'
+  const route='Could you let me know which person or office can help me with this request?'
+  field.value=drafts.get(key)??(offer?(referral?route:first):'')
   field.oninput=()=>drafts.set(key,field.value)
   const previous=t.ticket.events.filter(e=>e.status==='question')
   if(previous.length)el(form,'small','Last question · '+previous.at(-1).text)
   el(form,'small','The office sees this question in the same thread. Your checklist stays private.')
   attach(form,field,'question','Speak a question')
-  actionButton(form,'Preview question',()=>field.value.trim()?act('question',{text:field.value.trim()}):field.focus())
+  actionButton(form,offer?'Preview follow-up':'Preview question',()=>field.value.trim()?act('question',{text:field.value.trim()}):field.focus())
 }
 export function questionPreview(preview,proposal,item,call){
-  el(preview,'h3','Review your question')
+  el(preview,'h3',proposal.offer?'Review your follow-up':'Review your question')
+  if(proposal.clears_due)el(preview,'small','Sharing clears the due reminder here. Check any copy you added to your calendar.')
   el(preview,'small',(item.ticket.unit?'Office · '+item.ticket.unit:'Office simulation')+' · '+item.ticket.subject)
   el(preview,'blockquote',proposal.source,{dir:'auto'})
-  const send=actionButton(preview,item.ticket.unit?'Share this question':'Return question to simulated office',()=>call('ask',{
+  const action=proposal.offer?(item.ticket.unit?'Share this follow-up':'Return follow-up to simulated office'):
+    (item.ticket.unit?'Share this question':'Return question to simulated office')
+  const send=actionButton(preview,action,()=>call('ask',{
     index:proposal.index,preview:proposal.preview,text:proposal.source,
   }))
   actionButton(preview,'Back to edit',()=>call('discard'),'light')
@@ -55,6 +65,47 @@ export function resourcePanel(a,t,demo,attach){
   panel.ontoggle=()=>{if(!panel.open)cancelReading()}
   el(panel,'small','Uses saved steps and dates only. Ask in English, Tamil or Hindi. A download includes original wording and retained history for this task.')
   actionButton(panel,'Download private record',()=>downloadText(receipt(t,demo),'request-record.txt','text/plain;charset=utf-8'),'light')
+}
+// Fixed prompts about the user-confirmed roles. Never paraphrase the source here.
+const guidance={
+  document:['Check which document you need.','தேவையான ஆவணம் எது என்று சரிபாருங்கள்.','देखें कि कौन सा दस्तावेज़ चाहिए।'],
+  condition:['Check when this instruction applies.','இந்த நிபந்தனை உங்களுக்குப் பொருந்துகிறதா என்று பாருங்கள்.','देखें कि यह शर्त आप पर लागू होती है या नहीं।'],
+  promise:['Check whether the office kept its promise.','அலுவலகம் சொன்னபடி செய்ததா என்று சரிபாருங்கள்.','जाँचें कि दफ़्तर ने अपना वादा पूरा किया या नहीं।'],
+  estimate:['This is an estimate. Ask for confirmation.','இது ஒரு கணிப்பு. உறுதிப்படுத்திக் கொள்ளுங்கள்.','यह एक अनुमान है। इसकी पुष्टि कर लें।'],
+  clarify:['Ask the office before acting.','முதலில் அலுவலகத்தில் கேட்டுத் தெளிவுபடுத்துங்கள்.','पहले दफ़्तर से पूछकर बात स्पष्ट करें।'],
+  status:['Check what you actually received.','உங்களுக்கு உண்மையில் என்ன கிடைத்தது என்று சரிபாருங்கள்.','देखें कि आपको वास्तव में क्या मिला।'],
+  action:['Read the full instruction before acting.','செய்வதற்கு முன் முழு வழிமுறையையும் படியுங்கள்.','कुछ करने से पहले पूरा निर्देश पढ़ें।'],
+}
+export function guidePanel(parent,t){
+  if(!t.reply?.roles?.length||t.ticket?.pending||t.external?.pending||t.checked.every(Boolean))return
+  const panel=el(parent,'details','',{className:'mc-disclosure mc-step-guide'})
+  el(panel,'summary','Understand each step · தமிழ் / हिन्दी')
+  const select=el(el(panel,'label','Check each step in'),'select')
+  const codes=['en','ta','hi']
+  for(const [i,label] of ['English','தமிழ்','हिन्दी'].entries())el(select,'option',label,{lang:codes[i],value:codes[i]})
+  select.value=counterLanguage()==='hi'?'hi':'ta'
+  el(panel,'small','Fixed guidance for the labels you confirmed. The original words stay below each prompt. Check the full reply for details.')
+  const content=el(panel,'div','',{'aria-live':'polite'})
+  function render(){
+    cancelReading()
+    content.replaceChildren()
+    if(!panel.open)return
+    const lang=select.value,position=codes.indexOf(lang)
+    const list=el(content,'ol')
+    const speech=[]
+    t.reply.quotes.forEach((q,i)=>{
+      if(t.checked[i])return
+      const cue=guidance[t.reply.roles[i]]?.[position]||guidance.clarify[position]
+      const line=el(list,'li')
+      el(line,'strong',cue,{lang})
+      el(line,'blockquote',q,{dir:'auto'})
+      speech.push(cue)
+    })
+    readOnDevice(content,speech.join(' '),lang,'Read guidance on this device')
+    readOnDevice(content,t.reply.source,null,'Read original on this device')
+  }
+  select.onchange=()=>{if(select.value!=='en')counterLanguage(select.value);render()}
+  panel.ontoggle=render
 }
 export function briefing(container,items,show){
   const today=todayISO(), rows=brief(items,today)

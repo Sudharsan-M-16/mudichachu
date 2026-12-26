@@ -22,8 +22,8 @@ def prepare_leave(student):
     )
     approved = editor(student, "approve", digest=draft["digest"], review=True).json()
     post(student, "save", digest=approved["digest"])
-    post(student, "category", 1, index=0, category="hr")
-    return post(student, "submit_ticket", 2, index=0, digest=approved["digest"])
+    assert post(student, "list")["items"][0]["category"] == "hr"
+    return post(student, "submit_ticket", 1, index=0, digest=approved["digest"])
 
 
 def test_college_and_hr_share_review_and_ticket_permissions(tmp_path):

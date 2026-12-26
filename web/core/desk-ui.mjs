@@ -3,7 +3,7 @@
 import {needsVerification,noticePreview,pickTask} from './notice-review.mjs'
 import {checklist} from './next.mjs'
 import {nextFor as guidance,roles} from './thread.mjs'
-import {askPanel,briefing,labelStep,questionPreview,resourcePanel,templates} from './thread-ui.mjs'
+import {askPanel,briefing,guidePanel,labelStep,questionPreview,resourcePanel,templates} from './thread-ui.mjs'
 import {readOnDevice,cancelReading} from './spoken.mjs'
 import {openVisit} from './visit.mjs'
 import {reminder} from './demo-story.mjs'
@@ -544,7 +544,7 @@ export function mountUnifiedDesk({ runtime, getState, onPrepared }) {
     const act = async (op, data = {}) => {
       if(!await call(op, { index, ...data }))return
       // Rendering replaces the old inputs. Keep keyboard users on the same step.
-      if(['check','resolve','complete','reopen','priority','schedule','deadline'].includes(op)){
+      if(['check','resolve','complete','reopen','priority','category','schedule','deadline'].includes(op)){
         const card=get('saved-'+index)
         const target=(op==='check' && card?.querySelectorAll('.mc-step input')[data.part]) || card
         if(target){
@@ -645,7 +645,8 @@ export function mountUnifiedDesk({ runtime, getState, onPrepared }) {
           },'light')
         } else el(a,'p','Waiting for the office. Refresh My Desk to check for replies.')
       }
-      if(!done && !ticket.pending && ticket.version<18 && ['resolved','rejected','needs information'].includes(ticket.status)
+      if(!blocked && !done && !ticket.pending && ticket.version<18 &&
+          (t.follow_up?.offer||['resolved','rejected','needs information'].includes(ticket.status))
           && !(currentProposal?.purpose==='question' && currentProposal.index===index)){
         askPanel(a,t,act,drafts,index,attach)
       }
@@ -711,6 +712,7 @@ export function mountUnifiedDesk({ runtime, getState, onPrepared }) {
       if (t.stage === 'Clarify') {
         el(a, 'p', 'Ask which details are needed and when. Verify before marking resolved.')
       }
+      if(!done)guidePanel(a,t)
       t.reply.quotes.forEach((q, part) => {
         const l = el(a, 'label')
         const box = el(l, 'input', '', { type: 'checkbox' })
@@ -799,7 +801,7 @@ export function mountUnifiedDesk({ runtime, getState, onPrepared }) {
         )
       }
       if (t.stage !== 'Waiting' && ready && !(account && t.ticket)) actionButton(a, demo?'Simulate waiting':'I sent it · waiting', () => act('waiting'))
-      if (t.stage === 'Waiting' && !t.ticket?.pending && !t.external) {
+      if (t.stage === 'Waiting' && !t.ticket && !t.external) {
         const follow = el(a, 'details')
         el(follow, 'summary', 'Follow-up suggestion')
         el(follow, 'p', 'Could you please update me on my earlier request regarding “' + t.text + '”?')
@@ -838,6 +840,10 @@ export function mountUnifiedDesk({ runtime, getState, onPrepared }) {
     const manage=el(a,'details','',{className:'mc-disclosure'})
     el(manage,'summary','Manage task')
     if(!done){
+      const category=el(el(manage,'label','Private category'),'select')
+      for(const {id,label} of CATEGORIES)el(category,'option',label,{value:id})
+      category.value=t.category||'academic'
+      actionButton(manage,'Save category',()=>act('category',{category:category.value}),'light')
       actionButton(manage,t.priority?'Remove priority':'Set priority',()=>act('priority'),'light')
       actionButton(manage,'Cancel task',()=>{if(confirm(t.external||t.link?'Cancel this task, revoke access and discard any unreviewed reply and audio?':'Cancel this task and clear its reminder?'))act('cancel')},'light')
     }

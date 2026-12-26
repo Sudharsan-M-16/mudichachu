@@ -34,7 +34,7 @@ def run(chromium, scenario="accounts"):
                 ("student23", "student"),
             )
         ]
-        if scenario not in ("accounts", "thread", "link"):
+        if scenario not in ("accounts", "thread", "link", "leave"):
             raise ValueError("Unknown browser scenario")
         spec = (ROOT / f"tests/browser-{scenario}.js").read_text()
         script = folder / "session.js"
@@ -147,6 +147,10 @@ if __name__ == "__main__":
     parser.add_argument(
         "--chromium", type=Path, help="Optional path to a local Chromium executable"
     )
-    parser.add_argument("--scenario", choices=["accounts", "thread", "link"], default="accounts")
+    parser.add_argument(
+        "--scenario",
+        choices=["accounts", "thread", "link", "leave"],
+        default="accounts",
+    )
     args = parser.parse_args()
     run(args.chromium, args.scenario)

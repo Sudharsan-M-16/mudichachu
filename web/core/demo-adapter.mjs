@@ -77,6 +77,20 @@ export function createDemoAdapter({ storage } = {}) {
     if (task.outstanding?.length || (task.checked && task.checked.some(c => !c))) {
       return { state: 'action_required', suppressed: true, reason: 'Resolve checklist items first' }
     }
+    if(task.ticket?.pending||closed(task)||needsVerification(task))return {state:'paused',suppressed:true,reason:'Review task first'}
+    if(['seen','received'].includes(task.ticket?.status)&&task.ticket.version<18){
+      const last=task.ticket.events.filter(e=>e.status!=='seen').at(-1)
+      const asked=last?.status==='question'
+      const age=Date.now()/1000-last?.time
+      if(asked&&age<86400)return {state:'recently_sent',suppressed:true,reason:'Allow a day for a response'}
+      const near=Date.parse(today)+86400000
+      const fixed=task.facts?.find(f=>f.role==='application_deadline')?.value
+      const close=Date.parse(task.deadline||fixed)<=near&&(task.deadline||age>=86400)
+      if(last&&(task.due?task.due<=today:close||age>=3*86400)){
+        const reason=task.due?'Follow-up date reached':close?'The request deadline is close or past':'Three days without an office reply'
+        return {state:'due_now',suppressed:false,reason,offer:asked?'contact':'status',clears_due:!!task.due}
+      }
+    }
     if (task.deadline && task.deadline < today) {
       return { state: 'deadline_passed', suppressed: false, reason: 'Deadline passed' }
     }
@@ -218,18 +232,21 @@ export function createDemoAdapter({ storage } = {}) {
       if(op==='question'||op==='ask'){
         const t=items[data.index], ticket=t?.ticket
         const q=String(data.text||'').trim()
-        check(t && !closed(t) && ticket && !ticket.pending && ticket.version<18 &&
-          ['resolved','needs information','rejected'].includes(ticket.status))
+        check(t && !closed(t) && ticket && !ticket.pending && ticket.version<18 && !needsVerification(t))
+        const {offer,clears_due}=followUp(t)
+        check(offer||['resolved','needs information','rejected'].includes(ticket.status))
         check(q && q.length<=500 && !/[\x00-\x1f\x7f\u202a-\u202e\u2066-\u2069]/u.test(q),'Ask in a single line, up to 500 characters.')
         if(op==='question'){
-          proposal={purpose:'question',source:q,index:data.index,preview:crypto.randomUUID(),ticket_version:ticket.version}
+          proposal={purpose:'question',offer,clears_due,source:q,index:data.index,preview:crypto.randomUUID(),ticket_version:ticket.version}
         }else{
           check(proposal?.purpose==='question' && proposal.index===data.index &&
+            proposal.offer===offer && proposal.clears_due===clears_due &&
             proposal.ticket_version===ticket.version && proposal.preview===data.preview && proposal.source===data.text)
+          if(clears_due)setReminder(t,'')
           ticket.status='received'
           ticket.version++
           ticket.events.push({...event(''),status:'question',text:q})
-          t.history=[...t.history,event('Office simulation · question')].slice(-30)
+          t.history=[...t.history,event(offer?'Office simulation · follow-up':'Office simulation · question')].slice(-30)
           save()
         }
         return reply()

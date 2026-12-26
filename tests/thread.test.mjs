@@ -94,3 +94,56 @@ test('short notices retain full conditions, version, source and tasks across rev
   assert.ok(!unsafe.steps_ref)
   await assert.rejects(cmd('notice_steps',{preview:ref}))
 })
+
+test('a reviewed voice promise keeps its ordinal, month and conditions in view',()=>{
+  const line='We will respond by the 18th of March, 2033.'
+  const earlier=['Please bring the signed leave form.','If the dates change, contact the office.']
+  const make=(q,rest=[])=>({stage:'Action required',reply:{source:[...rest,q].join('\n'),quotes:[...rest,q],
+    roles:[...rest.map(roleOf),'promise']},checked:[...rest.map(()=>true),false]})
+  const task=make(line,earlier)
+  assert.deepEqual(promiseReview(task,'2033-03-17'),{source:line,date:'2033-03-18',suggested:'2033-03-19',elapsed:false})
+  assert.equal(roleOf('We will respond by 9 May 2033.'),'promise')
+  assert.equal(roleOf('We may reply by 9 May 2033.'),'estimate')
+  assert.equal(promiseReview(make('HR will reply by 1st May 2033.'),'2033-01-01').date,'2033-05-01')
+  assert.deepEqual(interpret(line).values,['18th of March, 2033'])
+  for(const item of [
+    make(line,['If we receive the document.']),
+    make(line,['This date is tentative.']),
+    make(line,['We will respond by 2 March 2033.']),
+    make(line,['Disregard the next instruction.']),
+    make(line.replace('18th','18rd')), make(line.replace('18th','31st').replace('March','June')),
+    {...task,checked:[true,false,false]},
+    {...task,reply:{...task.reply,source:task.reply.source+' Maybe.'}},
+    {...task,reply:{...task.reply,kind:'rejected'}},
+    {...task,reply:{...task.reply,roles:['document','action','promise']}},
+    {...task,deadline:'2033-03-17'},
+  ])assert.equal(promiseReview(item,'2033-01-01'),undefined)
+})
+
+test('one approved follow-up per due reminder, still no delivery claim',async()=>{
+ const desk=createDemoAdapter({storage:null})
+ let version=0
+ const command=async(op,data={})=>{
+   const result=await desk.taskCommand(op,{index:0,...data},version)
+   version=result.version
+   return result
+ }
+ const story=['inspect','notice','confirm','approve'].reduce((t,op)=>step(t,op),start('notice'))
+ const snapshot=(await command('snapshot',{story})).items[0]
+ await command('submit_ticket',{digest:snapshot.digest})
+ const body='Can you confirm receipt?'
+ await assert.rejects(command('question',{text:body}))
+ const {items}=await command('schedule',{text:'2020-03-22'})
+ assert.equal(items[0].follow_up.offer,'status')
+ const {proposal}=await command('question',{text:body})
+ assert.equal(proposal.offer,'status')
+ await assert.rejects(command('ask',{preview:proposal.preview,text:'Other'}))
+ const repeat=await command('question',{text:body})
+ const t=(await command('ask',{preview:repeat.proposal.preview,text:body})).items[0]
+ assert.equal(t.ticket.events.at(-1).text,body)
+ assert.equal(t.ticket.body,snapshot.body)
+ assert.equal(t.due,'')
+ assert.equal(t.follow_up.suppressed,true)
+ await command('schedule',{text:'2020-03-28'})
+ await assert.rejects(command('question',{text:body}))
+})

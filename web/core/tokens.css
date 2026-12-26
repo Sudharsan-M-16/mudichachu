@@ -279,6 +279,11 @@ dialog.mc-visit{width:min(92vw,530px);max-height:90dvh;overscroll-behavior:conta
 #taskDesk #proposal li select{display:block;max-width:100%;width:100%;font:650 1rem/1.4 var(--sans);margin-block:4px 8px}
 .mc-presets{margin-block:10px;padding-inline:14px;border:1px solid var(--line);border-radius:var(--radius-md);background:var(--cream)}
 .mc-presets button{width:100%;margin:0 0 10px}
+#taskDesk .mc-step-guide ol{padding-inline-start:24px;margin-bottom:14px}
+#taskDesk .mc-step-guide li{margin-top:18px}
+#taskDesk .mc-step-guide strong{color:var(--green);font:660 1rem/1.8 var(--sans)}
+#taskDesk .mc-step-guide blockquote{font:500 1rem/1.5 var(--sans);margin:6px 0 0;padding:8px 12px;border-inline-start:3px solid var(--leaf);overflow-wrap:anywhere;white-space:pre-line}
+#taskDesk .mc-step-guide select{width:100%;min-height:44px}
 .mc-read{display:flex;flex-wrap:wrap;align-items:center;gap:4px 12px;margin:6px 0 12px}
 .mc-read button{min-height:44px}
 .mc-read small:empty{display:none}

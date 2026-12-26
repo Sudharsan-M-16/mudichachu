@@ -7,7 +7,7 @@ import secrets
 import sqlite3
 import time
 from contextlib import closing
-from datetime import date
+from datetime import date, timedelta
 from pathlib import Path
 
 from fastapi import Request
@@ -19,6 +19,7 @@ from .domain import Strict, require
 from .insights import infer
 from .provider import Unavailable, strict
 from .visitors import SessionEnded, require_current
+from .workflows import workflow_catalog
 
 TTL = 30 * 86400
 COOKIE = "desk_owner"
@@ -113,6 +114,50 @@ def export_desk(items):
     }
 
 
+def unanswered(task, today):
+    """A private cue for one in-thread question, never an automatic transfer."""
+    ticket = task.get("ticket", {})
+    if ticket.get("status") not in ("received", "seen"):
+        return None
+    events = [e for e in ticket["events"] if e["status"] != "seen"]
+    if not events or ticket["version"] >= 18 or notice_steps.blocked(task):
+        return {
+            "state": "paused",
+            "suppressed": True,
+            "reason": "Check the existing thread",
+        }
+    last = events[-1]
+    asked = last["status"] == "question"
+    age = time.time() - last["time"]
+    if asked and age < 86400:
+        return {
+            "state": "recently_sent",
+            "suppressed": True,
+            "reason": "Allow a day for a response",
+        }
+    due = task.get("due")
+    # A deliberately chosen future reminder always wins over the elapsed-time cue.
+    if due and due > today:
+        return None
+    near = (date.fromisoformat(today) + timedelta(days=1)).isoformat()
+    bound = task.get("deadline") or ticket.get("deadline")
+    if due:
+        reason = "Follow-up date reached"
+    elif bound and bound <= near and (task.get("deadline") or age >= 86400):
+        reason = "The request deadline is close or past"
+    elif age >= 3 * 86400:
+        reason = "Three days without an office reply"
+    else:
+        return None
+    return {
+        "state": "due_now",
+        "suppressed": False,
+        "reason": reason,
+        "offer": "contact" if asked else "status",
+        "clears_due": bool(due),
+    }
+
+
 def follow_up_status(task, today=None):
     """Deterministic follow-up state without sending or scheduling externally."""
     today = today or date.today().isoformat()
@@ -135,6 +180,9 @@ def follow_up_status(task, today=None):
             "suppressed": True,
             "reason": "Resolve checklist items before sending another follow-up",
         }
+    waiting = unanswered(task, today)
+    if waiting:
+        return waiting
     if deadline and deadline < today:
         return {
             "state": "deadline_passed",
@@ -367,7 +415,11 @@ def can_ask(task, account):
         task["stage"] not in CLOSED
         and ticket
         and not ticket["pending"]
-        and ticket["status"] in ("needs information", "rejected", "resolved")
+        and (
+            ticket["status"] in ("needs information", "rejected", "resolved")
+            or follow_up_status(task).get("offer")
+        )
+        and not notice_steps.blocked(task)
         and ticket["version"] < 18
         and (not account or account.unit == ticket["unit"])
     )
@@ -403,7 +455,19 @@ def update(items, b, state, proposal, account=None):
                 + [{"event": "saved approved response", "time": int(time.time())}]
             )[-30:]
             return
-        fresh = item(state["subject"])
+        # Label exact template requests only. A linked task keeps its chosen category.
+        sources = state.get("sources", [])
+        source = sources[0]["text"] if len(sources) == 1 else ""
+        default = "finance" if state.get("workflow") == "reimbursement" else "academic"
+        category = next(
+            (
+                t["category"]
+                for t in workflow_catalog()
+                if t["sample_request"] == source
+            ),
+            default,
+        )
+        fresh = item(state["subject"], category)
         fresh["history"] = []
         save_first(items, fresh, state)
         items.append(fresh)
@@ -469,6 +533,13 @@ def update(items, b, state, proposal, account=None):
         elif b.op == "ask":
             ticket = can_ask(task, account)
             require(ticket["version"] == proposal["ticket_version"])
+            offer = follow_up_status(task)
+            require(
+                offer.get("offer") == proposal.get("offer")
+                and bool(offer.get("clears_due")) == proposal.get("clears_due", False)
+            )
+            if offer.get("clears_due"):
+                set_reminder(task, "")
             ticket["version"] += 1
             ticket["status"] = "received"
             ticket["events"].append(
@@ -484,6 +555,12 @@ def update(items, b, state, proposal, account=None):
                 if account
                 else "Office simulation · question"
             )
+            if offer.get("offer"):
+                event = (
+                    "Follow-up shared with office"
+                    if account
+                    else "Office simulation · follow-up"
+                )
         elif account and b.op in ("submit_ticket", "share_response", "reopen_ticket"):
             student_ticket(task, b, account)
             event = "Office · " + task["ticket"]["events"][-1]["status"]
@@ -690,8 +767,11 @@ def register(app, provider, path, clock, prepare):
                         )
                     )
                     ticket = can_ask(items[b.index], account)
+                    offer = follow_up_status(items[b.index])
                     proposal = {
                         "purpose": "question",
+                        "offer": offer.get("offer"),
+                        "clears_due": bool(offer.get("clears_due")),
                         "index": b.index,
                         "source": b.text.strip(),
                         "preview": secrets.token_urlsafe(20),

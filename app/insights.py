@@ -8,7 +8,8 @@ from typing import Literal
 from pydantic import Field, ValidationError
 
 from .documents import PARTIAL_DATE, detect_prompt_injection
-from .domain import VALUE, Strict, Violation, explicit_value, require
+from .domain import VALUE, Strict, Violation, explicit_value
+from .reply_checks import NEGATIVE, RESPONSE, verify_summary
 
 _active = ContextVar("task_diagnostic", default=None)
 
@@ -62,11 +63,6 @@ DEPENDENT = re.compile(
     r"^(?:if|unless|only|before|by|until|after|except|tomorrow|today|on|with|without)\b|^\d",
     re.IGNORECASE,
 )
-NEGATIVE = re.compile(
-    r"\b(?:never|not|no|cannot)\b|n['’]t\b|नहीं|मत\b|வேண்டாம்|இல்லை|கூடாது", re.IGNORECASE
-)
-TAMIL_NEGATIVE = re.compile(r"வேண்டா|இல்லை|கூடா|இல்ல|முடியா|தேவையற்ற|மாட்ட|செய்யாத|அனுப்பாத")
-
 
 # These are review cues. They never set a due date or trigger an action.
 VAGUE = re.compile(
@@ -168,7 +164,10 @@ def evidence(model, raw, source):
         if any(DEPENDENT.match(q.strip()) for q in data.quotes[1:]):
             raise Violation("evidence", "detached_condition")
     if model is Meaning:
-        if any(ACTION.search(gap) for gap in gaps):
+        if any(
+            ACTION.search(gap) or RESPONSE.search(gap) or NEGATIVE.search(gap)
+            for gap in gaps
+        ):
             raise Violation("evidence", "omitted_requirement")
         if data.kind == "accepted" and (
             NEGATIVE.search(source)
@@ -177,12 +176,7 @@ def evidence(model, raw, source):
             )
         ):
             raise Violation("evidence", "contradiction")
-        if NEGATIVE.search(source) and not TAMIL_NEGATIVE.search(data.tamil):
-            raise Violation("translation", "check_negation")
-        require(re.search("[\u0b80-\u0bff]", data.tamil), "translation", "tamil")
-        numbers = r"\d+(?:[.,:/-]\d+)*"
-        if re.findall(numbers, source) != re.findall(numbers, data.tamil):
-            raise Violation("translation", "missing_number")
+        verify_summary(source, data.tamil)
     return data.model_dump()
 
 
