@@ -444,6 +444,9 @@ $('copy').onclick=()=>act('copy',{digest:s.digest},async ticket=>{
   }finally{$('reset').disabled=false}
 })
 let runtimeMode='local-offline',activeRuntime=null
+// Reveal the request and its tools together. An early tap on a half-mounted
+// desk can otherwise jump to a different control when the form arrives.
+const workspace=document.querySelector('main')
 async function init(){
   const requestedMode=detectMode(location.search,'auto')
   if(requestedMode==='demo'){
@@ -509,11 +512,12 @@ async function init(){
       }else say('Linked draft opened for fresh review.')
     })
     activeRuntime=mounted.runtime
-    $('noticeLab').hidden=$('workflowDrawer').hidden=$('capDrawer').hidden=false
+    $('noticeLab').hidden=$('workflowDrawer').hidden=false
     $('modeSwitch').hidden=!!s.account
     const capabilities=await activeRuntime.capabilities().catch(()=>null)
     if(capabilities){
       renderCapabilities($('capGrid'),capabilities)
+      $('capDrawer').hidden=false
       activeRuntime.prism=capabilities.products.prism.status==='live-configured'
       if(capabilities.products.mayura.status==='live-configured'){
         activeRuntime.translations=true
@@ -559,9 +563,13 @@ async function init(){
   if(location.protocol==='https:')$('privacy').append(' Use fictional details. Your session ends after 30 minutes or a server restart.')
   $('reset').disabled=$('extract').disabled=false
   $('source').value=s.sources.findLast(x=>x.kind==='typed'||x.kind==='transcript')?.text??s.captured??(offline?s.example:'')
+  workspace.hidden=false
   render()
 }
-init().catch(()=>say('Could not load. Check the local server and reload.'))
+init().catch(()=>{
+  $('mode').textContent='Unavailable'
+  say('Could not load. Check the local server and reload.')
+}).finally(()=>{workspace.hidden=false})
 
 $('nudge').onclick=()=>act('nudge',{digest:s.digest})
 for(const target of ['gmail','mail','whatsapp','calendar']){

@@ -31,7 +31,7 @@ export function createLiveAdapter({ getState }) {
       return getState?.()?.mode === 'live'
     },
     capabilities() {
-      return fetchJson('/api/capabilities')
+      return fetchJson('/api/capabilities', { signal: AbortSignal.timeout?.(5000) })
     },
     workflows(category = '') {
       const q = category ? '?category=' + encodeURIComponent(category) : ''
