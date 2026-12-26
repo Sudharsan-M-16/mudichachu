@@ -1,4 +1,4 @@
-"""Disposable fixture for browser-reading.js. It cannot make network requests."""
+"""Disposable fixture for browser-reading.js and browser-proposals.js, no network."""
 
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -11,6 +11,24 @@ class ReadingFixture:
 
     def enabled(self, kind):
         return kind == "translate"
+
+    async def chat(self, operation, data):
+        if operation == "plan":
+            assert data["source"] == "Ask office and Check claim"
+            return {"quotes": ["Ask office", "Check claim"]}
+        assert operation == "suggest"
+        if data["source"] == "Send it soon":
+            return {
+                "kind": "unclear",
+                "quotes": ["Send it soon"],
+                "tamil": "எது என்று கேளுங்கள்.",
+            }
+        assert data["source"] == "Bring ID and form by 4 PM"
+        return {
+            "kind": "requires_action",
+            "quotes": ["Bring ID", "form by 4 PM"],
+            "tamil": "அட்டை கொண்டு வாங்க.",  # Missing 4 PM on purpose.
+        }
 
     async def send(self, kind, path, **kwargs):
         payload = kwargs["json"]

@@ -1,5 +1,5 @@
 async page=>{
-  // Run only on the isolated mock provider in the task verification procedure.
+  // Run only on the isolated, intentionally imperfect tests/reading_app.py.
   await page.setViewportSize({width:390,height:900})
   await page.locator('#taskDesk>summary').click()
   await page.locator('#capture').fill('Ask office and Check claim')
@@ -8,11 +8,20 @@ async page=>{
   const task=page.locator('#tasks article').first()
   for(const [text,status] of [['Send it soon','Clarify'],['Bring ID and form by 4 PM','Action required']]){
     await task.locator('summary').filter({hasText:/Paste a reply|Add another reply/}).click()
-    await task.locator('textarea').fill(text)
+    await task.getByRole('textbox',{name:'Office reply · one line per manual step'}).fill(text)
     await task.getByText('Share reply with Sarvam for analysis').click()
-    await page.locator('#proposal [lang=ta]').waitFor({timeout:3500})
+    const preview=page.locator('#proposal')
+    if(status==='Clarify'){
+      await preview.locator('[lang=ta]').waitFor({timeout:3500})
+    }else{
+      // The mock omits 4 PM in Tamil. Do not accept lost numbers or discard the source.
+      await preview.getByText(/Tamil wording could not be verified/).waitFor({timeout:3500})
+      if(await preview.locator('[lang=ta]').count()||await preview.locator('blockquote').innerText()!==text)
+        throw Error('A wrong summary displaced the original')
+    }
     await page.getByRole('button',{name:'Confirm and save'}).click()
     await task.getByText(status,{exact:true}).waitFor({timeout:3500})
+    if(status==='Action required')await task.getByText(/Tamil summary withheld/).waitFor({timeout:3500})
     if(await task.getByText('Complete task').count())throw Error('unresolved checklist')
   }
   for(const item of ['Bring ID','form by 4 PM']){

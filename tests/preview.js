@@ -1,11 +1,13 @@
 async page=>{
+  // Run only against tests/voice_app.py. Its transport cannot reach Sarvam.
+  const posts=[]
+  page.on('request',req=>{if(req.method()==='POST')posts.push(req.url())})
   await page.reload()
-  await page.getByText('Offline',{exact:true}).waitFor({timeout:3000})
-  // Reveal the recorder in isolation. Use silence, never a speech sample.
+  await page.getByText('Live',{exact:true}).waitFor({timeout:3000})
+  await page.locator('#summary').click({timeout:3000})
+  await page.locator('#file').waitFor({timeout:3000})
+  // Use silence, never a speech sample.
   await page.evaluate(()=>{
-    const panel=document.getElementById('audio')
-    panel.hidden=false
-    panel.open=true
     const bytes=new Uint8Array(3244)
     const header=atob('UklGRqQMAABXQVZFZm10IBAAAAABAAEAgD4AAAB9AAACABAAZGF0YYAMAAA=')
     bytes.set(Array.from(header,c=>c.charCodeAt(0)))
@@ -16,7 +18,9 @@ async page=>{
     input.dispatchEvent(new Event('change'))
   })
   await page.waitForFunction(()=>document.getElementById('preview').readyState>0,null,{timeout:2500})
+  const url=await page.locator('#preview').getAttribute('src')
+  if(!url?.startsWith('blob:')||!await page.locator('#sendAudio').isVisible())throw Error('Missing local preview')
   await page.locator('#discard').click()
-  if(await page.locator('#preview').getAttribute('src'))throw Error('Preview retained')
-  return 'silent WAV preview loaded and revoked'
+  if(await page.locator('#preview').getAttribute('src')||await page.locator('#sendAudio').isVisible()||posts.length)throw Error('Preview retained or shared')
+  return 'PASS silent WAV preview loaded and discarded with zero uploads'
 }
