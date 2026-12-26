@@ -22,6 +22,7 @@ function lock(value){
 }
 async function act(action,data={},next=render){
   if(busy && action!=='reset')return
+  if(s?.mode==='offline' && $('audio').open)clearAudio()
   if(action==='reset')controller?.abort()
   controller=new AbortController()
   const ticket=++epoch
@@ -91,7 +92,7 @@ const clearAudio=recorder($('audio'),data=>{
       say('Check names, dates and amounts before continuing.')
     }
   })
-})
+},()=>s?.mode==='live')
 function highlightNumbers(){
   const box=$('heardValues'), source=$('source')
   box.replaceChildren()
@@ -112,6 +113,9 @@ function highlightNumbers(){
   show('heardValues',true)
 }
 $('source').oninput=highlightNumbers
+function localSoundCheck(){
+  return s.mode==='offline'&&location.protocol==='http:'&&['127.0.0.1','localhost','[::1]'].includes(location.hostname)
+}
 function render(){
   show("desk",true)
   clearAudio()
@@ -199,9 +203,17 @@ function render(){
   show('repair',final&&facts.length&&!s.issues.length)
   $('role').replaceChildren(...facts.map(i=>new Option(i.label,i.id)))
   updateValueHint()
-  show('audio',s.mode==='live'&&(start||(final&&facts.length&&!s.issues.length)))
-  $(final?'spoken':'voice').append($('audio'))
-  $('summary').textContent=final?'Say a correction or upload WAV':'Speak or upload WAV'
+  const deviceTest=localSoundCheck()&&start
+  show('deviceSlot',deviceTest)
+  show('audio',deviceTest||(s.mode==='live'&&(start||(final&&facts.length&&!s.issues.length))))
+  $(deviceTest?'deviceSlot':final?'spoken':'voice').append($('audio'))
+  $('summary').textContent=deviceTest?'Check microphone & playback · On this device':
+    final?'Say a correction or upload WAV':'Speak or upload WAV'
+  for(const id of ['language','file']){
+    show(id,!deviceTest)
+    document.querySelector('label[for="'+id+'"]').hidden=deviceTest
+  }
+  if(deviceTest)$('recordHelp').textContent='Say a fictional sentence for up to 20 seconds. Play it back here. No upload, transcription or saved recording. Closing this panel discards the clip.'
   $('confirm').textContent=confirmed?'Create draft':'Confirm & draft →'
   if(final){
     const blocked=s.issues.length>0||s.needs_request
@@ -539,7 +551,7 @@ async function init(){
   $('mode').classList.toggle('live',!offline)
   $('evidence').before($('review'))
   show('examples',offline)
-  $('privacy').textContent=offline?'Fictional examples only. Try changing a date or amount. No Sarvam calls, recording or audio in this demo.':'Sarvam processes your request, shared audio and draft. Leave out names and private details.'
+  $('privacy').textContent=offline?'Fictional examples only. Try changing a date or amount. No Sarvam calls.':'Sarvam processes your request, shared audio and draft. Leave out names and private details.'
   if(!offline){
     $('extract').textContent='Share & check details →'
     $('privacy').before(Object.assign(node('p','தமிழில் பேசலாம் அல்லது எழுதலாம்.'),{lang:'ta'}))

@@ -105,12 +105,13 @@
 </section>
 </div>
 <details id="audio" hidden><summary><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="9" y="2" width="6" height="13" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v4"/></svg><span id="summary">Record or upload WAV</span></summary>
-<p>Record up to 20 seconds or choose a mono PCM16 WAV at 16 kHz. Preview stays here until you share it with Sarvam.</p>
+<p id="recordHelp">Record up to 20 seconds or choose a mono PCM16 WAV at 16 kHz. Preview stays here until you share it with Sarvam.</p>
 <label for="language">Language</label><select id="language"><option value="ta-IN">Tamil / Tanglish</option><option value="en-IN">English</option></select>
 <label for="file">WAV file</label><input id="file" type="file" accept=".wav">
 <button id="record">Start recording</button><button id="stop" hidden>Stop</button><button id="discard">Discard</button>
-<p id="mic" role="status"></p><audio controls aria-label="Local preview" id="preview" hidden></audio>
+<p id="mic" role="status"></p><audio controls controlslist="nodownload" aria-label="Local preview" id="preview" hidden></audio>
 <button id="sendAudio" hidden>Share &amp; transcribe</button></details>
+<div id="deviceSlot" hidden></div>
 <details id="taskDesk" hidden>
 <summary>My Desk · Requests, replies and office simulation</summary>
 <div id="deskEntry">

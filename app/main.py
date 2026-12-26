@@ -795,6 +795,11 @@ def create(
             {
                 "Cache-Control": "no-store",
                 "X-Content-Type-Options": "nosniff",
+                "Permissions-Policy": (
+                    "camera=(), geolocation=(), microphone=()"
+                    if public
+                    else "camera=(), geolocation=(), microphone=(self)"
+                ),
                 "Content-Security-Policy": "default-src 'self'; media-src 'self' blob: data:; frame-ancestors 'none'; base-uri 'none'; object-src 'none'",
             }
         )

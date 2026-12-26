@@ -130,6 +130,14 @@ h1{font-size:clamp(2.8rem,4.45vw,4.1rem);letter-spacing:-.04em;text-wrap:balance
 #change ins{font-weight:700;text-decoration:none}
 #selectionHint:not(:empty){color:#794000;margin-bottom:10px}
 #mic{font-variant-numeric:tabular-nums}
+#deviceSlot #audio{border:1px solid var(--rule);background:var(--paper);border-radius:var(--radius-md);padding:0 clamp(16px,3vw,28px)}
+#deviceSlot summary{font-weight:700;line-height:1.5;min-height:56px;padding:12px 0;background:transparent;color:var(--green);text-align:left}
+#deviceSlot summary:hover{text-decoration:underline;text-underline-offset:4px}
+#deviceSlot svg{flex:none}
+#deviceSlot #recordHelp{margin:0 0 8px;max-width:65ch}
+#deviceSlot #record{background:var(--green);color:white}
+#deviceSlot button{margin:4px 8px 4px 0}
+#deviceSlot #preview{margin-bottom:16px}
 ::placeholder{color:#586660;opacity:1}
 @media(max-width:850px){h1{font-size:clamp(2rem,7.7vw,3rem)}}
 

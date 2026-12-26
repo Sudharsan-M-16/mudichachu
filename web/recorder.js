@@ -21,9 +21,10 @@ async function encode(chunks){
   str(36,'data')
   view.setUint32(40,view.byteLength-44,true)
   data.forEach((v,i)=>view.setInt16(44+2*i,32767*Math.max(-1,Math.min(v,1)),true))
-  return new Blob([view],{type:'audio/wav'})
+  const peak=data.reduce((m,x)=>Math.max(m,Math.abs(x)),0)
+  return {file:new Blob([view],{type:'audio/wav'}),peak,seconds:data.length/16000}
 }
-export function recorder(root,submit){
+export function recorder(root,submit,canShare){
   let stream,rec,timer,url,blob,version=0
   const el=id=>root.querySelector('#'+id)
   function stop(){
@@ -45,21 +46,33 @@ export function recorder(root,submit){
     el('mic').textContent=''
     root.open=false
   }
-  function preview(file){
+  function preview(file,measurement){
     if(!file||file.size<=44||file.size>1048576){el('mic').textContent='Choose a nonempty WAV under 1 MiB.';return}
-    el('mic').textContent='Local preview only. Share when you’re ready.'
+    if(!canShare()&&!measurement)return
+    const level=!measurement?'':measurement.peak<.01?'Very quiet. Move closer or check your microphone. ':
+      measurement.peak>=.99?'The input may be too loud. Move a little farther away. ':''
+    const duration=measurement?measurement.seconds.toFixed(1)+' s · ':''
+    el('mic').textContent=duration+level+(canShare()?'Local preview only. Share when you’re ready.':
+      'Play it back and listen for clear words. Discard to remove it. Nothing is uploaded.')
     blob=file
     url=URL.createObjectURL(file)
     el('preview').src=url
-    el('sendAudio').hidden=el('preview').hidden=false
+    el('preview').hidden=false
+    el('sendAudio').hidden=!canShare()
   }
   el('file').onchange=()=>{
+    if(!canShare())return
     const file=el('file').files[0]
     clear()
     root.open=true
     preview(file)
   }
   el('record').onclick=async()=>{
+    if(root.hidden||!root.open||el('record').disabled)return
+    if(!navigator.mediaDevices?.getUserMedia||typeof MediaRecorder==='undefined'||typeof OfflineAudioContext==='undefined'){
+      el('mic').textContent='Recording unavailable in this browser. You can continue by typing.'
+      return
+    }
     clear()
     root.open=true
     const token=version
@@ -67,7 +80,8 @@ export function recorder(root,submit){
       if(token!==version)return
       clear()
       root.open=true
-      el('mic').textContent='Recording unavailable. Type instead or upload a WAV.'
+      el('mic').textContent=canShare()?'Recording unavailable. Type instead or upload a WAV.':
+        'Recording unavailable. Check site permission and your microphone, or continue by typing.'
     }
     el('record').disabled=el('file').disabled=true
     el('mic').textContent='Waiting for microphone permission…'
@@ -79,7 +93,7 @@ export function recorder(root,submit){
       stream=tracks
       rec=new MediaRecorder(stream)
       const chunks=[]
-      rec.ondataavailable=e=>chunks.push(e.data)
+      rec.ondataavailable=e=>{if(token===version)chunks.push(e.data)}
       rec.onerror=fail
       rec.onstop=async()=>{
         if(token!==version)return
@@ -87,11 +101,11 @@ export function recorder(root,submit){
         el('stop').hidden=true
         el('mic').textContent='Preparing preview…'
         try{
-          const file=await encode(chunks)
+          const recording=await encode(chunks)
           if(token!==version)return
           el('mic').textContent=''
           el('record').disabled=el('file').disabled=false
-          preview(file)
+          preview(recording.file,recording)
         }catch{fail()}
       }
       rec.start()
@@ -113,6 +127,7 @@ export function recorder(root,submit){
     el('record').focus()
   }
   el('sendAudio').onclick=()=>{
+    if(!canShare()||!blob||root.hidden||!root.open||el('sendAudio').hidden)return
     const data=new FormData()
     data.append('file',blob,'capture.wav')
     data.append('consent','yes')
@@ -120,6 +135,10 @@ export function recorder(root,submit){
     submit(data)
   }
   root.ontoggle=()=>{if(!root.open)clear()}
+  document.addEventListener('visibilitychange',()=>{
+    if(document.hidden&&(stream||el('record').disabled))clear()
+  })
+  window.addEventListener('session-ended',clear)
   window.addEventListener('pagehide',clear)
   return clear
 }
