@@ -1,6 +1,7 @@
 // Canonical unified Pending Desk, Capabilities, Workflows and Notice UI components.
 // Safe DOM creation only (textContent / attributes). Never interprets untrusted text as HTML.
 import {needsVerification,noticePreview,pickTask} from './notice-review.mjs'
+import {cases} from './demo-story.mjs'
 import {checklist} from './next.mjs'
 import {nextFor as guidance,roles} from './thread.mjs'
 import {askPanel,briefing,guidePanel,labelStep,questionPreview,resourcePanel,templates} from './thread-ui.mjs'
@@ -24,6 +25,7 @@ export function renderCapabilities(container, data) {
   const products = data.products || {}
   const labels = {
     saaras: 'Saaras v4 (STT)',
+    dictate: 'Dictate · staff replies',
     sarvam_105b: 'Sarvam 105B (LLM)',
     bulbul: 'Bulbul v3 (TTS)',
     document_ai: 'Document AI',
@@ -357,7 +359,8 @@ export function mountUnifiedDesk({ runtime, getState, onPrepared }) {
         field.oninput = () => drafts.set(key,field.value)
         templates(card,field,decision)
         actionButton(card,'Use example',()=>{
-          field.value = t.body.includes('₹') ? 'Bring the original receipt.\nInclude the signed claim form.' :
+          if(field.value.trim()&&!confirm('Replace the current reply with the example?'))return
+          field.value = t.text===cases.leave.subject ? cases.leave.reply : t.body.includes('₹') ? 'Bring the original receipt.\nInclude the signed claim form.' :
             'Bring your student ID.\nCollect the certificate at the academic office.'
           field.oninput()
           field.focus()

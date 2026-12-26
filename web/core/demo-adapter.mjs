@@ -121,13 +121,14 @@ export function createDemoAdapter({ storage } = {}) {
         persistence: { backend: 'browser-local-demo', durable: false, schema_version: 1 },
         products: {
           saaras: { status: 'simulated-demo', verified_live: true, role: 'Speech input runs only in authorized live backend' },
+          dictate: {status:'local-staff-only',local_pilot:true,role:'Compare spoken and formatted wording before sharing a staff reply.'},
           sarvam_105b: { status: 'simulated-demo', verified_live: true, role: 'Fixed fictional examples and manual checklist previews' },
           bulbul: { status: 'simulated-demo', verified_live: true, role: 'Written Tamil only in Demo mode' },
           document_ai: { status: 'local-text-parser', verified_live: false, local_pilot: true, local_fallback: true, role: 'Client-side fictional notice text parser' },
           mayura: { status: 'contract-ready', verified_live: false, local_pilot: true, local_fallback: true, role: 'Written Tamil sample here. Mayura translations require the local pilot.' },
           prism: { status: 'deterministic-cues', verified_live: false, local_pilot: true, local_fallback: true, role: 'Advisory claim cues only' },
         },
-        languages: { 'en-IN': 'active', 'ta-IN': 'written-demo', 'hi-IN': 'counter phrases' },
+        languages: { 'en-IN': 'active', 'ta-IN': 'written-demo', 'hi-IN': 'step guidance and counter phrases' },
         enterprise_model: 'single-owner-demonstration',
       }
     },
@@ -180,7 +181,7 @@ export function createDemoAdapter({ storage } = {}) {
         check(!items.some(t => t.body === body), 'This approval is already in My Desk.')
         const task = {text:draft(sample).subject, body, digest:crypto.randomUUID(),
           due:sample.due, deadline:['certificate','notice'].includes(sample.id) ? '2032-04-'+String(sample.day).padStart(2,'0') : '',
-          category:sample.id==='expense'?'finance':'academic',stage:'Open',reply:null,
+          category:sample.id==='expense'?'finance':sample.id==='leave'?'hr':'academic',stage:'Open',reply:null,
           facts:facts(sample).map(([, ,quote,line],i)=>({
             quote,line,role:sample.id==='expense'?'amount':i?'application_deadline':'request_date',
             value:sample.id==='expense'?245000:i?'2032-04-'+String(sample.day).padStart(2,'0'):'2032-03-18'

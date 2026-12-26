@@ -47,6 +47,12 @@ def capabilities(provider, public: bool) -> dict:
                 "verified_live": True,
                 "role": "Tamil, Tanglish and English speech transcription",
             },
+            "dictate": {
+                "status": "staff-only",
+                "verified_live": False,
+                "local_pilot": True,
+                "role": "Compare spoken and formatted wording before sharing a staff reply. Requires an authorized staff account.",
+            },
             "sarvam_105b": {
                 "status": "live-configured" if live else "offline-fixtures",
                 "verified_live": True,
@@ -82,7 +88,7 @@ def capabilities(provider, public: bool) -> dict:
         "languages": {
             "en-IN": "active",
             "ta-IN": "active",
-            "hi-IN": "translation only",
+            "hi-IN": "step guidance, typed status, phrases and limited translation",
         },
         "enterprise_model": "single-owner-demonstration",
     }
@@ -117,10 +123,16 @@ def review_pending(visitor):
 
 def register(app, provider, *, public: bool, facts_fn, accounts=False):
     @app.get("/api/capabilities")
-    async def get_capabilities():
+    async def get_capabilities(request: Request):
         data = capabilities(provider, public)
         if accounts:
             data["enterprise_model"] = "operator-issued-seats"
+            seat = request.state.visitor.account
+            if seat and seat.role == "staff":
+                data["products"]["dictate"]["status"] = (
+                    "live-configured" if enabled("dictate") else "offline-adapter"
+                )
+
         return data
 
     @app.get("/api/workflows")

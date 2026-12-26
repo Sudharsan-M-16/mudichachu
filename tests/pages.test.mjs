@@ -46,3 +46,20 @@ test('recovery requires a scalar task id and valid durable dates',()=>{
  assert.throws(()=>start(['certificate']))
  assert.throws(()=>reminder('0000-02-01'))
 })
+
+test('leave clarification never inherits academic facts and all earlier stories restore',async()=>{
+  const {cases,facts,tamil}=await import('../web/core/demo-story.mjs')
+  const old=['certificate','notice','expense','letter'].map(start)
+  assert.deepEqual(restore(JSON.stringify(old)),old)
+  const t=['inspect','confirm','approve'].reduce(step,start('leave'))
+  assert.deepEqual(facts(t),[])
+  assert.match(message(t),/HR Team/)
+  assert.match(message(t),/planned leave/)
+  assert.doesNotMatch(message(t),/internship|203[0-9]|bonafide/i)
+  assert.match(tamil(t),/விடுப்பு/)
+  const all=[...old,t]
+  assert.equal(Object.keys(cases).length,all.length)
+  assert.deepEqual(restore(JSON.stringify(all)),all)
+  const response=['wait','reply','respond','approve'].reduce(step,t)
+  assert.match(message(response),/signed leave form/i)
+})

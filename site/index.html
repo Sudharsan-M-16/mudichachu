@@ -82,6 +82,7 @@
 <button data-sample="notice">Two deadlines ↗</button>
 <button data-sample="certificate">Certificate ↗</button>
 <button data-sample="expense">Travel claim ↗</button>
+<button data-sample="leave">Planned leave ↗</button>
 <a href="#noticeTools">Analyze a notice ↗</a></div>
 </div>
 <p role="status" id="taskStatus"></p>
@@ -115,6 +116,18 @@
 </ol></div>
 <figure><a href="notice-390.png"><img loading="lazy" src="notice-390.png" alt="Actual local sample showing a January deadline conflict"></a><figcaption>Local app · Pasted notice comparison<br><a href="start-1440.png">Open request screen ↗</a> · <a href="review-1440.png">Open review ↗</a></figcaption></figure>
 </section>
+<section class="wash" id="reply" tabindex="-1" aria-labelledby="replyTitle"><div class="wrap pair reply-story">
+<div><div class="label">Inside a reply · Fictional HR example</div>
+<h2 id="replyTitle">Which part is <em>yours?</em></h2>
+<p>A single reply can give you something to do and someone else a promise to keep. Open each line to see who needs to act.</p>
+<button data-sample="leave">Try the leave request <span aria-hidden="true">→</span></button>
+<small>In the example, approve the message and save it to My Desk. Switch to the simulated office and choose “Use example”.</small>
+</div>
+<article class="reply-sheet"><header><span class="reply-seal" aria-hidden="true">HR</span>
+<div><strong>People team</strong><small>Re: Planned leave documents</small></div></header>
+<div id="replyParts"></div><div class="reply-source">Sample wording · Local suggestions</div>
+</article>
+</div></section>
 <section class="dark" id="trust" tabindex="-1"><div class="wrap pair">
 <div><div class="label">Controlled error demonstration</div><h2>Trust is more than <em>fluent text.</em></h2><p>Both dates can be present and still be wrong. Swap them to see why Mudichachu checks what each one means.</p><p>This example plants an error. A person still needs to check the remaining claims.</p></div>
 <div class="paper"><h3>Certificate follow-up</h3><div id="mistake" aria-live="polite"></div><button id="swap">Introduce a mistake</button></div>
@@ -123,20 +136,22 @@
 <div class="label">Inside Mudichachu</div><h2>Built with intelligence that understands <em>how India speaks.</em></h2>
 <div class="rows">
 <p><strong>Saaras</strong>Transcribes spoken Tamil, Tanglish or English after consent.</p>
+<p><strong>Dictate</strong>Gives a staff member the original transcript and a formatted reply to compare. The writer checks the wording and confirms who will see it.</p>
 <p><strong>Sarvam 105B</strong>Proposes separate tasks, writes draft wording and finds the steps in a reply. The server checks the source quotes and renders confirmed facts.</p>
 <p><strong>Bulbul</strong>Reads the current Tamil explanation aloud. Editing the draft invalidates earlier approval and audio.</p>
 <p><strong>Document AI</strong>Finds deadlines, fees and requirements in a notice image. Review the evidence before adding a step.</p>
 <p><strong>Mayura</strong>Suggests wording for English notices and replies in the local pilot. Check the original alongside it. In one Tamil result, the checker couldn’t match key document terms.</p>
 <p><strong>Prism</strong>Gives a second opinion on claims like “I have attached the receipt.” It cannot approve or send a message.</p>
 </div>
-<p>All six services ran in a controlled local pilot. This website uses fictional examples and local rules. It makes no Sarvam calls.</p>
-<div class="stats"><div><strong>6</strong>Services tried locally</div><div><strong>2/2</strong>Two-task requests split</div><div><strong>5/5</strong>Controlled fact checks</div></div>
+<p>Seven services ran across two controlled local pilots. This website uses fictional examples and local rules. It makes no Sarvam calls.</p>
+<div class="stats"><div><strong>7</strong>Services tried locally</div><div><strong>2/2</strong>Two-task requests split</div><div><strong>5/5</strong>Controlled fact checks</div></div>
 <details><summary>What worked and what went wrong</summary>
 <p>One scripted request used a synthetic English voice and a fictional notice. A student account chose the notice date, checked the Tamil explanation and shared an approved copy with a separate staff account. The student completed the steps in the reply. The task survived a server restart.</p>
+<p>On a second synthetic clip, Saaras and Dictate heard the same words. Dictate separated the instructions into three lines. The reply analysis found all three passages. Its Tamil summary failed a number check, so the requester kept the original checklist.</p>
 <p>Two planning examples passed in English and Tanglish. Separate probes exposed an ambiguous reply, a missing number in a Tamil summary and a translation that lost protected text. The follow-up fixes have only been tested offline.</p>
 <p>Try the counter card after reviewing a reply. It shows fixed phrases and a small glossary in ten languages. The full instructions stay in their original language. Fluent readers still need to check the wording.</p>
 <p>The five fact checks cover clean examples and planted errors. An earlier assisted test finished 3 of 6 cases with uneven budgets. Spoken correction still needs a physical retest. Independent student and fluent-speaker checks are pending.</p>
-<a href="https://github.com/Sudharsan-M-16/mudichachu/blob/main/eval/integrated-pilot.md">Read the local pilot ↗</a> · <a href="https://github.com/Sudharsan-M-16/mudichachu/blob/main/eval/report.md">Earlier evaluation ↗</a></details>
+<a href="https://github.com/Sudharsan-M-16/mudichachu/blob/main/eval/staff-reply.md">Staff voice comparison ↗</a> · <a href="https://github.com/Sudharsan-M-16/mudichachu/blob/main/eval/integrated-pilot.md">Read the local pilot ↗</a> · <a href="https://github.com/Sudharsan-M-16/mudichachu/blob/main/eval/report.md">Earlier evaluation ↗</a></details>
 <details><summary>Which features use Sarvam?</summary><div id="sharedCaps"></div></details>
 <details id="noticeTools"><summary>Notice analyzer &amp; enterprise workflows (offline demo)</summary><p>Paste a short fictional notice. Review dates, INR amounts and documents before saving selected lines to My Desk. This browser parser uses English patterns and can miss conditions. Image extraction requires the local app and live consent. For PDFs, paste the relevant text.</p><label for="siteNoticeText">Paste a fictional notice</label><textarea id="siteNoticeText" rows="3" maxlength="8000" placeholder="Internship deadline: 12 January 2027&#10;Bring original student ID."></textarea><button type="button" id="siteNoticeBtn">Analyze notice</button><div id="siteNoticeOut"></div><div id="sharedWorkflows"></div></details>
 </section>

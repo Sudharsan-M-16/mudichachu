@@ -147,3 +147,13 @@ test('one approved follow-up per due reminder, still no delivery claim',async()=
  await command('schedule',{text:'2020-03-28'})
  await assert.rejects(command('question',{text:body}))
 })
+
+test('HR example suggests no review before the document and condition are checked',async()=>{
+  const {cases}=await import('../web/core/demo-story.mjs')
+  const q=cases.leave.reply.split('\n')
+  const t={stage:'Action required',reply:{source:cases.leave.reply,quotes:q,roles:q.map(roleOf)},checked:[true,false,false]}
+  assert.deepEqual(t.reply.roles,['document','condition','promise'])
+  assert.equal(promiseReview(t,'2034-04-30'),undefined)
+  t.checked[1]=true
+  assert.equal(promiseReview(t,'2034-04-30')?.suggested,'2034-05-07')
+})

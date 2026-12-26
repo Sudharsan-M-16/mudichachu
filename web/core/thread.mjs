@@ -28,7 +28,7 @@ export function interpret(quote){
 // A checked “if approved” fragment still constrains the following promise.
 function reviewedPrefix(line,role){
   if(roleOf(line)!==role)return false
-  if(role==='document')return /^(?:please )?(?:bring|provide|show|submit|attach) (?:the |your |an? )?(?:signed |original )?(?:student ID|ID|receipt|invoice|(?:leave |application )?form)\.?$/i.test(line)
+  if(role==='document')return /^(?:please )?(?:bring|provide|show|submit|attach|send) (?:the |your |an? )?(?:signed |original )?(?:student ID|ID|receipt|invoice|(?:leave |application )?form)\.?$/i.test(line)
   return role==='condition' && /^if (?:the |your )?(?:dates?|address|plans?) changes?, (?:please )?(?:contact|notify|inform) (?:us|HR|the office)\.?$/i.test(line)
 }
 function ordinal(n){

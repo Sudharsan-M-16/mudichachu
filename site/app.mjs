@@ -1,5 +1,7 @@
 import {cases,stages,start,step,facts,draft,message,tamil,conflicts,restore,reminder} from './story.mjs'
 import {youtubeURL} from './config.mjs'
+import {roleOf} from './core/thread.mjs'
+import {el} from './core/model.mjs'
 import {createRuntime} from './core/runtime.mjs'
 import {mountUnifiedDesk,renderCapabilities,renderNoticeAnalysis,renderWorkflowCatalog} from './core/desk-ui.mjs'
 const $=id=>document.getElementById(id)
@@ -275,8 +277,23 @@ function showExample(id,compareDates=false){
 for(const button of document.querySelectorAll('[data-sample]')){
  button.onclick=()=>showExample(button.dataset.sample)
 }
+const why={
+  document:['Your step','Prepare the form and check the signature before sending it.'],
+  condition:['Only if dates change','If the dates stay the same, there’s no change to report.'],
+  promise:['Their commitment','6 May is their reply date. It says nothing about whether your leave is approved.'],
+}
+for(const [index,source] of cases.leave.reply.split('\n').entries()){
+  const part=el($('replyParts'),'details','',{open:index===0})
+  const [label,detail]=why[roleOf(source)]
+  const toggle=el(part,'summary')
+  el(toggle,'span',source)
+  const answer=el(part,'div')
+  el(answer,'strong',label)
+  el(answer,'p',detail)
+}
 function openComparison(){
  if(location.hash==='#deadlines')showExample('notice',true)
+ if(location.hash==='#leave')showExample('leave')
 }
 $('tryDeadline').onclick=e=>{
  if(location.hash==='#deadlines' && !e.ctrlKey && !e.metaKey && !e.shiftKey && !e.altKey){

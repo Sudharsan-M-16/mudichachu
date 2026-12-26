@@ -38,6 +38,18 @@ export const cases = {
     translation: 'எந்தப் படிப்புகளுக்கு விண்ணப்பிக்கிறீங்கன்னு பட்டியல் கேக்குறாங்க.',
     check: 'Share the course list with my professor',
   },
+  leave: {
+    title: 'Planned leave',
+    recipient: 'HR team',
+    category: 'Workplace',
+    request: 'Leave-ku enna form venum? Dates change aana enna pannanum? HR-kitta kelunga.',
+    intent: 'Ask which form is needed and what to do if the dates change.',
+    subject: 'Planned leave documents',
+    ask: 'Which form do I need for planned leave, and what should I do if my dates change?',
+    reply: 'Please send the signed leave form.\nIf your dates change, notify HR.\nWe will reply by 6 May 2034.',
+    translation: 'கையொப்பமிட்ட விடுப்புப் படிவத்தை அனுப்புங்கள். தேதிகள் மாறினால் மனிதவளத் துறைக்குத் தெரிவியுங்கள். 6 மே 2034க்குள் பதில் தருவார்கள்.',
+    check: 'Send the signed form, notify HR if dates change and check for their reply.',
+  },
 }
 cases.notice = {
   ...cases.certificate,
@@ -123,7 +135,7 @@ export function step(t, op) {
 }
 
 export function facts(t) {
-  if (t.id === 'letter') return []
+  if (['letter','leave'].includes(t.id)) return []
   if (t.id === 'expense') {
     return [
       [
@@ -162,20 +174,23 @@ export function draft(t) {
     ? 'Thank you for your reply.'
     : follow
       ? 'I wanted to check in about my earlier request.'
-      : t.id === 'letter'
-        ? 'I am applying for further studies.'
-        : t.id === 'expense'
-          ? 'I am following up on my travel expenses.'
-          : 'I am following up on my certificate request.'
+      : t.id === 'leave'
+        ? 'I would like to check the leave procedure.'
+        : t.id === 'letter'
+          ? 'I am applying for further studies.'
+          : t.id === 'expense'
+            ? 'I am following up on my travel expenses.'
+            : 'I am following up on my certificate request.'
   const ask = response
     ? {
+        leave: 'How should I share the signed leave form?',
         expense: 'How should I submit the original receipt?',
         letter: 'How would you prefer to receive the course list?',
       }[t.id] || 'When can I bring my student ID to collect the certificate?'
     : c.ask
   return {
     subject: (response ? 'Re: ' : follow ? 'Follow-up: ' : '') + c.subject,
-    greeting: 'Dear ' + ({ expense: 'Finance Team', letter: 'Professor' }[t.id] || 'Office Team') + ',',
+    greeting: 'Dear ' + ({ expense: 'Finance Team', letter: 'Professor', leave: 'HR Team' }[t.id] || 'Office Team') + ',',
     intro,
     lines: facts(t),
     ask,
@@ -199,13 +214,15 @@ export function message(t) {
 
 export function tamil(t) {
   const text =
-    t.id === 'expense'
-      ? '₹2,450 பயணச் செலவுக்கான பணம் எப்போ கிடைக்கும்னு கேக்குறீங்க.'
-      : t.id === 'letter'
-        ? 'மேல்படிப்புக்கு பரிந்துரைக் கடிதம் எழுத முடியுமான்னு பேராசிரியரிடம் கேக்குறீங்க.'
-        : '18 March 2032 அன்று சான்றிதழ் கேட்டீங்க. இன்டர்ன்ஷிப் விண்ணப்பிக்க கடைசி நாள் ' +
-          t.day +
-          ' April 2032. சான்றிதழ் என்ன ஆச்சுன்னு மட்டும் கேக்குறீங்க.'
+    t.id === 'leave'
+      ? 'விடுப்புக்கு எந்தப் படிவம் தேவை, தேதிகள் மாறினால் என்ன செய்ய வேண்டும் என்று கேட்கிறீர்கள்.'
+      : t.id === 'expense'
+        ? '₹2,450 பயணச் செலவுக்கான பணம் எப்போ கிடைக்கும்னு கேக்குறீங்க.'
+        : t.id === 'letter'
+          ? 'மேல்படிப்புக்கு பரிந்துரைக் கடிதம் எழுத முடியுமான்னு பேராசிரியரிடம் கேக்குறீங்க.'
+          : '18 March 2032 அன்று சான்றிதழ் கேட்டீங்க. இன்டர்ன்ஷிப் விண்ணப்பிக்க கடைசி நாள் ' +
+            t.day +
+            ' April 2032. சான்றிதழ் என்ன ஆச்சுன்னு மட்டும் கேக்குறீங்க.'
   return (t.variant === 'follow-up' ? 'மறுபடியும் நினைவூட்டுறீங்க. ' : '') + text
 }
 
@@ -218,7 +235,7 @@ export function conflicts(values) {
 export function restore(json) {
   if (typeof json !== 'string' || json.length > 24000) throw Error()
   const list = JSON.parse(json)
-  if (!Array.isArray(list) || list.length > 4 || new Set(list.map(x => x.id)).size !== list.length) {
+  if (!Array.isArray(list) || list.length > Object.keys(cases).length || new Set(list.map(x => x.id)).size !== list.length) {
     throw Error()
   }
   return list.map(t => {
