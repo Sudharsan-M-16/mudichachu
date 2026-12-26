@@ -153,3 +153,27 @@ test('impossible dates, clipped evidence and ambiguous requirements do not creat
   assert.deepEqual(noticeLines(parseNoticeLocal('Bring student ID and transcript.\nSubmit by 7 May 2032.')),
     ['Bring student ID and transcript.', 'Submit by 7 May 2032.'])
 })
+
+test('desk calendar exports re-use one opaque event ID, pair rescheduling with the next sequence and never leak a private subject',async()=>{
+  const storage=memoryStorage()
+  const adapter=createRuntime({mode:'demo',storage})
+  await adapter.taskCommand('add',{text:'Private interview topic'})
+  const set=(text)=>adapter.taskCommand('schedule',{index:0,text}).then(r=>r.items[0])
+  const event=t=>canonical.reminder(t.due,t.reminder)
+  const t=await set('2031-02-02')
+  const a=event(t)
+  const uid=/^UID:([^\r\n]+)/m.exec(a)[1]
+  assert.match(a,/SEQUENCE:0\r\n/)
+  assert.doesNotMatch(a,/Private|interview/)
+  const second=await set('2031-02-02')
+  assert.ok(event(second).includes(uid))
+  assert.match(event(second),/SEQUENCE:0\r\n/)
+  const b=event(await set('2031-02-03'))
+  assert.ok(b.includes(uid))
+  assert.match(b,/SEQUENCE:1\r\n/)
+  await set('')
+  assert.ok(!event(await set('2031-02-08')).includes(uid))
+  for(const v of [{uid:'x\nURL:file:',sequence:0},{uid:'a'.repeat(32),sequence:-1}]){
+    assert.throws(()=>canonical.reminder('2031-02-02',v))
+  }
+})

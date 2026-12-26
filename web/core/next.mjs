@@ -13,13 +13,71 @@ export function checklist(task) {
   return [...new Set(selected)]
 }
 
+// A dated instruction remains a quote. It is never applied as a task fact.
+// Keep this grammar deliberately narrow. Unsupported cases use the manual picker.
+const months=[
+  'january february march april may june july august september october november december',
+  'ஜனவரி பிப்ரவரி மார்ச் ஏப்ரல் மே ஜூன் ஜூலை ஆகஸ்ட் செப்டம்பர் அக்டோபர் நவம்பர் டிசம்பர்',
+  'जनवरी फरवरी मार्च अप्रैल मई जून जुलाई अगस्त सितंबर अक्टूबर नवंबर दिसंबर',
+].map(set=>set.split(' '))
+const uncertain=/\b(?:not|if|only|or|unless|except|without|never|no|instead|after|until|cancel\w*|ignore|approve|disregard|estimated|possibly|tomorrow|today|next|friday|monday|sunday|tuesday|wednesday|saturday|thursday)\b|n['’]t|வேண்டா|கூடா|இல்லை|அல்லது|என்றால்|மட்டும்|ரத்து|नहीं|मत\s|यदि|अगर|या\s|रद्द/iu
+const inWords=/(?:^|\s)(\d{1,2})\s+([\p{L}\p{M}]+)\s+(20\d\d)(?=$|[\s.।])/u
+const iso=/(?:^|\s)(20\d\d-\d\d-\d\d)(?=$|[\s.।])/u
+
+function instructionDate(quote){
+  const words=inWords.exec(quote)
+  const digits=iso.exec(quote)
+  if(!words&&!digits)return
+  let language=0,date=digits?.[1]
+  if(words){
+    const month=words[2].toLowerCase()
+    language=months.findIndex(set=>set.includes(month))
+    if(language<0)return
+    date=words[3]+'-'+String(months[language].indexOf(month)+1).padStart(2,'0')+'-'+words[1].padStart(2,'0')
+  }
+  const clause=quote.replace((words||digits)[0],' @').trim()
+  const qualified=[
+    /^(?:please )?(?:bring|collect|submit|pick up|return|provide|present|take|show|upload|deliver|visit) [\p{L}\p{M} ,'-]{1,100} (?:before |by )?(?:(?:1[012]|0?[1-9])(?::[0-5]\d)?\s*[ap]m )?(?:on )?@\.?$/iu,
+    /^@ (?:அன்று|க்குள்) [\p{L}\p{M} ]{1,110}(?:வாருங்கள்|சமர்ப்பிக்கவும்|பெறவும்)\.?$/u,
+    /^@ (?:को|तक) [\p{L}\p{M} ]{1,110}(?:लाएँ|लाएं|जमा करें|दें)[।.]?$/u,
+  ]
+  return qualified[language].test(clause)?day(date):null
+}
+
+function reviewDate(task,today){
+  const reply=task.reply
+  if(!reply||task.due||task.stage!=='Action required'||task.outstanding?.length||
+    ['unclear','rejected'].includes(reply.kind)||task.ticket?.status==='rejected')return
+  const source=reply.source
+  if(typeof source!=='string'||source.length>1200||uncertain.test(source)||
+    /[\x00-\x09\x0b-\x1f\u202a-\u202e\u2066-\u2069]/.test(source))return
+  const dated=reply.quotes.filter((q,i)=>task.checked?.[i]===false && /\d/.test(q))
+  if(dated.length!==1)return
+  const quote=dated[0].trim()
+  if(!source.includes(quote)||/\d/.test(source.replace(quote,'')))return
+  const date=instructionDate(quote)
+  const bound=day(task.facts?.find(f=>f.role==='application_deadline')?.value)
+  if(!date||date<=today||[bound,day(task.deadline)].some(limit=>limit&&date>limit))return
+  return {source:quote,date,suggested:dayBefore(date)}
+}
+
+function dayBefore(date){
+  return new Date(Date.parse(date+'T00:00:00Z')-dayMs).toISOString().slice(0,10)
+}
+
 export function guidance(t,today) {
   if (['Completed','Cancelled'].includes(t.stage)||t.archived)return null
   const info=(kind,text,order)=>({kind,text,order})
   if(t.ticket?.pending)return info('reply','Review the new office reply',0)
   if(t.stage==='Clarify')return info('clarify','Check the missing detail before you act',1)
   const open=(t.outstanding?.length||0)+(t.checked?.filter(v=>!v).length||0)
-  if(open)return info('steps',open===1?'One step left':open+' steps left',1)
+  if(open){
+    if(day(t.due)&&t.due<=today)return info('steps','Review your checklist today',0)
+    const hint=info('steps',open===1?'One step left':open+' steps left',1)
+    const offer=reviewDate(t,today)
+    if(offer)hint.reviewDate=offer
+    return hint
+  }
   if(t.ticket?.unit && t.ticket.status==='needs information')return info('respond','The office is waiting for your response',1)
   if(t.reply && t.stage!=='Waiting' && (!t.ticket?.unit || ['rejected','resolved'].includes(t.ticket.status))){
     return info('review',t.ticket?.status==='rejected'?'Review the rejection before closing':'Check the outcome before closing',2)
@@ -33,7 +91,7 @@ export function guidance(t,today) {
   if(deadline===today)return info('due','Deadline today · review your next step',1)
   if(due)return info('scheduled','Next check on '+due,5)
   if(deadline && !(bound&&t.deadline&&bound!==t.deadline)){
-    const earlier=new Date(Date.parse(deadline+'T00:00:00Z')-dayMs).toISOString().slice(0,10)
+    const earlier=dayBefore(deadline)
     if(earlier>=today)return {...info('plan','Check one day before '+deadline,3),suggested:earlier}
   }
   if(t.stage==='Waiting'||t.ticket)return info('wait','Waiting for a reply',6)

@@ -523,7 +523,7 @@ export function mountUnifiedDesk({ runtime, getState, onPrepared }) {
     if (t.follow_up?.state === 'due_now' || t.follow_up?.state === 'deadline_passed') {
       badge(meta, t.follow_up.reason, 'error')
     } else if (t.follow_up?.suppressed && t.follow_up.state === 'recently_sent') {
-      badge(meta, 'Sent <24h ago', 'muted')
+      badge(meta, 'Marked sent <24h ago', 'muted')
     }
 
     el(a, 'h3', t.text)
@@ -664,12 +664,23 @@ export function mountUnifiedDesk({ runtime, getState, onPrepared }) {
         actionButton(a,todo.length?'Take checklist with me':'At the counter',e=>openVisit(t,e.currentTarget),'light')
       }
       const hint=guidance(t,today)
-      if(hint?.suggested) {
+      const pickup=hint?.reviewDate
+      if(hint?.suggested || pickup) {
         const offer=el(a,'div','',{className:'mc-offer'})
-        el(offer,'span','Suggested check · '+hint.suggested+' · one day before the deadline')
+        const explanation=el(offer,'div')
+        const proposed=pickup?.suggested||hint.suggested
+        const display=stamp=>new Intl.DateTimeFormat('en-IN',{
+          day:'numeric',month:'short',year:'numeric',timeZone:'UTC',
+        }).format(new Date(stamp+'T00:00:00Z'))
+        el(explanation,'strong','Check back on '+display(proposed)+'?')
+        if(pickup){
+          const why=el(explanation,'details','',{className:'mc-reason'})
+          el(why,'summary','One day before '+display(pickup.date)+' · see reply')
+          el(why,'div','“'+pickup.source+'”')
+        }else el(explanation,'div','One day before the deadline')
         actionButton(offer,'Review date',()=>{
           dates.open=true
-          date.value=hint.suggested
+          date.value=proposed
           hintText.textContent='Check the date, then save the reminder. No calendar event has been added.'
           date.focus()
         },'light')
@@ -677,7 +688,7 @@ export function mountUnifiedDesk({ runtime, getState, onPrepared }) {
       const dates=el(a,'details','',{className:'mc-disclosure'})
       el(dates,'summary',t.due?'Change reminder or deadline':'Set a reminder or deadline')
       dates.open=t.stage==='Waiting' && !t.ticket?.pending && !t.due
-      const hintText=el(dates,'small','',{role:'status'})
+      const hintText=el(dates,'small',t.due?'Changes here cannot update a copy in your calendar.':'',{role:'status'})
       const timing = el(dates,'div','',{className:'mc-timing'})
       const dateLabel = el(timing, 'label', 'Check again on ')
       const date = el(dateLabel, 'input', '', { type: 'date' })
@@ -687,7 +698,14 @@ export function mountUnifiedDesk({ runtime, getState, onPrepared }) {
       )
       if (t.due) {
         actionButton(dates, 'Cancel reminder', () => act('schedule'), 'light')
-        actionButton(a, 'Download reminder', ()=> downloadText(reminder(t.due),'follow-up.ics','text/calendar'),'light')
+        actionButton(a, 'Download reminder', ()=>{
+          try{
+            downloadText(reminder(t.due,t.reminder),'follow-up.ics','text/calendar')
+            statusEl.textContent='Calendar file prepared. Import it yourself. Check any earlier calendar copy if you reschedule or cancel.'
+          }catch{
+            statusEl.textContent='Cannot prepare this file. Cancel the reminder and save a new date.'
+          }
+        },'light')
       }
 
       const dlLabel = el(timing, 'label', 'Task deadline ')

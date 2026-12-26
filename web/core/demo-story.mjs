@@ -239,20 +239,25 @@ export function validateDay(day) {
   }
 }
 
-export function reminder(day) {
+export function reminder(day, event) {
   validateDay(day)
+  if(event!==undefined && (!event || typeof event.uid!=='string' || !/^[a-f0-9]{32}$/.test(event.uid)
+    || !Number.isSafeInteger(event.sequence) || event.sequence<0 || event.sequence>2147483647)){
+    throw Error('Save the reminder date again before exporting.')
+  }
   return [
     'BEGIN:VCALENDAR',
     'VERSION:2.0',
-    'PRODID:-//Mudichachu//Sample//EN',
+    'PRODID:-//Mudichachu//Desk//EN',
     'BEGIN:VEVENT',
-    'UID:' + crypto.randomUUID() + '@mudichachu.local',
+    'UID:' + (event?.uid || crypto.randomUUID()) + '@mudichachu.local',
+    'SEQUENCE:' + (event?.sequence ?? 0),
     'DTSTAMP:' + new Date().toISOString().replace(/[-:]/g, '').slice(0, 15) + 'Z',
     'DTSTART;VALUE=DATE:' + day.replaceAll('-', ''),
     'SUMMARY:Follow up on my request',
     'BEGIN:VALARM',
     'ACTION:DISPLAY',
-    'DESCRIPTION:Check for a reply',
+    'DESCRIPTION:Review my next step',
     'TRIGGER:PT9H',
     'END:VALARM',
     'END:VEVENT',

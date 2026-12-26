@@ -207,6 +207,10 @@ div#taskDesk{background:white;border:1px solid var(--line);border-radius:24px;pa
 .mc-focus button{flex:none}
 .mc-offer{display:flex;align-items:center;gap:12px;justify-content:space-between;padding:10px 14px;margin-top:14px;border-radius:12px;background:var(--mint);font:600 .94rem/1.55 var(--sans)}
 #taskDesk .mc-offer button{flex:none}
+#taskDesk .mc-offer strong{font-size:1.05rem}
+#taskDesk .mc-reason{margin:0;border:0;padding:0}
+#taskDesk .mc-reason summary{font-size:.9rem;min-height:32px;padding:4px 0;color:var(--green);cursor:pointer}
+#taskDesk .mc-reason[open] summary{margin-bottom:4px}
 #taskDesk small:empty{display:none}
 #taskDesk :is(button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,summary:focus-visible){outline:3px solid #885116;outline-offset:3px}
 dialog.mc-visit{width:min(92vw,530px);max-height:90dvh;overscroll-behavior:contain;overflow-wrap:anywhere;margin:auto;border:1px solid var(--line);border-radius:22px;padding:clamp(16px,3vw,30px);color:var(--ink);background:var(--paper);box-shadow:0 24px 90px #0c302763;font:550 1rem/1.6 var(--sans)}

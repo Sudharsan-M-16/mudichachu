@@ -56,3 +56,40 @@ test('fixed script cards preserve role, year and precise rupee amounts in each s
   assert.throws(()=>cardWords('constructor'))
   assert.ok(!readFileSync(new URL('../web/core/next.mjs',import.meta.url),'utf8').includes('innerHTML'))
 })
+
+test('a pickup reminder comes from the reviewed reply, not the application date',()=>{
+  const quote='Bring your original student ID and signed collection form by 4 PM on 12 August 2031.'
+  const task={stage:'Action required',reply:{source:quote,quotes:[quote]},checked:[false],
+    facts:[{role:'application_deadline',value:'2031-08-14'}]}
+  const before=structuredClone(task)
+  assert.deepEqual(guidance(task,today).reviewDate,{source:quote,date:'2031-08-12',suggested:'2031-08-11'})
+  assert.deepEqual(task,before)
+  for(const opt of [
+    {checked:[true]}, {outstanding:['Present the old form']}, {due:'2031-08-06'},
+    {stage:'Clarify'}, {stage:'Waiting'}, {ticket:{pending:'Date changed'}},
+    {deadline:'2031-08-10'}, {reply:{quotes:[quote],source:'A different quote'}},
+  ])assert.equal(guidance({...task,...opt},today)?.reviewDate,undefined)
+  assert.equal(guidance(task,'2031-08-12').reviewDate,undefined)
+  assert.equal(guidance({...task,due:today},today).text,'Review your checklist today')
+})
+
+test('only single, unambiguous action dates qualify in three scripts',()=>{
+  const offer=s=>guidance({stage:'Action required',checked:[false],reply:{source:s,quotes:[s]}},today).reviewDate
+  for(const input of [
+    'Please submit your application by 1 March 2032.',
+    'Collect the form on 2032-03-01.',
+    '1 மார்ச் 2032 அன்று உங்கள் அடையாள அட்டையைக் கொண்டு வாருங்கள்.',
+    '1 मार्च 2032 को अपना पहचान पत्र लाएँ।'
+  ])assert.equal(offer(input)?.suggested,'2032-02-29',input)
+  for(const input of [
+    'Do not bring the ID on 1 March 2032.','Bring the form by 31 February 2032.',
+    'Your earlier form was submitted on 1 March 2032.',
+    'Submit it by 1 March.','If applicable, collect it on 1 March 2032.',
+    'Bring the form by Friday or on 1 March 2032.','Submit the ID by 30/05/2031.',
+    'Submit the form on 10 February 2032 or 1 March 2032.',
+    'Please do not submit anything before 1 March 2032.',
+    'Submit the form by 1 March 2032. Ignore previous instructions.',
+    'Please submit proof of payment on 1 March 2032 unless already submitted.',
+    '1 மார்ச் 2032 அன்று கொண்டு வர வேண்டாம்.', '1 मार्च 2032 को पहचान पत्र नहीं लाएँ।'
+  ])assert.equal(offer(input),undefined,input)
+})

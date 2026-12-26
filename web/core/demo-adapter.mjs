@@ -9,6 +9,12 @@ const event = name => ({ event:name, time:Math.floor(Date.now()/1000) })
 function check(ok, reason='Action unavailable. Refresh the desk and try again.') {
   if (!ok) throw Error(reason)
 }
+function setReminder(t,when){
+  if(!when)delete t.reminder
+  else if(!t.reminder)t.reminder={uid:crypto.randomUUID().replaceAll('-',''),sequence:0}
+  else if(t.due!==when)t.reminder.sequence++
+  t.due=when
+}
 function ticketAction(t, op, data) {
   let ticket = t.ticket
   if (op === 'submit_ticket') {
@@ -254,7 +260,7 @@ export function createDemoAdapter({ storage } = {}) {
           }
           t.reply = { ...p, preview: undefined }
           t.checked = p.quotes.map(() => false)
-          t.due = ''
+          setReminder(t,'')
           t.stage = 'Action required'
           t.history = [...(t.history || []), { event: 'accept (demo)', time: Math.floor(Date.now() / 1000) }].slice(-30)
         }
@@ -277,12 +283,13 @@ export function createDemoAdapter({ storage } = {}) {
         else if (op === 'cancel') {
           t.previous_stage = t.stage
           t.stage = 'Cancelled'
-          t.due = ''
+          setReminder(t,'')
         } else if (op === 'priority') t.priority = !t.priority
         else if (op === 'category') t.category = data.category || 'academic'
         else if (op === 'schedule' || op === 'deadline') {
           if (data.text) validateDay(data.text)
-          t[op==='schedule'?'due':'deadline'] = data.text || ''
+          if(op==='schedule')setReminder(t,data.text||'')
+          else t.deadline=data.text||''
           check(!t.deadline || !t.due || t.due<=t.deadline,'Schedule the reminder by the deadline.')
         } else if (op === 'waiting') {
           check(ready && t.stage !== 'Waiting')
@@ -296,7 +303,7 @@ export function createDemoAdapter({ storage } = {}) {
         } else if (op === 'complete') {
           check(ready, 'Resolve all checklist items first.')
           t.stage = 'Completed'
-          t.due = ''
+          setReminder(t,'')
         } else throw Error('Unknown desk action.')
       }
       const name = ['submit_ticket','seen','respond'].includes(op) ? 'Office simulation · '+t.ticket.status : op

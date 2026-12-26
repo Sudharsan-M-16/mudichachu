@@ -118,3 +118,37 @@ def test_desk_export_priority_category_and_suppression(tmp_path):
     assert exported["schema_version"] == 1 and exported["count"] == 1
     assert exported["items"][0]["category"] == "hr"
     assert exported["items"][0]["priority"] is False
+
+
+def test_saved_approval_is_not_a_new_claim_of_sending():
+    import time
+
+    from app.tasks import follow_up_status
+
+    now = int(time.time())
+    task = {
+        "stage": "Waiting",
+        "history": [
+            {"event": "waiting", "time": now - 172800},
+            {"event": "saved approved response", "time": now},
+        ],
+    }
+    assert follow_up_status(task)["state"] == "ready"
+    task["history"].append({"event": "waiting", "time": now})
+    assert follow_up_status(task)["state"] == "recently_sent"
+
+
+def test_calendar_changes_preserve_uid_cancel_and_replace(tmp_path):
+    c = connect(tmp_path / "events.db")
+    post(c, "add", text="Private invoice subject")
+    first = post(c, "schedule", 1, index=0, text="2030-05-17")["items"][0]["reminder"]
+    assert first["sequence"] == 0 and len(first["uid"]) == 32
+    same = post(c, "schedule", 2, index=0, text="2030-05-17")["items"][0]
+    assert first == same["reminder"]
+    updated = post(c, "schedule", 3, index=0, text="2030-05-16")["items"][0]
+    assert updated["reminder"] == {"uid": first["uid"], "sequence": 1}
+    post(c, "schedule", 3, index=0, text="2030-05-18", status=409)
+    assert "reminder" not in post(c, "schedule", 4, index=0)["items"][0]
+    fresh = post(c, "schedule", 5, index=0, text="2030-05-18")["items"][0]
+    assert first["uid"] != fresh["reminder"]["uid"]
+    assert "reminder" not in post(c, "complete", 6, index=0)["items"][0]

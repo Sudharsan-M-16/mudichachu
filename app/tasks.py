@@ -148,13 +148,13 @@ def follow_up_status(task, today=None):
         recent = [
             e
             for e in task.get("history", [])
-            if e.get("event") in ("waiting", "saved approved response")
+            if e.get("event") == "waiting"
         ]
         if recent and time.time() - recent[-1].get("time", 0) < 86400:
             return {
                 "state": "recently_sent",
                 "suppressed": True,
-                "reason": "Follow-up suppressed within 24 hours of sending",
+                "reason": "You marked this as sent within the last 24 hours",
             }
     return {
         "state": "ready",
@@ -318,6 +318,17 @@ def save_first(items, task, state):
     )
 
 
+def set_reminder(task, when):
+    """Calendar downloads of a saved reminder share an opaque iCalendar UID."""
+    if not when:
+        task.pop("reminder", None)
+    elif "reminder" not in task:
+        task["reminder"] = {"uid": secrets.token_hex(16), "sequence": 0}
+    elif task["due"] != when:
+        task["reminder"]["sequence"] += 1
+    task["due"] = when
+
+
 def update(items, b, state, proposal, account=None):
     if b.op == "add":
         items.append(item(b.text, b.category or "academic", bool(b.priority)))
@@ -386,7 +397,8 @@ def update(items, b, state, proposal, account=None):
             office(task, b)
             event = "Office simulation · " + task["ticket"]["status"]
         elif b.op == "cancel":
-            task.update(previous_stage=task["stage"], stage="Cancelled", due="")
+            task.update(previous_stage=task["stage"], stage="Cancelled")
+            set_reminder(task, "")
         elif b.op == "reopen":
             pass
         elif b.op == "priority":
@@ -396,7 +408,10 @@ def update(items, b, state, proposal, account=None):
             task["category"] = b.category
         elif b.op in ("schedule", "deadline"):
             require(not b.text or date.fromisoformat(b.text).isoformat() == b.text)
-            task["due" if b.op == "schedule" else "deadline"] = b.text
+            if b.op == "schedule":
+                set_reminder(task, b.text)
+            else:
+                task["deadline"] = b.text
             require(
                 not (task["due"] and task.get("deadline"))
                 or task["due"] <= task["deadline"]
@@ -427,7 +442,8 @@ def update(items, b, state, proposal, account=None):
                 and not task.get("outstanding")
                 and all(task.get("checked", []))
             )
-            task.update(stage="Completed", due="")
+            task.update(stage="Completed")
+            set_reminder(task, "")
         elif b.op == "accept":
             if pending and proposal["source"] == pending:
                 task["ticket"]["pending"] = ""
@@ -447,9 +463,9 @@ def update(items, b, state, proposal, account=None):
                 )
                 require(len(task["outstanding"]) <= 36)
                 task["prior"] = (task.get("prior", []) + [task["reply"]])[-4:]
+            set_reminder(task, "")
             task.update(
                 stage=stage,
-                due="",
                 reply=proposal,
                 checked=[False] * len(proposal["quotes"]),
             )
