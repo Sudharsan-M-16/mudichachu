@@ -295,6 +295,29 @@ def student_ticket(task, b, account):
     ticket["events"].append(event)
 
 
+def save_first(items, task, state):
+    """Promote a capture in place. Keep its evidence, planning details and history private."""
+    require(not task.get("body") and not task.get("reply") and not task.get("ticket"))
+    require(not any(i.get("digest") == state["digest"] for i in items))
+    task.update(
+        text=state["subject"],
+        body=state["body"],
+        stage="Open",
+        recipient=state["recipient"],
+        workflow=state["workflow"],
+        digest=state["digest"],
+        facts=[
+            {k: f[k] for k in ("role", "value", "line", "quote", "kind", "label")}
+            for f in state["items"]
+            if f.get("role")
+        ],
+        history=(
+            task["history"]
+            + [{"event": "Saved approved request", "time": int(time.time())}]
+        )[-30:],
+    )
+
+
 def update(items, b, state, proposal, account=None):
     if b.op == "add":
         items.append(item(b.text, b.category or "academic", bool(b.priority)))
@@ -306,6 +329,10 @@ def update(items, b, state, proposal, account=None):
                 raise Conflict()
             task = items[link["index"]]
             require(task["stage"] not in CLOSED)
+            if link.get("first"):
+                task["captured_title"] = task["text"]
+                save_first(items, task, state)
+                return
             messages = task.setdefault("messages", [])
             require(
                 len(messages) < 10
@@ -319,31 +346,10 @@ def update(items, b, state, proposal, account=None):
                 + [{"event": "saved approved response", "time": int(time.time())}]
             )[-30:]
             return
-        require(not any(i.get("digest") == b.digest for i in items))
-        items.append(
-            {
-                **item(state["subject"]),
-                "history": [
-                    {"event": "Saved approved request", "time": int(time.time())}
-                ],
-                "body": state["body"],
-                "recipient": state["recipient"],
-                "workflow": state["workflow"],
-                "digest": b.digest,
-                "facts": [
-                    {
-                        "role": f["role"],
-                        "value": f["value"],
-                        "line": f["line"],
-                        "quote": f["quote"],
-                        "kind": f["kind"],
-                        "label": f["label"],
-                    }
-                    for f in state["items"]
-                    if f.get("role")
-                ],
-            }
-        )
+        fresh = item(state["subject"])
+        fresh["history"] = []
+        save_first(items, fresh, state)
+        items.append(fresh)
     elif b.op == "accept" and not proposal:
         raise Conflict()
     elif b.op == "accept" and proposal["index"] is None:
@@ -515,15 +521,24 @@ def register(app, provider, path, clock, prepare):
                 if b.version != version:
                     raise Conflict()
                 v.proposal = None
-                if b.op == "prepare":
+                if b.op in ("prepare", "begin"):
                     if b.revision != v.state["revision"]:
                         raise Conflict()
                     require(b.index is not None and b.index < len(items))
                     task = items[b.index]
                     require(task["stage"] not in CLOSED)
-                    v.state = prepare(
-                        v.state, task, {"version": version, "index": b.index}
-                    )
+                    link = {"version": version, "index": b.index}
+                    if b.op == "begin":
+                        require(
+                            task["stage"] in ("Open", "Clarify")
+                            and not task.get("body")
+                            and not task.get("ticket")
+                            and not task.get("reply")
+                            and not task.get("messages")
+                        )
+                        link["first"] = True
+                    v.state = prepare(v.state, task, link)
+                    v.notice_preview = None
                     v.desk_binding = owner
                 elif b.op in ("plan", "suggest", "lines"):
                     require(b.text.strip())
@@ -588,7 +603,7 @@ def register(app, provider, path, clock, prepare):
                         )
                     version, items = store(path, owner, version, items, account=account)
                     if b.op == "save" and "linked" in v.state:
-                        v.state["linked"]["version"] = version
+                        v.state["linked"].update(version=version, saved=b.digest)
             decorated = [
                 {**entry, "follow_up": follow_up_status(entry)}
                 if isinstance(entry, dict)

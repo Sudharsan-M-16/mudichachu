@@ -83,7 +83,7 @@ details{margin-top:0;border:none;padding:0}
 summary{display:flex;align-items:center;justify-content:center;gap:10px;margin:0;padding:12px}
 summary::-webkit-details-marker{display:none}
 summary:after{content:"+";margin-left:auto}
-[open] summary:after{content:"−"}
+details[open]>summary:after{content:"−"}
 #mic{color:var(--green)}
 #sendAudio{background:var(--green);color:white}
 @media(max-width:850px){

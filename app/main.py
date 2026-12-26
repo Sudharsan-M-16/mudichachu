@@ -481,7 +481,11 @@ async def apply(s, a, b, provider, current):
             )
             s["approved"] = True
         elif a == "nudge":
-            require(s["approved"] and not s.get("nudge"))
+            require(
+                s["approved"]
+                and not s.get("nudge")
+                and not s.get("linked", {}).get("first")
+            )
             greeting = (
                 "Dear Professor,"
                 if s["recipient"] == "professor"
@@ -522,6 +526,16 @@ async def apply(s, a, b, provider, current):
 def prepare_task(old, task, link):
     """Reconstruct reviewable fact lines, never restore approval or readback."""
     s = initial()
+    if link.get("first"):
+        # The operator can revise this one span before interpretation. Never send
+        # the whole plan (which can include other people or rejected tasks).
+        s.update(
+            nonce=old["nonce"],
+            revision=old["revision"] + 1,
+            linked=link,
+            captured=task.get("evidence") or task["text"],
+        )
+        return s
     reply = task.get("reply")
     responding = bool(reply and task["stage"] != "Waiting")
     recipient = task.get("recipient")

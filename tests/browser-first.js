@@ -1,0 +1,37 @@
+async page=>{
+  // Fictional text mode. A selected intention keeps its place when approved.
+  const errors=[]
+  page.on('pageerror',e=>errors.push(e.message))
+  const btn=(root,name)=>root.getByRole('button',{name,exact:true})
+  const wait=async (node)=>node.waitFor({timeout:3500})
+  const at=id=>page.locator('#'+id)
+  const request='Please follow up with the office about my submitted reimbursement claim for ₹3,900.'
+  await page.setViewportSize({width:360,height:810})
+  await at('openDesk').click()
+  await at('capture').fill(request+'\nReturn the lab book.')
+  await at('taskLines').click()
+  await page.getByLabel('Task name 1').fill('Workshop travel')
+  await btn(page,'Confirm and save').click()
+  await btn(at('saved-0'),'Write first request').click({timeout:3500})
+  await wait(page.getByText('Request from My Desk'))
+  await page.reload()
+  await wait(at('source'))
+  if(await at('source').inputValue()!==request)throw Error('Other intention leaked or lost on reload')
+  await at('extract').click()
+  await at('confirm').click()
+  await wait(at('reviewed'))
+  await at('reviewed').check()
+  await at('approve').click()
+  await btn(page,'Save approval to this task').click({timeout:3500})
+  await wait(at('saved-0').getByText('Saved as · Workshop travel'))
+  if(await at('tasks').locator('article').count()!==2)throw Error('Created duplicate task')
+  await wait(at('saved-1').getByRole('heading',{name:'Return the lab book.'}))
+  await wait(btn(at('saved-0'),'Submit to simulated office →'))
+  if(await at('saved-1').getByText('Approved snapshot').count())throw Error('Wrong row')
+  await page.reload()
+  await wait(btn(page,'Saved to My Desk'))
+  if(!await at('track').isDisabled())throw Error('Duplicate save enabled')
+  if(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth))throw Error('overflow')
+  if(errors.length)throw Error(errors.join(','))
+  return 'PASS 360px two intentions, selected capture, reload, protected request and in-place approval'
+}

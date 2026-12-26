@@ -7,6 +7,7 @@ async page=>{
   await page.getByRole('button',{name:'Confirm and save'}).click({timeout:3500})
   const task=page.locator('#tasks article').first()
   for(const [text,status] of [['Send it soon','Clarify'],['Bring ID and form by 4 PM','Action required']]){
+    await task.locator('summary').filter({hasText:/Paste a reply|Add another reply/}).click()
     await task.locator('textarea').fill(text)
     await task.getByText('Share reply with Sarvam for analysis').click()
     await page.locator('#proposal [lang=ta]').waitFor({timeout:3500})

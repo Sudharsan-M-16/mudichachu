@@ -235,3 +235,20 @@ dialog.mc-visit{width:min(92vw,530px);max-height:90dvh;overscroll-behavior:conta
  #taskDesk :is(.mc-focus,.mc-offer){flex-direction:column;align-items:stretch;gap:8px;padding:14px}
  #taskDesk :is(.mc-focus,.mc-offer) button{margin:0;width:100%}
 }
+
+/* Keep the action and its source together across the two desk adapters. */
+#taskDesk .mc-progress-head{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:6px;margin-top:20px}
+#taskDesk .mc-progress-head strong{font:550 1.42rem/1.25 var(--display);letter-spacing:-.02em}
+#taskDesk .mc-progress-head span{font:750 .9rem/1.5 var(--sans);font-variant-numeric:tabular-nums;color:var(--green)}
+#taskDesk progress{display:block;width:100%;appearance:none;height:6px;border:0;border-radius:12px;overflow:hidden;margin:12px 0 6px;background:var(--line);accent-color:var(--green)}
+#taskDesk progress::-webkit-progress-bar{background:var(--line)}
+#taskDesk progress::-webkit-progress-value{background:var(--green);border-radius:12px}
+#taskDesk progress::-moz-progress-bar{background:var(--green)}
+#taskDesk article>details{border:0;border-top:1px solid var(--line);padding:0;margin:8px 0 0}
+#taskDesk article>details>summary{background:none;display:flex;justify-content:space-between;padding:11px 2px;margin:0;gap:10px;color:var(--green);font:700 .94rem/1.45 var(--sans);list-style:none;cursor:pointer;min-height:44px}
+#taskDesk article>details>summary::-webkit-details-marker{display:none}
+#taskDesk article>details>summary::after{content:"+"}
+#taskDesk article>details[open]>summary::after{content:"−"}
+#taskDesk article>details>summary:hover{text-decoration:underline;text-underline-offset:4px}
+#taskDesk article>details[open]{padding-bottom:14px}
+#taskDesk article .mc-step:focus-within{outline:2px solid var(--green);outline-offset:1px}

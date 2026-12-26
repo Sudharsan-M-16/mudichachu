@@ -134,10 +134,12 @@ function render(){
   })
   $('desk').classList.toggle('final',final)
   show('request',start)
+  show('examples',s.mode==='offline'&&!s.linked)
+  $('sourceLabel').textContent=s.linked?.first?'Request from My Desk':'Your request'
   show('guide',start)
   show('review',final)
   show('evidence',!start)
-  $('sourceLabel').textContent=s.stage==='clarify'?'Add the answer to your request':'Your request'
+  if(s.stage==='clarify')$('sourceLabel').textContent='Add the answer to your request'
   highlightNumbers()
   $('question').textContent=s.stage==='unsupported'?'Use an office follow-up or a request to a professor. In offline mode, choose a fictional example.':s.question||''
   $('intent').textContent=(s.recipient||'')+' · '+s.workflow
@@ -247,8 +249,12 @@ function render(){
     if(!blocked)translation($('translationOut'),s.body,activeRuntime,'draft')
     show('finish',s.approved)
     show('copy',s.approved)
-    show('nudge',!s.nudge)
-    show('nudgeHelp',!s.nudge)
+    const first=!!s.linked?.first
+    const saved=!!s.linked?.saved && (first || s.linked.saved===s.digest)
+    $('track').disabled=saved
+    $('track').textContent=saved?'Saved to My Desk':first?'Save approval to this task':s.linked?'Save response to this task':'Save approved snapshot to My Desk'
+    show('nudge',!s.nudge&&!first)
+    show('nudgeHelp',!s.nudge&&!first)
     $('delivery').textContent=''
     $('when').value=''
     $('finish').querySelector('details').open=false
@@ -475,8 +481,14 @@ async function init(){
         throw Error('The workspace changed. Reload before continuing.')
       }
       s=next
+      clearPage?.()
+      $('noticeLine').value=''
+      $('source').value=s.captured||''
       render()
-      say('Linked draft opened for fresh review.')
+      if(s.linked?.first){
+        say('Only this task was copied here. Check any shared details before continuing.')
+        $('source').focus()
+      }else say('Linked draft opened for fresh review.')
     })
     activeRuntime=mounted.runtime
     $('noticeLab').hidden=$('workflowDrawer').hidden=$('capDrawer').hidden=false
@@ -528,7 +540,7 @@ async function init(){
   }
   if(location.protocol==='https:')$('privacy').append(' Use fictional details. Your session ends after 30 minutes or a server restart.')
   $('reset').disabled=$('extract').disabled=false
-  $('source').value=s.sources.findLast(x=>x.kind==='typed'||x.kind==='transcript')?.text??(offline?s.example:'')
+  $('source').value=s.sources.findLast(x=>x.kind==='typed'||x.kind==='transcript')?.text??s.captured??(offline?s.example:'')
   render()
 }
 init().catch(()=>say('Could not load. Check the local server and reload.'))

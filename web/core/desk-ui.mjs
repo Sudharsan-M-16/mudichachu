@@ -368,10 +368,10 @@ export function mountUnifiedDesk({ runtime, getState, onPrepared }) {
       const result = await runtime.taskCommand(op, data, version)
       const before = version
       version = result.version ?? version
-      if (op === 'prepare' && onPrepared) {
+      if (['prepare','begin'].includes(op) && onPrepared) {
         currentProposal = null
         await onPrepared(result)
-        statusEl.textContent = 'Linked draft opened in the editor for fresh review.'
+        statusEl.textContent = op==='begin'?'Task opened for review.':'Linked draft opened in the editor for fresh review.'
         return
       }
       lastItems = result.items || []
@@ -419,6 +419,7 @@ export function mountUnifiedDesk({ runtime, getState, onPrepared }) {
             fields.push(()=>keep.checked ? title.value : null)
           }
         }
+        if (p.index === null) el(preview,'small','Each saved task keeps the full request as private context, including words you leave out here.')
         if (p.index !== null) {
           el(
             preview,
@@ -429,9 +430,9 @@ export function mountUnifiedDesk({ runtime, getState, onPrepared }) {
         actionButton(preview, 'Confirm and save', () => call('accept', { preview: p.preview, ...(fields.length ? {choices:fields.map(f=>f())} : {}) }))
         actionButton(preview, 'Discard proposal', () => call('discard'))
       }
-      if (op !== 'list') statusEl.scrollIntoView({ block: 'nearest' })
+      if (!['list','check','complete','resolve','priority','schedule','deadline'].includes(op)) statusEl.scrollIntoView({ block: 'nearest' })
       if (p) preview.scrollIntoView({block:'center'})
-      if (['save','snapshot','add'].includes(op)) showTask(lastItems.length-1)
+      if (['save','snapshot','add'].includes(op)) showTask((op==='save' ? getState().linked?.index : null) ?? (lastItems.length-1))
       return true
     } catch (error) {
       statusEl.textContent = error.message
@@ -444,7 +445,7 @@ export function mountUnifiedDesk({ runtime, getState, onPrepared }) {
   }
 
   function matchesFilter(t) {
-    if (searchQuery && !String(t.text || '').toLowerCase().includes(searchQuery)) return false
+    if (searchQuery && ![t.text,t.captured_title].some(text=>text?.toLowerCase().includes(searchQuery))) return false
     if (activeFilter === 'archived') return Boolean(t.archived)
     if (t.archived) return false
     if (activeFilter === 'all') return true
@@ -493,7 +494,19 @@ export function mountUnifiedDesk({ runtime, getState, onPrepared }) {
 
   function renderCard(t, index) {
     const a = el(list, 'article','',{id:'saved-'+index,tabindex:'-1'})
-    const act = (op, data = {}) => call(op, { index, ...data })
+    const act = async (op, data = {}) => {
+      if(!await call(op, { index, ...data }))return
+      // Rendering replaces the old inputs. Keep keyboard users on the same step.
+      if(['check','resolve','complete','reopen','priority','schedule','deadline'].includes(op)){
+        const card=get('saved-'+index)
+        const target=(op==='check' && card?.querySelectorAll('.mc-step input')[data.part]) || card
+        if(target){
+          target.focus({preventScroll:true})
+          if(op==='check')target.scrollIntoView({block:'nearest'})
+          else target.scrollIntoView({block:'start'})
+        }else get('taskCategoryFilter')?.focus()
+      }
+    }
     const meta = el(a, 'div', '', { className: 'mc-meta-row' })
     badge(meta, note(t), t.stage === 'Completed' ? '' : t.stage === 'Clarify' ? 'warn' : 'muted')
     badge(meta, CATEGORY_LABELS[t.category || 'academic'] || t.category, 'muted')
@@ -506,6 +519,7 @@ export function mountUnifiedDesk({ runtime, getState, onPrepared }) {
 
     el(a, 'h3', t.text)
 
+    if (t.captured_title && t.captured_title!==t.text) el(a,'small','Saved as · '+t.captured_title)
     if (t.evidence) el(a,'small','Original words · '+t.evidence)
     if (t.context?.clarify) el(a,'p','Clarify this request before acting.')
     if (t.context?.depends_on) el(a,'p','Check first · '+t.context.depends_on)
@@ -530,6 +544,21 @@ export function mountUnifiedDesk({ runtime, getState, onPrepared }) {
     }
 
     const done = !active(t)
+    const firstRequest = !demo && !done && !t.body && !t.reply && !t.ticket &&
+      !t.messages?.length && ['Open','Clarify'].includes(t.stage)
+    function openEditor(op) {
+      const s=getState()
+      const source=get('source')?.value.trim()
+      const custom=source && (live || !s.examples?.includes(source))
+      if (s.notice_review) {
+        get('noticeGate').scrollIntoView({block:'center'})
+        statusEl.textContent='Resolve or set aside the current notice first.'
+        return
+      }
+      if ((s.stage!=='input' || custom) && !confirm('Replace the current editor contents? Saved tasks will stay on your desk.')) return
+      call(op,{index,revision:s.revision})
+    }
+    if(firstRequest)actionButton(a,'Write first request',()=>openEditor('begin'),'primary')
     function share(label, op, snapshot) {
       const panel=el(a,'div','',{className:'desk-note',hidden:true})
       el(panel,'strong',snapshot.subject||snapshot.text)
@@ -555,6 +584,7 @@ export function mountUnifiedDesk({ runtime, getState, onPrepared }) {
         el(a,'blockquote',ticket.pending)
         runtime.readIn?.(a,ticket.pending,'reply')
         actionButton(a,'Review office checklist',()=>act('suggest',{text:ticket.pending}))
+        if(live)actionButton(a,'Share reply with Sarvam for analysis',()=>act('suggest',{ai:true,text:ticket.pending}),'light')
       } else if (account && !done) {
         const last=t.messages?.at(-1)
         if (ticket.status==='needs information') {
@@ -582,8 +612,15 @@ export function mountUnifiedDesk({ runtime, getState, onPrepared }) {
     }
 
     if (t.reply) {
-      el(a, 'p', 'Reply · ' + t.reply.kind)
-      el(a, 'blockquote', t.reply.source)
+      const line=el(a,'div','',{className:'mc-progress-head'})
+      el(line,'strong',t.stage==='Clarify'?'Needs clarification':'Your checklist')
+      const total=t.reply.quotes.length
+      const checked=t.checked.filter(Boolean).length
+      el(line,'span',checked+' of '+total+' done')
+      el(a,'progress','',{max:total,value:checked,'aria-label':'Checklist progress'})
+      const source=el(a,'details')
+      el(source,'summary','Original reply · '+t.reply.kind)
+      el(source,'blockquote',t.reply.source)
       if (t.reply.translation_failed) el(a,'small','Tamil summary withheld. Check the original reply.')
       runtime.readIn?.(a,t.reply.source,'reply')
       if (t.reply.tamil) el(a, 'p', t.reply.tamil, { lang: 'ta' })
@@ -622,13 +659,17 @@ export function mountUnifiedDesk({ runtime, getState, onPrepared }) {
         const offer=el(a,'div','',{className:'mc-offer'})
         el(offer,'span','Suggested check · '+hint.suggested+' · one day before the deadline')
         actionButton(offer,'Review date',()=>{
+          dates.open=true
           date.value=hint.suggested
           hintText.textContent='Check the date, then save the reminder. No calendar event has been added.'
           date.focus()
         },'light')
       }
-      const hintText=el(a,'small','',{role:'status'})
-      const timing = el(a,'div','',{className:'mc-timing'})
+      const dates=el(a,'details','',{className:'mc-disclosure'})
+      el(dates,'summary',t.due?'Change reminder or deadline':'Set a reminder or deadline')
+      dates.open=t.stage==='Waiting' && !t.ticket?.pending && !t.due
+      const hintText=el(dates,'small','',{role:'status'})
+      const timing = el(dates,'div','',{className:'mc-timing'})
       const dateLabel = el(timing, 'label', 'Check again on ')
       const date = el(dateLabel, 'input', '', { type: 'date' })
       date.value = t.due || ''
@@ -636,7 +677,7 @@ export function mountUnifiedDesk({ runtime, getState, onPrepared }) {
         date.value ? act('schedule', { text: date.value }) : date.focus(),
       )
       if (t.due) {
-        actionButton(a, 'Cancel reminder', () => act('schedule'), 'light')
+        actionButton(dates, 'Cancel reminder', () => act('schedule'), 'light')
         actionButton(a, 'Download reminder', ()=> downloadText(reminder(t.due),'follow-up.ics','text/calendar'),'light')
       }
 
@@ -645,12 +686,11 @@ export function mountUnifiedDesk({ runtime, getState, onPrepared }) {
       dl.value = t.deadline || ''
       actionButton(timing, 'Save deadline', () => act('deadline', { text: dl.value || '' }), 'light')
 
-      actionButton(a, t.priority ? 'Remove priority' : 'Set priority', () => act('priority'), 'light')
-      if (runtime.mode !== 'demo' && !t.ticket?.pending) {
+      if (!demo && !firstRequest && !t.ticket?.pending) {
         actionButton(
           a,
           t.reply && t.stage !== 'Waiting' ? 'Open response draft' : 'Open follow-up draft',
-          () => call('prepare', { index, revision: getState().revision }),
+          () => openEditor('prepare'),
           'light',
         )
       }
@@ -661,18 +701,18 @@ export function mountUnifiedDesk({ runtime, getState, onPrepared }) {
         el(follow, 'p', 'Could you please update me on my earlier request regarding “' + t.text + '”?')
         el(follow, 'small', 'Suggestion only. Review in the request editor before sending.')
       }
-      const replyLabel = el(a, 'label', t.ticket?.pending?'Office reply · original wording':'Office reply · one line per manual step')
-      const reply = el(replyLabel, 'textarea', '', { maxlength: '1200' })
-      reply.value = t.ticket?.pending || drafts.get('reply'+index) || ''
-      reply.readOnly=Boolean(t.ticket?.pending)
-      reply.oninput = ()=>drafts.set('reply'+index,reply.value)
-      if (!t.ticket?.pending) actionButton(a, 'Preview manual checklist', () => act('suggest', { text: reply.value }))
-      if (live) {
-        actionButton(a, 'Share reply with Sarvam for analysis', () =>
-          act('suggest', { ai: true, text: reply.value }),
-        )
+      if(!t.ticket?.pending){
+        const form=el(a,'details','',{className:'mc-disclosure'})
+        el(form,'summary',t.reply?'Add another reply':'Paste a reply')
+        form.open=(t.stage==='Waiting' && !t.ticket) || drafts.has('reply'+index)
+        const replyLabel = el(form, 'label', 'Office reply · one line per manual step')
+        const reply = el(replyLabel, 'textarea', '', {maxlength:1200,rows:3})
+        reply.value = drafts.get('reply'+index) || ''
+        reply.oninput = ()=>drafts.set('reply'+index,reply.value)
+        const suggest=ai=>reply.value.trim()?act('suggest',{ai,text:reply.value}):reply.focus()
+        actionButton(form,'Preview manual checklist',()=>suggest(false),'light')
+        if(live) actionButton(form,'Share reply with Sarvam for analysis',()=>suggest(true))
       }
-      actionButton(a,'Cancel task',()=>{ if(confirm('Cancel this task and clear its reminder?')) act('cancel') },'light')
       const officeClosed = !account || !t.ticket || ['resolved','rejected'].includes(t.ticket.status)
       if (ready && officeClosed) actionButton(a, 'Complete task', () => act('complete'))
     } else {
@@ -688,7 +728,13 @@ export function mountUnifiedDesk({ runtime, getState, onPrepared }) {
       }
       for (const reply of t.prior || []) el(history, 'blockquote', reply.source)
     }
-    actionButton(a, 'Delete task', () => {
+    const manage=el(a,'details','',{className:'mc-disclosure'})
+    el(manage,'summary','Manage task')
+    if(!done){
+      actionButton(manage,t.priority?'Remove priority':'Set priority',()=>act('priority'),'light')
+      actionButton(manage,'Cancel task',()=>{if(confirm('Cancel this task and clear its reminder?'))act('cancel')},'light')
+    }
+    actionButton(manage, 'Delete task', () => {
       if (confirm(account && t.ticket ? 'Delete this task and remove the office record?' : 'Delete this saved task?')) act('delete')
     },'mc-remove')
   }
@@ -724,8 +770,12 @@ export function mountUnifiedDesk({ runtime, getState, onPrepared }) {
       const digest = getState().digest
       desk.open = true
       await call('list')
-      if (getState().approved && digest === getState().digest) await call('save', { digest })
-      desk.scrollIntoView()
+      if (getState().approved && digest === getState().digest && await call('save', { digest })) {
+        track.disabled = true
+        track.textContent = 'Saved to My Desk'
+        statusEl.textContent = 'Saved to My Desk. No message sent.'
+      }
+      desk.scrollIntoView({block:'nearest'})
     }
   }
   const erase = get('eraseTasks')
