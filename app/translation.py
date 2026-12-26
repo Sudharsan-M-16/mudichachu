@@ -1,9 +1,10 @@
 """Mayura translation contract with strict placeholder masking and Hindi support."""
 
 import re
+import unicodedata
 from typing import Any
 
-from .domain import VALUE, explicit_value, require
+from .domain import VALUE, explicit_value, frames, require
 
 SUPPORTED_LANGS = (
     "ta-IN",
@@ -60,7 +61,10 @@ NEGATIONS = {
 NEGATIVE_SOURCE = re.compile(
     r"\b(?:not|never|no|without|cannot)\b|n['’]t\b", re.IGNORECASE
 )
-CONDITIONS = re.compile(r"\b(?:unless|except|only if|provided that)\b", re.IGNORECASE)
+CONDITIONS = re.compile(
+    r"\b(?:if|unless|except|provided that|subject to|only when|otherwise)\b",
+    re.IGNORECASE,
+)
 
 
 def check_polarity(source, translation, language):
@@ -91,6 +95,46 @@ LABELLED = re.compile(
 CLOCK = re.compile(r"\b(\d{1,2})(?::(\d{2}))?\s*(am|pm)\b", re.IGNORECASE)
 
 
+def locked_sentence(line):
+    """Keep server-rendered sentences together so a date cannot acquire a new role."""
+    for role, (pattern, _) in frames.items():
+        left, right = pattern.split("{}")
+        if line.startswith(left) and line.endswith(right):
+            raw = line[len(left) : len(line) - len(right)]
+            return bool(VALUE.fullmatch(raw)) and (
+                isinstance(explicit_value(raw), int) == (role == "amount")
+            )
+    return False
+
+
+# These cues are for the reader. Presence of vocabulary is never proof of meaning.
+REVIEW_WORDS = (
+    (r"originals?", r"அசல்|ஒரிஜினல்|மூல", r"असली|मूल|ओरिजिनल"),
+    (
+        r"(?:student )?(?:ID|identity)(?: card)?",
+        r"அடையாள|ஐடி|ஐ\.டி|\bID\b",
+        r"पहचान|आईडी|आइडी|\bID\b",
+    ),
+    (r"sign(?:ed|ature)?", r"கையெழுத்|கையொப்ப|சைன்", r"हस्ताक्षर|साइन|दस्तख"),
+    (r"forms?", r"படிவ|விண்ணப்ப|ஃபார்ம்", r"फॉर्म|फ़ॉर्म|फार्म|प्रपत्र"),
+    (r"receipts?", r"ரசீ|இரசீ", r"रसीद"),
+    (r"certificates?", r"சான்றி|சர்டி", r"प्रमाण|सर्टिफि"),
+)
+
+
+def review_terms(source, translated, target):
+    if target not in ("hi-IN", "ta-IN"):
+        return []
+    fields = []
+    for term, tamil, hindi in REVIEW_WORDS:
+        found = re.search(r"\b" + term + r"\b", source, re.IGNORECASE)
+        if found and not re.search(
+            tamil if target == "ta-IN" else hindi, translated, re.IGNORECASE
+        ):
+            fields.append(found[0])
+    return fields
+
+
 def translation_parts(source):
     require(
         not TOKEN_PATTERN.search(source) and not re.search(r"\d/\d", source),
@@ -104,7 +148,7 @@ def translation_parts(source):
     locked, prose = [], []
     for line in source.splitlines():
         label = LABELLED.fullmatch(line.strip())
-        if label and VALUE.fullmatch(label[1]):
+        if (label and VALUE.fullmatch(label[1])) or locked_sentence(line.strip()):
             locked.append(line.strip())
         else:
             prose.append(line)
@@ -125,17 +169,45 @@ def translation_parts(source):
     return text, locked
 
 
-def mask_protected(text: str) -> tuple[str, list[str]]:
-    """Replace dates, times, amounts and digits with opaque round-trip markers."""
+def mask_protected(text: str, keep=None) -> tuple[str, list[str]]:
+    """Replace explicit names and numerical spans in source order. Fail on partial selections."""
     require(not TOKEN_PATTERN.search(text), "reserved_marker", "input")
-    values: list[str] = []
-
-    def repl(match: re.Match[str]) -> str:
-        idx = len(values)
-        values.append(match.group(0))
-        return f"__M{idx}__"
-
-    return PROTECTED_SPAN.sub(repl, text), values
+    spans = [m.span() for m in PROTECTED_SPAN.finditer(text)]
+    if keep is not None:
+        require(isinstance(keep, list) and len(keep) <= 4, "names", "keep")
+        for name in keep:
+            require(
+                isinstance(name, str)
+                and 2 <= len(name) <= 80
+                and name == name.strip()
+                and name[0].isalpha()
+                and not NEGATIVE_SOURCE.search(name)
+                and all(
+                    unicodedata.category(c)[0] in "LM" or c in " .’-'" for c in name
+                ),
+                "names",
+                "keep",
+            )
+            matches = list(re.finditer(re.escape(name), text, re.IGNORECASE))
+            require(matches, "names", "keep")
+            for match in matches:
+                start, end = match.span()
+                require(
+                    (not start or not text[start - 1].isalnum())
+                    and (end == len(text) or not text[end].isalnum()),
+                    "names",
+                    "keep",
+                )
+                spans.append((start, end))
+    parts, values = [], []
+    cursor = 0
+    for start, end in sorted(spans):
+        require(start >= cursor, "overlap", "keep")
+        parts.extend((text[cursor:start], f"__M{len(values)}__"))
+        values.append(text[start:end])
+        cursor = end
+    parts.append(text[cursor:])
+    return "".join(parts), values
 
 
 def unmask_and_verify(translated: str, values: list[str], target_lang: str) -> str:
@@ -203,6 +275,7 @@ class Mayura:
         self,
         text: str,
         *,
+        keep: list[str] | None = None,
         source_lang: str = "en-IN",
         target_lang: str = "ta-IN",
         mode: str = "modern-colloquial",
@@ -227,7 +300,7 @@ class Mayura:
             "input",
         )
         prose, locked = translation_parts(text.strip())
-        masked, values = mask_protected(prose)
+        masked, values = mask_protected(prose, keep)
         require(len(masked) <= 1000, "size", "input")
 
         payload = {
@@ -274,5 +347,6 @@ class Mayura:
             "mode": mode,
             "text": verified,
             "locked": locked,
+            "review_words": review_terms(masked, raw["translated_text"], target_lang),
             "protected_count": len(values) + len(locked),
         }

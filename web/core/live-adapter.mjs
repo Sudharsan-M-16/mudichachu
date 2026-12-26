@@ -51,11 +51,11 @@ export function createLiveAdapter({ getState }) {
         body: JSON.stringify({ text: String(input || '') }),
       })
     },
-    translate(text,target) {
+    translate(text,target,keep=[]) {
       return fetchJson('/api/translate',{
         method:'POST',
         headers:headers({'Content-Type':'application/json'}),
-        body:JSON.stringify({text,target,consent:true}),
+        body:JSON.stringify({text,target,keep,consent:true}),
       })
     },
     advisoryCheck(subject, body) {

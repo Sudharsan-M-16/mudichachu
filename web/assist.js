@@ -15,15 +15,26 @@ export function translation(parent,source,runtime,context='text') {
   const select=el(el(form,'label','Reading language'),'select')
   for(const [code,name] of Object.entries(languages))el(select,'option',name,{value:code})
   select.value=counterLanguage()==='or'?'od':counterLanguage()
-  el(form,'small','Shares this English text with Mayura. Keep private details out. Compare the meaning with the original. Translations are experimental.')
+  const privacy=el(form,'details')
+  el(privacy,'summary','Keep names unchanged')
+  const names=el(el(privacy,'label','Names to keep · one per line'),'textarea','',{rows:2,maxlength:323,autocomplete:'off',spellcheck:'false'})
+  el(privacy,'small','Use up to four exact names from the English text. The server substitutes markers for these names in this translation only. It cannot undo earlier sharing.')
+  el(form,'small','Shares the remaining English text with Mayura. Check conditions against the original. Translations are experimental.')
   const button=actionButton(form,'Share with Mayura',async()=>{
     if(button.disabled)return
-    button.disabled=select.disabled=true
+    button.disabled=select.disabled=names.disabled=true
     result.textContent='Translating…'
     try{
-      const data=await runtime.translate(source,select.value+'-IN')
+      const keep=names.value.split(/\r?\n/).map(v=>v.trim()).filter(Boolean)
+      const data=await runtime.translate(source,select.value+'-IN',keep)
       if(!panel.isConnected)return
       result.replaceChildren()
+      if(data.review_words?.length){
+        const warning=el(result,'div','',{className:'word-review'})
+        el(warning,'strong','Compare these words with the original')
+        el(warning,'p',data.review_words.join(' · '))
+        el(warning,'small','I couldn’t match these terms. Check their meaning before acting.')
+      }
       el(result,'p',data.text,{lang:select.value==='od'?'or':select.value})
       if(data.locked?.length){
         el(result,'b','Keep with this instruction · original wording')
@@ -31,9 +42,10 @@ export function translation(parent,source,runtime,context='text') {
       }
       el(result,'small','Mayura · Reading aid only. No task or date changed.')
     }catch(error){result.textContent=error.message}
-    finally{select.disabled=button.disabled=false}
+    finally{select.disabled=button.disabled=names.disabled=false}
   },'light')
   const result=el(panel,'div','',{role:'status'})
+  names.oninput=()=>result.replaceChildren()
   select.onchange=()=>{counterLanguage(select.value==='od'?'or':select.value);result.replaceChildren()}
   if(source.length>1000){button.disabled=true;result.textContent='Choose a shorter passage of up to 1,000 characters.'}
 }

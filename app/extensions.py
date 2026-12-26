@@ -157,19 +157,29 @@ def register(app, provider, *, public: bool, facts_fn, accounts=False):
         v.busy = True
         try:
             b = strict(await request.body())
-            require(set(b) == {"consent", "text", "target"} and b["consent"] is True)
+            require(
+                set(b) <= {"consent", "text", "target", "keep"} and b["consent"] is True
+            )
+            require(isinstance(b.get("keep", []), list))
             require(b["target"] in SUPPORTED_LANGS and b["target"] != "en-IN")
             require(isinstance(b["text"], str) and b["text"].strip())
             result = await Mayura(provider).translate(
                 b["text"],
                 target_lang=b["target"],
+                keep=b.get("keep"),
                 mode="modern-colloquial"
                 if b["target"] in ("ta-IN", "hi-IN")
                 else "formal",
             )
             return {
                 k: result[k]
-                for k in ("target_language_code", "text", "protected_count", "locked")
+                for k in (
+                    "target_language_code",
+                    "text",
+                    "protected_count",
+                    "locked",
+                    "review_words",
+                )
             }
         except (ValueError, TypeError, KeyError, RecursionError) as exc:
             return JSONResponse(
@@ -177,7 +187,9 @@ def register(app, provider, *, public: bool, facts_fn, accounts=False):
                     "category": exc.category
                     if isinstance(exc, Violation)
                     else "validation",
-                    "error": "Could not verify this translation. Check the original text and any conditions.",
+                    "error": "Use up to four exact names from the instruction. Avoid duplicate or overlapping names."
+                    if isinstance(exc, Violation) and exc.field == "keep"
+                    else "Could not verify this translation. Check the original text and any conditions.",
                 },
                 422,
             )

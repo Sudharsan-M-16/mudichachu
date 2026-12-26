@@ -231,3 +231,7 @@ details[open]>summary:after{content:'−'}
 .office-filters :is(input,select){margin:6px 0 0;padding:12px;min-height:48px;min-width:0}
 .office-list :is(b,small){overflow-wrap:anywhere}
 @media(max-width:650px){.office-filters{grid-template-columns:minmax(0,1fr);gap:10px}}
+.translate-panel details{margin-block:10px}
+.translate-panel textarea{min-height:4.8em}
+.word-review{border-radius:10px;background:var(--amber);color:var(--amber-ink);padding:16px;margin-top:12px}
+.word-review p,.word-review small{color:inherit}
