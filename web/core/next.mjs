@@ -6,6 +6,21 @@ function day(value){
   return Number.isFinite(ms)&&new Date(ms).toISOString().slice(0,10)===value ? value : null
 }
 
+export const unverified=source=>source?.channel==='Unverified reply link'
+
+// Desks from the first link release only carried the quote and full source.
+// Recover the warning where the exact prior message is still available.
+export function earlierSource(t,i){
+  const saved=t.carry?.[i]
+  if(!saved || saved.channel)return saved
+  const prior=t.prior?.find(r=>unverified(r)&&r.source===saved.source)
+  return prior?{...prior,...saved}:saved
+}
+export function hasUnverifiedWork(t){
+  return (unverified(t.reply)&&t.reply.quotes.some((_,i)=>!t.checked?.[i]))||
+    !!t.outstanding?.some((_,i)=>unverified(earlierSource(t,i)))
+}
+
 export function checklist(task) {
   if (['Cancelled','Completed'].includes(task.stage) || task.ticket?.pending || task.stage==='Clarify') return []
   const selected=[...(task.outstanding||[]),...(task.reply?.quotes||[]).filter((_,i)=>!task.checked?.[i])]
@@ -60,7 +75,7 @@ function instructionDate(quote){
 
 function reviewDate(task,today){
   const reply=task.reply
-  if(!reply||task.due||task.stage!=='Action required'||task.outstanding?.length||
+  if(!reply||unverified(reply)||task.due||task.stage!=='Action required'||task.outstanding?.length||
     ['unclear','rejected'].includes(reply.kind)||task.ticket?.status==='rejected')return
   const source=reply.source
   if(typeof source!=='string'||source.length>1200||uncertain.test(source)||

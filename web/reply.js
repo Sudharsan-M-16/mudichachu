@@ -1,4 +1,5 @@
 import {recorder} from './recorder.js'
+import {transcriptSpace} from './reply-space.mjs'
 
 const $=id=>document.getElementById(id)
 const show=(id,on)=>{$(id).hidden=!on}
@@ -98,8 +99,14 @@ $('review').onclick=()=>{
     say('problem','Attach or discard the audio preview before reviewing.')
     return
   }
-  if((!text&&!clip)||text.split(/\r?\n/).length>12){
+  const room=transcriptSpace(text)
+  if((!text&&!clip)||room.lines<0){
     say('problem','Include a reply of up to 12 lines or attach an allowed clip.')
+    $('words').focus()
+    return
+  }
+  if(clip&&(room.lines===0||room.characters<1)){
+    say('problem','Leave room for a transcript. Shorten the written reply or remove the audio before continuing.')
     $('words').focus()
     return
   }

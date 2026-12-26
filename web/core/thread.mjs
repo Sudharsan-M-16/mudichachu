@@ -1,5 +1,31 @@
 // Read-only cues. The reviewer assigns roles and confirms each saved step.
-import {guidance} from './next.mjs'
+import {guidance,unverified,earlierSource,hasUnverifiedWork} from './next.mjs'
+
+// A guest's written reply and a requester's account of audio have different authors.
+// The server checks the exact original prefix before accepting a transcription.
+export function sourceParts(r){
+  if(!unverified(r)||!r.transcribed)return [[r.channel||'',r.source]]
+  const parts=[]
+  const prefix=r.original||''
+  if(prefix&&!r.source.startsWith(prefix+'\n'))return [[r.channel+' · mixed sources',r.source]]
+  if(prefix)parts.push([r.channel,prefix])
+  parts.push(['Your manual transcript',r.source.slice(prefix?prefix.length+1:0)])
+  return parts
+}
+
+export function sourceLabel(r,q){
+  if(!unverified(r))return ''
+  if(!r.transcribed)return r.channel
+  const contains=value=>value.split(/[\n\u0085\u2028\u2029]/u).some(s=>s.trim()===q)
+  const original=r.original||''
+  if(original&&!r.source.startsWith(original+'\n'))return r.channel+' · check original'
+  const written=contains(original)
+  const typed=contains(r.source.slice(original?original.length+1:0))
+  if(written&&typed)return r.channel+' · written and transcribed'
+  if(!written&&!typed)return r.channel+' · check original'
+  return r.channel+(written?' · written response':' · your transcript')
+}
+
 
 export const roles = Object.freeze({
   action:'My next step',document:'Required document',promise:'They committed to this',
@@ -37,7 +63,7 @@ function ordinal(n){
 }
 export function promiseReview(task,today){
   const r=task.reply
-  if(!r||task.stage!=='Action required'||task.outstanding?.length||task.due||task.ticket?.pending||
+  if(!r||unverified(r)||task.stage!=='Action required'||task.outstanding?.length||task.due||task.ticket?.pending||
     ['received','seen','rejected'].includes(task.ticket?.status)||task.external?.pending||
     ['unclear','rejected'].includes(r.kind)||!r.quotes?.length||r.roles?.length!==r.quotes.length||
     task.checked?.length!==r.quotes.length||r.roles.at(-1)!=='promise'||task.checked.at(-1)!==false)return
@@ -60,6 +86,9 @@ export function nextFor(t,today){
   if(['Cancelled','Completed'].includes(t.stage)||t.archived)return null
   if(t.external?.pending)return {kind:'external',text:'Review an unverified reply',order:0}
   if(t.carry?.some(c=>c.conflict))return {kind:'conflict',text:'Verify the notice against the approved wording',order:0}
+  if(!t.ticket?.pending&&hasUnverifiedWork(t))return {
+    kind:'unverified',order:1,text:'Check the unverified reply with a trusted contact',
+  }
   if(t.follow_up?.offer)return {kind:'nudge',order:1,text:t.follow_up.offer==='contact'?'Ask which desk can help':'Check on an unanswered request'}
   const promised=promiseReview(t,today)
   if(promised)return {kind:'promise',order:promised.elapsed?0:5,text:promised.elapsed?'Check whether the promised update arrived':'Awaiting an update by '+promised.date,promised}
@@ -94,7 +123,9 @@ export function answerStatus(q,t,today){
   const pending=t.ticket?.pending||t.external?.pending
   if(pending)return (ta?'புதிய பதிலைச் சரிபார்க்கவும்':hi?'नया जवाब जाँचें':'Review the new reply first')
   const lines=[...(t.outstanding||[]),...(t.reply?.quotes||[]).filter((_,i)=>!t.checked[i])]
-  return lines.length?title+'\n'+lines.join('\n'):nextFor(t,today)?.text||t.stage
+  const caution=ta?'சரிபார்க்கப்படாத பதில்':hi?'अपुष्ट जवाब':'Unverified reply link'
+  const warning=hasUnverifiedWork(t)?caution+'\n':''
+  return lines.length?warning+title+'\n'+lines.join('\n'):nextFor(t,today)?.text||t.stage
 }
 export function receipt(t,simulation=false){
   const lines=['Mudichachu · private request record',simulation?'Fictional simulation':'For your records · user-reported outcomes',
@@ -110,11 +141,17 @@ export function receipt(t,simulation=false){
   for(const m of t.messages||[])add(m.shared?'Response shared with assigned office':'Approved response draft',m.body)
   if(t.external?.pending)add('Pending unverified link reply',t.external.text||'Audio only · clip not included')
   for(const e of t.ticket?.events||[])add(dated(e.time)+' · '+(t.ticket.unit?'Assigned office thread':'Simulated thread'),e.status+(e.text?'\n'+e.text:''))
-  for(const r of [...(t.prior||[]),t.reply].filter(Boolean))add(r.channel||'Reviewed reply',r.source)
+  for(const r of [...(t.prior||[]),t.reply].filter(Boolean)){
+    if(unverified(r)&&r.transcribed&&!r.original)lines.push(r.channel+' · audio only')
+    for(const [label,value] of sourceParts(r))add(label||'Reviewed reply',value)
+  }
   for(const n of t.notices||[])add(n.channel,n.source)
-  for(const q of t.outstanding||[])add('Earlier step still open',q)
-  for(const [i,q] of (t.reply?.quotes||[]).entries())add((t.checked[i]?'Checked':'Open')+' · '+(roles[t.reply.roles?.[i]]||'Step'),q)
-  for(const e of t.history||[])add(dated(e.time),e.event+(e.evidence?' · '+(e.done===false?'reopened · ':'')+e.evidence:''))
+  for(const [i,q] of (t.outstanding||[]).entries()){
+    const source=sourceLabel(earlierSource(t,i),q)
+    add('Earlier step still open'+(source?' · '+source:''),q)
+  }
+  for(const [i,q] of (t.reply?.quotes||[]).entries())add([t.checked[i]?'Checked':'Open',roles[t.reply.roles?.[i]]||'Step',sourceLabel(t.reply,q)].filter(Boolean).join(' · '),q)
+  for(const e of t.history||[])add(dated(e.time)+(e.channel?' · '+e.channel:''),e.event+(e.evidence?' · '+(e.done===false?'reopened · ':'')+e.evidence:''))
   lines.push('','Only retained entries are included. Keep this file private.')
   return lines.join('\n')
 }

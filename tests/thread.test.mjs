@@ -1,8 +1,42 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {roleOf,interpret,answerStatus,receipt,brief,promiseReview} from '../web/core/thread.mjs'
+import {roleOf,interpret,answerStatus,receipt,brief,promiseReview,sourceLabel} from '../web/core/thread.mjs'
 import {createDemoAdapter} from '../web/core/demo-adapter.mjs'
 import {start,step} from '../web/core/demo-story.mjs'
+
+test('a private link never becomes an office commitment or an unattributed transcript',()=>{
+ const original='Please bring your ID.'
+ const typed='We will respond by 19 October 2034.'
+ const reply={original,transcribed:true,channel:'Unverified reply link',source:original+'\n'+typed,
+   quotes:[original,typed],roles:['document','promise']}
+ const task={text:'Application',stage:'Action required',reply,checked:[true,false]}
+ assert.equal(promiseReview(task,'2034-10-14'),undefined)
+ assert.match(answerStatus('What is left?',task,'2034-10-14'),/unverified/i)
+ const copy=receipt(task)
+ assert.match(copy,/Unverified reply link · Please bring your ID\./)
+ assert.match(copy,/Your manual transcript · We will respond by 19 October 2034\./)
+ assert.doesNotMatch(copy,/ID\.\nWe will/)
+ const old={...task,reply:null,checked:[],outstanding:[typed],carry:[{source:reply.source,role:'promise'}],prior:[reply]}
+ assert.match(receipt(old),/Earlier step still open · Unverified reply link/)
+ assert.match(answerStatus('Status',old,'2034-10-14'),/unverified/i)
+})
+
+test('a repeated line keeps both sources and alternate line breaks preserve the author',()=>{
+ const line='My pass is ready.'
+ const original='Bring ID.\u2028'+line
+ const r={channel:'Unverified reply link',transcribed:true,original,source:original+'\n'+line}
+ assert.equal(sourceLabel(r,line),'Unverified reply link · written and transcribed')
+ assert.equal(sourceLabel(r,'Bring ID.'),'Unverified reply link · written response')
+ assert.equal(sourceLabel({...r,source:line},line),'Unverified reply link · check original')
+})
+
+test('an instruction from an unverified link keeps its date for manual review',()=>{
+ const source='Bring your original student ID by 17 August 2034.'
+ const t={stage:'Action required',reply:{kind:'manual review',channel:'Unverified reply link',source,quotes:[source],roles:['document']},checked:[false]}
+ const hint=brief([t],'2034-08-15')[0].hint
+ assert.equal(hint.reviewDate,undefined)
+ assert.match(hint.text,/unverified/i)
+})
 
 test('separate estimates, conditions, denials and promises and keep cited values',()=>{
  for(const [q,r] of [

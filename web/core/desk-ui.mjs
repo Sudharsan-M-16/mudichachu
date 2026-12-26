@@ -2,9 +2,9 @@
 // Safe DOM creation only (textContent / attributes). Never interprets untrusted text as HTML.
 import {needsVerification,noticePreview,pickTask} from './notice-review.mjs'
 import {cases} from './demo-story.mjs'
-import {checklist} from './next.mjs'
-import {nextFor as guidance,roles} from './thread.mjs'
-import {askPanel,briefing,guidePanel,labelStep,questionPreview,resourcePanel,templates} from './thread-ui.mjs'
+import {checklist,earlierSource,unverified} from './next.mjs'
+import {nextFor as guidance,roles,sourceLabel} from './thread.mjs'
+import {askPanel,briefing,guidePanel,labelStep,questionPreview,resourcePanel,templates,renderSource} from './thread-ui.mjs'
 import {readOnDevice,cancelReading} from './spoken.mjs'
 import {openVisit} from './visit.mjs'
 import {reminder} from './demo-story.mjs'
@@ -430,7 +430,7 @@ export function mountUnifiedDesk({ runtime, getState, onPrepared }) {
       } else if (p) {
         el(preview, 'h3', p.kind || 'Proposed tasks')
         if(p.channel)el(preview,'p',p.channel+(p.transcribed?' · Includes your manual transcript':'')+' · Verify independently. Saving discards any attached audio.')
-        el(preview, 'blockquote', p.source)
+        renderSource(preview,p)
         if (p.tamil) el(preview, 'p', p.tamil, { lang: 'ta' })
         if (p.translation_failed) el(preview,'p','Tamil wording could not be verified. Review the original steps below.',{className:'alert'})
         if (p.kind==='unclear') el(preview,'p','Confirm what the office needs before acting. No date has been assumed.')
@@ -549,7 +549,7 @@ export function mountUnifiedDesk({ runtime, getState, onPrepared }) {
       // Rendering replaces the old inputs. Keep keyboard users on the same step.
       if(['check','resolve','complete','reopen','priority','category','schedule','deadline'].includes(op)){
         const card=get('saved-'+index)
-        const target=(op==='check' && card?.querySelectorAll('.mc-step input')[data.part]) || card
+        const target=(op==='check' && card?.querySelectorAll('input[data-checklist-step]')[data.part]) || card
         if(target){
           target.focus({preventScroll:true})
           if(op==='check')target.scrollIntoView({block:'nearest'})
@@ -677,11 +677,11 @@ export function mountUnifiedDesk({ runtime, getState, onPrepared }) {
       t.outstanding.forEach((q, part) => {
         const row = el(box, 'div', '', { className: 'mc-meta-row' })
         el(row, 'span', q)
-        const earlier=t.carry?.[part]
+        const earlier=earlierSource(t,part)
         if(earlier){
           const why=el(row,'details')
-          el(why,'summary',roles[earlier.role]+' · '+(earlier.channel||'source'))
-          el(why,'blockquote',earlier.source,{dir:'auto'})
+          el(why,'summary',roles[earlier.role]+' · '+(sourceLabel(earlier,q)||earlier.channel||'source'))
+          renderSource(why,earlier)
         }
         if (!done) actionButton(row, earlier?.conflict?'I verified this detail':'Mark resolved', () => act('resolve', { part }), 'light')
         if(!done){
@@ -703,10 +703,10 @@ export function mountUnifiedDesk({ runtime, getState, onPrepared }) {
       el(a,'progress','',{max:total,value:checked,'aria-label':'Checklist progress'})
       const source=el(a,'details')
       if(t.reply.channel)el(a,'small',t.reply.channel+(t.reply.transcribed?' · Includes your typed transcript':''))
-      el(source,'summary','Original reply · '+t.reply.kind)
-      el(source,'blockquote',t.reply.source)
+      el(source,'summary',unverified(t.reply)?'Check who wrote what':'Original reply · '+t.reply.kind)
+      renderSource(source,t.reply)
       if (t.reply.translation_failed) el(a,'small','Tamil summary withheld. Check the original reply.')
-      runtime.readIn?.(a,t.reply.source,'reply')
+      if(!unverified(t.reply))runtime.readIn?.(a,t.reply.source,'reply')
       if (t.reply.tamil && !t.reply.translation_failed){
         el(a, 'p', t.reply.tamil, { lang: 'ta' })
         readOnDevice(a,t.reply.tamil,'ta')
@@ -718,7 +718,7 @@ export function mountUnifiedDesk({ runtime, getState, onPrepared }) {
       if(!done)guidePanel(a,t)
       t.reply.quotes.forEach((q, part) => {
         const l = el(a, 'label')
-        const box = el(l, 'input', '', { type: 'checkbox' })
+        const box = el(l, 'input', '', { type: 'checkbox', 'data-checklist-step':true })
         box.checked = Boolean(t.checked?.[part])
         box.disabled = done || t.stage === 'Waiting'
         box.onchange = () => {
@@ -729,6 +729,8 @@ export function mountUnifiedDesk({ runtime, getState, onPrepared }) {
         const words=el(l,'span',(box.checked?' Done · ':' To do · ') + q,{dir:'auto'})
         const role=t.reply.roles?.[part]
         if(roles[role])el(words,'small',roles[role],{className:'mc-role'})
+        const origin=sourceLabel(t.reply,q)
+        if(origin)el(words,'small',origin)
       })
     }
 
@@ -836,9 +838,13 @@ export function mountUnifiedDesk({ runtime, getState, onPrepared }) {
       el(history, 'summary', `History (${t.history.length})`)
       for (const event of t.history) {
         el(history, 'p', new Date(event.time * 1000).toLocaleString() + ' · ' + activityLabel(event.event))
+        if(event.channel)el(history,'small',event.channel)
         if(event.evidence)el(history,'blockquote',(event.done===false?'Reopened · ':'')+event.evidence)
       }
-      for (const reply of t.prior || []) el(history, 'blockquote', reply.source)
+      for(const reply of t.prior||[]){
+        if(reply.channel)el(history,'small',reply.channel)
+        renderSource(history,reply)
+      }
     }
     const manage=el(a,'details','',{className:'mc-disclosure'})
     el(manage,'summary','Manage task')

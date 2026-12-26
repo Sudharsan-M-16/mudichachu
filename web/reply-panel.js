@@ -1,5 +1,6 @@
 // Private FastAPI account desks only. This file is outside the Pages allowlist.
 import {el,actionButton} from './core/model.mjs'
+import {transcriptSpace} from './reply-space.mjs'
 
 const time=n=>new Date(n*1000).toLocaleString()
 const loopback=location.hostname==='127.0.0.1'
@@ -72,20 +73,52 @@ function incoming(card,ext,act,scope,getState,drafts){
   el(box,'strong','Unverified reply link')
   el(box,'small',time(ext.received)+' · Anyone with the link could have written this.')
   if(ext.text)el(box,'blockquote',ext.text,{dir:'auto'})
-  let field
+  let field,writtenOnly
+  const error=el(null,'p','',{role:'status'})
   if(ext.voice_until){
     el(box,'p','Private audio expires '+time(ext.voice_until)+'. Saving or discarding the reply removes the clip.')
     actionButton(box,'Listen to private reply',e=>play(scope,getState,e.currentTarget),'light')
     field=el(el(box,'label','Type what you heard · one line per step'),'textarea','',{maxlength:1200,rows:3,spellcheck:'false',autocomplete:'off'})
     field.value=drafts.get('clip'+scope.index)||''
-    field.oninput=()=>drafts.set('clip'+scope.index,field.value)
-    el(box,'small','Only the written text will remain. No automated transcript or translation.')
+    const meter=el(box,'small','',{id:'reply-space-'+scope.index})
+    field.setAttribute('aria-describedby',meter.id)
+    if(ext.text){
+      const label=el(box,'label','',{className:'mc-step'})
+      writtenOnly=el(label,'input','',{type:'checkbox'})
+      label.append('Keep just the written reply. Delete the audio when I save.')
+      writtenOnly.onchange=()=>{error.textContent=''}
+    }
+    const update=()=>{
+      const notes=field.value.trim()
+      const {characters,lines}=transcriptSpace(ext.text,notes)
+      meter.textContent=characters<0||lines<0
+        ?'Shorten your transcript. The written reply stays intact.'
+        :characters+' characters and '+lines+' more lines available for your notes.'
+      if(writtenOnly){
+        writtenOnly.checked=false
+        writtenOnly.parentElement.hidden=Boolean(notes)
+      }
+    }
+    update()
+    field.oninput=()=>{
+      error.textContent=''
+      drafts.set('clip'+scope.index,field.value)
+      update()
+    }
+    el(box,'small','No automated transcript or translation. Only reviewed text will remain.')
   }
-  const error=el(box,'p','',{role:'status'})
+  box.append(error)
   actionButton(box,'Review unverified reply',()=>{
-    const text=[ext.text,field?.value.trim()].filter(Boolean).join('\n')
-    if(!text||text.length>1200||text.split(/\r?\n/).length>12){
-      error.textContent='Use 1 to 12 lines, up to 1,200 characters including the original text.'
+    const notes=field?.value.trim()||''
+    if(field&&!notes&&!writtenOnly?.checked){
+      error.textContent=writtenOnly?'Enter what you heard or choose to keep just the written reply.':'Enter what you heard before saving. If the clip is unclear, check with the sender.'
+      field.focus()
+      return
+    }
+    const text=[ext.text,notes].filter(Boolean).join('\n')
+    const room=transcriptSpace(ext.text,notes)
+    if(!text||(notes&&(room.characters<0||room.lines<0))){
+      error.textContent='Transcript too long. Use up to 12 lines and 1,200 characters including the written reply.'
       field?.focus()
       return
     }

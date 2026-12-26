@@ -56,7 +56,7 @@ These screens show a fictional January example in offline account mode. [Watch t
 
 - **Got a voice note?** Preview up to 20 seconds, type what you heard or consent to transcription in an authorized pilot. Review the words before turning them into steps. Staff can also dictate a response and compare the two versions before sharing.
 - **Still unclear?** Ask a question on the same office ticket. The next answer leaves earlier obligations open until you finish or explicitly replace them. Take the open steps to the counter or download a private text record.
-- **Someone outside the office queue?** An issued student account can create a [one-reply link](docs/RUNBOOK.md#try-a-private-reply). Anyone holding it may see one approved message and leave an unverified response. The loopback installation works only on that computer.
+- **Someone outside the office queue?** An issued student account can create a [one-reply link](docs/RUNBOOK.md#try-a-private-reply). Anyone holding it may see one approved message and leave an unverified response. The checklist distinguishes their written words from your notes about the audio. Verify a date with the office before setting a reminder. The loopback installation works only on that computer.
 
 ## How Mudichachu uses Sarvam
 
@@ -132,7 +132,7 @@ Save important work to My Desk. The working editor and copy permission expire wi
 
 ## Reproduce
 
-The [current checks](eval/closed-loop.md) cover 306 Python and 33 JavaScript tests, browser workflows, scoped links and two-account recovery. The [previous acceptance report](eval/final-acceptance.md) includes the earlier backup drill. The [older release results](eval/office-release.md) and [live pilot failures](eval/integrated-pilot.md) remain available.
+The [current checks](eval/closed-loop.md) cover 308 Python and 36 JavaScript tests, browser workflows, scoped links and two-account recovery. The [previous acceptance report](eval/final-acceptance.md) includes the earlier backup drill. The [older release results](eval/office-release.md) and [live pilot failures](eval/integrated-pilot.md) remain available.
 
 ```sh
 uv run --offline ruff check --isolated app eval tests scripts

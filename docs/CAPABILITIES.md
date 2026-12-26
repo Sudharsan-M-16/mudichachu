@@ -13,7 +13,7 @@ The browser sample has **zero AI calls**. Two controlled pilots on the local ser
 | Notice | Attach text to a saved request, choose source lines | Check text, roles, dates and INR amounts against an approved request | Also a single-page PNG after consent. Review the original before attaching instructions |
 | Reply | Type steps or use a sample. Label conditions and promises | Review a typed reply or preview a forwarded note and type a transcript | Consent to Saaras transcription or use Dictate for staff composition. 105B can propose source steps. A Tamil summary may be withheld |
 | Following up | Simulated questions, daily brief, editable calendar check | In-thread questions, reminders, proof export, device-only speech where available | Same user approvals. Optional consent for a spoken status question |
-| Private reply link | Unavailable | Student account can grant access to a single approved copy for one answer | Same private installation. Guests have zero inference permissions |
+| Private reply link | Unavailable | One approved copy, one unverified answer. Written words and manual audio notes stay distinct. Dates need manual review | Same private installation. Guests have zero inference permissions |
 | Reading aid | Written example, counter phrases | Written fixtures and vocabulary, private mic playback on loopback | Tamil readback, selected English text to Mayura, original evidence visible |
 | Approval | Demonstrates a local state change | Server checks exact message and revision | Same server check with optional claim advice |
 | Office | One visitor simulates both roles | Personal simulation or operator-issued student and staff identities | Signed-in ticket loop tested locally |

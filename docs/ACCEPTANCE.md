@@ -8,6 +8,7 @@
 |---|---|---|
 | Separate accounts | Signed-in student question, assigned staff answer, stale edit rejection, unresolved work preserved, restart and explicit completion | Local installation only |
 | Guest answer | Single approved copy, expiry, revocation, concurrent reuse checks, audio preview and review | Link holders have no verified identity. No public sharing service |
+| [Guest evidence](../tests/test_link_evidence.py) | Exact written prefix and manual transcript distinguished after five subsequent replies. Date suggestions suppressed. Keyboard focus and downloaded source labels checked | A legacy label can only be recovered with a retained full source match |
 | Speech | Same synthetic words from Saaras and Dictate. Formatting added two line breaks | No meaningful natural-speech comparison yet |
 | Reply interpretation | Three exact passages usable. Numeric check withheld Tamil. Fixed hints show the original | Partial live result. Guard changes have offline checks only |
 | Notice | Source lines, conditional requirements, conflict gate and explicit replacement | One-page extraction pilot separate from offline lifecycle tests |

@@ -1,7 +1,8 @@
 // A private, offline aid at the counter. No storage or network access.
 import {readOnDevice,cancelReading} from './spoken.mjs'
 import {actionButton,el,downloadText} from './model.mjs'
-import {checklist,cardWords,counterLanguages,localizedFacts,wordHints} from './next.mjs'
+import {checklist,cardWords,counterLanguages,localizedFacts,wordHints,earlierSource} from './next.mjs'
+import {sourceLabel} from './thread.mjs'
 
 let language='ta'
 export function counterLanguage(code){
@@ -57,16 +58,24 @@ export function openVisit(task,trigger){
   if(steps.length){
     el(dialog,'h3','Still to do')
     const list=el(dialog,'ul')
-    for(const step of steps)el(list,'li',step)
+    const lines=steps.map(step=>{
+      const row=el(list,'li',step,{dir:'auto'})
+      const earlier=(task.outstanding||[]).indexOf(step)
+      const current=task.reply?.quotes?.some((q,i)=>!task.checked?.[i]&&q===step)
+      const label=(earlier>=0&&sourceLabel(earlierSource(task,earlier),step))||
+        (current&&sourceLabel(task.reply,step))
+      if(label)el(row,'small',label)
+      return '[ ] '+step+(label?' — '+label:'')
+    })
     if(wordHints(steps,language).length){
       const glossary=el(dialog,'details','',{className:'visit-words'})
       el(glossary,'summary','Words in your checklist')
       el(glossary,'small','Vocabulary only. Read each full line to see what’s required and what to skip.')
       dictionary=el(glossary,'dl','',{'aria-live':'polite'})
     }
-    el(dialog,'small','Check the full reply for conditions. The download contains just the original steps. Keep it private.')
+    el(dialog,'small','Check the full reply for conditions. The download includes open steps and any unverified source labels. Keep it private.')
     actionButton(dialog,'Download checklist',()=>downloadText(
-      steps.map(s=>'[ ] '+s).join('\n')+'\n','mudichachu-checklist.txt','text/plain;charset=utf-8'
+      lines.join('\n')+'\n','mudichachu-checklist.txt','text/plain;charset=utf-8'
     ),'primary')
   }
   update()

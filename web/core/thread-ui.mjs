@@ -1,7 +1,14 @@
 import {actionButton,el,downloadText,todayISO} from './model.mjs'
-import {roles,interpret,answerStatus,receipt,brief} from './thread.mjs'
+import {roles,interpret,answerStatus,receipt,brief,sourceParts,sourceLabel} from './thread.mjs'
 import {readOnDevice,cancelReading} from './spoken.mjs'
 import {counterLanguage} from './visit.mjs'
+
+export function renderSource(parent,r){
+  for(const [label,value] of sourceParts(r)){
+    if(label&&r.transcribed)el(parent,'small',label)
+    el(parent,'blockquote',value,{dir:'auto'})
+  }
+}
 
 export function labelStep(line,q,index){
   const {role,values}=interpret(q)
@@ -98,11 +105,15 @@ export function guidePanel(parent,t){
       const cue=guidance[t.reply.roles[i]]?.[position]||guidance.clarify[position]
       const line=el(list,'li')
       el(line,'strong',cue,{lang})
+      const origin=sourceLabel(t.reply,q)
+      if(origin)el(line,'small',origin)
       el(line,'blockquote',q,{dir:'auto'})
       speech.push(cue)
     })
     readOnDevice(content,speech.join(' '),lang,'Read guidance on this device')
-    readOnDevice(content,t.reply.source,null,'Read original on this device')
+    for(const [label,value] of sourceParts(t.reply)){
+      readOnDevice(content,value,null,label?'Read · '+label:'Read original on this device')
+    }
   }
   select.onchange=()=>{if(select.value!=='en')counterLanguage(select.value);render()}
   panel.ontoggle=render

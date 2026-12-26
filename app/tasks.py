@@ -393,18 +393,44 @@ STEP_TYPES = {
 }
 
 
+def link_evidence(reply):
+    """Retain the source boundary even after old reply records roll off."""
+    if reply.get("channel") != "Unverified reply link":
+        return {}
+    return {
+        key: reply[key]
+        for key in ("channel", "original", "transcribed", "received")
+        if key in reply
+    }
+
+
+def recover_channel(task, row):
+    # Earlier versions carried full text but lost the channel. Never guess
+    # from a matching date, partial quote or a newer, unrelated reply.
+    if "channel" in row:
+        return
+    for reply in task.get("prior", []):
+        if reply.get("source") == row["source"] and (evidence := link_evidence(reply)):
+            row.update(evidence)
+            return
+
+
 def preserve_steps(task):
     # Old databases only have the list of outstanding text. Preserve those too.
     carry = task.setdefault(
         "carry", [{"role": "action", "source": q} for q in task.get("outstanding", [])]
     )
+    for row in carry:
+        recover_channel(task, row)
     old = task["reply"]
     roles = old.get("roles", ["action"] * len(old["quotes"]))
     backlog = task.setdefault("outstanding", [])
     for q, done, role in zip(old["quotes"], task["checked"], roles, strict=True):
         if not done and q not in backlog:
             backlog.append(q)
-            carry.append({"role": role, "source": old["source"]})
+            carry.append(
+                {"role": role, "source": old["source"], **link_evidence(old)}
+            )
     require(len(backlog) <= 36 and len(carry) == len(backlog))
     task["prior"] = (task.get("prior", []) + [old])[-4:]
 
@@ -596,7 +622,10 @@ def update(items, b, state, proposal, account=None):
             event = b.decision or "resolve"
             detail["evidence"] = task["outstanding"].pop(b.part)
             if task.get("carry"):
-                task["carry"].pop(b.part)
+                prior = task["carry"].pop(b.part)
+                recover_channel(task, prior)
+                if prior.get("channel"):
+                    detail["channel"] = prior["channel"]
         elif b.op == "waiting":
             require(
                 task["stage"] != "Waiting"
@@ -615,6 +644,8 @@ def update(items, b, state, proposal, account=None):
             detail.update(
                 evidence=task["reply"]["quotes"][b.part], done=task["checked"][b.part]
             )
+            if task["reply"].get("channel"):
+                detail["channel"] = task["reply"]["channel"]
         elif b.op == "complete":
             if account and "ticket" in task:
                 require(task["ticket"]["status"] in ("resolved", "rejected"))

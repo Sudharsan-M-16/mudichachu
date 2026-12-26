@@ -27,9 +27,10 @@ Run the [offline commands](../README.md#reproduce) from a clean checkout with th
 
 | Check | Observed outcome |
 |---|---|
-| Python and JavaScript | 306 pytest cases and 33 Node tests passed. A Starlette test-client deprecation warning remains. Ruff passed. The counts include regression cases |
+| Python and JavaScript | 308 pytest cases and 36 Node tests passed. A Starlette test-client deprecation warning remains. Ruff passed. The counts include regression cases |
 | [Private office](../tests/browser-thread.js) and [leave](../tests/browser-leave.js) | Distinct browser contexts, reviewed questions, earlier obligations, fixed Tamil and Hindi hints, manual recovery and explicit completion |
 | [Private link](../tests/test_reply_links.py) and [browser receiver](../tests/browser-link.js) | Expiry, revocation, replay, concurrent answers, body scope, account and service isolation, both audio permissions, playback and deletion. The recording is a test WAV |
+| [Source labels](../tests/test_link_evidence.py) and [review controls](../tests/thread.test.mjs) | A guest’s own words and a manual transcript remained distinct in the desk, download and earlier obligations. After five new replies, open steps still had their original source. Unverified dates produced no suggested checks |
 | [Partial reply](../tests/browser-proposals.js) and [reading aid](../tests/browser-reading.js) | On `tests/reading_app.py` the intentionally incomplete summary stayed hidden. The earlier step and its original wording remained. Incorrect terms required inspection. Provider outputs here are fixtures |
 | [Incoming note](../tests/browser-note.js) and [microphone](../tests/browser-sound-check.js) | Long note rejected, permission reset after change, simulated network failure without retry and manual recovery. Synthetic capture, private playback, denial and late permission at 1440, 390 and 320 px. No physical-device result |
 | [Public sample](../tests/browser-pages.js) and [HR](../tests/browser-leave-sample.js) | Seven viewport widths for the main path. HR at 1440, 1024, 768, 390 and 320 px. Confirmed three roles, checked fixed language prompts, saved a 7 May 2034 reminder, reloaded and closed. No inference requests |
@@ -39,9 +40,15 @@ Run the [offline commands](../README.md#reproduce) from a clean checkout with th
 
 During browser verification the proposals test first ran on the wrong fixture, where the AI control was hidden. On the proper fixture a locator matched the same sentence twice. The updated assertion checks both the active step and its expandable source. The corrected test passed. No service attempt was made for these checks.
 
+### A reply with two authors
+
+A later review found that pending steps could lose their warning when the fourth retained reply was evicted. The desk could suggest a reminder from an unverified date. A repeated line could be attributed to just one person. Regression cases reproduced all three. The private browser check also exposed a focus error when sharing controls appeared before the first checklist box. A test initially tried to inspect a hidden text-only option. It now clears the transcript before checking that the option has returned unchecked.
+
+The two-profile check exercises an overlong reply, retaining a draft, opting out of transcription, editing that choice, keeping the authors separate, keyboard focus, a downloaded checklist and a new reply. The sender’s original text counts toward the 12-line, 1,200-character limit. On older desks a missing source label can be recovered only while the full matching message is still retained. No new inference was involved.
+
 ### Public page timing
 
-The [Chromium lab probe](../tests/browser-performance.js) used the built static site on loopback with cache disabled. At 1440 px one unthrottled load gave LCP 80 ms and CLS 0.0039. At 390 px with 4× CPU slowdown, 150 ms latency and 200,000 bytes/s down, three loads gave LCP 928, 924 and 924 ms, with CLS 0.0119 on each. These observations concern the static page on this machine. They exclude inference, external hosting and human workflow time.
+The [Chromium lab probe](../tests/browser-performance.js) used the built static site on loopback with cache disabled. At 1440 px one unthrottled load gave LCP 64 ms and CLS 0.0039. At 390 px with 4× CPU slowdown, 150 ms latency and 200,000 bytes/s down, three loads gave LCP 944, 920 and 928 ms, with CLS 0.0119 on each. These observations concern the static page on this machine. They exclude inference, external hosting and human workflow time.
 
 ### Still unverified
 
