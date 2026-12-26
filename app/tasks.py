@@ -245,7 +245,48 @@ def chosen_tasks(proposal, choices):
     return selected
 
 
-def update(items, b, state, proposal):
+def student_ticket(task, b, account):
+    ticket = task.get("ticket")
+    if b.op == "submit_ticket":
+        office(task, b)
+        ticket = task["ticket"]
+        deadline = next(
+            (f["value"] for f in task["facts"] if f["role"] == "application_deadline"),
+            "",
+        )
+        ticket.update(
+            id=secrets.token_urlsafe(20), unit=account.unit, deadline=deadline
+        )
+        ticket["events"][-1]["actor"] = account.handle
+        return
+    require(
+        ticket
+        and ticket["unit"] == account.unit
+        and not ticket["pending"]
+        and ticket["version"] < 20
+    )
+    event = {"time": int(time.time()), "actor": account.handle, "text": ""}
+    if b.op == "share_response":
+        messages = task.get("messages", [])
+        require(
+            ticket["status"] == "needs information"
+            and messages
+            and messages[-1]["digest"] == b.digest
+            and not messages[-1].get("shared")
+            and messages[-1].get("in_reply_to") == ticket["version"]
+        )
+        event.update(text=messages[-1]["body"], status="student response")
+        messages[-1]["shared"] = True
+    else:
+        require(
+            b.op == "reopen_ticket" and ticket["status"] in ("resolved", "rejected")
+        )
+        event["status"] = "reopened"
+    ticket.update(status="received", version=ticket["version"] + 1)
+    ticket["events"].append(event)
+
+
+def update(items, b, state, proposal, account=None):
     if b.op == "add":
         items.append(item(b.text, b.category or "academic", bool(b.priority)))
     elif b.op == "save":
@@ -262,6 +303,8 @@ def update(items, b, state, proposal):
                 and not any(m["digest"] == b.digest for m in messages)
             )
             messages.append({k: state[k] for k in ("subject", "body", "digest")})
+            if account and "ticket" in task:
+                messages[-1]["in_reply_to"] = task["ticket"]["version"]
             task["history"] = (
                 task["history"]
                 + [{"event": "saved approved response", "time": int(time.time())}]
@@ -271,7 +314,9 @@ def update(items, b, state, proposal):
         items.append(
             {
                 **item(state["subject"]),
-                "history": [{"event": "Saved approved request", "time": int(time.time())}],
+                "history": [
+                    {"event": "Saved approved request", "time": int(time.time())}
+                ],
                 "body": state["body"],
                 "recipient": state["recipient"],
                 "workflow": state["workflow"],
@@ -310,12 +355,19 @@ def update(items, b, state, proposal):
             return
         event = b.op
         pending = task.get("ticket", {}).get("pending")
+        if account and task.get("ticket") and b.op in ("cancel", "reopen"):
+            # Changing visibility invalidates any decision an officer has open.
+            task["ticket"]["version"] += 1
         if b.op == "reopen":
             require(task["stage"] in CLOSED)
             task.update(stage=task.pop("previous_stage", "Open"), archived=False)
         else:
             require(task["stage"] not in CLOSED)
-        if b.op in ("submit_ticket", "seen", "respond"):
+        if account and b.op in ("submit_ticket", "share_response", "reopen_ticket"):
+            student_ticket(task, b, account)
+            event = "Office · " + task["ticket"]["events"][-1]["status"]
+        elif b.op in ("submit_ticket", "seen", "respond"):
+            require(not account)
             office(task, b)
             event = "Office simulation · " + task["ticket"]["status"]
         elif b.op == "cancel":
@@ -353,6 +405,8 @@ def update(items, b, state, proposal):
             )
             task["checked"][b.part] = not task["checked"][b.part]
         elif b.op == "complete":
+            if account and "ticket" in task:
+                require(task["ticket"]["status"] in ("resolved", "rejected"))
             require(
                 not pending
                 and not task.get("outstanding")
@@ -397,6 +451,12 @@ def identity(token):
 
 def linked_current(request, path, link):
     try:
+        if request.state.visitor.account:
+            owner = request.state.visitor.account.owner
+            return (
+                owner == request.state.visitor.desk_binding
+                and store(Path(path), owner)[0] == link["version"]
+            )
         key = request.cookies.get(COOKIE, "")
         return (
             bool(key)
@@ -419,15 +479,23 @@ def register(app, provider, path, clock, prepare):
         diag = {}
         try:
             b = Command.model_validate(strict(await request.body()))
-            raw = request.cookies.get(COOKIE)
             previous = getattr(v, "proposal", None)
-            raw = raw if raw and re.fullmatch(r"[a-zA-Z0-9_-]{43}", raw) else None
-            version, items = store(path, identity(raw)) if raw else (0, [])
-            # Only a server-created pending preview can own an empty desk cookie.
-            if not version and not (raw and previous and previous[0] == identity(raw)):
-                raw = None
-            token = raw or secrets.token_urlsafe(32)
-            owner = identity(token)
+            account = v.account
+            if account:
+                if account.role != "student" or b.op in ("seen", "respond"):
+                    return JSONResponse({"error": "Access denied."}, 403)
+                owner = account.owner
+                version, items = store(path, owner)
+            else:
+                raw = request.cookies.get(COOKIE)
+                raw = raw if raw and re.fullmatch(r"[a-zA-Z0-9_-]{43}", raw) else None
+                version, items = store(path, identity(raw)) if raw else (0, [])
+                if not version and not (
+                    raw and previous and previous[0] == identity(raw)
+                ):
+                    raw = None
+                token = raw or secrets.token_urlsafe(32)
+                owner = identity(token)
             proposal = None
             if b.op == "discard":
                 v.proposal = None
@@ -492,7 +560,7 @@ def register(app, provider, path, clock, prepare):
                     ):
                         raise Conflict()
                     if b.op == "erase":
-                        items = None
+                        items = [] if account else None
                     else:
                         if (
                             b.op == "save"
@@ -500,7 +568,13 @@ def register(app, provider, path, clock, prepare):
                             and getattr(v, "desk_binding", None) != owner
                         ):
                             raise Conflict()
-                        update(items, b, v.state, previous[2] if previous else None)
+                        update(
+                            items,
+                            b,
+                            v.state,
+                            previous[2] if previous else None,
+                            account,
+                        )
                     version, items = store(path, owner, version, items)
                     if b.op == "save" and "linked" in v.state:
                         v.state["linked"]["version"] = version
@@ -519,9 +593,9 @@ def register(app, provider, path, clock, prepare):
                     "schema_version": SCHEMA_VERSION,
                 }
             )
-            if b.op == "erase":
+            if not account and b.op == "erase":
                 response.delete_cookie(COOKIE)
-            elif b.op not in ("list", "discard"):
+            elif not account and b.op not in ("list", "discard"):
                 response.set_cookie(
                     COOKIE, token, httponly=True, samesite="strict", max_age=TTL
                 )

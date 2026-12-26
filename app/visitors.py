@@ -11,6 +11,7 @@ class Visitor:
     state: dict
     expires: float
     busy: bool = False
+    account: object | None = None
 
 
 class Visitors:
@@ -24,13 +25,13 @@ class Visitors:
         self.sessions = {k: v for k, v in self.sessions.items() if v.expires > now}
         self.rates = {k: v for k, v in self.rates.items() if v[0] > now}
 
-    def limited(self, ip):
+    def limited(self, ip, *, limit=90):
         self.expire()
         if ip not in self.rates and len(self.rates) >= 2048:
             return True
         end, count = self.rates.get(ip, (self.clock() + 60, 0))
         self.rates[ip] = (end, count + 1)
-        return count >= 90
+        return count >= limit
 
     def find(self, key, issue):
         self.expire()

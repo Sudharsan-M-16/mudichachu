@@ -5,6 +5,7 @@ import json
 import os
 import re
 import secrets
+import sqlite3
 import time
 from contextlib import asynccontextmanager, suppress
 
@@ -12,6 +13,7 @@ from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
 
+from . import accounts as identity
 from . import extensions, fixtures, tasks
 from .composition import basic, suggestion
 from .domain import (
@@ -38,8 +40,8 @@ from .visitors import TTL, Visitors
 FIELDS = {
     "interpret": {"text"},
     "compare": {"text"},
-    "attach": {"preview","review"},
-    "prism": {"consent","digest"},
+    "attach": {"preview", "review"},
+    "prism": {"consent", "digest"},
     "resolve": {"choice"},
     "confirm": {"include"},
     "draft": set(),
@@ -126,7 +128,7 @@ def invalidate(s):
         digest="",
     )
     s.pop("copy", None)
-    s.pop("advisory",None)
+    s.pop("advisory", None)
 
 
 def source(s, text, kind):
@@ -253,18 +255,31 @@ async def apply(s, a, b, provider, current):
                 s["serial"] += 1
                 s["items"].append(p.model_dump() | {"id": "p" + str(s["serial"])})
     elif a == "attach":
-        require(stage=="ready" and not s["comparison"] and b.get("review") is True)
-        row=b["bound"]
-        src=source(s,row["line"],"notice")
-        matches=[f for f in facts(s) if f["role"]==row["role"]]
-        require(len(matches)==1)
-        old=matches[0]
-        candidate=Fact(kind=old["kind"],role=old["role"],label=old["label"],
-                       value=row["value"],quote=row["quote"],source_id=src["id"])
-        verify(candidate,src["text"],s["workflow"])
-        conflict=candidate.value!=old["value"]
-        s.update(comparison={"request":old,"notice":decorate(candidate,old["id"]),"line":row["line"]},
-                 conflict=conflict,decision="" if conflict else "match")
+        require(stage == "ready" and not s["comparison"] and b.get("review") is True)
+        row = b["bound"]
+        src = source(s, row["line"], "notice")
+        matches = [f for f in facts(s) if f["role"] == row["role"]]
+        require(len(matches) == 1)
+        old = matches[0]
+        candidate = Fact(
+            kind=old["kind"],
+            role=old["role"],
+            label=old["label"],
+            value=row["value"],
+            quote=row["quote"],
+            source_id=src["id"],
+        )
+        verify(candidate, src["text"], s["workflow"])
+        conflict = candidate.value != old["value"]
+        s.update(
+            comparison={
+                "request": old,
+                "notice": decorate(candidate, old["id"]),
+                "line": row["line"],
+            },
+            conflict=conflict,
+            decision="" if conflict else "match",
+        )
     elif a == "compare":
         require(stage == "ready" and not s["comparison"])
         deadline = [item for item in facts(s) if item["role"] == "application_deadline"]
@@ -385,14 +400,21 @@ async def apply(s, a, b, provider, current):
         s["original"] = s["body"]
         s["original_subject"] = s["subject"]
     elif a == "prism":
-        require(stage=="review" and b.get("consent") is True and not s["approved"]
-                and not s.get("advisory") and not s["issues"])
-        if not getattr(provider,"enabled",lambda k:False)("prism"):
+        require(
+            stage == "review"
+            and b.get("consent") is True
+            and not s["approved"]
+            and not s.get("advisory")
+            and not s["issues"]
+        )
+        if not getattr(provider, "enabled", lambda k: False)("prism"):
             raise Unavailable("Prism is unavailable. Check the wording yourself.")
-        context="\n".join(i.get("line") or i["quote"] for i in s["items"])
-        result=await Prism(provider).verify(confirmed_context=context,subject=s["subject"],body=s["body"])
-        s["advisory"]=result
-        s["warning"]=s["warning"] or result["requires_ack"]
+        context = "\n".join(i.get("line") or i["quote"] for i in s["items"])
+        result = await Prism(provider).verify(
+            confirmed_context=context, subject=s["subject"], body=s["body"]
+        )
+        s["advisory"] = result
+        s["warning"] = s["warning"] or result["requires_ack"]
     elif a == "speak":
         require(stage == "review")
         await explain(s, facts(s), provider)
@@ -544,9 +566,15 @@ def prepare_task(old, task, link):
     else:
         intro = "I am following up on my earlier request."
         ask = "Could you please let me know its current status?"
-    fallback_subject = "Request for clarification" if responding else "Request for an update"
+    fallback_subject = (
+        "Request for clarification" if responding else "Request for an update"
+    )
     raw_title = " ".join(task["text"].splitlines()).strip()
-    candidate = (("Re: " if responding else "Follow-up on ") + raw_title) if task.get("body") else fallback_subject
+    candidate = (
+        (("Re: " if responding else "Follow-up on ") + raw_title)
+        if task.get("body")
+        else fallback_subject
+    )
     safe_subject = (
         candidate
         if 0 < len(candidate) <= 140
@@ -566,7 +594,13 @@ def prepare_task(old, task, link):
     return s
 
 
-def create(provider=None, *, task_path=".local/tasks.sqlite3", clock=time.monotonic):
+def create(
+    provider=None,
+    *,
+    task_path=".local/tasks.sqlite3",
+    clock=time.monotonic,
+    accounts=False,
+):
     origin = local_origin()
     provider = provider or fixtures.Offline()
     public = origin.startswith("https://")
@@ -636,7 +670,7 @@ def create(provider=None, *, task_path=".local/tasks.sqlite3", clock=time.monoto
             return failure("ORIGIN", "Use the local workspace.", 403)
         issued = None
         if request.url.path.startswith("/api/") or request.method == "POST":
-            if public and visitors.limited(
+            if (public or accounts) and visitors.limited(
                 request.client.host if request.client else "unknown"
             ):
                 return failure("RATE", "Please wait a minute.", 429)
@@ -685,6 +719,22 @@ def create(provider=None, *, task_path=".local/tasks.sqlite3", clock=time.monoto
             )
             if not valid_media:
                 return failure("MEDIA", "Use the local form.", 415)
+        if accounts and (
+            request.url.path.startswith("/api/") or request.method == "POST"
+        ):
+            if not visitor:
+                return failure("SESSION", "Open the workspace first.", 403)
+            try:
+                gate = identity.access(task_path, visitors, request, visitor, issue)
+            except (OSError, sqlite3.Error):
+                return failure(
+                    "STORAGE", "Account access is temporarily unavailable.", 503
+                )
+            if gate is not None:
+                return gate
+            if issue and visitor.expires <= clock():
+                visitor, issued = visitors.find(None, True)
+                request.state.visitor = visitor
         response = await call_next(request)
         if issued:
             response.set_cookie(
@@ -706,12 +756,20 @@ def create(provider=None, *, task_path=".local/tasks.sqlite3", clock=time.monoto
         return response
 
     @app.get("/ready")
+    def ready():
+        if accounts and not identity.ready(task_path):
+            return failure("STORAGE", "Account store unavailable.", 503)
+        return health()
+
     @app.get("/health")
     def health():
         return {"ok": True, "mode": "live" if provider.live else "offline"}
 
-    def snapshot(state):
+    def snapshot(state, visitor):
         result = state | health()
+        if accounts:
+            result["accounts"] = True
+            result["account"] = visitor.account.public() if visitor.account else None
         if result["digest"]:
             result["binding"] = {
                 "revision": state["revision"],
@@ -722,10 +780,12 @@ def create(provider=None, *, task_path=".local/tasks.sqlite3", clock=time.monoto
 
     @app.get("/api/state")
     async def current(request: Request):
-        return snapshot(request.state.visitor.state)
+        return snapshot(request.state.visitor.state, request.state.visitor)
 
-    extensions.register(app, provider, public=public, facts_fn=facts)
-    if not public:
+    if accounts:
+        identity.register(app, task_path, visitors, cookie, public)
+    extensions.register(app, provider, public=public and not accounts, facts_fn=facts)
+    if not public or accounts:
         tasks.register(app, provider, task_path, clock, prepare_task)
 
     @app.post("/api/{action}")
@@ -764,13 +824,17 @@ def create(provider=None, *, task_path=".local/tasks.sqlite3", clock=time.monoto
                 or b["revision"] != old["revision"]
             ):
                 return stale
-            if action=="attach":
-                preview=getattr(visitor,"notice_preview",None)
-                if not preview or old is not preview[0] or b.get("preview")!=preview[1]:
+            if action == "attach":
+                preview = getattr(visitor, "notice_preview", None)
+                if (
+                    not preview
+                    or old is not preview[0]
+                    or b.get("preview") != preview[1]
+                ):
                     return stale
-                b["bound"]=preview[2]
+                b["bound"] = preview[2]
             if (
-                action in ("approve", "copy", "speak", "listen", "nudge","prism")
+                action in ("approve", "copy", "speak", "listen", "nudge", "prism")
                 and b.get("digest") != old["digest"]
             ):
                 return stale
@@ -780,7 +844,7 @@ def create(provider=None, *, task_path=".local/tasks.sqlite3", clock=time.monoto
                 visitor.busy = reserved = True
             new = copy.deepcopy(old)
             new["diagnostic"] = None
-            if action not in ("approve", "copy", "speak", "listen","prism"):
+            if action not in ("approve", "copy", "speak", "listen", "prism"):
                 new["revision"] += 1
             processing = True
             await apply(
@@ -797,8 +861,8 @@ def create(provider=None, *, task_path=".local/tasks.sqlite3", clock=time.monoto
             ):
                 return stale
             visitor.state = new
-            visitor.notice_preview=None
-            result = snapshot(new)
+            visitor.notice_preview = None
+            result = snapshot(new, visitor)
             new.pop("copy", None)
             return result
         except IncompleteExtraction:
@@ -841,7 +905,10 @@ def create(provider=None, *, task_path=".local/tasks.sqlite3", clock=time.monoto
                     diagnostic=info,
                 )
             if processing and action == "prism":
-                return failure("PRISM","Could not verify the advisory response. Review the wording yourself.")
+                return failure(
+                    "PRISM",
+                    "Could not verify the advisory response. Review the wording yourself.",
+                )
             if processing and action == "compare":
                 return failure(
                     "NOTICE",
@@ -887,4 +954,15 @@ def create(provider=None, *, task_path=".local/tasks.sqlite3", clock=time.monoto
     return app
 
 
-app = create(configured())
+def application():
+    mode = os.getenv("MUDICHACHU_WORKSPACE", "personal")
+    if mode not in ("personal", "accounts"):
+        raise ValueError("Invalid workspace configuration")
+    return create(
+        configured(),
+        accounts=mode == "accounts",
+        task_path=os.getenv("MUDICHACHU_DB", ".local/tasks.sqlite3"),
+    )
+
+
+app = application()
