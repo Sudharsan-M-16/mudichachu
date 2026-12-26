@@ -7,7 +7,8 @@ from typing import Literal
 
 from pydantic import Field, ValidationError
 
-from .domain import Strict, Violation, require
+from .documents import PARTIAL_DATE, detect_prompt_injection
+from .domain import VALUE, Strict, Violation, explicit_value, require
 
 _active = ContextVar("task_diagnostic", default=None)
 
@@ -67,6 +68,72 @@ NEGATIVE = re.compile(
 TAMIL_NEGATIVE = re.compile(r"வேண்டா|இல்லை|கூடா|இல்ல|முடியா|தேவையற்ற|மாட்ட|செய்யாத|அனுப்பாத")
 
 
+# These are review cues. They never set a due date or trigger an action.
+VAGUE = re.compile(
+    r"\b(?:send|submit|bring|provide|forward)\s+(?:it|that|them|those|this)\b|"
+    r"\b(?:soon|asap|later|tdy|tmrw)\b|விரைவில்|जल्द",
+    re.IGNORECASE,
+)
+RELATIVE = re.compile(
+    r"\b(?:this|next|today|tomorrow|(?:mon|tues|wednes|thurs|fri|satur|sun)day)\b|"
+    r"\d{1,2}/\d{1,2}|நாளை|இன்று|कल|आज|நாளைக்கு",
+    re.IGNORECASE,
+)
+ACTION = re.compile(
+    r"\b(?:send|bring|collect|submit|forward|provide|return|attach|sign|pay|upload|"
+    r"original|form|receipt|proof|certificate|id|must|required|mandatory|declined|rejected)\b|"
+    r"கட்டாயம்|சமர்ப்பி|வேண்டும்|எடுத்து|சான்று|भेज|लाएँ|जमा|चाहिए",
+    re.IGNORECASE,
+)
+
+
+def align_spans(raw, source):
+    """Recover whitespace and sentence case only. Return authentic, unique source slices."""
+    Plan.model_validate(raw)
+    recovered = []
+    end = 0
+    for quote in raw["quotes"]:
+        if not quote.strip() or len(quote) > 400:
+            raise Violation("evidence", "out_of_order")
+        # Only the initial ASCII letter may differ. Never casefold codes or names inside.
+        words = [re.escape(x) for x in quote.split()]
+        if quote.strip()[0].isascii() and quote.strip()[0].isalpha():
+            words[0] = "(?i:" + words[0][0] + ")" + words[0][1:]
+        matches = list(re.finditer(r"\s+".join(words), source[end:]))
+        if len(matches) != 1:
+            raise Violation("evidence", "out_of_order")
+        recovered.append(matches[0][0])
+        end += matches[0].end()
+    return {"quotes": recovered}
+
+
+def guidance(quotes, source):
+    """Describe uncertainty beside a proposal, without inferring a date or a dependency."""
+    result, end = [], 0
+    for i, quote in enumerate(quotes):
+        at = source.index(quote, end)
+        gap = source[end:at]
+        end = at + len(quote)
+        after = (
+            i - 1
+            if i
+            and re.search(r"\bthen\b|பிறகு|फिर", gap + " " + quote[:8], re.IGNORECASE)
+            else None
+        )
+        rest = VALUE.sub("", quote)
+        unclear = bool(
+            VAGUE.search(rest)
+            or RELATIVE.search(rest)
+            or PARTIAL_DATE.search(rest)
+            or NEGATIVE.search(rest)
+            or re.search(r"\b(?:if|unless|both|either|same)\b", rest, re.IGNORECASE)
+        )
+        result.append(
+            {"after": after, "clarify": unclear, "values": VALUE.findall(quote)}
+        )
+    return result
+
+
 def evidence(model, raw, source):
     if isinstance(raw, dict) and raw.get("quotes") == []:
         raise Violation("empty", "quotes")
@@ -87,13 +154,29 @@ def evidence(model, raw, source):
             raise Violation("evidence", "word_boundary")
     if PROTECTED.findall(source) != PROTECTED.findall(" ".join(data.quotes)):
         raise Violation("evidence", "missing_protected")
+    gaps.append(source[end:])
+    for candidate in VALUE.finditer(source):
+        try:
+            explicit_value(candidate[0])
+        except ValueError:
+            raise Violation("evidence", "invalid_value") from None
     if model is Plan:
-        gaps.append(source[end:])
+        if detect_prompt_injection(source):
+            raise Violation("evidence", "untrusted_instruction")
         if not all(CONNECTOR.fullmatch(gap) for gap in gaps):
             raise Violation("evidence", "incomplete_plan")
         if any(DEPENDENT.match(q.strip()) for q in data.quotes[1:]):
             raise Violation("evidence", "detached_condition")
     if model is Meaning:
+        if any(ACTION.search(gap) for gap in gaps):
+            raise Violation("evidence", "omitted_requirement")
+        if data.kind == "accepted" and (
+            NEGATIVE.search(source)
+            or re.search(
+                r"\b(?:reject(?:ed)?|denied|declined|pending)\b", source, re.IGNORECASE
+            )
+        ):
+            raise Violation("evidence", "contradiction")
         if NEGATIVE.search(source) and not TAMIL_NEGATIVE.search(data.tamil):
             raise Violation("translation", "check_negation")
         require(re.search("[\u0b80-\u0bff]", data.tamil), "translation", "tamil")
@@ -108,9 +191,33 @@ async def infer(provider, op, text, diag):
     diag.update(operation=op, outcome="transport")
     token = _active.set(diag)
     try:
+        if detect_prompt_injection(text):
+            raise Violation("evidence", "untrusted_instruction")
         raw = await provider.chat(op, {"source": text})
         diag["outcome"] = "schema"
-        data = evidence(Plan if op == "plan" else Meaning, raw, text)
+        model = Plan if op == "plan" else Meaning
+        try:
+            try:
+                data = evidence(model, raw, text)
+            except Violation as exc:
+                if exc.field != "out_of_order":
+                    raise
+                aligned = align_spans({"quotes": raw["quotes"]}, text)
+                raw = {**raw, **aligned}
+                data = evidence(model, raw, text)
+                diag["recovery"] = "source_alignment"
+        except Violation as exc:
+            # Translation is checked last, after every source and status guard.
+            # A bad rendition cannot erase the user's original checklist.
+            if model is not Meaning or exc.category != "translation":
+                raise
+            data = {**raw, "tamil": "", "translation_failed": True}
+            diag.update(recovery="original_only", detail=exc.field)
+        if op == "plan":
+            data["guidance"] = guidance(data["quotes"], text)
+        elif VAGUE.search(text) and data["kind"] != "unclear":
+            diag["recovery"] = "clarification"
+            data.update(kind="unclear", tamil="", needs_clarification=True)
         diag.update(outcome="validated", spans=len(data["quotes"]))
         return data
     except ValidationError:

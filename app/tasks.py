@@ -226,10 +226,21 @@ def chosen_tasks(proposal, choices):
         choices = quotes
     require(len(choices) == len(quotes))
     selected = []
-    for title, quote in zip(choices, quotes, strict=True):
+    for pos, (title, quote) in enumerate(zip(choices, quotes, strict=True)):
         if title is not None:
             require(0 < len(title.strip()) <= 1200)
-            selected.append({**item(title), "evidence": quote})
+            row = {**item(title), "evidence": quote, "plan_source": proposal["source"]}
+            if proposal.get("guidance"):
+                guide = proposal["guidance"][pos]
+                after = guide["after"]
+                row["context"] = {
+                    "depends_on": quotes[after] if after is not None else "",
+                    "values": guide["values"],
+                    "clarify": guide["clarify"],
+                }
+                if guide["clarify"] or (after is not None and choices[after] is None):
+                    row["stage"] = "Clarify"
+            selected.append(row)
     require(selected and len({t["text"].casefold() for t in selected}) == len(selected))
     return selected
 
