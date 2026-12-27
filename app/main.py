@@ -61,6 +61,15 @@ FIELDS = {
 }
 
 
+# Only fixed route names may enter restricted-host diagnostics. Never log paths,
+# parameters, account handles, request content or reply capabilities.
+LOG_OPERATIONS = frozenset(FIELDS) | {
+    "state", "account/login", "account/logout", "office", "tasks", "desk/voice",
+    "capabilities", "workflows", "translate", "notice/analyze", "verify/advisory",
+    "reply/open", "reply/answer", "reply/audio",
+}
+
+
 def local_origin():
     value = os.environ.get("MUDICHACHU_ORIGIN", "http://127.0.0.1:8000")
     if re.fullmatch(
@@ -668,7 +677,19 @@ def create(
             response = failure(
                 "SESSION", "Sign in again to resume your saved tasks.", 401
             )
-        response.headers["Cache-Control"] = "no-store"
+        response.headers["Referrer-Policy"] = "no-referrer"
+        response.headers.update(
+            {
+                "Cache-Control": "no-store",
+                "X-Content-Type-Options": "nosniff",
+                "Permissions-Policy": (
+                    "camera=(), geolocation=(), microphone=()"
+                    if public
+                    else "camera=(), geolocation=(), microphone=(self)"
+                ),
+                "Content-Security-Policy": "default-src 'self'; media-src 'self' blob: data:; frame-ancestors 'none'; base-uri 'none'; object-src 'none'",
+            }
+        )
         if public:
             response.headers["Strict-Transport-Security"] = "max-age=31536000"
             path = request.url.path
@@ -679,7 +700,7 @@ def create(
                         {
                             "request_id": secrets.token_hex(8),
                             "operation": operation
-                            if operation in FIELDS or operation == "state"
+                            if operation in LOG_OPERATIONS
                             else "unknown",
                             "status": response.status_code,
                             "latency_ms": round((clock() - started) * 1000),
@@ -832,19 +853,6 @@ def create(
                 httponly=True,
                 samesite="strict",
             )
-        response.headers["Referrer-Policy"] = "no-referrer"
-        response.headers.update(
-            {
-                "Cache-Control": "no-store",
-                "X-Content-Type-Options": "nosniff",
-                "Permissions-Policy": (
-                    "camera=(), geolocation=(), microphone=()"
-                    if public
-                    else "camera=(), geolocation=(), microphone=(self)"
-                ),
-                "Content-Security-Policy": "default-src 'self'; media-src 'self' blob: data:; frame-ancestors 'none'; base-uri 'none'; object-src 'none'",
-            }
-        )
         return response
 
     @app.get("/ready")

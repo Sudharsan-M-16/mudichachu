@@ -23,6 +23,22 @@ async (page,keys,attachWave)=>{
     await login.fill(keys[0])
     await login.press('Enter')
     await login.waitFor({state:'hidden'})
+    if(page.url().startsWith('https:')){
+      step='session-flags'
+      const profile=await page.context().cookies()
+      if(profile.length!==1||profile[0].name!=='__Host-mudichachu'||!profile[0].secure||
+        !profile[0].httpOnly||profile[0].sameSite!=='Strict'||profile[0].path!=='/'||
+        profile[0].domain!=='office.test'||await page.evaluate(()=>document.cookie))throw Error()
+      const state=await page.evaluate(async()=>{
+        const res=await fetch('/api/state')
+        const h=res.headers
+        return (await res.json()).mode==='offline'&&h.get('cache-control')==='no-store'&&
+          h.get('referrer-policy')==='no-referrer'&&h.get('permissions-policy').includes('microphone=()')&&
+          h.has('strict-transport-security')&&h.get('content-security-policy').includes("frame-ancestors 'none'")
+      })
+      if(!state)throw Error()
+      step='request'
+    }
     for(const id of ['extract','confirm','reviewed','approve','track'])await page.locator('#'+id).click()
     step='permission'
     const panel=page.locator('#saved-0')
@@ -46,6 +62,7 @@ async (page,keys,attachWave)=>{
     await photo(guest,'invitation')
     await hit(guest,'Open request →')
     await guest.locator('#words').waitFor()
+    if((await visitor.cookies()).length)throw Error('guest session created')
     if((await guest.locator('body').innerText()).includes('student07'))throw Error('name')
     await photo(guest,'mobile')
     for(const width of [1440,768,320]){

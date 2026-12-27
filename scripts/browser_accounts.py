@@ -1,11 +1,14 @@
 """Exercise an offline, disposable installation with two independent Chromium profiles."""
 
 import argparse
+import base64
+import hashlib
 import json
 import os
 import re
 import shutil
 import socket
+import ssl
 import subprocess
 import sys
 import tempfile
@@ -17,7 +20,47 @@ ORIGIN = "http://127.0.0.1:8001"
 HOST = "127.0.0.1"
 
 
-def run(chromium, scenario="accounts"):
+def temporary_tls(folder):
+    """Pin one disposable localhost certificate in a testing browser process only."""
+    crt, key = folder / "test.crt", folder / "test.key"
+
+    def openssl(*args, data=None):
+        return subprocess.run(
+            ["openssl", *args],
+            input=data,
+            capture_output=True,
+            timeout=10,
+            check=True,
+        ).stdout
+
+    openssl(
+        "req",
+        "-x509",
+        "-newkey",
+        "rsa:2048",
+        "-nodes",
+        "-days",
+        "1",
+        "-subj",
+        "/CN=office.test",
+        "-addext",
+        "subjectAltName=DNS:office.test,IP:127.0.0.1",
+        "-keyout",
+        str(key),
+        "-out",
+        str(crt),
+    )
+    pub = openssl("x509", "-pubkey", "-noout", "-in", str(crt))
+    der = openssl("pkey", "-pubin", "-outform", "der", data=pub)
+    pin = base64.b64encode(hashlib.sha256(der).digest()).decode("ascii")
+    return (
+        ["--ssl-certfile", str(crt), "--ssl-keyfile", str(key)],
+        "--ignore-certificate-errors-spki-list=" + pin,
+        ssl.create_default_context(cafile=crt),
+    )
+
+
+def run(chromium, scenario="accounts", https=False):
     from app.accounts import issue
 
     executable = shutil.which("playwright-cli")
@@ -49,10 +92,15 @@ def run(chromium, scenario="accounts"):
         )
         sock.bind((HOST, 0))
         port = sock.getsockname()[1]
+        origin = "https://office.test" if https else ORIGIN
+        address = "office.test:443" if https else f"{HOST}:8001"
+        flags, pin, context = temporary_tls(folder) if https else ([], "", None)
         options = {
             "args": [
                 "--disable-background-networking",
-                f"--host-resolver-rules=MAP {HOST}:8001 {HOST}:{port}",
+                f"--host-resolver-rules=MAP {address} {HOST}:{port}",
+                "--no-proxy-server",
+                *([pin] if https else []),
             ]
         }
         if chromium:
@@ -70,7 +118,7 @@ def run(chromium, scenario="accounts"):
             if not k.startswith(("MUDICHACHU_", "SARVAM_", "GRANT_", "UV_ENV_FILE"))
         }
         env.update(
-            MUDICHACHU_ORIGIN=ORIGIN,
+            MUDICHACHU_ORIGIN=origin,
             MUDICHACHU_MODE="offline",
             MUDICHACHU_WORKSPACE="accounts",
             MUDICHACHU_DB=str(path),
@@ -105,6 +153,7 @@ def run(chromium, scenario="accounts"):
                 str(sock.fileno()),
                 "--no-access-log",
                 "--no-proxy-headers",
+                *flags,
             ],
             pass_fds=(sock.fileno(),),
             cwd=ROOT,
@@ -118,28 +167,32 @@ def run(chromium, scenario="accounts"):
                     raise RuntimeError("Isolated server failed to start")
                 try:
                     probe = Request(
-                        f"http://{HOST}:{port}/ready", headers={"Host": f"{HOST}:8001"}
+                        f"{origin.split(':')[0]}://{HOST}:{port}/ready",
+                        headers={"Host": origin.split("://")[1]},
                     )
-                    with urlopen(probe, timeout=1) as r:
+                    with urlopen(probe, timeout=1, context=context) as r:
                         if json.load(r) == {"ok": True, "mode": "offline"}:
                             break
                 except OSError:
                     time.sleep(0.1)
             else:
                 raise RuntimeError("Disposable database unavailable")
-            cli("open", ORIGIN, "--config=" + str(config), timeout=16)
+            cli("open", origin, "--config=" + str(config), timeout=16)
             output = cli("run-code", "--filename", str(script))
             if '"PASS issued seats' not in output:
                 raise RuntimeError("Browser check did not complete.")
             print(f"PASS offline isolated profiles · {scenario}")
         finally:
-            server.terminate()
+            # Close keep-alive clients before uvicorn drains the TLS sockets.
             try:
-                server.wait(timeout=5)
-            except subprocess.TimeoutExpired:
-                server.kill()
-                server.wait(timeout=5)
-            cli("close", timeout=9)
+                cli("close", timeout=9)
+            finally:
+                server.terminate()
+                try:
+                    server.wait(timeout=5)
+                except subprocess.TimeoutExpired:
+                    server.kill()
+                    server.wait(timeout=5)
 
 
 if __name__ == "__main__":
@@ -152,5 +205,10 @@ if __name__ == "__main__":
         choices=["accounts", "thread", "link", "leave", "pickup"],
         default="accounts",
     )
+    parser.add_argument(
+        "--https",
+        action="store_true",
+        help="Use an ephemeral, loopback-only TLS origin. Requires local OpenSSL.",
+    )
     args = parser.parse_args()
-    run(args.chromium, args.scenario)
+    run(args.chromium, args.scenario, args.https)

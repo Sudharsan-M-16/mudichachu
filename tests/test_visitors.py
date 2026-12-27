@@ -64,3 +64,29 @@ def test_public_boundary(monkeypatch):
         for _ in range(90):
             assert client.get("/api/state").status_code == 200
         assert client.get("/api/state").status_code == 429
+
+
+def test_restricted_error_headers_and_sanitized_route_counts(monkeypatch, capsys):
+    import json
+
+    origin = "https://sample.example.org"
+    monkeypatch.setenv("MUDICHACHU_ORIGIN", origin)
+    with TestClient(create(), base_url=origin) as client:
+        for path in ("tasks", "reply/answer", "office", "SENSITIVE-path"):
+            response = client.post(
+                "/api/" + path + "?SENSITIVE-value",
+                headers={"origin": "https://other.example.org"},
+                json={"text": "SENSITIVE-body"},
+            )
+            assert response.status_code == 403
+            assert response.headers["cache-control"] == "no-store"
+            assert response.headers["referrer-policy"] == "no-referrer"
+            assert "frame-ancestors 'none'" in response.headers["content-security-policy"]
+            assert "microphone=()" in response.headers["permissions-policy"]
+    logs = capsys.readouterr().out
+    assert "SENSITIVE" not in logs
+    records = [json.loads(line) for line in logs.splitlines()]
+    assert [r["operation"] for r in records] == [
+        "tasks", "reply/answer", "office", "unknown"
+    ]
+    assert all(r["status"] == 403 and r["estimated_credits"] == 0 for r in records)
