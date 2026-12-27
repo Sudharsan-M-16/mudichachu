@@ -1,7 +1,7 @@
 import {actionButton,el,downloadText,todayISO} from './model.mjs'
 import {roles,interpret,answerStatus,receipt,brief,actionOwner,sourceParts,sourceLabel} from './thread.mjs'
 import {readOnDevice,cancelReading} from './spoken.mjs'
-import {counterLanguage} from './visit.mjs'
+import {counterLanguage,offerVisits} from './visit.mjs'
 
 export function renderSource(parent,r){
   for(const [label,value] of sourceParts(r)){
@@ -118,7 +118,7 @@ export function guidePanel(parent,t){
   select.onchange=()=>{if(select.value!=='en')counterLanguage(select.value);render()}
   panel.ontoggle=render
 }
-export function briefing(container,items,show){
+export function briefing(container,items,show,check){
   const today=todayISO(), rows=brief(items,today)
   if(!rows.length)return
   const panel=el(container,'details','',{className:'mc-brief'})
@@ -138,6 +138,7 @@ export function briefing(container,items,show){
       actionButton(line,t.text,()=>show(index),'light')
       el(line,'span',actionOwner(hint)+' · '+hint.text)
     }
+    offerVisits(parent,rows,show,check)
     readOnDevice(parent,rows.slice(0,5).map(({t,hint})=>t.text+'. '+actionOwner(hint)+'. '+hint.text+'.').join(' '),'en',rows.length>5?'Read first five on device':'Listen on this device')
   }
 }

@@ -34,6 +34,8 @@ ASSETS = [
     ("web/core/spoken.mjs", "core/spoken.mjs"),
     ("web/core/next.mjs", "core/next.mjs"),
     ("web/core/visit.mjs", "core/visit.mjs"),
+    ("web/core/visits.mjs", "core/visits.mjs"),
+    ("web/core/counter-turns.mjs", "core/counter-turns.mjs"),
     ("web/core/pickup.mjs", "core/pickup.mjs"),
     ("web/core/pickup-ui.mjs", "core/pickup-ui.mjs"),
     ("web/core/model.mjs", "core/model.mjs"),

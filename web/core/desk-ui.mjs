@@ -315,7 +315,16 @@ export function mountUnifiedDesk({ runtime, getState, onPrepared }) {
     if (home) {
       el(context,'h3', total ? total + (total===1?' open task':' open tasks') : 'What’s on your mind?')
       el(context,'span', demo ? 'Fictional data only · Saved in this browser' : account ? 'Saved to your account · Only submitted requests reach '+account.unit : 'Personal workspace · Saved on this computer')
-      if(total)briefing(context,items,showTask)
+      if(total)briefing(context,items,showTask,currentProposal?null:async()=>{
+        if(working||currentProposal||lastItems!==items)return false
+        const stamp=version
+        const latest=await runtime.taskCommand('list',{},stamp)
+        if(currentProposal||lastItems!==items||version!==stamp||latest.version!==stamp)return false
+        // Use the newly read evidence even after a local reset that reused the same revision.
+        return latest.items.length===items.length&&latest.items.every((t,i)=>t.text===items[i].text&&
+          t.reply?.source===items[i].reply?.source&&t.ticket?.version===items[i].ticket?.version)
+          ?latest.items:false
+      })
       return true
     }
     if (view === 'Settings') {

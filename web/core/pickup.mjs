@@ -16,7 +16,7 @@ function validDate(s){
   const day=Date.parse(s+'T00:00:00Z')
   return Number.isFinite(day)&&new Date(day).toISOString().slice(0,10)===s
 }
-function clock(m){
+export function clock(m){
   const h=Math.floor(m/60), minute=m%60
   return (h%12||12)+(minute?':'+two(minute):'')+(h<12?' AM':' PM')
 }
