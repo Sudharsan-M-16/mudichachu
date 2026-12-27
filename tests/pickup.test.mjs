@@ -213,3 +213,11 @@ test('previewing or abandoning an example creates no empty task, and a stale rev
   await assert.rejects(commit())
   await assert.rejects(restored.taskCommand('pickup_example',input))
 })
+test('a conflicting server clock holds the visit, including an unsaved packing preview',()=>{
+  const t={...task(id,slot),clockSkew:true}
+  for(const check of [pickup(t,now),pickup(t,now,t.packing)]){
+    assert.equal(check.state,'verify')
+    assert.match(check.title,/clock/)
+    assert.ok(!check.place&&!check.hours)
+  }
+})

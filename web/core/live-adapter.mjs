@@ -17,6 +17,13 @@ export function createLiveAdapter({ getState }) {
           : data.error?.message || 'Request failed. Reload and check your work.'
       throw Error(msg)
     }
+    if(url==='/api/tasks'&&Array.isArray(data.items)&&data.version!==undefined){
+      // Client-only hold. Never write clock observations into the user's task.
+      const server=Number(r.headers?.get?.('x-desk-time'))
+      if(!Number.isSafeInteger(server)||Math.abs(Date.now()-server*1000)>30000){
+        for(const task of data.items)task.clockSkew=true
+      }
+    }
     return data
   }
 

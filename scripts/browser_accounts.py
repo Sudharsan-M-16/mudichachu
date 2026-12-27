@@ -60,6 +60,20 @@ def temporary_tls(folder):
     )
 
 
+def visit_fixture():
+    """Bind only the disposable pickup clock to the two browser clocks."""
+    from datetime import datetime
+
+    from app import tasks
+    from app.main import app
+
+    if os.environ.get("MUDICHACHU_MODE") != "offline":
+        raise ValueError("Use the offline browser harness")
+    fixed = int(datetime.fromisoformat("2027-01-07T11:10:00+05:30").timestamp())
+    tasks.visit_time = lambda: fixed
+    return app
+
+
 def run(chromium, scenario="accounts", https=False):
     from app.accounts import issue
 
@@ -77,7 +91,9 @@ def run(chromium, scenario="accounts", https=False):
                 ("student23", "student"),
             )
         ]
-        if scenario not in ("accounts", "thread", "link", "leave", "pickup", "announcement"):
+        if scenario == "voice-question" and https:
+            raise ValueError("Voice pilot uses the isolated loopback profile only")
+        if scenario not in ("accounts", "thread", "link", "leave", "pickup", "announcement", "voice-question"):
             raise ValueError("Unknown browser scenario")
         spec = (ROOT / f"tests/browser-{scenario}.js").read_text()
         script = folder / "session.js"
@@ -148,7 +164,13 @@ def run(chromium, scenario="accounts", https=False):
                 sys.executable,
                 "-m",
                 "uvicorn",
-                "app.main:app",
+                *(
+                    ["scripts.browser_accounts:visit_fixture", "--factory"]
+                    if scenario in ("pickup", "announcement")
+                    else ["voice_question_app:app", "--app-dir", str(ROOT / "tests")]
+                    if scenario == "voice-question"
+                    else ["app.main:app"]
+                ),
                 "--fd",
                 str(sock.fileno()),
                 "--no-access-log",
@@ -202,7 +224,7 @@ if __name__ == "__main__":
     )
     parser.add_argument(
         "--scenario",
-        choices=["accounts", "thread", "link", "leave", "pickup", "announcement"],
+        choices=["accounts", "thread", "link", "leave", "pickup", "announcement", "voice-question"],
         default="accounts",
     )
     parser.add_argument(

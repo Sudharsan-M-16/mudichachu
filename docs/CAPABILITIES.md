@@ -14,6 +14,7 @@ The browser sample has **zero AI calls**. Two controlled pilots on the local ser
 | Notice | Attach text to a saved request, choose source lines | Check text, roles, dates and INR amounts against an approved request | Also a single-page PNG after consent. Review the original before attaching instructions |
 | Reply | Type steps or use a sample. Label conditions and promises | Review a typed reply or preview a forwarded note and type a transcript | Consent to Saaras transcription or use Dictate for staff composition. 105B can propose source steps. A Tamil summary may be withheld |
 | Following up | Simulated questions, daily brief, editable calendar check | In-thread questions, reminders, proof export, device-only speech where available | Same user approvals. Optional consent for a spoken status question |
+| [Ask my desk](ASK-MY-DESK.md) | Type, tap or review device dictation. Check a visit, date, change, document or next step | Also refresh the selected request and move a draft into a linked thread for separate review | Separate Voice Agent experiment routes one spoken question. Simulated protocol and browser evidence only |
 | Before leaving | Review a dated example and change who collects | Check a supported visit, ask about missing hours, compare instructions and save private packing choices | Same deterministic rules, no extra service |
 | Notice review | Draft, review, download. Fixed Tamil and Hindi guides for a small vocabulary | Also inside the staff workspace. Check a typed or reviewed reply | Identical after transcription |
 | Find a line | Local word groups and four recorded examples | Local search by task with earlier sources labelled | Optional, consented comparison within a single source under a dedicated grant |
@@ -30,7 +31,7 @@ The browser [voice panel](../site/voice.mjs) checks [local recognition availabil
 
 ## Live service evidence
 
-All paths are under `https://api.sarvam.ai`. The [gateway](../app/provider.py) checks live mode, reserve limits, host and routes before dispatch. Counting a call records an attempt even if inference fails. Licensing, access for a different account and organizer credit remain separate.
+The eight exercised integrations below use `https://api.sarvam.ai`. The [gateway](../app/provider.py) checks live mode, reserve limits, host and routes before dispatch. Counting a call records an attempt even if inference fails. Licensing, access for a different account and organizer credit remain separate.
 
 | Service and reference | Application contract | Pilot evidence and fallback |
 |---|---|---|
@@ -76,5 +77,5 @@ The staff checker looks for common missing details and possible conflicts. It ca
 ## Boundaries
 
 - Token Factory has one measured responsibility, locating original text by meaning. The [model catalog](https://docs.sarvam.ai/api/getting-started/models) is a planning reference. A listed service alone does not establish a working integration.
-- Dictate is limited to composing outgoing staff replies. Incoming audio uses Saaras or manual transcription. A raw transcript can itself be mistaken. Voice Agents, calls, Cowork, connectors and external workflow engines would require a new trust boundary and a demonstrated need beyond the internal queue. The separate Content Studio pilot uses a preset voice for a reviewed change of counter. No live use or credit is claimed for it. Voice cloning is excluded.
+- Dictate is limited to composing outgoing staff replies. Incoming audio uses Saaras or manual transcription. A raw transcript can itself be mistaken. The [one-turn Voice Agent pilot](ASK-MY-DESK.md) is tested against doubles only. It cannot make telephone calls or access tasks. The daily brief uses deterministic rules. A managed night review remains deferred. [Sarvam distinguishes Cowork agents from Managed Agents](https://docs.sarvam.ai/managed-agents/cli/commands). The separate Content Studio pilot uses a preset voice for a reviewed change of counter. No live use or credit is claimed for it. Voice cloning is excluded.
 - See [pilot controls](PILOT.md) for dispatch requirements and [Document AI retention](https://docs.sarvam.ai/doc-ai/resources/data-retention) for the provider's default 45-day document and result retention. Use fictional or properly redacted data.

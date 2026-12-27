@@ -144,6 +144,25 @@ def _write_counter(path, counts):
             temp.unlink(missing_ok=True)
 
 
+def check_pilot(path, grant, label):
+    require(
+        os.getenv(grant) == label
+        and os.getenv("GRANT_CONFIRMED") == "yes"
+        and os.getenv("MUDICHACHU_MODE") == "offline"
+        and os.getenv("MUDICHACHU_PILOT") == "1"
+    )
+    base = strict(path.read_bytes())
+    require(
+        base.keys() == set(CAPS) | {"blocked"} and base["blocked"] is False
+    )
+    require(
+        all(
+            type(base[k]) is int and 0 <= base[k] <= limit
+            for k, limit in CAPS.items()
+        )
+    )
+
+
 def start_extensions(path=LEDGER):
     """One-time, explicit initialization. Never create a ledger from a request."""
     require(path.is_file())

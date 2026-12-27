@@ -2,6 +2,8 @@
 
 [Compare two deadlines](https://sudharsan-m-16.github.io/mudichachu/#deadlines) · [Read a reply](https://sudharsan-m-16.github.io/mudichachu/#reply) · [Open My Desk](https://sudharsan-m-16.github.io/mudichachu/#experience) · [Release evidence](../eval/visit.md) · [Acceptance](ACCEPTANCE.md)
 
+**Ask my desk** — [Ask about a saved task](ASK-MY-DESK.md) by tapping, typing or reviewing installed-device speech. A changed counter holds the trip. A linked draft opens for review. [24 development cases and 25 additional questions](../eval/desk.md) include the original failures. One indirect question still needs a shortcut. The optional one-turn Voice Agent has local transport and simulated browser evidence only. The regular brief works locally. Managed night review remains paused.
+
 **Window 3 or Window 5?** — [Review a new pickup announcement](PICKUP-UPDATES.md). The public example plays a silent bulletin. A manual transcript can put a prepared visit on hold. A separate student confirmation changes the counter and reopens the packing check. Assigned staff can preview a local clip and share reviewed text on the same ticket. The isolated Tamil dub transport has mock evidence only. No live dubbing allowance is open.
 
 **Start on the desk** — [Write your own fictional request](https://sudharsan-m-16.github.io/mudichachu/), or play back a short voice note. On-device dictation needs an installed recognition pack. Edit and approve the copy before switching to the simulated office. The six-screen tour and further tools open separately.

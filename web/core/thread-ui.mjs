@@ -1,4 +1,6 @@
 import {actionButton,el,downloadText,todayISO} from './model.mjs'
+import {deskAnswer,topicFor} from './desk-answer.mjs'
+import {tripApplies} from './pickup.mjs'
 import {currentStep,pendingMove} from './changes.mjs'
 import {roles,interpret,answerStatus,receipt,brief,actionOwner,sourceParts,sourceLabel} from './thread.mjs'
 import {readOnDevice,cancelReading} from './spoken.mjs'
@@ -61,7 +63,11 @@ export function resourcePanel(a,t,demo,attach){
   const answer=el(panel,'div','',{role:'status'})
   const run=()=>{
     answer.replaceChildren()
-    const text=answerStatus(input.value||'What is pending?',t,todayISO())
+    const words=input.value||'What is pending?'
+    const view=tripApplies(t)&&['VISIT','CHANGES'].includes(topicFor(words))?deskAnswer(t,words):null
+    // A stored status/record view cannot revalidate with the server.
+    const text=view?.state==='ready'?'Open Ask my desk to check the latest reply before leaving.':
+      view?[view.title,view.detail,view.draft].filter(Boolean).join('\n'):answerStatus(words,t,todayISO())
     el(answer,'p',text,{dir:'auto'})
     readOnDevice(answer,text)
   }

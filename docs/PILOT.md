@@ -1,5 +1,7 @@
 # Owner-operated live pilot
 
+[Optional Tamil dub](PICKUP-UPDATES.md) and [one-question Voice Agent](ASK-MY-DESK.md) have separate one-use operator controls. Both are disabled. Each needs a new bounded authorization, reviewed fictional input and confirmed promotional coverage. The normal application never enables either through a browser flag.
+
 **Closed. No attempts remain authorized.** The [staff speech comparison](../eval/staff-reply.md) used its two speech attempts and one reply analysis. The [26 December pilot](../eval/integrated-pilot.md) completed one scripted journey and separate probes. Earlier windows are historical. The public website and Docker drill do not need an API key.
 
 ## A future evaluation

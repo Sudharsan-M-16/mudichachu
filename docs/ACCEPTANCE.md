@@ -1,5 +1,15 @@
 # Acceptance ledger
 
+## Ask my desk · 27 December UTC
+
+[What to try](ASK-MY-DESK.md) · [Development and transfer evidence](../eval/desk.md) · [Simulated transport tests](../tests/test_voice_agent.py) · [Browser](../tests/browser-ask-desk.js)
+
+- At `ab70537`, [offline CI](https://github.com/Sudharsan-M-16/mudichachu/actions/runs/52164153502) and [Pages](https://github.com/Sudharsan-M-16/mudichachu/actions/runs/52164153527) passed. Compared 68 deployed files byte for byte and passed ten signed-out browser scenarios.
+- Before this change, the task shortcut was missing. Development cases exposed seven unsafe positive answers. After repair all 24 matched expected decisions and the second set recognized 6/7 valid questions, withholding readiness for all 18 others. The indirect phrasing still abstains.
+- A delayed on-device pack check originally created an extra recognition instance after Escape. A second test sampled storage before the save completed. Chromium now waits for the saved task and verifies cancellation, review, zero network and stale-state invalidation at 320, 390 and 1440 pixels. Installed speech is a test double.
+- A local two-account HTTPS run initially timed out after a packing check. The browser had advanced to January and the server still recorded December. The original save UI could display readiness against an expired stored bag. The desk now holds a clock mismatch over 30 seconds. A disposable test sets both visit clocks, deliberately advances the browser by 25 minutes and restores it. Confirmed the hold, a fresh valid trip, changed task, editable draft, explicit counter change, repacking and student completion. A draft check initially sampled before the server returned. The corrected check waits for the editor.
+- On loopback a synthetic WAV and test service exercised playback, consent invalidation, one suggestion, review and manual fallback. A separate local socket test completed one turn and refused a redirect. The first parser test expected a domain error for too many fields. The framework rejected it earlier with 400. The size guard rejected over-limit audio with 413. No remote Voice Agent was contacted.
+
 ## Changed pickup counter · 27 December UTC
 
 [Reproduction and boundaries](PICKUP-UPDATES.md) · [Browser example](../tests/browser-update.js) · [Two accounts](../tests/browser-announcement.js) · [Dubbing contract](../tests/test_dubbing.py)

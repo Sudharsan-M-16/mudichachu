@@ -132,7 +132,7 @@ export function pickupCard(parent,t,save,showQuestion,canAsk){
     }
     const fields=el(dialog,'div')
     let person
-    const hold=t.changes?.some(c=>c.state==='pending')
+    const hold=t.clockSkew||t.changes?.some(c=>c.state==='pending')
     if(!hold&&view.conditional){
       person=el(el(fields,'label','Who are you collecting for?'),'select')
       for(const [value,text] of [['unknown','Choose who'],['self','Myself'],['proxy','Someone else']])el(person,'option',text,{value})
@@ -144,13 +144,13 @@ export function pickupCard(parent,t,save,showQuestion,canAsk){
       if(doc.conditional)el(input.parentElement.lastElementChild,'small','Only for someone else')
       return {input,doc}
     })
-    const canReview=['condition','missing','verify','later','ready'].includes(view.state)&&!view.rows.some(r=>r.guest)
+    const canReview=!hold&&['condition','missing','verify','later','ready'].includes(view.state)&&!view.rows.some(r=>r.guest)
     const current=canReview?box(fields,'I checked the source. These instructions and India time apply to my visit.',fresh.current):null
     const choices=()=>({
       packed:checks.filter(({input})=>input.checked&&!input.disabled).map(({doc})=>doc.index),
       current:current?.checked||false,person:person?.value||'unknown',
     })
-    const info=el(dialog,'small',hold?'Compare the update on your task before checking your bag.':'Private packing notes reset each day. Checking your bag leaves your task open.')
+    const info=el(dialog,'small',t.clockSkew?'Close and refresh after checking your clock.':hold?'Compare the update on your task before checking your bag.':'Private packing notes reset each day. Checking your bag leaves your task open.')
     const day=pickupDay()
     let saved=false,waiting=false,focusTrigger=true,changed=false,verifiedAt=0
     const warning=el(dialog,'p','',{role:'alert'})
@@ -173,6 +173,12 @@ export function pickupCard(parent,t,save,showQuestion,canAsk){
         return
       }
       trigger=result.trigger||trigger
+      if(result.task?.clockSkew||packingFor(result.task||{}).expired){
+        warning.textContent='Your device and My Desk disagree on the time. Check your clock and refresh My Desk.'
+        changed=true
+        update()
+        return
+      }
       saved=true
       verifiedAt=Date.now()
       info.textContent='Saved privately. Confirm collection separately when you have it.'

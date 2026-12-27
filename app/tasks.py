@@ -230,6 +230,11 @@ class Conflict(Exception):
     pass
 
 
+def visit_time():
+    """India-time packing and the associated response must use the same clock."""
+    return int(time.time())
+
+
 def item(text, category="academic", priority=False):
     require(text.strip())
     cat = category if category in CATEGORIES else "academic"
@@ -607,7 +612,7 @@ def update(items, b, state, proposal, account=None):
                 and len(set(bag.packed)) == len(bag.packed)
                 and all(0 <= i < count for i in bag.packed)
             )
-            task["packing"] = dict(bag.model_dump(), time=int(time.time()))
+            task["packing"] = dict(bag.model_dump(), time=visit_time())
             event = "Saved personal pickup check"
         elif b.op == "issue_link":
             reply_token = reply_links.issue(task, b, account)
@@ -1016,6 +1021,7 @@ def register(app, provider, path, clock, prepare, search_provider):
                     "schema_version": SCHEMA_VERSION,
                 }
             )
+            response.headers["X-Desk-Time"] = str(visit_time())
             if not account and b.op == "erase":
                 response.delete_cookie(COOKIE)
             elif not account and b.op not in ("list", "discard"):

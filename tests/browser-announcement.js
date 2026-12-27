@@ -55,7 +55,22 @@ async(page,keys)=>{
     await reload()
     await hit(page,'Review office checklist')
     await hit(page,'Confirm and save')
+    step='clock-mismatch'
+    await page.clock.setFixedTime(new Date('2027-01-07T11:35:00+05:30'))
+    await reload()
+    await hit(card,'Check pickup')
+    await see(dialog,'Check your clock')
+    if(await dialog.locator('.bag-ticket,.bag-good').count())throw Error('clock')
+    await hit(dialog,'Close')
+    await page.clock.setFixedTime(new Date('2027-01-07T11:10:00+05:30'))
+    await reload()
+    step='packing'
     await pack('Window 3')
+    step='latest-task'
+    await hit(card,'Ask my desk')
+    await hit(dialog,'Can I go today?')
+    await see(dialog,'Ready for this window.')
+    if(await dialog.locator('input[type=file]').count())throw Error('service in public mode')
     step='update'
     await hit(office,'Refresh inbox')
     await hit(office,'Add a pickup video')
@@ -77,10 +92,33 @@ async(page,keys)=>{
     await clip.waitFor({state:'hidden'})
     step='office-record'
     await see(office,update)
+    step='outdated'
+    await page.bringToFront()
+    if(!await dialog.isVisible())await hit(card,'Ask my desk')
+    await hit(dialog,'Can I go today?')
+    await dialog.getByText(/Refresh My Desk/).waitFor()
+    if(await dialog.locator('.ask-answer').count())throw Error('outdated')
+    await hit(dialog,'Close')
     step='hold'
     await reload()
     const alert=card.locator('.change-alert')
     await see(alert,'Window 5')
+    step='draft'
+    await hit(card,'Ask my desk')
+    await hit(dialog,'What changed?')
+    await see(dialog,'Wait. Check the change.')
+    await hit(dialog,'Draft the question')
+    const question='Is it Window 5 at the same time?'
+    await dialog.getByLabel('Your draft').fill(question)
+    await hit(dialog,'Edit in thread')
+    await dialog.waitFor({state:'hidden'})
+    await card.locator('.mc-question[open]').waitFor()
+    const form=card.locator('.mc-question')
+    if(await form.getByLabel('Your question').inputValue()!==question)throw Error('not editable')
+    if(await page.getByText('Review your question',{exact:true}).count())throw Error('authority')
+    await reload()
+    await see(alert,'Window 5')
+    step='hold'
     await hit(card,'Compare update')
     await see(dialog,update)
     await see(dialog,old)
@@ -100,7 +138,7 @@ async(page,keys)=>{
     await card.getByText('Pickup updates (1)').click()
     await see(card,update)
     if(errors.length)throw Error('browser')
-    return 'PASS issued seats, pickup → office correction → hold → explicit review and repacking → student completion'
+    return 'PASS issued seats, clock hold, fresh reply, edit-only draft, confirmed move, repacking and student completion'
   }catch(e){
     throw Error('account-stage='+step+(e.name==='TimeoutError'?'-timeout':'-check'))
   }finally{await other.close()}

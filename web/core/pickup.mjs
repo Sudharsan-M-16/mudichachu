@@ -144,6 +144,10 @@ export function pickup(t,now=Date.now(),bag=packingFor(t,now)){
     const question=to?`Could you confirm the change from ${from} to ${to} and whether the original date and hours still apply?`:full
     return result('conflict','Not ready · check the update',action,question,'conflict')
   }
+  if(t.clockSkew){
+    withoutSlot()
+    return result('verify','Check your clock','Your device and My Desk disagree on the time. Check your clock and refresh My Desk.')
+  }
   if(rows.some(x=>x.conflict)){
     withoutSlot()
     return result('conflict','Check the notice','Compare the notice with your approved request.',full)

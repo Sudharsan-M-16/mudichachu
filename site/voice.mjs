@@ -1,5 +1,7 @@
 import {recorder} from './core/recorder.mjs'
 
+import {listenHere} from './core/device-voice.mjs'
+
 // The public build has no transport. Only the browser's explicitly local
 // recognizer, with an already installed pack, may produce a transcript.
 export function mountVoice(root,capture){
@@ -11,17 +13,11 @@ export function mountVoice(root,capture){
   const status=by('dictationStatus'),review=by('dictationReview'),draft=by('voiceDraft')
   const initial=status.textContent
   const unavailable='On-device dictation is unavailable for this language. Listen back and type the task above.'
-  let attempt=0,engine,timer
+  let stopDictation
 
   function finish(message){
-    attempt++
-    clearTimeout(timer)
-    const running=engine
-    engine=null
-    if(running){
-      running.onresult=running.onend=running.onerror=null
-      try{running.abort()}catch{}
-    }
+    stopDictation?.()
+    stopDictation=null
     if(!cancel.hidden)record.disabled=false
     cancel.hidden=true
     language.disabled=false
@@ -56,44 +52,35 @@ export function mountVoice(root,capture){
   document.addEventListener('visibilitychange',()=>{if(document.hidden&&!cancel.hidden)clear()})
   language.onchange=reset
   cancel.onclick=()=>{finish('Stopped. You can type the task above.');dictate.focus()}
-  dictate.onclick=async()=>{
+  dictate.onclick=()=>{
     if(!whileOpen()||record.disabled||!cancel.hidden)return
-    const Engine=window.SpeechRecognition||window.webkitSpeechRecognition
-    if(!Engine?.available){status.textContent=unavailable;return}
-    const lang=language.value
-    const token=++attempt
-    const current=()=>attempt===token&&whileOpen()
     preview.pause()
     language.disabled=record.disabled=dictate.disabled=true
     cancel.hidden=false
     cancel.focus()
     status.textContent='Checking for the language on this device…'
-    timer=setTimeout(()=>finish('Stopped after 20 seconds. Try a shorter sentence or type it above.'),20000)
-    try{
-      const pack=await Engine.available({langs:[lang],processLocally:true})
-      if(!current())return
-      if(pack!=='available')return finish(unavailable)
-      engine=new Engine()
-      if(!('processLocally' in engine))return finish(unavailable)
-      engine.processLocally=true
-      if(engine.processLocally!==true)return finish(unavailable)
-      engine.lang=lang
-      engine.interimResults=false
-      engine.continuous=false
-      engine.onresult=e=>{
-        if(!current())return
-        const words=e.results?.[0]?.[0]?.transcript?.trim()
-        if(!words||words.length>draft.maxLength)return finish('Try a shorter sentence or type the task above.')
-        finish('Check names, numbers and dates before you save.')
+    stopDictation=listenHere(language.value,{
+      maxLength:draft.maxLength,
+      listening(){
+        status.textContent='Listening on this device…'
+        return whileOpen()
+      },
+      finish(reason,words){
+        if(!whileOpen())return reset()
+        const messages={
+          timeout:'Stopped after 20 seconds. Try a shorter sentence or type it above.',
+          error:'Could not hear the task. Check permission or type it above.',
+          length:'Try a shorter sentence or type the task above.',
+          empty:'No words captured. You can type instead.',
+          ok:'Check names, numbers and dates before you save.',
+        }
+        finish(messages[reason]||unavailable)
+        if(!words)return
         draft.value=words
         review.hidden=false
         draft.focus()
-      }
-      engine.onerror=()=>{if(current())finish('Could not hear the task. Check permission or type it above.')}
-      engine.onend=()=>{if(current())finish('No words captured. You can type instead.')}
-      status.textContent='Listening on this device…'
-      engine.start()
-    }catch{if(current())finish(unavailable)}
+      },
+    })
   }
   by('useDraft').onclick=()=>{
     if(review.hidden||!whileOpen()||!cancel.hidden)return

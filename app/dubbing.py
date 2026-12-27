@@ -83,22 +83,7 @@ def binding(handle, target, version, text, data):
 
 
 def authorized(path):
-    require(
-        os.getenv("MUDICHACHU_DUB_GRANT") == "one-pickup-ta"
-        and os.getenv("GRANT_CONFIRMED") == "yes"
-        and os.getenv("MUDICHACHU_MODE") == "offline"
-        and os.getenv("MUDICHACHU_PILOT") == "1"
-    )
-    base = provider.strict(path.read_bytes())
-    require(
-        base.keys() == set(provider.CAPS) | {"blocked"} and base["blocked"] is False
-    )
-    require(
-        all(
-            type(base[k]) is int and 0 <= base[k] <= limit
-            for k, limit in provider.CAPS.items()
-        )
-    )
+    provider.check_pilot(path,"MUDICHACHU_DUB_GRANT","one-pickup-ta")
 
 
 def approve(path, handle, target, version, text, data):

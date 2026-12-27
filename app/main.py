@@ -22,6 +22,7 @@ from . import (
     notice_steps,
     reply_links,
     tasks,
+    voice_agent,
 )
 from .composition import basic, suggestion
 from .domain import (
@@ -641,10 +642,13 @@ def create(
     clock=time.monotonic,
     accounts=False,
     dub_provider=None,
+    voice_provider=None,
 ):
     origin = local_origin()
     provider = provider or fixtures.Offline()
     public = origin.startswith("https://")
+    if voice_provider is not None and (public or not accounts or provider.live or dub_provider is not None):
+        raise ValueError("Voice routing requires an isolated loopback student pilot")
     if dub_provider is not None and (public or not accounts or provider.live):
         raise ValueError("Dubbing requires an isolated loopback office pilot")
     if public and provider.live:
@@ -776,11 +780,14 @@ def create(
             upload_path = request.url.path in (
                 "/api/hear",
                 "/api/desk/voice",
+                "/api/desk/ask-voice",
                 "/api/office/dub",
                 "/api/notice/analyze",
             )
             max_bytes = (
-                863000
+                196608
+                if request.url.path == "/api/desk/ask-voice"
+                else 863000
                 if guest and request.url.path == reply_links.ANSWER
                 else 5_300_000
                 if request.url.path == "/api/notice/analyze"
@@ -890,6 +897,11 @@ def create(
             result["accounts"] = True
             result["session_seconds"] = max(0, int(visitor.expires - clock()))
             result["account"] = visitor.account.public() if visitor.account else None
+            if (
+                visitor.account and visitor.account.role == "student" and voice_provider
+                and (offer := voice_provider.offer(visitor.account.handle))
+            ):
+                result["voice_question"] = offer
             if visitor.account and visitor.account.role == "staff" and dub_provider and dub_provider.enabled():
                 result["pickup_dub"] = True
             if visitor.account and visitor.account.role == "staff" and provider.live:
@@ -919,6 +931,8 @@ def create(
 
     if accounts:
         identity.register(app, task_path, visitors, cookie, public)
+        if voice_provider:
+            voice_agent.register(app, voice_provider, task_path, clock)
         if dub_provider:
             dubbing.register(app, dub_provider, task_path)
         reply_links.register(app, task_path)

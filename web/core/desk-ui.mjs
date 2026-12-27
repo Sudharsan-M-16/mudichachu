@@ -10,6 +10,7 @@ import {revisionPanel} from './revisions.mjs'
 import {templates,checkWording} from './staff-ui.mjs'
 import {officeUpdates,pickupUpdates} from './announcement-ui.mjs'
 import {pendingMove,currentStep} from './changes.mjs'
+import {askDesk} from './ask-desk.mjs'
 import {pickupCard} from './pickup-ui.mjs'
 import {tripApplies} from './pickup.mjs'
 import {sourcePanel} from './source-ui.mjs'
@@ -256,6 +257,16 @@ export function mountUnifiedDesk({ runtime, getState, onPrepared, onLayout }) {
 
   const live = runtime.live
   const account = getState?.()?.account
+  async function freshDesk(items){
+    if(working||currentProposal||lastItems!==items)return false
+    const stamp=version
+    const latest=await runtime.taskCommand('list',{},stamp)
+    if(currentProposal||lastItems!==items||version!==stamp||latest.version!==stamp)return false
+    // Use the newly read evidence even after a local reset that reused the same revision.
+    return latest.items.length===items.length&&latest.items.every((t,i)=>t.text===items[i].text&&
+      t.reply?.source===items[i].reply?.source&&t.ticket?.version===items[i].ticket?.version)
+      ?latest.items:false
+  }
   let version = 0
   let currentProposal = null
   let working = false
@@ -358,16 +369,7 @@ export function mountUnifiedDesk({ runtime, getState, onPrepared, onLayout }) {
     if (home) {
       el(context,demo?'h2':'h3', total ? total + (total===1?' open task':' open tasks') : 'What’s on your mind?')
       el(context,'span', demo ? 'Fictional data only · Saved in this browser' : account ? 'Saved to your account · Only submitted requests reach '+account.unit : 'Personal workspace · Saved on this computer')
-      if(total)briefing(context,items,showTask,currentProposal?null:async()=>{
-        if(working||currentProposal||lastItems!==items)return false
-        const stamp=version
-        const latest=await runtime.taskCommand('list',{},stamp)
-        if(currentProposal||lastItems!==items||version!==stamp||latest.version!==stamp)return false
-        // Use the newly read evidence even after a local reset that reused the same revision.
-        return latest.items.length===items.length&&latest.items.every((t,i)=>t.text===items[i].text&&
-          t.reply?.source===items[i].reply?.source&&t.ticket?.version===items[i].ticket?.version)
-          ?latest.items:false
-      })
+      if(total)briefing(context,items,showTask,currentProposal?null:()=>freshDesk(items))
       return true
     }
     if (view === 'Settings') {
@@ -668,8 +670,9 @@ export function mountUnifiedDesk({ runtime, getState, onPrepared, onLayout }) {
     if(!active(t))pickupUpdates(a,t,{})
     if(active(t)){
       const hint=nextAction(t,todayISO())
+      const next=el(a,'div','',{className:'mc-next'})
       if(hint){
-        el(a,'p',actionOwner(hint)+' · '+hint.text,{className:'mc-owner'})
+        el(next,'p',actionOwner(hint)+' · '+hint.text,{className:'mc-owner'})
       }
       if(!currentProposal){
         const canAsk=!t.carry?.some(row=>row.conflict)&&t.ticket?.version<18&&
@@ -686,6 +689,13 @@ export function mountUnifiedDesk({ runtime, getState, onPrepared, onLayout }) {
           input.focus()
           input.scrollIntoView({block:'center'})
         }
+        const fresh=async()=>{
+          if(!a.isConnected||lastItems[index]!==t)return
+          const items=await freshDesk(lastItems)
+          if(a.isConnected&&items)return items[index]
+        }
+        askDesk(next,t,{fresh,edit:canAsk||t.follow_up?.offer?editQuestion:null,
+          voice:runtime.voiceQuestion?.({index,version})})
         pickupUpdates(a,t,{ask:canAsk?editQuestion:null,simulated:demo,save:async(op,data)=>{
           if(lastItems[index]!==t||currentProposal||!a.isConnected)return false
           const ok=await call(op,{index,...data})
@@ -702,7 +712,7 @@ export function mountUnifiedDesk({ runtime, getState, onPrepared, onLayout }) {
         pickupCard(a,t,async packing=>{
           if(lastItems[index]!==t)return {ok:false,error:'My Desk changed. Close this check and reopen your task.'}
           const ok=await call('packing',{index,packing})
-          return {ok,error:statusEl.textContent,trigger:get('saved-'+index)?.querySelector('.mc-trip button')}
+          return {ok,task:lastItems[index],error:statusEl.textContent,trigger:get('saved-'+index)?.querySelector('.mc-trip button')}
         },editQuestion,canAsk)
         const command=!demo&&getState?.()?.search_available?async(op,params)=>{
           if(lastItems[index]!==t||currentProposal||!a.isConnected)throw Error()

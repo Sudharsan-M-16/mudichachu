@@ -271,3 +271,9 @@ dialog.thread-voice input[type=file]{margin:5px 0 0}
 #taskDesk .link-result input{width:100%;font:500 .94rem/1.5 ui-monospace,monospace}
 #taskDesk .desk-note :is(p,blockquote){white-space:pre-wrap;overflow-wrap:anywhere}
 .mc-visit audio{display:block;width:100%}
+.mc-ask .voice-pilot{margin-top:14px;border-top:1px solid var(--line);padding-top:12px}
+.mc-ask .voice-pilot summary{cursor:pointer;color:var(--green);font-weight:720}
+.mc-ask .voice-pilot input[type=file]{display:block;width:100%;min-width:0;margin:6px 0}
+.mc-ask .voice-pilot audio[hidden]{display:none}
+.mc-ask .ask-route{background:var(--mint);border-radius:12px;padding:8px 14px 16px}
+.mc-ask .ask-route small{color:var(--green)}

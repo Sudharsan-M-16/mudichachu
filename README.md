@@ -42,6 +42,8 @@ The date suggestion uses a narrow grammar for English, Tamil and Hindi. It can r
 
 **Your checklist says Window 3. The latest bulletin says Window 5.** [Try the change](https://sudharsan-m-16.github.io/mudichachu/#pickup). Save the sample instructions, choose **Check an office video** and play the silent bulletin. Compare the words. A new instruction pauses a prepared visit. You decide what applies and recheck your bag. [See how staff preview clips and how the optional Tamil dub is tested](docs/PICKUP-UPDATES.md).
 
+**[Ask my desk](docs/ASK-MY-DESK.md)** beside an open task. Tap **Can I go today?**, type it, or use an installed speech pack. Check the saved words behind the answer. A changed counter or missing hours puts the trip on hold. **Draft the question** gives you editable wording. You decide whether to share it. [Mobile view](docs/screens/ask-hold.png) · [What the question reader missed](eval/desk.md)
+
 An office reply says “Window 3” but leaves out the hours. Mudichachu helps you ask for the missing detail. When the office answers, check the new instructions against the old ones. Tell the desk who is collecting and what you have packed. A signed slip for someone collecting on your behalf stays conditional.
 
 With two prepared visits, compare the overlap and your available time. You confirm the site and how long you need. Rehearse the conversation with short Tamil or Hindi prompts. Each errand keeps its own checklist.
@@ -89,6 +91,8 @@ These screens show a fictional January example in offline account mode. [Watch t
 In [one local Chromium run](eval/integrated-pilot.md), **six Sarvam services** were exercised across a complete request and separate probes. A synthetic English voice said 16 August. An uploaded PNG said 14 August. A scripted reviewer chose the notice, kept 8 July as the request date and approved the exact draft. Another account returned collection instructions. The student reviewed the signed form, ID and 4 PM collection condition, then marked the task complete. The saved task survived a restart.
 
 In a [second local test](eval/staff-reply.md), a staff member’s fictional 13-second clip went through **Saaras** and **Dictate**. Both kept the same words. Dictate separated the three instructions. The student got three source excerpts, while a Tamil summary failed a number check and stayed hidden. Seven services were tried across the two pilots.
+
+The [optional voice routing pilot](docs/ASK-MY-DESK.md#optional-voice-routing-pilot) and [Tamil dubbing pilot](docs/PICKUP-UPDATES.md#content-studio-pilot) are isolated experiments with simulated service results. Both are off. The public desk uses local questions and manual transcript review.
 
 **An eighth service helps when the words don’t match.** A student asks “பணம் எப்போ திரும்ப வரும்?” The office says it expects to credit eligible expenses within ten working days of approval. [See how the app finds the sentence](https://sudharsan-m-16.github.io/mudichachu/#paperwork), including the condition. A [four-question test](eval/source-search.md) compared local word matching with Token Factory. The browser sample replays those results. You can search your own saved examples locally.
 

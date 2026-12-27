@@ -23,6 +23,8 @@ jobs:
           node --test tests/*.test.mjs
           node eval/pickup.mjs
           node eval/pickup_acceptance.mjs
+          node eval/desk_questions.mjs
+          node eval/desk_transfer.mjs
           node eval/source_lookup.mjs
           python scripts/build_pages.py
           python scripts/check_release.py --pages
@@ -34,3 +36,5 @@ jobs:
       - run: uv run --offline python -m eval.run --offline
       - run: uv run --offline python -m eval.workflow_eval
       - run: uv run --offline python -m eval.reply_scope
+      - run: uv sync --locked --no-build --extra voice-agent
+      - run: uv run --offline --extra voice-agent pytest -q tests/optional_voice_socket.py
