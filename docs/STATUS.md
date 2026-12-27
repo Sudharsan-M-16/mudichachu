@@ -2,6 +2,8 @@
 
 [Compare two deadlines](https://sudharsan-m-16.github.io/mudichachu/#deadlines) · [Read a reply](https://sudharsan-m-16.github.io/mudichachu/#reply) · [Open My Desk](https://sudharsan-m-16.github.io/mudichachu/#experience) · [Release evidence](../eval/visit.md) · [Acceptance](ACCEPTANCE.md)
 
+**Start on the desk** — [Write your own fictional request](https://sudharsan-m-16.github.io/mudichachu/), or play back a short voice note. On-device dictation needs an installed recognition pack. Edit and approve the copy before switching to the simulated office. The six-screen tour and further tools open separately.
+
 **New at the counter** — [Check a pickup](https://sudharsan-m-16.github.io/mudichachu/#pickup) or [review the notice](https://sudharsan-m-16.github.io/mudichachu/#staff). The student can compare changed instructions, ask about missing hours, keep packing private and mark collection separately. On supported English instructions the desk checks one dated window against India time. The office can prepare a reviewed handout with an optional fixed Tamil or Hindi guide. Neither path certifies eligibility or opening hours.
 
 **Public sample** — A visitor plays both roles. Review a certificate request or planned leave, approve a message, return a simulated reply and confirm what each line means. Track the office’s promise separately from your steps. Ask a question, review a reminder, reload and complete the request. Fictional examples run in the browser without service calls.

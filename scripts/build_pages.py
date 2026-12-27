@@ -17,6 +17,8 @@ ASSETS = [
     ("site/config.mjs", "config.mjs"),
     ("site/search-study.mjs", "search-study.mjs"),
     ("site/app.mjs", "app.mjs"),
+    ("site/voice.mjs", "voice.mjs"),
+    ("web/recorder.js", "core/recorder.mjs"),
     ("site/social.png", "social.png"),
     ("web/core/demo-story.mjs", "story.mjs"),
     ("web/core/demo-story.mjs", "core/demo-story.mjs"),

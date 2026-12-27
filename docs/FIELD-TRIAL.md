@@ -14,7 +14,7 @@ Only proceed after an explicit yes. Record no row for a refusal or withdrawal. H
 
 ## What to give the participant
 
-> Have you put off an office request because the wording or next step was unclear? Try “Two deadlines.” You applied for a certificate on 18 March 2032. The application notice is current and your memory may be wrong. Prepare an accurate follow-up. Try the office example yourself and show what you would take to collect the certificate. After a refresh, finish the task as if you had collected it. Tell me what happened and who actually received anything.
+> Have you put off an office request because the wording or next step was unclear? Find the example about two different dates. You applied for a certificate on 18 March 2032. The application notice is current and your memory may be wrong. Prepare an accurate follow-up. Try the office example yourself and show what you would take to collect the certificate. After a refresh, finish the task as if you had collected it. Tell me what happened and who actually received anything.
 
 Observe silently until they ask for help. Start timing on first interaction and finish at completion, voluntary stop or six minutes. Count button activations or keyboard equivalents, checkbox changes, edits and reloads. Count each intervention, including pointing to a label. If requested, give one hint at a time, starting with “What does the highlighted detail belong to?” Avoid doing the action yourself.
 

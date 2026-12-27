@@ -9,7 +9,7 @@ async page=>{
   page.on('pageerror',e=>failures.push(e.name))
   const tour=page.locator('#demo')
   await page.emulateMedia({reducedMotion:'reduce'})
-  await page.locator('.lead a[href="#demo"]').click()
+  await page.locator('#tourLink').click()
   const next=tour.getByRole('button',{name:'Next screen'})
   const prev=tour.getByRole('button',{name:'Previous screen'})
   const poster=tour.locator('img')

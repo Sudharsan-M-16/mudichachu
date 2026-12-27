@@ -73,6 +73,10 @@ The [translation adapter](../app/translation.py) separates protected lines and u
 
 [Calendar suggestions](../web/core/next.mjs) inspect an open source step, including selected Tamil and Devanagari digit forms. A proposed date leaves storage untouched until the user saves it. Cancellations and completed steps suppress obsolete suggestions. The [counter card](../web/core/visit.mjs) computes vocabulary from the remaining steps. The original wording travels with the export.
 
+[Pages](../site/app.mjs) keeps a single mounted desk. Hash navigation changes which tool is visible. Explicit commands create the fictional request and return a review token bound to the desk version, task, subject and complete body. Approval and submission are separate. Reopening the message removes handoff authority. These checks help an honest user in one browser profile. A visitor controls their own browser storage, so this is unsuitable for verifying identities or delivering real requests.
+
+Recording and optional on-device dictation are separate. Public audio is never submitted. The browser releases the microphone on stop, closes late streams and removes the preview on exit. Dictation checks for a local pack and refuses remote fallback. Captured words stay editable until the user accepts them. [Browser tests](../tests/browser-public-voice.js) simulate the recorder input and speech recognition service.
+
 The personal offline microphone check uses the local audio stream and releases it on stop, cancellation or late permission. It has no transcription action. The separate live upload flow needs user consent and an available operation allowance.
 
 The [pickup evaluator](../web/core/pickup.mjs) recomputes a view from retained sources and unresolved steps. It rejects incomplete source coverage, conflicting slots, untrusted replies and unsupported context. A person explicitly checks applicability, proxy status and packed items. Saved choices belong to the requester. A clock tick, tab change or desk revision can invalidate the displayed result. Neither packing nor crossing a time boundary updates the office decision. A follow-up returns to preview and approval.

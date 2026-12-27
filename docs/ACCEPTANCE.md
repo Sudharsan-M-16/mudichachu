@@ -1,5 +1,17 @@
 # Acceptance ledger
 
+## Direct desk and voice · 27 December UTC
+
+A fresh visitor should see a task field, voice, save and a complete working example before scrolling. The earlier certificate slip was 103 px wide and 2,330 px tall in a 1,871 × 782 viewport. The old first field began at y = 1,498 on a 390 px phone. The [new regression](../tests/browser-first-use.js) checks all four controls and the ticket at nine sizes from 320 to 1,871 px, actual playback progress, navigation, save and reload. The ticket now has a dedicated grid track independent of the staff tool. The tour still uses six local screens. It reports elapsed time immediately.
+
+[Custom request](../tests/browser-public-request.js) used a private fictional task title, a withheld security code, literal markup, a corrected body and a separate submission. The simulated office received only the selected subject and body. The requester reviewed a reply, checked the document, closed the task and reloaded at 1,440, 390 and 320 px. [State checks](../tests/public-request.test.mjs) cover changed words, replay and edits after approval.
+
+[Public voice](../tests/browser-public-voice.js) uses an oscillator and a real browser audio encoder and decoder. It checks denial, delayed permission, playback, discard, an unsupported pack, a simulated installed recognizer, editable Tamil text, cancellation and saving only the typed or accepted words. This cannot establish microphone quality, language availability or recognition accuracy. Automated axe checks across 13 public views at three widths and nine interactive states at two widths reported no violations after heading repairs. Manual device and screen reader trials remain open.
+
+A throttled Chromium run at 390 px exposed a 0.295 layout shift while the initial modules loaded. Reserving the editor and navigation space and prioritising fonts reduced the three repeat observations to 0.004 each. Largest contentful paint was 1,432–1,464 ms and page load 3,082–3,138 ms under this local harness. The main button also moved at its hover edge. It now keeps a fixed hit area. These are lab measurements. They do not measure time saved by a student.
+
+The first pass used the wrong prerequisites for three private checks. Restart needs a previously populated session. The voice exercise needs the mock HTTP transport. A capability assertion still expected six historical pilots. The corrected checks passed after restarting with the same temporary database, using the fictional voice transport and asserting all eight service labels individually. Historical model failures below remain unchanged.
+
 ## Source lookup · 27 December 2026
 
 [Paired results](../eval/source-search.md) · [One-use approval and authorization checks](../tests/test_source_search.py) · [Public replay](../tests/browser-study.js)

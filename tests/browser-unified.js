@@ -17,8 +17,11 @@ async page => {
   await at('capGrid').getByText('Document AI').waitFor({ timeout: 3000 })
   // Prior evidence is separate from what is enabled for this session.
   const cards = at('capGrid').locator('.mc-cap-card')
-  if (await cards.count() !== 6 || await cards.getByText('Tested in a separate local pilot').count() !== 6) {
+  if (await cards.count() !== 8 || await cards.getByText('Tested in a separate local pilot').count() !== 8) {
     throw Error('Missing pilot attribution')
+  }
+  for(const product of ['Saaras','Dictate','Token Factory','Sarvam 105B','Bulbul','Document AI','Mayura','Prism']){
+    await cards.filter({has:page.locator('strong').filter({hasText:product})}).getByText('Tested in a separate local pilot').waitFor({timeout:3000})
   }
   for (const product of ['Document AI', 'Mayura', 'Prism']) {
     await cards.filter({ hasText: product }).getByText('contract-ready').waitFor({ timeout: 3000 })

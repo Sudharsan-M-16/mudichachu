@@ -7,15 +7,22 @@ import {mountUnifiedDesk,renderCapabilities,renderNoticeAnalysis,renderWorkflowC
 import {noticeBuilder} from './core/staff-ui.mjs'
 import {samplePickup} from './core/pickup.mjs'
 import {mountStudy} from './search-study.mjs'
+import {mountVoice} from './voice.mjs'
 const $=id=>document.getElementById(id)
 function menu(open){
- $('nav').classList.toggle('open',open)
+ $('nav').hidden=!open
  $('menu').setAttribute('aria-expanded',open)
 }
-$('menu').onclick=()=>menu(!$('nav').classList.contains('open'))
+$('menu').onclick=()=>menu($('nav').hidden)
 $('nav').onclick=()=>menu(false)
+document.addEventListener('click',e=>{
+ if(!e.target.closest('#nav,#menu'))menu(false)
+})
+document.addEventListener('focusin',e=>{
+ if(!e.target.closest('#nav,#menu'))menu(false)
+})
 document.addEventListener('keydown',e=>{
- if(e.key==='Escape'&&$('nav').classList.contains('open')){menu(false);$('menu').focus()}
+ if(e.key==='Escape'&&!$('nav').hidden){menu(false);$('menu').focus()}
 })
 const frames=[
  [$('snippet').innerHTML,$('quote').textContent,'Illustrated request'],
@@ -132,9 +139,12 @@ $('panel').onclick=async e=>{
  if(!op)return
  const i=ids.indexOf(active),t=tasks[i]
  if(op==='track'){
+   showView()
    const saved=await workspace.snapshot(t)
-   if(!saved) say($('taskStatus').textContent || 'Check My Desk.')
-   else history.replaceState(null,'','#experience')
+   if(!saved){
+     showView('examples')
+     say($('taskStatus').textContent || 'Check My Desk.')
+   }else history.replaceState(null,'','#experience')
    return
  }
  if(op==='copy'){
@@ -203,9 +213,12 @@ function mountTour(){
  const link=$('video').querySelector('a')
  const shot=link.querySelector('img')
  let index=0,timer
+ const progress=$('tourProgress')
+ const duration=4200
  function pause(){
    clearInterval(timer)
    timer=undefined
+   progress.value=0
    $('tourPlay').textContent='Play screen tour'
  }
  function show(next){
@@ -224,11 +237,19 @@ function mountTour(){
    if(timer)return pause()
    if(index===steps.length-1)show(0)
    $('tourPlay').textContent='Pause tour'
+   let started=performance.now()
    timer=setInterval(()=>{
+     const elapsed=performance.now()-started
+     progress.value=Math.min(100,100*elapsed/duration)
+     if(elapsed<duration)return
+     started=performance.now()
+     progress.value=0
      show(index+1)
      if(index===steps.length-1)pause()
-   },6000)
+   },80)
  }
+ link.addEventListener('click',pause)
+ document.addEventListener('desk-navigation',()=>{if(location.hash!=='#demo')pause()})
  document.addEventListener('visibilitychange',()=>{if(document.hidden)pause()})
  window.addEventListener('pagehide',pause)
  show(0)
@@ -260,12 +281,59 @@ $('siteNoticeBtn').onclick=async()=>{
  renderNoticeAnalysis($('siteNoticeOut'),await demoRuntime.analyzeNotice($('siteNoticeText').value),workspace)
 }
 
-const workspace=mountUnifiedDesk({runtime:demoRuntime})
+// Keep saved work and review steps ahead of the starter examples on return visits.
+function arrangeDesk({home,hasTasks,reviewing}){
+ const desk=$('taskDesk'), entry=$('deskEntry')
+ desk.toggleAttribute('data-has-tasks',hasTasks)
+ $('viewTitle').hidden=home
+ $('viewTitle').textContent=desk.querySelector('.mc-switch [aria-pressed=true]')?.textContent||'Workspace'
+ $('resume').hidden=!home||!hasTasks||reviewing
+ if(!home)return
+ if(hasTasks||reviewing){
+   if(entry.previousElementSibling!==$('deskTasks'))$('deskTasks').after(entry)
+ }else if(entry.nextElementSibling!==$('taskStatus'))$('taskStatus').before(entry)
+}
+$('starting').remove()
+const workspace=mountUnifiedDesk({runtime:demoRuntime,onLayout:arrangeDesk})
+$('taskDesk').removeAttribute('aria-busy')
+$('newTask').onclick=()=>$('capture').focus()
+$('newVoice').onclick=()=>{
+ $('voiceNote').open=true
+ $('voiceNote').querySelector('summary').focus()
+ $('voiceNote').scrollIntoView({block:'center'})
+}
 mountStudy($('paperwork'),el)
 const staffCheck=noticeBuilder($('staff'),true)
-const pickupText=samplePickup()
-for(const line of pickupText.split('\n'))el($('pickupSource'),'p',line)
-$('pickupTry').onclick=()=>workspace.pickupExample(pickupText)
+let pickupText
+function refreshPickup(){
+ pickupText=samplePickup()
+ $('pickupSource').replaceChildren()
+ for(const line of pickupText.split('\n'))el($('pickupSource'),'p',line)
+}
+refreshPickup()
+$('pickupTry').onclick=()=>{
+ if(pickupText!==samplePickup()){
+   refreshPickup()
+   $('taskStatus').textContent='The sample hours changed. Check the updated date and try again.'
+   $('pickup').focus()
+   return
+ }
+ workspace.pickupExample(pickupText)
+}
+const voice=mountVoice($('voiceNote'),$('capture'))
+function syncEditor(){
+ $('taskLines').hidden=!$('capture').value.trim().includes('\n')
+}
+$('capture').addEventListener('input',syncEditor)
+syncEditor()
+const entry=$('deskEntry')
+new MutationObserver(()=>{
+ if(entry.hidden)voice.clear()
+}).observe(entry,{attributes:true,attributeFilter:['hidden']})
+$('taskDesk').addEventListener('saved-capture',()=>{
+ voice.clear()
+ syncEditor()
+})
 function showExample(id,compareDates=false){
  active=id
  const i=ids.indexOf(id)
@@ -283,7 +351,12 @@ function showExample(id,compareDates=false){
  $('panel').scrollIntoView({block:'start'})
 }
 for(const button of document.querySelectorAll('[data-sample]')){
- button.onclick=()=>showExample(button.dataset.sample)
+ button.onclick=()=>{
+   const hash=button.dataset.sample==='leave'?'leave':'examples'
+   if(location.hash!=='#'+hash)history.pushState(null,'','#'+hash)
+   showView('examples')
+   showExample(button.dataset.sample)
+ }
 }
 const why={
   document:['Your step','Prepare the form and check the signature before sending it.'],
@@ -299,17 +372,44 @@ for(const [index,source] of cases.leave.reply.split('\n').entries()){
   el(answer,'strong',label)
   el(answer,'p',detail)
 }
-function openComparison(){
- if(location.hash==='#staff')staffCheck.open=true
- if(location.hash==='#deadlines')showExample('notice',true)
- if(location.hash==='#leave')showExample('leave')
+// A tool is a focused view, never another landing page or a new workspace.
+const sections=[...$('more').querySelectorAll(':scope > section')]
+function showView(id){
+ const tool=sections.find(s=>s.id===id)
+ document.title=(tool?.querySelector('h1')?.textContent || 'My Desk')+' · Mudichachu'
+ if(tool)voice.clear()
+ for(const section of sections)section.hidden=section!==tool
+ $('more').hidden=!tool
+ $('experience').hidden=!!tool
+ return tool
 }
-$('tryDeadline').onclick=e=>{
- if(location.hash==='#deadlines' && !e.ctrlKey && !e.metaKey && !e.shiftKey && !e.altKey){
-  e.preventDefault()
-  openComparison()
+function openLocation(){
+ document.dispatchEvent(new Event('desk-navigation'))
+ const id=location.hash.slice(1)
+ const story=id==='deadlines'||id==='leave'
+ const tool=showView(story?'examples':id)
+ if(id==='staff')staffCheck.open=true
+ if(id==='noticeTools')$('noticeTools').open=true
+ if(id==='deadlines')return showExample('notice',true)
+ if(id==='leave')return showExample('leave')
+ if(id==='pickup' || id==='experience' || id==='top'){
+   if(entry.hidden)workspace.selectView('My Desk')
  }
+ if(id==='pickup')refreshPickup()
+ const target=tool||(['pickup','experience','noticeTools'].includes(id)?$(id):null)
+ if(!target)return
+ const focus=target.tagName==='DETAILS'?target.querySelector('summary'):target
+ focus.focus({preventScroll:true})
+ if(tool||id==='experience')window.scrollTo(0,0)
+ else target.scrollIntoView({block:'start'})
 }
-window.addEventListener('hashchange',openComparison)
-openComparison()
-document.querySelector('a[href="#noticeTools"]').onclick=()=>{$('noticeTools').open=true}
+window.addEventListener('hashchange',openLocation)
+document.addEventListener('click',e=>{
+ const link=e.target.closest('a[href^="#"]')
+ if(link && !e.defaultPrevented && e.button===0 && !e.ctrlKey && !e.metaKey && !e.shiftKey && !e.altKey){
+   e.preventDefault()
+   if(link.hash!==location.hash)history.pushState(null,'',link.hash)
+   openLocation()
+ }
+})
+openLocation()

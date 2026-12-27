@@ -10,9 +10,11 @@ A student can explain exactly what they need in Tanglish and still hesitate over
 
 ## A quick first impression
 
-[Can I go now?](https://sudharsan-m-16.github.io/mudichachu/#pickup) Review the three lines and confirm them. Open **Check pickup**, choose yourself, check your original ID and confirm the source. Switch to collecting for someone else. The signed slip now matters. Check the window in India time. Outside the example hours, expect a wait. Use [the staff view](https://sudharsan-m-16.github.io/mudichachu/#staff) to find what a short notice leaves out.
+[Can I go now?](https://sudharsan-m-16.github.io/mudichachu/#pickup) Choose **Check what to bring**, review the three lines and confirm them. Open **Check pickup**, choose yourself, check your original ID and confirm the source. Switch to collecting for someone else. The signed slip now matters. Check the window in India time. Outside the example hours, expect a wait. Use [the staff view](https://sudharsan-m-16.github.io/mudichachu/#staff) to find what a short notice leaves out.
 
 The public example is fictional and keyless. In the [local two-account walkthrough](../eval/visit.md) the student also asks about missing hours, and an office operator revises the answer. Only the student confirms collection.
+
+For a fresh example, open My Desk and type a fictional need or use **Use voice**. Recording is local. Dictation depends on an installed language pack. Check the wording, choose **Save task**, then **Write first request**. Change a detail before approval. Make a separate simulated submission and show the difference between a resolved office ticket and a completed errand.
 
 ## What to show in 90 seconds
 

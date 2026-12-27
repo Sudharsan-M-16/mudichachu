@@ -203,7 +203,47 @@ const activityLabels=new Map(Object.entries({
 }))
 const activityLabel=event=>activityLabels.get(event)||event
 
-export function mountUnifiedDesk({ runtime, getState, onPrepared }) {
+// In the browser-only workspace a visitor can take their own fictional
+// request through both sides, with a separate preview and no network access.
+function composeLocal(card,t,index,drafts,call,edit){
+  const key='request'+index
+  const saved=drafts.get(key)||t.privateDraft
+  const panel=el(card,'div','',{className:'desk-note mc-compose',hidden:!edit})
+  const heading=el(panel,'h4','Write to the simulated office')
+  el(panel,'small','Only this subject and message go to the sample office. Check the wording yourself.')
+  const subject=el(el(panel,'label','Subject'),'input','',{type:'text',maxlength:120})
+  subject.value=saved?.subject||'Request for assistance'
+  const body=el(el(panel,'label','Message'),'textarea','',{rows:6,maxlength:1200})
+  const template='Hello,\n\n'+t.text+'\n\nCould you please let me know the next step?'
+  body.value=saved?.body||(template.length<=1200&&template.split('\n').length<=12?template:t.text)
+  const retain=()=>drafts.set(key,{subject:subject.value,body:body.value})
+  subject.oninput=body.oninput=retain
+  actionButton(panel,'Review message',()=>{
+    if(!card.isConnected)return
+    retain()
+    call('review_request',{index,...drafts.get(key)})
+  })
+  const start=actionButton(card,'Write first request',()=>{
+    panel.hidden=false
+    start.hidden=true
+    subject.focus()
+    heading.scrollIntoView({block:'nearest'})
+  })
+  start.hidden=edit
+  actionButton(panel,'Back',()=>{panel.hidden=true;start.hidden=false;start.focus()},'light')
+}
+
+function requestPreview(parent,p,call){
+  const title=el(parent,'h3','Check the full message',{tabindex:-1})
+  el(parent,'strong',p.subject)
+  el(parent,'blockquote',p.body)
+  el(parent,'p','Approval saves this wording here. You decide when to share it with the simulated office.')
+  actionButton(parent,'Approve message',()=>call('approve_request',{index:p.index,subject:p.subject,body:p.body,preview:p.preview}))
+  actionButton(parent,'Edit message',()=>call('discard'),'light')
+  return title
+}
+
+export function mountUnifiedDesk({ runtime, getState, onPrepared, onLayout }) {
   const get = id => document.getElementById(id)
   const desk = get('taskDesk')
   const list = get('deskTasks') || get('tasks')
@@ -305,6 +345,7 @@ export function mountUnifiedDesk({ runtime, getState, onPrepared }) {
   function panel(items) {
     tabs.forEach((b,i)=>b.setAttribute('aria-pressed',String(views[i] === view)))
     const home = view === views[0]
+    onLayout?.({ home, hasTasks: items.length>0, reviewing: Boolean(currentProposal) })
     for (const node of [editor, list, filterBar, preview]) node.hidden = !home
     filterBar.hidden = !home || !items.length
     controls.hidden = view !== 'Settings'
@@ -313,7 +354,7 @@ export function mountUnifiedDesk({ runtime, getState, onPrepared }) {
     alt.replaceChildren()
     const total = items.filter(active).length
     if (home) {
-      el(context,'h3', total ? total + (total===1?' open task':' open tasks') : 'What’s on your mind?')
+      el(context,demo?'h2':'h3', total ? total + (total===1?' open task':' open tasks') : 'What’s on your mind?')
       el(context,'span', demo ? 'Fictional data only · Saved in this browser' : account ? 'Saved to your account · Only submitted requests reach '+account.unit : 'Personal workspace · Saved on this computer')
       if(total)briefing(context,items,showTask,currentProposal?null:async()=>{
         if(working||currentProposal||lastItems!==items)return false
@@ -328,11 +369,11 @@ export function mountUnifiedDesk({ runtime, getState, onPrepared }) {
       return true
     }
     if (view === 'Settings') {
-      el(context,'h3','Your data')
+      el(context,demo?'h2':'h3','Your data')
       return false
     }
     if (view === 'Activity') {
-      el(context,'h3','Recent activity')
+      el(context,demo?'h2':'h3','Recent activity')
       const events = items.flatMap(t => (t.history||[]).map(e=>({...e, title:t.text})))
         .reverse().sort((a,b)=>b.time-a.time)
       if (!events.length) el(alt,'p','Your saved changes will appear here.')
@@ -344,7 +385,7 @@ export function mountUnifiedDesk({ runtime, getState, onPrepared }) {
       }
       return false
     }
-    el(context,'h3','Office inbox')
+    el(context,demo?'h2':'h3','Office inbox')
     el(context,'span','Simulation · You play both roles. No real office is contacted.')
     const queue = items.map((t,index)=>({t,index})).filter(({t})=>t.ticket)
       .sort((a,b)=>Number(active(b.t))-Number(active(a.t)) ||
@@ -406,9 +447,9 @@ export function mountUnifiedDesk({ runtime, getState, onPrepared }) {
     const previousProposal=currentProposal
     desk.inert = true
     statusEl.textContent = 'Checking…'
-    preview.replaceChildren()
     try {
       const result = await runtime.taskCommand(op, data, version)
+      preview.replaceChildren()
       const before = version
       version = result.version ?? version
       if (['prepare','begin'].includes(op) && onPrepared) {
@@ -422,6 +463,7 @@ export function mountUnifiedDesk({ runtime, getState, onPrepared }) {
       // A numeric index may now refer to an entirely different recording.
       if (['erase','delete'].includes(op) || (['list','discard'].includes(op) && version!==before)) drafts.clear()
       if (op==='respond') drafts.delete('office'+data.index)
+      if(['approve_request','edit_request'].includes(op)) drafts.delete('request'+data.index)
       if (op==='ask') drafts.delete('ask'+data.index)
       if(op==='accept' && previousProposal?.channel==='Unverified reply link')drafts.delete('clip'+previousProposal.index)
       if(['reject_reply','cancel'].includes(op))drafts.delete('clip'+data.index)
@@ -437,14 +479,19 @@ export function mountUnifiedDesk({ runtime, getState, onPrepared }) {
         get('taskCategoryFilter').value = 'all'
       }
       renderCards(lastItems)
-      if (['add','erase'].includes(op) || (op==='accept' && data.choices && capture.value===acceptedSource)) capture.value = ''
+      if (['add','erase'].includes(op) || (op==='accept' && data.choices && capture.value===acceptedSource)) {
+        capture.value = ''
+        desk.dispatchEvent(new Event('saved-capture'))
+      }
       const p = result.proposal
       if(op==='issue_link' && result.reply_token)savedCard=runtime.showLink?.(get('saved-'+data.index),result.reply_token)
       if(op==='revoke_link'||op==='reject_reply')savedCard=get('saved-'+data.index)
       statusEl.textContent = p
         ? 'Check against the original before saving.'
-        : lastItems.length + ' saved' + (account ? ' · '+account.handle : ' · Nothing sent')
-      if(p?.purpose==='notice'){
+        : demo && !lastItems.length && op==='list' ? '' : lastItems.length + ' saved' + (account ? ' · '+account.handle : ' · Nothing sent')
+      if(p?.purpose==='request'){
+        savedCard=requestPreview(preview,p,call)
+      }else if(p?.purpose==='notice'){
         savedCard=noticePreview(preview,p,lastItems[p.index],call)
       }else if (p?.purpose==='question') {
         savedCard=questionPreview(preview,p,lastItems[p.index],call)
@@ -491,6 +538,16 @@ export function mountUnifiedDesk({ runtime, getState, onPrepared }) {
       }
       if (!['list','check','complete','resolve','priority','schedule','deadline','packing'].includes(op)) statusEl.scrollIntoView({ block: 'nearest' })
       if (p) preview.scrollIntoView({block:'center'})
+      if(op==='edit_request'||(op==='discard'&&previousProposal?.purpose==='request')){
+        const card=get('saved-'+(data.index??previousProposal.index))
+        const form=card?.querySelector('.mc-compose')
+        if(form){
+          form.hidden=false
+          form.nextElementSibling.hidden=true
+          savedCard=form.querySelector('input')
+        }
+      }
+      if(op==='approve_request')savedCard=get('saved-'+data.index)
       if(op==='discard' && previousProposal?.purpose==='question'){
         const form=get('saved-'+previousProposal.index)?.querySelector('.mc-question')
         if(form){form.open=true;savedCard=form.querySelector('input')}
@@ -536,6 +593,14 @@ export function mountUnifiedDesk({ runtime, getState, onPrepared }) {
     return true
   }
 
+  function nextAction(task,today){
+    const hint=guidance(task,today)
+    if(demo&&hint?.kind==='plan'&&!task.body&&!task.reply&&!task.due&&!task.deadline&&task.stage==='Open'&&!task.ticket){
+      return {...hint,text:task.privateDraft?'Finish your draft and review it':'Write the request or set a reminder'}
+    }
+    return hint
+  }
+
   function renderCards(items) {
     cancelReading()
     list.replaceChildren()
@@ -549,7 +614,7 @@ export function mountUnifiedDesk({ runtime, getState, onPrepared }) {
       return
     }
     const today=todayISO()
-    const upcoming=visible.map(({t,index})=>({t,index,hint:guidance(t,today)}))
+    const upcoming=visible.map(({t,index})=>({t,index,hint:nextAction(t,today)}))
       .filter(entry=>entry.hint)
       .sort((a,b)=>a.hint.order-b.hint.order||Number(Boolean(b.t.priority))-Number(Boolean(a.t.priority))||
         (a.t.due||deadline(a.t)||'9999').localeCompare(b.t.due||deadline(b.t)||'9999'))
@@ -597,7 +662,7 @@ export function mountUnifiedDesk({ runtime, getState, onPrepared }) {
 
     el(a, 'h3', t.text)
     if(active(t)){
-      const hint=guidance(t,todayISO())
+      const hint=nextAction(t,todayISO())
       if(hint){
         el(a,'p',actionOwner(hint)+' · '+hint.text,{className:'mc-owner'})
       }
@@ -645,6 +710,7 @@ export function mountUnifiedDesk({ runtime, getState, onPrepared }) {
     if (t.body) {
       const details = el(a, 'details')
       el(details, 'summary', 'Approved snapshot · read only')
+      if(t.simulatedSubject)el(details,'strong',t.simulatedSubject)
       el(details, 'p', t.body)
       for (const f of t.facts || []) el(details, 'small', f.line + ' · “' + f.quote + '”')
     }
@@ -683,6 +749,8 @@ export function mountUnifiedDesk({ runtime, getState, onPrepared }) {
       actionButton(panel,'Back',()=>{panel.hidden=true;open.hidden=false;open.focus()},'light')
     }
     const blocked=needsVerification(t)
+    if(demo && !currentProposal && !blocked && t.stage==='Open' && !t.ticket && !t.reply &&
+      !t.example && !t.body && !t.messages?.length)composeLocal(a,t,index,drafts,call,!!t.privateDraft)
     if(blocked)el(a,'p','Check the notice against the approved request before sharing again.',{className:'desk-note'})
     if (t.ticket) {
       const ticket=t.ticket
@@ -725,7 +793,11 @@ export function mountUnifiedDesk({ runtime, getState, onPrepared }) {
           runtime.link?.(a,t,act,{index,version},drafts)
         }
       }
-      else actionButton(a,'Submit to simulated office →',()=>act('submit_ticket',{digest:t.digest}))
+      else if(!currentProposal){
+        if(t.simulatedSubject)el(a,'strong','Approved · '+t.simulatedSubject)
+        actionButton(a,'Submit to simulated office →',()=>act('submit_ticket',{digest:t.digest}))
+        if(t.simulatedSubject)actionButton(a,'Edit approved message',()=>act('edit_request',{digest:t.digest}),'light')
+      }
     }
     if(t.notices?.length){
       const saved=el(a,'details')
@@ -871,7 +943,7 @@ export function mountUnifiedDesk({ runtime, getState, onPrepared }) {
           'light',
         )
       }
-      if (t.stage !== 'Waiting' && ready && !(account && t.ticket)) actionButton(a, demo?'Simulate waiting':'I sent it · waiting', () => act('waiting'))
+      if (t.stage !== 'Waiting' && ready && !(account && t.ticket)) actionButton(a, demo?'Simulate waiting':'I sent it · waiting', () => act('waiting'),demo?'mc-secondary':'')
       if (t.stage === 'Waiting' && !t.ticket && !t.external) {
         const follow = el(a, 'details')
         el(follow, 'summary', 'Follow-up suggestion')
@@ -893,7 +965,7 @@ export function mountUnifiedDesk({ runtime, getState, onPrepared }) {
       }
       const officeClosed = !t.ticket || ['resolved','rejected'].includes(t.ticket.status) ||
         (!account && t.ticket.status==='needs information')
-      if (ready && officeClosed && !t.link?.active) actionButton(a, 'Complete task', () => act('complete'))
+      if (ready && officeClosed && !t.link?.active) actionButton(a, 'Complete task', () => act('complete'),demo&&!t.reply?'mc-secondary':'')
     } else {
       actionButton(a,'Reopen task',()=>act('reopen'))
       actionButton(a, t.archived ? 'Unarchive' : 'Archive', () => act('archive'), 'light')

@@ -8,16 +8,20 @@ async page=>{
   })
   await page.emulateMedia({reducedMotion:'reduce'})
   const at=s=>page.locator(s)
-  const hero=at('.lead a[href="#deadlines"]')
+  const shortcut=at('#tryDeadline')
   const requireThat=(x,why)=>{if(!x)throw Error(why)}
-  requireThat(await hero.count()===1,'Missing direct comparison in the hero')
+  requireThat(await shortcut.count()===1,'Missing direct comparison on the desk')
   await page.setViewportSize({width:390,height:844})
+  const back=()=>at('.tool-head a').first().click()
+  await at('#menu').click();await at('nav a[href="#how"]').click()
   await at('#next').focus()
   for (const label of ['Check the source','In your words','Ready for review','Bonafide certificate']){
     await page.keyboard.press('Enter')
     requireThat((await at('#snippet').innerText()).includes(label),'Missing preview '+label)
   }
-  await hero.focus()
+  await back()
+  await shortcut.waitFor()
+  await shortcut.focus()
   await page.keyboard.press('Enter')
   await at('#panel [data-op=notice]').waitFor()
   requireThat(await at('#current').evaluate(x=>x===document.activeElement),'Focus must enter the example')
@@ -46,14 +50,17 @@ async page=>{
   const before=await page.evaluate(()=>localStorage.getItem('mudichachu:desk:v1'))
   await page.reload()
   await at('[data-op=confirm]').waitFor()
+  await back()
   await at('[data-sample=expense]').click()
-  await hero.click()
+  await back()
+  await shortcut.click()
   const facts=await at('#panel').innerText()
   requireThat(facts.includes('12 April 2032')&&facts.includes('18 March 2032'),'Lost date role or decision')
   requireThat(!!before&&before===await page.evaluate(()=>localStorage.getItem('mudichachu:desk:v1')),'Re-entry rewrote history')
   requireThat(!await at('[data-op=mine],[data-op=copy]').count(),'Skipped or rewound review')
   await at('[data-op=reset]').click()
-  await hero.click()
+  await back()
+  await shortcut.click()
   await at('[data-op=mine]').click()
   requireThat((await at('#panel').innerText()).includes('15 April 2032'),'Cannot choose spoken date')
   for(const action of ['confirm','approve','track']){
@@ -67,5 +74,5 @@ async page=>{
   await at('#saved-0').waitFor()
   requireThat(await at('#deskTasks article').count()===1,'Unexpected duplicate')
   requireThat(!errors.length,errors.join(', '))
-  return 'PASS hero preview, direct entry, keyboard, independent choices, 7 widths, reload, no writes on entry or provider traffic'
+  return 'PASS shortcut preview, direct entry, keyboard, independent choices, 7 widths, reload, no writes on entry or provider traffic'
 }

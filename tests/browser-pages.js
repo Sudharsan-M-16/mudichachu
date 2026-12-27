@@ -18,16 +18,28 @@ async page=>{
  await page.keyboard.press('Tab')
  await page.keyboard.press('Enter')
  assert(page.url().endsWith('#experience'),'skip')
+ await click('#menu');await click('nav a[href="#how"]')
  await click('#next')
  await text('#snippet','Check the source')
- await click('.lead .light')
+ await click('#tourLink')
  if(await loc('#video button').count())await text('#caption','connect to YouTube')
  else await text('#caption','Offline screen tour')
  await click('#demo .btn')
+ // Hover at the bottom edge must not move the button off the pointer.
+ const reset=loc('[data-op=reset]')
+ await reset.scrollIntoViewIfNeeded()
+ const initial=await reset.boundingBox()
+ await page.mouse.move(initial.x+initial.width/2,initial.y+initial.height-1)
+ await reset.evaluate(n=>new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(done))))
+ assert(await reset.evaluate(n=>n.matches(':hover')&&getComputedStyle(n).transform==='none'),'Unstable button under cursor')
  for(const width of [1440,1280,1024,768,390,360,320]){
  await page.setViewportSize({width,height:900})
  await fits()
- if(width<980){await click('#menu');await page.keyboard.press('Escape');await click('#menu');await click('nav a[href="#experience"]')}
+ if(width<980){
+   await click('#menu');await page.keyboard.press('Escape')
+   await click('#menu');await click('nav a[href="#experience"]')
+   await click('.desk-tools a[href="#examples"]')
+ }
  await op('inspect')
  await text('#panel','18 March 2032')
  await op('confirm')
@@ -74,10 +86,12 @@ async page=>{
  await text('.mail','12 April 2032')
  await op('reset')
  await click('[data-id=certificate]')
+ await click('#menu');await click('nav a[href="#trust"]')
  await click('#swap')
  await text('#mistake','Two conflicts')
  await click('#swap')
  await text('#mistake','Both roles')
+ await click('#menu');await click('nav a[href="#examples"]')
  }
  await click('summary:text("Two requests")')
  await click('#plan')

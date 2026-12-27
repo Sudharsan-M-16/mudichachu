@@ -1,8 +1,6 @@
 # Mudichachu · முடிச்சாச்சு
 
-[**Can I go now? →**](https://sudharsan-m-16.github.io/mudichachu/#pickup) · [Find a sentence](https://sudharsan-m-16.github.io/mudichachu/#paperwork) · [Check a notice](https://sudharsan-m-16.github.io/mudichachu/#staff) · [Compare two deadlines](https://sudharsan-m-16.github.io/mudichachu/#deadlines) · [Read an HR reply](https://sudharsan-m-16.github.io/mudichachu/#reply) · [Open My Desk](https://sudharsan-m-16.github.io/mudichachu/#experience) · [Screen tour](https://sudharsan-m-16.github.io/mudichachu/#demo) · [Sarvam pilot](eval/integrated-pilot.md) · [Local setup](#try-it-locally)
-
-[![Say it your way. Get it done. The student remembers 15 April. The notice says 12 April. Open the example to compare both sources.](site/social.png)](https://sudharsan-m-16.github.io/mudichachu/#deadlines)
+[**Open My Desk**](https://sudharsan-m-16.github.io/mudichachu/) · [Try a pickup](https://sudharsan-m-16.github.io/mudichachu/#pickup) · [Screen tour](https://sudharsan-m-16.github.io/mudichachu/#demo) · [Local setup](#try-it-locally) · [What ran live](docs/CAPABILITIES.md)
 
 **The office closed the ticket. Your certificate is still at the office.**
 
@@ -11,6 +9,14 @@ You need it for an internship. You can explain that in Tanglish, but the email n
 Mudichachu keeps the request, the evidence and the work left to do together. Speak or type, check the dates against the original words, read the meaning in Tamil and approve the exact message. When the office replies, turn its instructions into a checklist you can take to the counter.
 
 *முடிச்சாச்சு means “It’s done.” You decide when that’s true.*
+
+[![The desk opens on a task editor, a microphone and a sample reply from Window 3.](docs/screens/first-desk.png)](https://sudharsan-m-16.github.io/mudichachu/)
+
+### Start with your own words
+
+Try **“I need a certificate for my internship.”** Keep it fictional. Choose **Save task → Write first request**. Edit the subject and message, review the full copy and approve it. Your private task title stays on your side. Submitting to the simulated office takes a separate click. Editing reopens review.
+
+[**Use voice**](docs/screens/voice-desk.png) records up to 20 seconds for playback in the browser. On supported devices you can also dictate with an installed language pack, correct the words and add them to the task. Typing always works. For consented Saaras transcription and the staff Dictate comparison, see [the local pilot](eval/staff-reply.md).
 
 ## Try the office loop
 
@@ -35,6 +41,10 @@ The date suggestion uses a narrow grammar for English, Tamil and Hindi. It can r
 ## Can I leave for the office yet?
 
 An office reply says “Window 3” but leaves out the hours. Mudichachu helps you ask for the missing detail. When the office answers, check the new instructions against the old ones. Tell the desk who is collecting and what you have packed. A signed slip for someone collecting on your behalf stays conditional.
+
+With two prepared visits, compare the overlap and your available time. You confirm the site and how long you need. Rehearse the conversation with short Tamil or Hindi prompts. Each errand keeps its own checklist.
+
+If a form comes back, compare the stated reason with your own draft before trying again. Look up [the exact source line](https://sudharsan-m-16.github.io/mudichachu/#paperwork). Staff can also [check an announcement](https://sudharsan-m-16.github.io/mudichachu/#staff) before sharing it.
 
 <p>
   <img width="31%" alt="The student knows the window and date but lacks the hours." src="docs/screens/collection-missing.png">

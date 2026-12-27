@@ -17,7 +17,8 @@ async page=>{
       [...document.querySelectorAll('.mc-visit,.visit-card')].some(el=>el.scrollWidth>el.clientWidth+1)))throw Error('Overflow')
   }
   await page.setViewportSize({width:1280,height:900})
-  await at('[data-sample=notice]').click()
+  await at('.desk-tools a[href="#examples"]').click()
+  await at('[data-id=notice]').click()
   for(const step of ['inspect','notice','confirm','approve','track'])await op(step)
   const card=at('#saved-0')
   await card.waitFor()

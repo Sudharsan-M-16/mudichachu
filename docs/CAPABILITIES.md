@@ -8,7 +8,8 @@ The browser sample has **zero AI calls**. Two controlled pilots on the local ser
 
 | Capability | GitHub Pages | Local offline | Authorized local pilot |
 |---|---|---|---|
-| Request and correction | Fictional branching examples | Fixed examples, editable values, real server checks | Natural speech or text, transcript repair, edited draft and approval |
+| Request and correction | Editable fictional requests, approval bound to a subject and message, or scripted examples | Fixed examples, editable values, real server checks | Natural speech or text, transcript repair, edited draft and approval |
+| Public voice | Local playback and optional installed-only dictation with edited text | Local playback | Separate Saaras transcription after consent |
 | Multiple tasks | Review individual lines | Review lines and save selected tasks | 105B proposes source spans for review |
 | Notice | Attach text to a saved request, choose source lines | Check text, roles, dates and INR amounts against an approved request | Also a single-page PNG after consent. Review the original before attaching instructions |
 | Reply | Type steps or use a sample. Label conditions and promises | Review a typed reply or preview a forwarded note and type a transcript | Consent to Saaras transcription or use Dictate for staff composition. 105B can propose source steps. A Tamil summary may be withheld |
@@ -23,6 +24,8 @@ The browser sample has **zero AI calls**. Two controlled pilots on the local ser
 | Storage | Per-browser sample history | SQLite for saved tasks, memory for current editor | Same as local offline |
 
 In all modes, a calendar file requires manual import. An imported copy is outside Mudichachu. Marking a message sent is a user report. Only an internal office submission commits an approved snapshot to the assigned queue. The office decision and the student's completion are separate events.
+
+The browser [voice panel](../site/voice.mjs) checks [local recognition availability](https://developer.mozilla.org/en-US/docs/Web/API/SpeechRecognition/available_static) for the selected language. It skips cloud-only recognition and never requests a language download. A microphone check can still work when dictation is unavailable. No speech provider is credited for this path. Saved text is visible to others using the same browser profile.
 
 ## Live service evidence
 

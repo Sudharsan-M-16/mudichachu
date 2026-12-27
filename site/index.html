@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'none'; frame-src https://www.youtube-nocookie.com; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'none'; media-src 'self' blob:; frame-src https://www.youtube-nocookie.com; object-src 'none'; base-uri 'none'; form-action 'none'">
 <title>Mudichachu — Say it your way. Get it done.</title>
 <meta name="description" content="Turn a Tamil or Tanglish request into an English message you can check. Track the reply and finish the task. Try a fictional office in your browser.">
 <meta property="og:title" content="Mudichachu — Say it your way. Get it done.">
@@ -20,28 +20,171 @@
 <link rel="canonical" href="https://sudharsan-m-16.github.io/mudichachu/">
 <link rel="icon" href="icon.svg">
 <link rel="preload" href="fonts/fraunces-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/fraunces-latin-wght-italic.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/manrope-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="modulepreload" href="core/desk-ui.mjs">
+<link rel="modulepreload" href="core/demo-adapter.mjs">
 <link rel="stylesheet" href="core/tokens.css">
 <link rel="stylesheet" href="style.css">
 <script type="module" src="app.mjs"></script>
 </head>
 <body id="top">
 <a class="skip" href="#experience">Skip to workspace</a>
-<header class="wrap"><a class="brand" href="#top"><img src="icon.svg" width="42" height="42" alt="">Mudichachu <span lang="ta">முடிச்சாச்சு</span></a>
-<button id="menu" class="light" aria-expanded="false" aria-controls="nav">Menu</button>
-<nav id="nav" aria-label="Main"><a href="#experience">Workspace</a><a href="#how">How it works</a><a href="#trust">Reliability</a><a href="#demo">Demo</a><a href="https://github.com/Sudharsan-M-16/mudichachu">GitHub ↗</a></nav>
-<a class="btn topcta" href="#experience">Open app <span>→</span></a></header>
+<header class="wrap mast">
+<a class="brand" href="#experience"><img src="icon.svg" width="40" height="40" alt="">Mudichachu <span lang="ta">முடிச்சாச்சு</span></a>
+<a id="tourLink" href="#demo"><svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="m10 8 6 4-6 4z"/></svg><span>Screen </span>tour</a>
+<button id="menu" type="button" aria-expanded="false" aria-controls="nav"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 5h18M3 12h18M3 19h18"/></svg><span>Menu</span></button>
+<nav id="nav" aria-label="Main" hidden>
+<a href="#experience">My desk</a><a href="#examples">Request examples</a><a href="#pickup">Certificate pickup</a>
+<a href="#noticeTools">Check a notice</a><a href="#paperwork">Find a source line</a><a href="#staff">Prepare a staff notice</a>
+<a href="#reply">Understand an HR reply</a>
+<a href="#how">How it works</a><a href="#trust">Reliability</a><a href="#evidence">Sarvam and privacy</a><a href="#source">Run locally</a>
+<a href="https://github.com/Sudharsan-M-16/mudichachu">GitHub ↗</a>
+</nav>
+</header>
 <main>
-<section class="hero wrap">
-<div class="lead">
-<div class="label"><b aria-hidden="true">✦</b> Less putting off. More getting done.</div>
-<h1>Say it your way.<br><em>Get it done.</em></h1>
-<p>Start in Tamil or Tanglish. Check the English request, catch a deadline mix-up and see what to bring when the office replies.</p>
-<div class="actions"><a class="btn" href="#experience">Open app <span aria-hidden="true">→</span></a><a class="btn light" href="#demo"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 1L15 8 3 15Z" fill="currentColor"/></svg>Watch demo</a></div>
-<small>Offline demo · No sign-in or API calls</small>
-<a class="date-entry" href="#deadlines" id="tryDeadline">
-<svg width="36" height="40" viewBox="0 0 36 40" fill="none" aria-hidden="true"><rect x="5" y="6" width="27" height="30" rx="4" stroke="currentColor" stroke-width="1.8"/><path d="M6 14h25M12 3v6m13-6v6" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="m12 25 4 4 9-10" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
-<span><strong>You said the 15th. The notice says the 12th.</strong><span id="deadlineAction">Compare the dates</span> <span aria-hidden="true">→</span></span></a>
+<section id="experience" class="wrap" tabindex="-1" aria-label="Workspace">
+<noscript>Enable JavaScript to use the desk.</noscript>
+<div id="taskDesk" inert aria-busy="true">
+<div class="mc-switch" id="starting" aria-hidden="true"><span>Opening My Desk…</span></div>
+<h1 id="viewTitle" class="visually-hidden" hidden>Workspace</h1>
+<div id="resume" hidden>
+<button id="newTask" class="light" type="button">New task <span aria-hidden="true">+</span></button>
+<button id="newVoice" class="light" type="button">Use voice</button>
 </div>
+<div id="deskEntry">
+<div class="compose">
+<h1>What’s <em>pending?</em></h1>
+<p id="captureHint">Use a fictional task. It stays in this browser.</p>
+<div class="notepad">
+<label class="visually-hidden" for="capture">What do you need to get done?</label>
+<textarea id="capture" rows="3" aria-describedby="captureHint" placeholder="I need a bonafide certificate for my internship…" maxlength="1200"></textarea>
+<div class="compose-actions">
+<details id="voiceNote">
+<summary><svg aria-hidden="true" viewBox="0 0 24 24"><rect x="9" y="2" width="6" height="13" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v4M9 22h6"/></svg>Use voice</summary>
+<div class="recording">
+<p>Record up to 20 seconds and listen back here. Closing this panel clears the audio.</p>
+<div><button type="button" data-voice="record">Start recording</button><button type="button" data-voice="stop" hidden>Stop</button>
+<button type="button" data-voice="discard" class="light">Discard</button></div>
+<p role="status" data-voice="mic"></p>
+<audio controls hidden data-voice="preview" aria-label="Play your voice note"></audio>
+<input aria-label="Audio file" data-voice="file" type="file" hidden disabled><button data-voice="sendAudio" type="button" disabled hidden>Sharing disabled</button>
+<div id="dictation">
+<label for="deviceLanguage">On-device dictation</label>
+<select id="deviceLanguage">
+<option value="en-IN">English (India)</option><option value="ta-IN">தமிழ்</option><option value="hi-IN">हिन्दी</option><option value="en-US">English (US)</option>
+</select>
+<button id="deviceDictate" type="button" class="light">Dictate a task</button>
+<button id="dictationCancel" type="button" hidden>Stop dictation</button>
+<p id="dictationStatus" role="status">Uses an installed language pack. You can also type above.</p>
+<div id="dictationReview" hidden>
+<label for="voiceDraft">Check the words before adding them</label>
+<textarea id="voiceDraft" rows="2" maxlength="1200"></textarea>
+<button id="useDraft" type="button">Add to text</button>
+</div>
+</div></div>
+</details>
+<button id="taskLines" type="button" hidden>Split lines for review</button>
+<button id="taskSplit" hidden>Share with Sarvam to propose tasks</button>
+<button id="taskAdd" type="button">Save task <span aria-hidden="true">→</span></button>
+</div></div>
+<div class="starters">
+<h2>Try an example</h2>
+<a href="#deadlines" id="tryDeadline"><svg aria-hidden="true" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M7 3v4M17 3v4M3 10h18M7 14h3M14 14h3M7 17h3"/></svg><span><strong id="deadlineAction">Compare the dates</strong><small>You said the 15th. The notice says the 12th.</small></span></a>
+<button data-sample="certificate"><svg aria-hidden="true" viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="16" rx="3"/><path d="m3 6 9 7 9-7"/></svg><span><strong>Ask for a certificate</strong><small>Start in Tanglish. Review the English email.</small></span></button>
+<button data-sample="expense"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M5 22V2l3 2 4-2 4 2 3-2v20l-3-2-4 2-4-2zM9 7h6M9 10h6M12 7c3 0 3 6-2 6l4 4"/></svg><span><strong>Follow up on a travel claim</strong><small>Check a ₹2,450 reimbursement with Finance.</small></span></button>
+</div>
+</div>
+<div id="pickup" tabindex="-1">
+<div class="pickup-slip">
+<div class="slip-head"><span>Sample office reply</span><span class="window-number">Window <b>03</b></span></div>
+<svg class="campus" viewBox="0 0 460 142" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+<defs>
+ <path id="arch" d="M0 0v-14a6 6 0 1 1 12 0V0Z"/>
+ <g id="hall" fill="#165348">
+  <path fill="#e5cf96" d="M0 0h128v60H0Z"/><path fill="#fff0c6" d="M0 0h128v6H0Zm0 29h128v5H0Z"/>
+  <path d="M-4 0h136l-9-8H4Z"/>
+  <path d="M-5 2h138M0 34h128" fill="none" stroke="#316354" stroke-width="2"/>
+  <g id="windows"><use href="#arch" x="8"/><use href="#arch" x="28"/><use href="#arch" x="48"/><use href="#arch" x="68"/><use href="#arch" x="88"/><use href="#arch" x="108"/></g>
+  <use href="#windows" y="28"/><use href="#windows" y="58"/>
+ </g>
+ <path id="palm" d="M0 0q7-36 1-59-4 3-7 22l-2-11-3 5q0-12 9-19-6 0-20 14l2-7-5 3q4-11 20-13-7-6-25 0l7-7-6 1q12-10 29 2-6-11-22-14 17-3 25 13Q6-85 26-86L9-71q13-9 29 0l-8 1 6 4q-13-3-26 1 15 1 19 14l-6-5 1 6Q17-60 7-62q10 10 7 22l-4-9-1 3-4-12Q11-31 6 0Z"/>
+</defs>
+<path fill="#b8d8c6" d="M0 0h460v142H0Z"/>
+<circle cx="311" cy="74" r="63" fill="#f7c45c"/>
+<path fill="#f8f3d8" d="M0 44h100q-7-8-21-7-13-19-28-1Q39 26 28 41H0Zm323-4h113l-24-3q-13-16-30-7-8-4-17 6zm-308 20h150l-82-3zm235-7h48l-27-2z"/>
+<path fill="#8ebda5" d="M0 82 73 63l60 19 32-9 53 16 75-19 28 9 44-11 28 6 67-20v88H0Z"/>
+<path d="M119 19q5-3 11 3 1-7 8-8m7 15q4-1 8 3 2-6 6-6m-52 6q3-2 7 2 0-4 5-5m237-16q5 0 7 5 2-5 9-6" stroke="#1a5749" stroke-linecap="round" stroke-width="1.8" fill="none"/>
+<g fill="#317864"><use href="#palm" transform="translate(78 115) scale(-.76 .76)"/><use href="#palm" transform="translate(391 121) scale(.8)"/></g>
+<use href="#hall" x="65" y="77"/><use href="#hall" x="267" y="77"/>
+<path d="M180 54h100v82H180Z" fill="#f7de9b"/>
+<path fill="#164f42" d="M203 40a27 23 0 0 1 54 0Zm26-26V4h2v10l3 5h-9zm-36 26h74l-6 5h-62Z"/>
+<path fill="#48836b" d="M206 37q4-15 22-20-11 7-12 20zm16 0q0-11 8-20l2 20z"/>
+<path d="M201 45h58v32h-58" fill="#f9e5ae"/>
+<g fill="#236152"><use href="#arch" x="205" y="69"/><use href="#arch" x="243" y="69"/></g>
+<circle cx="230" cy="56" r="9" fill="#fff7d8" stroke="#215f4e" stroke-width="2"/>
+<path d="M230 50v6l4 2" fill="none" stroke="#215f4e" stroke-width="1.7"/>
+<path fill="#1a5448" d="M172 88 230 67l58 21v5H172Z"/>
+<path d="m184 86 46-16 46 16Z" fill="#fce8b7"/><path fill="#c9984d" d="m202 84 28-10 28 10Z"/>
+<path d="M180 95h100v40H180Z" fill="#9c8549"/>
+<path fill="#12493c" d="M210 136v-16a20 20 0 1 1 40 0v16Z"/>
+<path stroke="#ffefc6" stroke-width="9" d="M186 93v39m14-39v39m60-39v39m14-39v39"/>
+<path d="M177 96h106m-106 36h106m-112 4h118" stroke="#f5ce77" stroke-width="4"/>
+<path fill="#397b61" d="M0 142V92q25-22 52 5 28-8 28 17 29-15 49 28Zm460 0V88q-27-30-51 7-27-6-30 21-28-17-42 26Z"/>
+<g fill="#10483d"><use href="#palm" transform="translate(30 142) scale(1.3)"/><use href="#palm" transform="translate(444 149) scale(-1.45 1.45)"/>
+<path d="M0 142v-31q25-9 34 3 26-7 39 16 21-20 43 1 19-14 33 1 19-1 23 10Zm460 0v-23q-30-19-48 4-30-15-41 10-20-25-44-3-24-9-35 12Z"/></g>
+</svg>
+<div class="slip-body"><h2>Certificate pickup</h2>
+<div id="pickupSource"><p>Bring your original student ID.</p><p>If collecting for someone else, bring a signed collection slip.</p><p>Checking sample pickup time…</p></div>
+<p class="zone">Sample hours · India time</p></div>
+<div class="slip-foot"><button id="pickupTry">Check what to bring <span aria-hidden="true">→</span></button></div>
+</div>
+</div>
+</div>
+<p role="status" id="taskStatus"></p>
+<div id="proposal"></div><div id="deskTasks"></div>
+<div id="deskSettings" hidden><p>Use fictional information. Tasks and replies stay in this browser profile until deleted. Anyone using it can view them. Export before clearing. The request examples have separate reset controls.</p><button id="refreshTasks">Refresh desk</button><button id="eraseTasks">Delete all saved tasks</button></div>
+</div>
+<div class="desk-tools">
+<a href="#paperwork">Find a line in a reply</a>
+<a href="#staff">Write a staff notice</a>
+<a href="#reply">Understand a leave decision</a>
+<a href="#examples">All examples</a>
+</div>
+<details id="noticeTools"><summary>Paste a notice to find missing paperwork</summary><p>Paste a short fictional notice. Review dates, INR amounts and documents before saving selected lines to My Desk. This browser parser uses English patterns and can miss conditions. Image extraction requires the local app and live consent. For PDFs, paste the relevant text.</p><label for="siteNoticeText">Paste a fictional notice</label><textarea id="siteNoticeText" rows="3" maxlength="8000" placeholder="Internship deadline: 12 January 2027&#10;Bring original student ID."></textarea><button type="button" id="siteNoticeBtn">Analyze notice</button><div id="siteNoticeOut"></div><div id="sharedWorkflows"></div></details>
+</section>
+<div id="more" hidden>
+<div class="wrap tool-head"><a href="#experience">← Back to desk</a></div>
+<section id="examples" class="wrap" tabindex="-1">
+<h1>Review a request</h1>
+<div class="desk">
+<aside><h2>Examples</h2><label>Find a task<input id="search" type="search" maxlength="45" autocomplete="off"></label>
+<select id="filter" aria-label="Filter tasks"><option>All tasks</option><option>Open</option><option>Priority</option><option>Waiting</option><option>Completed</option><option>Archived</option></select>
+<div id="tasks"></div>
+<details><summary>Two requests in one</summary>
+<p>Fixed transcript</p><p>“Certificate venum, travel claim status-um kelunga.”</p>
+<p>Plan two separate requests. Confirm the college details and check the claim amount with Finance. Each needs its own approval.</p>
+<button id="plan">Prioritize both open tasks</button></details>
+<details><summary>Manage samples</summary><p>Progress and reminder dates stay in this browser on this device. No background alerts. Import replaces sample progress.</p>
+<button id="export">Export history</button><label>Import history<input type="file" id="import" accept=".json"></label><button id="erase">Clear all progress</button></details>
+</aside>
+<div class="work" id="deadlines"><div id="panel"></div><p id="status" role="status"></p></div>
+</div></section>
+<section class="wrap block" id="staff" tabindex="-1">
+<div class="label">For the office · Try the other side</div>
+<h1>Catch the question before the trip.</h1>
+<p>Try “Collect tomorrow”. Then add the window, hours and ID requirement. Preview what the student will read.</p>
+</section>
+<section class="wrap pair" id="how" tabindex="-1">
+<div><div class="label">How it works · The local app</div>
+<h1>That email you’ve been <em>meaning to write.</em></h1>
+<p>You need a certificate for an internship. The office hasn’t replied. You know exactly what to ask in Tamil, but the blank English email is still open.</p>
+<ol>
+<li><strong>Speak naturally</strong>Record a request and listen before sharing it with Sarvam.</li>
+<li><strong>Understand clearly</strong>Check each date against your own words. Compare your deadline with the notice. If the dates differ, you choose.</li>
+<li><strong>Stay in control</strong>Read or hear the Tamil explanation. Correct a detail and review the new wording.</li>
+<li><strong>Move the task forward</strong>Approve a copy for the office or open your mail app and press send yourself. Turn the reply into a checklist and mark each step done.</li>
+</ol></div>
 <div class="art" aria-label="Illustrated sample letter" role="group" data-frame="0">
 <svg class="flight" aria-hidden="true" viewBox="0 0 520 500" fill="none">
 <g fill="#e4b55b"><circle cx="364" cy="212" r="136" opacity=".38"/><path d="M62 85q2 18 16 19-14 1-16 19-2-18-16-19 14-1 16-19M458 394q2 17 16 18-14 1-16 18-2-17-16-18 14-1 16-18M489 375l3 8 8 3-8 3-3 8-3-8-8-3 8-3Z"/></g>
@@ -64,80 +207,9 @@
 <small id="frame">01 / 04 · Illustrated request</small>
 </div>
 </section>
-<section class="wash" id="experience" tabindex="-1"><div class="wrap">
-<div class="label">Offline workspace · Fictional examples</div>
-<h2>One place for <em>unfinished things.</em></h2>
-<p>Start a task or try a sample request. Approve it, switch sides and see the office reply arrive on your desk.</p>
-<noscript>Enable JavaScript to use the offline desk.</noscript>
-<div id="taskDesk" hidden><div id="deskEntry">
-<div class="mc-write"><label for="capture">Capture a task</label>
-<textarea id="capture" rows="2" placeholder="Follow up on a claim, ask for a letter… One task per line." maxlength="1200"></textarea>
-<button id="taskAdd">Save one task</button>
-<button id="taskLines" type="button">Split lines for review</button>
-
-<button id="taskSplit" hidden>Share with Sarvam to propose tasks</button>
-<button id="refreshTasks">Refresh desk</button>
-</div>
-<div class="mc-starters"><strong>Try a request</strong>
-<button data-sample="notice">Two deadlines ↗</button>
-<button data-sample="certificate">Certificate ↗</button>
-<a href="#pickup">Certificate pickup ↗</a>
-<a href="#paperwork">Find a line in a reply ↗</a>
-<a href="#staff">Check a notice as staff ↗</a>
-<button data-sample="expense">Travel claim ↗</button>
-<button data-sample="leave">Planned leave ↗</button>
-<a href="#noticeTools">Analyze a notice ↗</a></div>
-</div>
-<p role="status" id="taskStatus"></p>
-<div id="proposal"></div><div id="deskTasks"></div>
-<div id="deskSettings" hidden><p>Use fictional information. Tasks and replies stay in this browser profile until deleted. Anyone using it can view them. Export before clearing. The request examples below have separate reset controls.</p><button id="eraseTasks">Delete all saved tasks</button></div>
-</div>
-<div id="examples" tabindex="-1"><div class="label">Request editor · Scripted examples</div>
-<h2>Check every <em>detail.</em></h2></div>
-<div class="desk">
-<aside><h3>Examples</h3><label>Find a task<input id="search" type="search" maxlength="45" autocomplete="off"></label>
-<select id="filter" aria-label="Filter tasks"><option>All tasks</option><option>Open</option><option>Priority</option><option>Waiting</option><option>Completed</option><option>Archived</option></select>
-<div id="tasks"></div>
-<details><summary>Two requests in one</summary>
-<p>Fixed transcript</p><p>“Certificate venum, travel claim status-um kelunga.”</p>
-<p>Plan two separate requests. Confirm the college details and check the claim amount with Finance. Each needs its own approval.</p>
-<button id="plan">Prioritize both open tasks</button></details>
-<details><summary>Manage samples</summary><p>Progress and reminder dates stay in this browser on this device. No background alerts. Import replaces sample progress.</p>
-<button id="export">Export history</button><label>Import history<input type="file" id="import" accept=".json"></label><button id="erase">Clear all progress</button></details>
-</aside>
-<div class="work" id="deadlines"><div id="panel"></div><p id="status" role="status"></p></div>
-</div></div></section>
-<section id="pickup" class="wrap pair pickup-story" aria-labelledby="pickupHeading" tabindex="-1">
-<div><div class="label">College office · Fictional reply</div>
-<h2 id="pickupHeading">One trip to <em>the office.</em></h2>
-<p>The certificate is ready. You have a photocopy. Will that do? Check the reply and pack for the right person before leaving.</p>
-<button id="pickupTry">Try a pickup in My Desk →</button>
-<small>Review the sample reply, save it in this browser, then choose Check pickup.</small></div>
-<article class="pickup-slip" aria-label="Sample collection instructions">
-<div class="slip-head"><span>Certificate collection</span><strong>03</strong></div>
-<div id="pickupSource"></div>
-<div class="slip-foot"><span>Sample hours · India time</span><span lang="ta">முடிச்சாச்சு</span></div>
-</article>
-<div id="staff" tabindex="-1">
-<div class="label">For the office · Try the other side</div>
-<h3>Catch the question before the trip.</h3>
-<p>Try “Collect tomorrow”. Then add the window, hours and ID requirement. Preview what the student will read.</p>
-</div></section>
-<section class="wrap pair" id="how" tabindex="-1">
-<div><div class="label">How it works · The local app</div>
-<h2>That email you’ve been <em>meaning to write.</em></h2>
-<p>You need a certificate for an internship. The office hasn’t replied. You know exactly what to ask in Tamil, but the blank English email is still open.</p>
-<ol>
-<li><strong>Speak naturally</strong>Record a request and listen before sharing it with Sarvam.</li>
-<li><strong>Understand clearly</strong>Check each date against your own words. Compare your deadline with the notice. If the dates differ, you choose.</li>
-<li><strong>Stay in control</strong>Read or hear the Tamil explanation. Correct a detail and review the new wording.</li>
-<li><strong>Move the task forward</strong>Approve a copy for the office or open your mail app and press send yourself. Turn the reply into a checklist and mark each step done.</li>
-</ol></div>
-<figure><a href="notice-390.png"><img loading="lazy" src="notice-390.png" alt="Actual local sample showing a January deadline conflict"></a><figcaption>Local app · Pasted notice comparison<br><a href="start-1440.png">Open request screen ↗</a> · <a href="review-1440.png">Open review ↗</a></figcaption></figure>
-</section>
 <section class="wash" id="reply" tabindex="-1" aria-labelledby="replyTitle"><div class="wrap pair reply-story">
 <div><div class="label">Inside a reply · Fictional HR example</div>
-<h2 id="replyTitle">Which part is <em>yours?</em></h2>
+<h1 id="replyTitle">Which part is <em>yours?</em></h1>
 <p>A single reply can give you something to do and someone else a promise to keep. Open each line to see who needs to act.</p>
 <button data-sample="leave">Try the leave request <span aria-hidden="true">→</span></button>
 <small>In the example, approve the message and save it to My Desk. Switch to the simulated office and choose “Use example”.</small>
@@ -150,7 +222,7 @@
 <section id="paperwork" class="wrap pair study" aria-labelledby="studyTitle" tabindex="-1">
 <div>
 <div class="label">From a local pilot · Recorded results</div>
-<h2 id="studyTitle">Different words.<br><em>Which line matters?</em></h2>
+<h1 id="studyTitle">Different words.<br><em>Which line matters?</em></h1>
 <p>You ask in Tamil, Hindi or English. The office replies in English. Choose a question and find the line you would act on.</p>
 <div class="study-options" role="group" aria-label="Choose a fictional question"></div>
 <p class="study-caption">Four fictional questions. Word matching found the intended line once. Sarvam Token Factory found it four times. These examples replay saved results. No live request.</p>
@@ -167,11 +239,11 @@
 </article>
 </section>
 <section class="dark" id="trust" tabindex="-1"><div class="wrap pair">
-<div><div class="label">Controlled error demonstration</div><h2>Trust is more than <em>fluent text.</em></h2><p>Both dates can be present and still be wrong. Swap them to see why Mudichachu checks what each one means.</p><p>This example plants an error. A person still needs to check the remaining claims.</p></div>
-<div class="paper"><h3>Certificate follow-up</h3><div id="mistake" aria-live="polite"></div><button id="swap">Introduce a mistake</button></div>
+<div><div class="label">Controlled error demonstration</div><h1>Trust is more than <em>fluent text.</em></h1><p>Both dates can be present and still be wrong. Swap them to see why Mudichachu checks what each one means.</p><p>This example plants an error. A person still needs to check the remaining claims.</p></div>
+<div class="paper"><h2>Certificate follow-up</h2><div id="mistake" aria-live="polite"></div><button id="swap">Introduce a mistake</button></div>
 </div></section>
-<section class="wrap block" id="evidence">
-<div class="label">Inside Mudichachu</div><h2>What happens to <em>your words?</em></h2>
+<section class="wrap block" id="evidence" tabindex="-1">
+<div class="label">Inside Mudichachu</div><h1>What happens to <em>your words?</em></h1>
 <div class="rows">
 <p><strong>Saaras</strong>Transcribes spoken Tamil, Tanglish or English after consent.</p>
 <p><strong>Dictate</strong>Lets staff compare what they said with a formatted reply, check for missing details and approve the wording. <a href="#staff">Try the wording check offline →</a></p>
@@ -192,16 +264,16 @@
 <p>The five fact checks cover clean examples and planted errors. An earlier assisted test finished 3 of 6 cases with uneven budgets. Spoken correction still needs a physical retest. Independent student and fluent-speaker checks are pending.</p>
 <a href="https://github.com/Sudharsan-M-16/mudichachu/blob/main/eval/staff-reply.md">Staff voice comparison ↗</a> · <a href="https://github.com/Sudharsan-M-16/mudichachu/blob/main/eval/integrated-pilot.md">Read the local pilot ↗</a> · <a href="https://github.com/Sudharsan-M-16/mudichachu/blob/main/eval/report.md">Earlier evaluation ↗</a></details>
 <details><summary>Which features use Sarvam?</summary><div id="sharedCaps"></div></details>
-<details id="noticeTools"><summary>Notice analyzer &amp; enterprise workflows (offline demo)</summary><p>Paste a short fictional notice. Review dates, INR amounts and documents before saving selected lines to My Desk. This browser parser uses English patterns and can miss conditions. Image extraction requires the local app and live consent. For PDFs, paste the relevant text.</p><label for="siteNoticeText">Paste a fictional notice</label><textarea id="siteNoticeText" rows="3" maxlength="8000" placeholder="Internship deadline: 12 January 2027&#10;Bring original student ID."></textarea><button type="button" id="siteNoticeBtn">Analyze notice</button><div id="siteNoticeOut"></div><div id="sharedWorkflows"></div></details>
 </section>
 <section class="wash" id="demo" tabindex="-1"><div class="wrap pair">
-<div><div class="label">Product demonstration</div>
-<h2>See Mudichachu <em>in action.</em></h2>
-<p id="caption">Offline screen tour · A fictional request, two signed-in local accounts. Open any screen to see it full size.</p>
-<a class="btn" href="#examples">Try the story →</a></div>
+<div><div class="label">Six screens · Local pilot</div>
+<h1>From request to <em>collection.</em></h1>
+<p id="caption">Offline screen tour · A fictional request, two signed-in local accounts. Tap a screen to enlarge.</p>
+<div class="tour-links"><a class="btn" href="#examples">Try the story →</a><a class="tour-back" href="#experience">Back to desk</a></div></div>
 <div>
 <div id="video"><a href="screens/capture.png"><img loading="lazy" width="2160" height="1440" src="screens/capture.png" alt="Student entering a certificate follow-up with two dates"></a></div>
 <div id="tour" hidden>
+<progress id="tourProgress" aria-label="Current screen time" max="100" value="0"></progress>
 <div class="tourNav">
 <button id="tourPlay" type="button">Play screen tour</button>
 <button class="light" id="tourPrev" type="button" aria-label="Previous screen">←</button>
@@ -211,7 +283,7 @@
 </div>
 </div>
 </div></section>
-<section class="wrap block" id="source"><div class="label">Open source</div><h2>Run it <em>locally.</em></h2>
+<section class="wrap block" id="source" tabindex="-1"><div class="label">Open source</div><h1>Run it <em>locally.</em></h1>
 <details><summary>Install the offline application</summary><p>With Git, uv and Python 3.12 on Linux or WSL, run the following commands and open 127.0.0.1 on port 8000.</p>
 <pre tabindex="0">git clone https://github.com/Sudharsan-M-16/mudichachu.git
 cd mudichachu
@@ -222,7 +294,7 @@ MUDICHACHU_MODE=offline uv run --offline uvicorn app.main:app --host 127.0.0.1 -
 <p>Pages uses the shared desk with a browser-only adapter. A single visitor plays both roles in the simulated office. It has no inbox access, document upload, real speech, automatic sending or team accounts. Saving an approval to My Desk takes an independent snapshot. Resetting a request example does not erase saved tasks.</p>
 <a href="https://github.com/Sudharsan-M-16/mudichachu/blob/main/docs/ACCEPTANCE.md">Acceptance checks ↗</a></details>
 </section>
-<section class="closing dark"><div class="wrap block"><h2>One less thing <em>left undone.</em></h2><p>Your language. Your intent. Your control.</p><div class="actions"><a class="btn" href="#experience">Open app →</a><a href="https://github.com/Sudharsan-M-16/mudichachu">Explore the source code ↗</a></div></div></section>
+</div>
 </main>
-<footer class="wrap"><a class="brand" href="#top">Mudichachu <span lang="ta">முடிச்சாச்சு</span></a><small>Designed and built by Srisudharsan Mukundan.<br>Built for the Sarvam AI Year-End Hackathon.</small><a href="#demo">Demo ↑</a></footer>
+<footer class="wrap"><span>Mudichachu · <span lang="ta">முடிச்சாச்சு</span></span><a href="#how">How it works</a><a href="#evidence">Sarvam &amp; privacy</a><a href="#source">Run locally</a></footer>
 </body></html>

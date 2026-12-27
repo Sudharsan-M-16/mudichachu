@@ -1,0 +1,67 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import {createDemoAdapter} from '../web/core/demo-adapter.mjs'
+
+function desk(){
+  let saved
+  const storage={getItem:()=>saved,setItem:(_,value)=>{saved=value}}
+  return ()=>createDemoAdapter({storage}).taskCommand
+}
+const original='Follow up on ₹2,450 by 12 April 2032.'
+const message={index:0,subject:'Travel reimbursement',body:'Hello,\nCan you check my ₹2,450 claim?\nThank you.'}
+
+test('an editable request is bound to the reviewed task and exact simulated message',async()=>{
+  const call=desk()()
+  await call('add',{text:original})
+  const review=await call('review_request',message)
+  assert.equal(review.items[0].body,undefined)
+  const {preview}=review.proposal
+  await assert.rejects(call('submit_ticket',{index:0,digest:preview}))
+  await assert.rejects(call('accept',{preview}))
+  for(const change of [{subject:'Changed'},{index:1},{body:message.body+' Approved'},{preview:'other'}]){
+    await assert.rejects(call('approve_request',{...message,preview,...change}))
+  }
+  const {items:[approved]}=await call('approve_request',{...message,preview})
+  assert.equal(approved.text,original)
+  assert.equal(approved.body,message.body)
+  assert.ok(!approved.ticket)
+  await assert.rejects(call('approve_request',{...message,preview}))
+  await assert.rejects(call('submit_ticket',{index:0,digest:preview}))
+  const {items:[sent]}=await call('submit_ticket',{index:0,digest:approved.digest})
+  assert.equal(sent.ticket.subject,message.subject)
+  assert.equal(sent.ticket.body,message.body)
+  await assert.rejects(call('submit_ticket',{index:0,digest:approved.digest}))
+  await assert.rejects(call('review_request',message))
+})
+
+test('closing the review, a concurrent change or a blocked message prevents approval',async()=>{
+  const create=desk(),call=create()
+  await call('add',{text:original})
+  for(const change of [{subject:'\nTwo\nlines'},{body:'My OTP is 1234'},{body:'\u202ereversed'},{body:''},{subject:'A'.repeat(121)}]){
+    await assert.rejects(call('review_request',{...message,...change}))
+  }
+  const {proposal:{preview}}=await call('review_request',message)
+  await call('discard')
+  await assert.rejects(call('approve_request',{...message,preview}))
+  const second=await call('review_request',message)
+  await create()('priority',{index:0},second.version)
+  await assert.rejects(call('approve_request',{...message,preview:second.proposal.preview},second.version))
+  assert.equal((await call('list')).items[0].digest,undefined)
+})
+
+test('edits require a new preview and an explicit approval, then invalidate the old handoff',async()=>{
+  const call=desk()()
+  await call('add',{text:original})
+  async function approve(input){
+    const {proposal}=await call('review_request',input)
+    return (await call('approve_request',{...input,preview:proposal.preview})).items[0]
+  }
+  const before=await approve(message)
+  await assert.rejects(call('review_request',message))
+  await call('edit_request',{index:0,digest:before.digest})
+  await assert.rejects(call('submit_ticket',{index:0,digest:before.digest}))
+  const after=await approve({...message,body:'When can I visit?'})
+  assert.notEqual(before.digest,after.digest)
+  await assert.rejects(call('submit_ticket',{index:0,digest:before.digest}))
+  assert.equal(after.body,'When can I visit?')
+})

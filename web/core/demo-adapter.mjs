@@ -24,7 +24,7 @@ function ticketAction(t, op, data) {
   if (op === 'submit_ticket') {
     check(!ticket && t.digest && t.digest === data.digest && t.body)
     ticket = t.ticket = {version:0, status:'received', pending:'', events:[],
-      subject:t.text, body:t.body, digest:t.digest}
+      subject:t.simulatedSubject||t.text, body:t.body, digest:t.digest}
   } else {
     check(ticket && !ticket.pending)
     if (op === 'seen') {
@@ -236,6 +236,43 @@ export function createDemoAdapter({ storage } = {}) {
         save()
         return reply()
       }
+      // This copy never leaves the simulated desk. Keep private task text
+      // separate from the subject, and bind approval to both reviewed fields.
+      if(['review_request','approve_request','edit_request'].includes(op)){
+        const t=items[data.index]
+        check(Number.isInteger(data.index)&&t?.stage==='Open'&&!t.archived&&!t.ticket&&!t.reply&&
+          !t.messages?.length&&!t.example&&!needsVerification(t))
+        if(op==='edit_request'){
+          check(t.simulatedSubject&&t.body&&t.digest===data.digest&&!proposal)
+          t.privateDraft={subject:t.simulatedSubject,body:t.body}
+          delete t.simulatedSubject
+          delete t.body
+          delete t.digest
+          t.history=[...t.history,event('Reopened simulated request')].slice(-30)
+          save()
+          return reply()
+        }
+        check(!t.body&&!t.digest)
+        const {subject,body}=data
+        check(typeof subject==='string'&&subject.length<=120&&!subject.includes('\n')&&
+          !preflight(subject).blocked&&!preflight(body).blocked,
+          'Check the subject and message. Remove private codes and hidden formatting. Use up to 12 lines.')
+        if(op==='review_request'){
+          proposal={purpose:'request',index:data.index,subject,body,source:t.text,version,preview:crypto.randomUUID()}
+          return reply()
+        }
+        const p=proposal
+        check(p?.purpose==='request'&&p.preview===data.preview&&p.version===version&&
+          p.index===data.index&&p.source===t.text&&p.subject===subject&&p.body===body,
+          'The wording changed. Review the full message again.')
+        delete t.privateDraft
+        t.simulatedSubject=subject
+        t.body=body
+        t.digest=crypto.randomUUID()
+        t.history=[...t.history,event('Approved simulated request')].slice(-30)
+        save()
+        return reply()
+      }
       if(op==='notice_steps'){
         check(recentNotice && recentNotice.ref===data.preview && !data.text && !data.ai,'Analyze the notice again.')
         proposal=noticeProposal(items[data.index],recentNotice,data.index)
@@ -280,7 +317,7 @@ export function createDemoAdapter({ storage } = {}) {
         return reply()
       }
       if (op === 'accept') {
-        if (!proposal || proposal.purpose==='question') throw Error('Preview first before saving.')
+        if (!proposal || ['question','request'].includes(proposal.purpose)) throw Error('Preview first before saving.')
         const p = proposal
         check(!data.preview || data.preview === p.preview)
         if(p.kind==='fictional reply'){
@@ -367,7 +404,7 @@ export function createDemoAdapter({ storage } = {}) {
         delete t.previous_stage
       } else {
         check(!closed(t))
-        if(op==='submit_ticket')check(!needsVerification(t),'Verify the notice conflict before sharing.')
+        if(op==='submit_ticket')check(!proposal&&!needsVerification(t),'Verify the notice conflict before sharing.')
         if (['submit_ticket','seen','respond'].includes(op)) ticketAction(t,op,data)
         else if (op === 'packing') {
           const count=(t.outstanding?.length||0)+(t.reply?.quotes.length||0)
