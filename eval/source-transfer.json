@@ -1,0 +1,25 @@
+{
+  "use": "One-shot paraphrase transfer. Fictional. Top line for manual review. No changes to word matching on these prompts.",
+  "sets": [
+    {
+      "question": "May my sister stand in for me?",
+      "lines": ["Hand in the completed form by 8 March 2031.", "You may send a nominee with written consent from the applicant.", "Bring an original ID for collection."],
+      "expected": 2
+    },
+    {
+      "question": "பணம் எப்போ திரும்ப வரும்?",
+      "lines": ["Travel allowance applications are due on 11 April 2030.", "Keep the signed copy until processing ends.", "We expect to credit eligible expenses within ten working days of approval."],
+      "expected": 3
+    },
+    {
+      "question": "Why did the finance team send it back?",
+      "lines": ["We could not process the submission because the manager's signature is missing.", "New submissions go to Accounts.", "Keep a copy for your records."],
+      "expected": 1
+    },
+    {
+      "question": "क्या फोन में फोटो दिखा सकता हूँ?",
+      "lines": ["The library closes at 4 PM.", "Only the physical identity card is accepted. Digital images cannot be used.", "Your certificate request remains pending."],
+      "expected": 2
+    }
+  ]
+}

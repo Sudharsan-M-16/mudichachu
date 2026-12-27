@@ -1,6 +1,6 @@
 # Mudichachu · முடிச்சாச்சு
 
-[**Can I go now? →**](https://sudharsan-m-16.github.io/mudichachu/#pickup) · [Check a notice](https://sudharsan-m-16.github.io/mudichachu/#staff) · [Compare two deadlines](https://sudharsan-m-16.github.io/mudichachu/#deadlines) · [Read an HR reply](https://sudharsan-m-16.github.io/mudichachu/#reply) · [Open My Desk](https://sudharsan-m-16.github.io/mudichachu/#experience) · [Screen tour](https://sudharsan-m-16.github.io/mudichachu/#demo) · [Sarvam pilot](eval/integrated-pilot.md) · [Local setup](#try-it-locally)
+[**Can I go now? →**](https://sudharsan-m-16.github.io/mudichachu/#pickup) · [Find a sentence](https://sudharsan-m-16.github.io/mudichachu/#paperwork) · [Check a notice](https://sudharsan-m-16.github.io/mudichachu/#staff) · [Compare two deadlines](https://sudharsan-m-16.github.io/mudichachu/#deadlines) · [Read an HR reply](https://sudharsan-m-16.github.io/mudichachu/#reply) · [Open My Desk](https://sudharsan-m-16.github.io/mudichachu/#experience) · [Screen tour](https://sudharsan-m-16.github.io/mudichachu/#demo) · [Sarvam pilot](eval/integrated-pilot.md) · [Local setup](#try-it-locally)
 
 [![Say it your way. Get it done. The student remembers 15 April. The notice says 12 April. Open the example to compare both sources.](site/social.png)](https://sudharsan-m-16.github.io/mudichachu/#deadlines)
 
@@ -78,9 +78,12 @@ In [one local Chromium run](eval/integrated-pilot.md), **six Sarvam services** w
 
 In a [second local test](eval/staff-reply.md), a staff member’s fictional 13-second clip went through **Saaras** and **Dictate**. Both kept the same words. Dictate separated the three instructions. The student got three source excerpts, while a Tamil summary failed a number check and stayed hidden. Seven services were tried across the two pilots.
 
+**An eighth service helps when the words don’t match.** A student asks “பணம் எப்போ திரும்ப வரும்?” The office says it expects to credit eligible expenses within ten working days of approval. [See how the app finds the sentence](https://sudharsan-m-16.github.io/mudichachu/#paperwork), including the condition. A [four-question test](eval/source-search.md) compared local word matching with Token Factory. The browser sample replays those results. You can search your own saved examples locally.
+
 | Service | Responsibility | Limits seen in the pilot |
 |---|---|---|
 | [Saaras v4](app/provider.py) | Transcribe consented speech | Both dates survived transcription. A prior owner test needed manual correction |
+| [Token Factory](app/source_search.py) | Compare one question with lines in a reviewed source using EmbeddingGemma 2 | First line correct in 4/4 fictional cases, local words 1/4. No unanswerable cases in the live set |
 | [Dictate](app/dictation.py) | Compare staff speech with a formatted reply | One synthetic English clip. Two line breaks added, no accuracy gain observed |
 | [Sarvam 105B](app/provider.py) | Split requests, extract facts, draft, explain and propose reply steps | Two new two-task plans passed after an earlier 422. Two other reply probes failed |
 | [Document AI](app/documents.py) | Extract notice fields from a reviewed page | One PNG tested. Compare results with the original |
@@ -157,6 +160,7 @@ uv run --offline python -m eval.workflow_eval
 uv run --offline python -m eval.reply_scope
 node eval/pickup.mjs
 node eval/pickup_acceptance.mjs
+node eval/source_lookup.mjs
 node --test tests/*.test.mjs
 python3 scripts/build_pages.py
 python3 scripts/check_release.py --pages --history

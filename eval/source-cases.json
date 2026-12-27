@@ -1,0 +1,48 @@
+{
+  "instructions": "Mark the complete line that a reader should inspect first. Positions are one based. Zero means the topic is absent. This is evidence retrieval only.",
+  "documents": {
+    "office": [
+      "We will email an update by 3 August 2030.",
+      "Bring your original student ID. Photocopies are not accepted.",
+      "If someone else collects it, they must carry a signed permission letter.",
+      "Collect your certificate at Counter 6 on 6 August 2030 from 10 AM to 2 PM IST.",
+      "Submit your form by 28 July 2030."
+    ],
+    "hr": [
+      "Leave approval is still pending.",
+      "The reimbursement claim was returned because the original receipt is missing.",
+      "Do not pay the processing fee of INR 500.",
+      "An accounts officer will review your correction by 17 April 2031.",
+      "Attach the itemised invoice for travel costs only if you used a taxi."
+    ],
+    "campus": [
+      "சான்றிதழை அறை 4 இல் பெறவும்.",
+      "அசல் அடையாள அட்டையைக் கொண்டு வரவும்.",
+      "मूल रसीद साथ लाएँ।",
+      "आवेदन की अंतिम तारीख 15 मई 2030 है।"
+    ]
+  },
+  "development": [
+    ["office", "What time does pickup start?", 4],
+    ["office", "Can my parent go instead?", 3],
+    ["office", "எங்கே போகணும்?", 4],
+    ["office", "Original ID venuma?", 2],
+    ["office", "When will they reply?", 1],
+    ["office", "Form deadline?", 5],
+    ["office", "Do I have to pay?", 0],
+    ["office", "photocopies", 2],
+    ["office", "where do I park?", 0],
+    ["hr", "Was leave approved?", 1],
+    ["hr", "Why was my claim rejected?", 2],
+    ["hr", "Submit a taxi bill?", 5],
+    ["hr", "எவ்வளவு கட்டணம்?", 3],
+    ["hr", "जवाब कब मिलेगा?", 4],
+    ["hr", "Is hostel accommodation included?", 0],
+    ["hr", "original receipt", 2],
+    ["campus", "Which room?", 1],
+    ["campus", "ID card", 2],
+    ["campus", "Receipt?", 3],
+    ["campus", "last date to apply", 4],
+    ["campus", "ரயில் டிக்கெட்", 0]
+  ]
+}

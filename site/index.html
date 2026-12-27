@@ -82,6 +82,7 @@
 <button data-sample="notice">Two deadlines ↗</button>
 <button data-sample="certificate">Certificate ↗</button>
 <a href="#pickup">Certificate pickup ↗</a>
+<a href="#paperwork">Find a line in a reply ↗</a>
 <a href="#staff">Check a notice as staff ↗</a>
 <button data-sample="expense">Travel claim ↗</button>
 <button data-sample="leave">Planned leave ↗</button>
@@ -146,23 +147,43 @@
 <div id="replyParts"></div><div class="reply-source">Sample wording · Local suggestions</div>
 </article>
 </div></section>
+<section id="paperwork" class="wrap pair study" aria-labelledby="studyTitle" tabindex="-1">
+<div>
+<div class="label">From a local pilot · Recorded results</div>
+<h2 id="studyTitle">Different words.<br><em>Which line matters?</em></h2>
+<p>You ask in Tamil, Hindi or English. The office replies in English. Choose a question and find the line you would act on.</p>
+<div class="study-options" role="group" aria-label="Choose a fictional question"></div>
+<p class="study-caption">Four fictional questions. Word matching found the intended line once. Sarvam Token Factory found it four times. These examples replay saved results. No live request.</p>
+<a href="https://github.com/Sudharsan-M-16/mudichachu/blob/main/eval/source-search.md">Read the small study ↗</a>
+</div>
+<article class="study-sheet" aria-label="Question and original reply">
+<div class="label">Question</div>
+<p class="study-question" aria-live="polite"></p>
+<div class="label">Original reply</div>
+<ol class="study-lines"></ol>
+<p class="study-detail" id="studyDetail"></p>
+<button class="study-step" type="button" aria-controls="studyDetail">Reveal the recorded match</button>
+<div class="study-result" role="status"></div>
+</article>
+</section>
 <section class="dark" id="trust" tabindex="-1"><div class="wrap pair">
 <div><div class="label">Controlled error demonstration</div><h2>Trust is more than <em>fluent text.</em></h2><p>Both dates can be present and still be wrong. Swap them to see why Mudichachu checks what each one means.</p><p>This example plants an error. A person still needs to check the remaining claims.</p></div>
 <div class="paper"><h3>Certificate follow-up</h3><div id="mistake" aria-live="polite"></div><button id="swap">Introduce a mistake</button></div>
 </div></section>
 <section class="wrap block" id="evidence">
-<div class="label">Inside Mudichachu</div><h2>Built with intelligence that understands <em>how India speaks.</em></h2>
+<div class="label">Inside Mudichachu</div><h2>What happens to <em>your words?</em></h2>
 <div class="rows">
 <p><strong>Saaras</strong>Transcribes spoken Tamil, Tanglish or English after consent.</p>
 <p><strong>Dictate</strong>Lets staff compare what they said with a formatted reply, check for missing details and approve the wording. <a href="#staff">Try the wording check offline →</a></p>
+<p><strong>Token Factory</strong><span>EmbeddingGemma 2 compares a question with the lines of one reviewed source. The app shows the original text. <a href="#paperwork">Inspect four examples →</a></span></p>
 <p><strong>Sarvam 105B</strong>Proposes separate tasks, writes draft wording and finds the steps in a reply. The server checks the source quotes and renders confirmed facts.</p>
 <p><strong>Bulbul</strong>Reads the current Tamil explanation aloud. Editing the draft invalidates earlier approval and audio.</p>
 <p><strong>Document AI</strong>Finds deadlines, fees and requirements in a notice image. Review the evidence before adding a step.</p>
 <p><strong>Mayura</strong>Suggests wording for English notices and replies in the local pilot. Check the original alongside it. In one Tamil result, the checker couldn’t match key document terms.</p>
 <p><strong>Prism</strong>Gives a second opinion on claims like “I have attached the receipt.” It cannot approve or send a message.</p>
 </div>
-<p>Seven services ran across two controlled local pilots. This website uses fictional examples and local rules. It makes no Sarvam calls.</p>
-<div class="stats"><div><strong>7</strong>Services tried locally</div><div><strong>2/2</strong>Two-task requests split</div><div><strong>5/5</strong>Controlled fact checks</div></div>
+<p>Eight services have been exercised in controlled local pilots. This website uses fictional examples and local rules. It makes no Sarvam calls.</p>
+<div class="stats"><div><strong>8</strong>Services tried locally</div><div><strong>2/2</strong>Two-task requests split</div><div><strong>5/5</strong>Controlled fact checks</div></div>
 <details><summary>What worked and what went wrong</summary>
 <p>One scripted request used a synthetic English voice and a fictional notice. A student account chose the notice date, checked the Tamil explanation and shared an approved copy with a separate staff account. The student completed the steps in the reply. The task survived a server restart.</p>
 <p>On a second synthetic clip, Saaras and Dictate heard the same words. Dictate separated the instructions into three lines. The reply analysis found all three passages. Its Tamil summary failed a number check, so the requester kept the original checklist.</p>

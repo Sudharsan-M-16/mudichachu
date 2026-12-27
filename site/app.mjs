@@ -6,6 +6,7 @@ import {createRuntime} from './core/runtime.mjs'
 import {mountUnifiedDesk,renderCapabilities,renderNoticeAnalysis,renderWorkflowCatalog} from './core/desk-ui.mjs'
 import {noticeBuilder} from './core/staff-ui.mjs'
 import {samplePickup} from './core/pickup.mjs'
+import {mountStudy} from './search-study.mjs'
 const $=id=>document.getElementById(id)
 function menu(open){
  $('nav').classList.toggle('open',open)
@@ -260,6 +261,7 @@ $('siteNoticeBtn').onclick=async()=>{
 }
 
 const workspace=mountUnifiedDesk({runtime:demoRuntime})
+mountStudy($('paperwork'),el)
 const staffCheck=noticeBuilder($('staff'),true)
 const pickupText=samplePickup()
 for(const line of pickupText.split('\n'))el($('pickupSource'),'p',line)

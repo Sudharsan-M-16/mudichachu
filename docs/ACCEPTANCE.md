@@ -1,5 +1,11 @@
 # Acceptance ledger
 
+## Source lookup · 27 December 2026
+
+[Paired results](../eval/source-search.md) · [One-use approval and authorization checks](../tests/test_source_search.py) · [Public replay](../tests/browser-study.js)
+
+The first browser exercise exposed a rejected preview for the current reply. The UI now passes an empty notice position for that case. The corrected private fixture checked preview, consent invalidation on edit, one dispatch, service failure and local recovery. Checked the signed-out replay at four widths with the keyboard. Eight additional automated scans reported no violations in the Tamil and Hindi replay views. The live comparison used the app server with four pre-labelled fictional questions and a temporary desk.
+
 ## Before going to the office · 27 December 2026
 
 [Measurements, retained failures and scripts](../eval/visit.md) · [Device and participant work](FIELD-TRIAL.md)

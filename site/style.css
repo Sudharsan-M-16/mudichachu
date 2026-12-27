@@ -248,3 +248,18 @@ header .brand span{display:none}
 #staff{grid-column:1/-1;min-width:0;border-top:1px solid var(--line);padding-top:32px;scroll-margin-top:16px}
 #staff>h3{font:500 clamp(1.6rem,3.3vw,2.45rem)/1.14 var(--display);margin:14px 0;color:var(--green)}
 #staff p{font-size:1rem;line-height:1.6;max-width:68ch;margin:8px 0 16px}
+.study{align-items:center}
+.study-options{display:flex;flex-wrap:wrap;gap:8px;margin-block:20px}
+.study .study-options button{background:transparent;color:var(--green);min-height:44px;padding:9px 14px;border:1px solid var(--leaf);font-size:.94rem}
+.study .study-options button[aria-pressed=true],.study .study-options button:hover{background:var(--green);color:white}
+.study-caption,.study-result{font:560 .91rem/1.6 var(--sans);color:var(--muted)}
+.study-sheet{background:var(--paper);border:1px solid var(--line);border-top:6px solid var(--green);padding:clamp(18px,3vw,36px);border-radius:6px 6px 18px 18px;box-shadow:var(--shadow-soft);min-width:0}
+.study-sheet .study-question{font:650 clamp(1.2rem,2.2vw,1.63rem)/1.6 var(--sans);margin:8px 0 20px;color:var(--green)}
+.study-sheet ol{padding:0;margin-block:10px 12px;display:block;list-style:decimal-leading-zero inside}
+.study-sheet li{display:list-item;margin:0;padding:11px 10px;line-height:1.6;border-top:1px solid var(--line);font-size:1rem}
+.study-sheet li::before{content:none}
+.study-sheet li::marker{color:var(--green);font-weight:800}
+.study-sheet li.matched{background:var(--amber);font-weight:700;box-shadow:inset 4px 0 0 var(--amber-ink)}
+.study-sheet .study-detail{font-size:1rem;color:var(--ink)}
+.study-sheet button{max-width:100%;min-height:44px;white-space:normal}
+.study-result{margin-top:9px;min-height:1.6em}
