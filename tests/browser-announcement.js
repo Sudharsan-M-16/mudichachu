@@ -80,6 +80,7 @@ async(page,keys)=>{
     const review=clip.getByLabel('I checked the full English transcript',{exact:false})
     await review.check()
     const caption=clip.getByLabel('Tamil caption',{exact:false})
+    if(await clip.getByLabel('A fluent reviewer',{exact:false}).isVisible())throw Error('Tamil consent without Tamil')
     await caption.fill('சாளரம் 3 முதல் 8 வரை')
     if(await review.isChecked())throw Error('review retained')
     await review.check()
@@ -87,6 +88,7 @@ async(page,keys)=>{
     await hit(clip,'Share text with student')
     await clip.getByText(/order of every number/).waitFor()
     await caption.fill('')
+    if(await clip.getByLabel('A fluent reviewer',{exact:false}).isVisible())throw Error('consent after removal')
     await review.check()
     await hit(clip,'Share text with student')
     await clip.waitFor({state:'hidden'})
@@ -122,6 +124,17 @@ async(page,keys)=>{
     await hit(card,'Compare update')
     await see(dialog,update)
     await see(dialog,old)
+    step='exception'
+    const exception=dialog.getByText('This update does not apply',{exact:true})
+    if(!await exception.evaluate(e=>{
+      const text=getComputedStyle(e)
+      return e.getBoundingClientRect().height>=44&&text.color!==text.backgroundColor
+    }))throw Error('invisible exception')
+    await exception.focus()
+    await page.keyboard.press('Enter')
+    const discard=dialog.getByRole('button',{name:'Keep my existing instructions'})
+    if(!await discard.isVisible()||!await discard.isDisabled())throw Error('unverified exception')
+    await page.keyboard.press('Enter')
     await dialog.getByLabel('I confirmed',{exact:false}).check()
     await hit(dialog,'Use Window 5')
     await card.locator('.mc-step').filter({hasText:'at Window 5'}).waitFor()

@@ -22,6 +22,11 @@ async(page,keys,attach)=>{
     await button(card,'Ask my desk').click()
     step='voice'
     const panel=dialog.locator('.voice-pilot')
+    const distinct=await panel.locator('summary').evaluate(el=>{
+      const style=getComputedStyle(el)
+      return style.color!==style.backgroundColor
+    })
+    if(!distinct)throw Error('hidden voice option')
     await panel.locator('summary').click()
     const turn=button(panel,'Use one voice turn')
     const check=panel.getByLabel(/I listened/)

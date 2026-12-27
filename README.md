@@ -40,7 +40,7 @@ The date suggestion uses a narrow grammar for English, Tamil and Hindi. It can r
 
 ## Can I leave for the office yet?
 
-**Your checklist says Window 3. The latest bulletin says Window 5.** [Try the change](https://sudharsan-m-16.github.io/mudichachu/#pickup). Save the sample instructions, choose **Check an office video** and play the silent bulletin. Compare the words. A new instruction pauses a prepared visit. You decide what applies and recheck your bag. [See how staff preview clips and how the optional Tamil dub is tested](docs/PICKUP-UPDATES.md).
+**Your checklist says Window 3. The latest bulletin says Window 5.** [Try the change](https://sudharsan-m-16.github.io/mudichachu/#pickup). Save the sample instructions, choose **Check an office video** and play the sample bulletin. You can listen with an installed English voice. Compare the words. A new instruction pauses a prepared visit. You decide what applies and recheck your bag. [See how staff preview clips and how the optional Tamil dub is tested](docs/PICKUP-UPDATES.md).
 
 **[Ask my desk](docs/ASK-MY-DESK.md)** beside an open task. Tap **Can I go today?**, type it, or use an installed speech pack. Check the saved words behind the answer. A changed counter or missing hours puts the trip on hold. **Draft the question** gives you editable wording. You decide whether to share it. [Mobile view](docs/screens/ask-hold.png) · [What the question reader missed](eval/desk.md)
 

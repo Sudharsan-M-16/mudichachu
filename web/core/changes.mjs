@@ -1,5 +1,11 @@
 // Only a complete, unqualified English move can update a numbered window.
 // Captions, translation and audio are aids to review. Never parse them as authority.
+// Keep the original transcript untouched. Only the comparison sees digits.
+const counters='one two three four five six seven eight nine ten eleven twelve'.split(' ')
+const numbered=text=>text.replace(/\bWindow ([a-z]+)\b/gi,(label,word)=>{
+  const n=counters.indexOf(word.toLowerCase())
+  return n<0?label:'Window '+(n+1)
+})
 const move=/^Certificate (?:pickup|collection) has moved from (Window [1-9][0-9]{0,3}) to (Window [1-9][0-9]{0,3})\.?$/i
 const dated=/^(?:Please )?(?:Collect|Pick up) (?:your |the )?(?:bonafide |bonafide student )?certificate (?:at|from) (?:the )?(Window [1-9][0-9]{0,3}) on (?:[0-9]{1,2} [a-z]+ 20[0-9]{2}|20[0-9]{2}-[0-9]{2}-[0-9]{2})(?: from [0-9]{1,2}(?::[0-9]{2})? ?[ap]m to [0-9]{1,2}(?::[0-9]{2})? ?[ap]m(?: IST)?)?\.?$/i
 const canonical=s=>'Window '+s.slice(7)
@@ -23,14 +29,14 @@ export function compareMove(t,change=pendingMove(t)){
   const {line,part,source}=rows[0]
   if(source?.channel==='Unverified reply link'||source?.conflict||!source?.source?.split(/\r?\n/).includes(line))return {}
   const from=source.move?.slot===line?source.move.to:canonical(dated.exec(line)[1])
-  const found=move.exec(change?.text)
+  const found=move.exec(numbered(typeof change?.text==='string'?change.text:''))
   if(!found||canonical(found[1])!==from||canonical(found[2])===from)return {line,from}
   return {line,part,source,from,to:canonical(found[2])}
 }
 
 export function validCaption(text,caption){
   return typeof caption==='string'&&caption.trim()===caption&&caption.length<=640&&/[\u0b80-\u0bff]/u.test(caption)&&
-    String(text.match(/\p{Nd}+/gu))===String(caption.match(/\p{Nd}+/gu))
+    String(numbered(text).match(/\p{Nd}+/gu))===String(caption.match(/\p{Nd}+/gu))
 }
 
 export function recordMove(t,data,office,check,now){

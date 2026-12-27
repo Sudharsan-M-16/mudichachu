@@ -214,6 +214,9 @@
 #taskDesk :is(button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,summary:focus-visible){outline:3px solid #885116;outline-offset:3px}
 dialog.mc-visit{width:min(92vw,530px);max-height:90dvh;overscroll-behavior:contain;overflow-wrap:anywhere;margin:auto;border:1px solid var(--line);border-radius:22px;padding:clamp(16px,3vw,30px);color:var(--ink);background:var(--paper);box-shadow:0 24px 90px #0c302763;font:550 1rem/1.6 var(--sans)}
 .mc-visit::backdrop{background:rgb(14 43 33 / .63)}
+.mc-visit summary{color:var(--green);background:transparent;min-height:44px;justify-content:flex-start;border-radius:6px}
+.mc-visit summary:hover{text-decoration:underline;text-underline-offset:4px}
+.mc-visit summary:focus-visible{outline:3px solid var(--leaf);outline-offset:2px}
 .mc-visit .visit-header{display:flex;justify-content:space-between;align-items:center}
 .mc-visit h2{font:530 clamp(1.9rem,5vw,2.5rem)/1.1 var(--display);letter-spacing:-.04em;color:var(--ink);margin:14px 0}
 .mc-visit h3{font:540 1.55rem var(--display);margin:18px 0 8px}
@@ -445,8 +448,17 @@ dialog.mc-visit{width:min(92vw,530px);max-height:90dvh;overscroll-behavior:conta
 #taskDesk .counter-diff small,.mc-bulletin .counter-diff small{color:var(--muted);margin:0 0 4px;font:730 .84rem var(--sans)}
 #taskDesk .change-open{background:transparent;border-color:var(--line);color:var(--green)}
 #taskDesk .change-open:hover{background:var(--mint)}
+.mc-bulletin .bulletin-actions{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.mc-bulletin .bulletin-actions .mc-read{margin:0}
+.mc-bulletin .bulletin-actions button{padding:8px 11px;font-size:.93rem}
+.mc-bulletin .bag-line[hidden]{display:none}
+.mc-bulletin .local-choice{margin-block:4px}
+.mc-bulletin .local-choice summary{padding:10px 0;min-height:44px;font-size:.93rem}
+.mc-bulletin:has(.update-columns) .visit-header{padding-block:0 4px}
+.mc-bulletin:has(.update-columns) h2{margin-block:6px 12px;font-size:clamp(1.7rem,4.7vw,2.15rem)}
 .mc-bulletin .bulletin-frame{background:var(--green);color:var(--paper);margin-top:8px;padding:16px;border-radius:14px}
-.mc-bulletin .bulletin-frame strong{font:560 1.6rem/1.15 var(--display);color:var(--paper)}
+.mc-bulletin .bulletin-frame .counter-diff{margin:8px 0 0}
+.mc-bulletin .bulletin-frame strong{font:560 1.4rem/1.15 var(--display);color:var(--paper)}
 .mc-bulletin .bulletin-frame :is(small,.counter-diff>div b,span){color:var(--paper)}
 .mc-bulletin .bulletin-frame .counter-diff>div:last-child b{color:#ffdb83}
 @media(prefers-reduced-motion:no-preference){
@@ -458,7 +470,7 @@ dialog.mc-visit{width:min(92vw,530px);max-height:90dvh;overscroll-behavior:conta
 dialog.mc-bulletin:has(.update-columns>div+div){width:min(94vw,780px)}
 .mc-bulletin .update-columns{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,262px),1fr));gap:0 18px}
 .update-columns>div{min-width:0}
-.mc-bulletin video{display:block;max-height:210px;width:100%;background:#10261c;border-radius:10px}
+.mc-bulletin video{display:block;max-height:min(210px,24dvh);width:100%;background:#10261c;border-radius:10px}
 .mc-bulletin textarea,.mc-bulletin input[type=file]{max-width:100%;width:100%;display:block;box-sizing:border-box;background:white;color:var(--ink);margin-top:5px;font:580 1rem/1.5 var(--sans);border:1px solid #84988d;padding:10px;border-radius:10px}
 .mc-bulletin input[type=file]{font-size:.91rem}
 .mc-bulletin summary{cursor:pointer;font-weight:680;padding:12px 0;color:var(--green)}
@@ -469,6 +481,9 @@ dialog.mc-bulletin:has(.update-columns>div+div){width:min(94vw,780px)}
 .mc-bulletin .update-sources blockquote{border:0;padding:0}
 @media(max-width:480px){
  .counter-diff{gap:6px}
+ .mc-bulletin .bulletin-frame{padding:12px}
+ .mc-bulletin .bulletin-actions button{padding-inline:9px}
+ .mc-bulletin .bulletin-frame .counter-diff b{font-size:1.13rem}
  #taskDesk .change-alert{padding:12px}
  #taskDesk .change-alert .counter-diff b{font-size:clamp(1rem,4.7vw,1.4rem)}
 }

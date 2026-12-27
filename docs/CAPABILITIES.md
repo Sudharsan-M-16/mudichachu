@@ -21,7 +21,7 @@ The browser sample has **zero AI calls**. Two controlled pilots on the local ser
 | Private reply link | Unavailable | One approved copy, one unverified answer. Written words and manual audio notes stay distinct. Dates need manual review | Same private installation. Guests have zero inference permissions |
 | Reading aid | Written example, counter phrases | Written fixtures and vocabulary, private mic playback on loopback | Tamil readback, selected English text to Mayura, original evidence visible |
 | Approval | Demonstrates a local state change | Server checks exact message and revision | Same server check with optional claim advice |
-| [Pickup update](PICKUP-UPDATES.md) | Silent bulletin or personal transcript, local video preview, compare and repack | Staff share checked English and optional reviewed Tamil text with the student | Content Studio upload, preset Tamil dub and SRT review exercised with mock HTTP only |
+| [Pickup update](PICKUP-UPDATES.md) | Sample bulletin with optional device speech or a personal transcript, local video preview, compare and repack | Staff share checked English and optional reviewed Tamil text with the student | Content Studio upload, preset Tamil dub and SRT review exercised with mock HTTP only |
 | Office | One visitor simulates both roles | Personal simulation or operator-issued student and staff identities | Signed-in ticket loop tested locally |
 | Storage | Per-browser sample history | SQLite for saved tasks, memory for current editor | Same as local offline |
 

@@ -5,6 +5,15 @@ async page=>{
   page.on('pageerror',e=>errors.push(e.name))
   page.on('request',r=>{if(['fetch','xhr'].includes(r.resourceType())||r.method()!=='GET')errors.push('transport')})
   await page.clock.setFixedTime(new Date('2032-04-10T11:15:00+05:30'))
+  await page.addInitScript(()=>{
+    const speech=window.bulletinTest={spoken:[],stops:0}
+    window.SpeechSynthesisUtterance=class{constructor(text){this.text=text}}
+    const synth={
+      getVoices:()=>[{localService:false,lang:'en-IN'},{localService:true,lang:'en-IN'}],
+      speak:u=>speech.spoken.push([u.text,u.voice.localService]),cancel:()=>speech.stops++
+    }
+    Object.defineProperty(window,'speechSynthesis',{value:synth,configurable:true})
+  })
   const button=(name,scope=page)=>scope.getByRole('button',{name,exact:true})
   const hit=async(name,scope)=>button(name,scope).click()
   const dialog=page.getByRole('dialog')
@@ -25,9 +34,34 @@ async page=>{
     const reviewed=dialog.getByLabel('I checked the full English transcript',{exact:false})
     await reviewed.check()
     const field=dialog.getByLabel('English transcript',{exact:true})
-    const words=await field.inputValue()
+    const sample=await field.inputValue()
+    const words=width===390?sample.replace('3','three').replace('5','five'):sample
+    const compare=button('Compare with my checklist',dialog)
+    const bounds=await dialog.boundingBox(), action=await compare.boundingBox()
+    if(action.y+action.height>bounds.y+bounds.height)throw Error('primary action below fold at '+width)
+    if(await page.evaluate(()=>bulletinTest.spoken.length))throw Error('automatic speech')
+    await hit('Hear sample',dialog)
+    const audio=await page.evaluate(()=>bulletinTest.spoken)
+    if(audio.length!==1||audio[0][0]!==sample||!audio[0][1])throw Error('device speech')
+
     await field.fill(words+' Only for staff.')
     if(await reviewed.isChecked())throw Error('review survived edit')
+    if(!await page.evaluate(()=>bulletinTest.stops))throw Error('speech persisted across edit')
+    await hit('Replay bulletin',dialog)
+    if(await field.inputValue()!==words+' Only for staff.')throw Error('replayed over an edit')
+    if(width===390){
+      await dialog.getByText('Use a clip on this device',{exact:true}).click()
+      await reviewed.check()
+      await dialog.locator('input[type=file]').first().evaluate(input=>{
+        const data=new DataTransfer()
+        data.items.add(new File(['bad'],'broken.mp4',{type:'video/mp4'}))
+        input.files=data.files
+        input.dispatchEvent(new Event('change',{bubbles:true}))
+      })
+      await dialog.getByText(/Choose a short MP4/).waitFor()
+      if(await field.inputValue()!==words+' Only for staff.'||await reviewed.isChecked()||!await compare.isDisabled())throw Error('lost draft or approval retained')
+      await dialog.getByText('Use a clip on this device',{exact:true}).click()
+    }
     await field.fill(words)
     await reviewed.check()
     await check('sample',width)
@@ -63,5 +97,5 @@ async page=>{
     if(await card.locator('.mc-step input:checked').count())throw Error('automatic completion')
   }
   if(errors.length)throw Error('Unexpected errors or network '+errors)
-  return 'PASS sample bulletin, English edit, 3 → 5, reload, hold, explicit review, packing and original history at three sizes'
+  return 'PASS sample playback with installed voice double, English number words, replay preserves edits, 3 → 5, reload, hold, explicit review, packing and original history at three sizes'
 }

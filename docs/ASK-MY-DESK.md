@@ -5,7 +5,7 @@
 1. Choose **Check what to bring** and **Confirm and save**. The desk keeps the fictional request in this browser.
 2. Open **Ask my desk** beside the task. Choose **Can I go today?** or type a question. For speech, choose a language, tap **Speak**, check the transcript and tap **Ask**.
 3. Try **What do I bring?**. An instruction to bring an ID is separate from packing it. Use **Check pickup** to say who is collecting, check the source and save what you actually have.
-4. On the task choose **Check an office video**, play the silent bulletin, check the original English and compare it with the saved steps. Ask **What changed?**. The new bulletin says Window 5. The old instructions say Window 3. Travel is on hold until you review both.
+4. On the task choose **Check an office video**, play the sample bulletin, check the original English and compare it with the saved steps. Ask **What changed?**. The new bulletin says Window 5. The old instructions say Window 3. Travel is on hold until you review both.
 5. **Draft the question** prepares editable wording. A linked office thread may offer **Edit in thread**. That opens a draft. Sharing requires a separate preview and approval. Confirm the correct window yourself and pack again. Check off collection only after you have the certificate.
 
 ![An open question about the changed pickup. The answer says to wait and offers a draft.](screens/ask-hold.png)

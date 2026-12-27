@@ -5,6 +5,36 @@ import time
 
 from .domain import require
 
+# Compare a narrow set of spoken counter labels without rewriting the source.
+_NUMBERS = {
+    word: str(n)
+    for n, word in enumerate(
+        [
+            "one",
+            "two",
+            "three",
+            "four",
+            "five",
+            "six",
+            "seven",
+            "eight",
+            "nine",
+            "ten",
+            "eleven",
+            "twelve",
+        ],
+        1,
+    )
+}
+_WINDOW_WORD = re.compile(
+    r"\bWindow (" + "|".join(_NUMBERS) + r")\b", re.IGNORECASE | re.ASCII
+)
+
+
+def _numbered(text):
+    return _WINDOW_WORD.sub(lambda m: "Window " + _NUMBERS[m[1].lower()], text)
+
+
 MOVE = re.compile(
     r"Certificate (?:pickup|collection) has moved from (Window [1-9][0-9]{0,3}) "
     r"to (Window [1-9][0-9]{0,3})\.?",
@@ -54,7 +84,7 @@ def record(task, command, restricted, *, staff=False):
             and caption == caption.strip()
             and not restricted.search(caption)
             and re.search(r"[\u0b80-\u0bff]", caption)
-            and re.findall(r"\d+", text) == re.findall(r"\d+", caption)
+            and re.findall(r"\d+", _numbered(text)) == re.findall(r"\d+", caption)
         )
     changes = task.setdefault("changes", [])
     require(len(changes) < 8)
@@ -85,7 +115,7 @@ def decide(task, command):
         return
     # Only one dated checklist line and a complete, unqualified statement.
     # Bind the override to that source so it cannot change a subsequent reply.
-    move = MOVE.fullmatch(change["text"])
+    move = MOVE.fullmatch(_numbered(change["text"]))
     require(command.decision == "apply" and move and move[1].lower() != move[2].lower())
     reply = task.get("reply") or {}
     rows = [

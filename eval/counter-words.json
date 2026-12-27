@@ -1,0 +1,20 @@
+[
+  ["Certificate pickup has moved from Window three to Window five.", "Window 5"],
+  ["Certificate collection has moved from Window THREE to Window 11.", "Window 11"],
+  ["Certificate pickup has moved from Window 3 to Window twelve", "Window 12"],
+  ["Certificate pickup has moved from Window three to Window 5.", "Window 5"],
+  ["Certificate pickup has moved from Window three to Window TWELVE.", "Window 12"],
+  ["Certificate pickup has moved from Window 3 to Window 5.", "Window 5"],
+  ["Certificate pickup has not moved from Window three to Window five.", null],
+  ["Certificate pickup has moved from Window 3 to Window three.", null],
+  ["Certificate pickup has moved from Window five to Window three.", null],
+  ["Certificate pickup has moved from Window three to Window five if called.", null],
+  ["Certificate pickup has moved from Window three to Window fifty.", null],
+  ["Certificate pickup has moved from Window tree to Window five.", null],
+  ["Certificate pickup has moved from Window three to Window 05.", null],
+  ["Certificate pickup has moved from Window three to Window five. ID optional.", null],
+  ["Certificate pickup has moved from Window three to Window 6 or Window 5.", null],
+  ["Certificate pickup has moved from Window three to Window one two.", null],
+  ["Certificate pickup has moved from Window three to Window five?", null],
+  ["Certificate pickup has moved from Window three to Window __proto__.", null]
+]

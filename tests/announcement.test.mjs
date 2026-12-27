@@ -107,3 +107,25 @@ test('an announcement can never wipe out an intervening office reply or a change
   t.ticket.events.push({status:'resolved',text:'I need to check this.'})
   assert.equal(pickup(t,at).state,'verify')
 })
+test('a spoken window number can only change the matching pickup line after review',async()=>{
+  const fs=await import('node:fs')
+  const samples=JSON.parse(fs.readFileSync(new URL('../eval/counter-words.json',import.meta.url),'utf8'))
+  for(const [words,expected] of samples){
+    const {command}=setup()
+    const held=await command('record_update',{text:words,decision:'reviewed'})
+    assert.equal(pickup(held,at).state,'conflict')
+    const apply=()=>command('decide_update',{decision:'apply',text:slot})
+    if(!expected){await assert.rejects(apply,words);continue}
+    const item=await apply()
+    assert.equal(pickup(item,at).place,expected,words)
+    assert.equal(pickup(item,at).state,'missing')
+    assert.equal(item.reply.source,source)
+    assert.equal(item.changes.at(-1).text,words)
+  }
+})
+test('reviewing Tamil against English number words still checks digit order',async()=>{
+  const {validCaption}=await import('../web/core/changes.mjs')
+  const move=text.replace('3','three').replace('5','five')
+  for(const wrong of ['சாளரம்','சாளரம் 5 3','சாளரம் 3 8'])assert.equal(validCaption(move,wrong),false)
+  assert.equal(validCaption(move,'சாளரம் 3 இலிருந்து சாளரம் 5'),true)
+})

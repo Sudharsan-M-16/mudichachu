@@ -1,5 +1,5 @@
 import {actionButton,el} from './model.mjs'
-import {readOnDevice} from './spoken.mjs'
+import {cancelReading,readOnDevice} from './spoken.mjs'
 import {compareMove,hasPickup,pendingMove,sampleMove,validCaption} from './changes.mjs'
 import {preflight} from './staff-check.mjs'
 import {tripApplies} from './pickup.mjs'
@@ -145,43 +145,57 @@ function clip(parent,label,signal,onchange){
 export function editUpdate(trigger,{staff=false,simulated=false,example=false,save,dub,recipient}){
   const {panel,body,run,error,signal}=modal(trigger,staff?'Share a pickup update':'Check an office video',
     simulated?'Fictional example · on this device':staff?'Office · '+recipient:'Private · on this device')
-  el(body,'small',staff?'Only the reviewed text goes to this student. Use a clip you have permission to process.':
+  if(!example)el(body,'small',staff?'Only the reviewed text goes to this student. Use a clip you have permission to process.':
     'Watch a clip here or type what you heard. Only the words are saved with this task.')
   const proof=el(body,'div')
+  const play=example?el(proof,'div','',{className:'bulletin-actions'}):null
   const form=el(body,'div','',{className:'update-columns'})
   const left=el(form,'div')
   let video,duration,caption,fluent,consent,generate,voice,review,submit
   const invalidate=()=>{
     if(review)review.checked=false
-    if(fluent)fluent.checked=false
+    if(fluent){
+      fluent.checked=false
+      fluent.parentElement.hidden=!caption.value.trim()
+    }
     if(consent)consent.checked=false
     if(generate)generate.disabled=true
     if(submit)submit.disabled=true
     error.textContent=''
   }
   const reset=()=>{
-    invalidate()
+    if(example)cancelReading()
     if(caption)caption.value=''
     voice?.clear()
+    invalidate()
   }
-  const local=clip(left,'English video · optional MP4',signal,(blob,seconds)=>{
+  const picker=example?el(left,'details','',{className:'local-choice'}):left
+  if(example){
+    el(picker,'summary','Use a clip on this device')
+    el(picker,'small','Only the words are saved with this task.')
+  }
+  let autoFilled=false
+  const local=clip(picker,'English video · optional MP4',signal,(blob,seconds)=>{
     video=blob
     duration=seconds
     proof.replaceChildren()
     reset()
-    if(!blob)english.value=''
+    if(autoFilled)english.value=''
+    autoFilled=false
+    if(english.value.trim())el(proof,'small','Draft kept. Check every word against the new clip before continuing.',{role:'status'})
   })
   const english=el(el(left,'label','English transcript'),'textarea','',{maxlength:480,rows:3,placeholder:'Enter the full English wording.'})
-  english.oninput=reset
+  english.oninput=()=>{autoFilled=false;reset()}
   if(example){
-    const sample=actionButton(proof,'Play sample bulletin',()=>{
+    const sample=actionButton(play,'Play sample bulletin',()=>{
       local.clear()
       video=null
       reset()
-      english.value=sampleMove
+      picker.open=false
+      if(!english.value.trim()){english.value=sampleMove;autoFilled=true}
+      if(!play.querySelector('.mc-read'))readOnDevice(play,sampleMove,'en','Hear sample')
       proof.querySelector('.bulletin-frame')?.remove()
       const frame=el(proof,'div','',{className:'bulletin-frame'})
-      el(frame,'small','Sample bulletin · silent')
       el(frame,'strong','Certificate pickup')
       contrast(frame,{from:'Window 3',to:'Window 5'})
       sample.textContent='Replay bulletin'
@@ -211,6 +225,7 @@ export function editUpdate(trigger,{staff=false,simulated=false,example=false,sa
           if(signal.aborted||!panel.open||blob!==video||english.value.trim()!==words)return false
           voice.show(result.video)
           caption.value=result.caption
+          invalidate()
           progress.textContent='Compare the dub with the English. Both need human review.'
         }catch{
           progress.textContent='Dubbing stopped. Use the English original or add a checked translation manually.'
@@ -221,7 +236,10 @@ export function editUpdate(trigger,{staff=false,simulated=false,example=false,sa
     }
   }
   review=confirmBox(body,'I checked the full English transcript against the announcement.')
-  if(staff)fluent=confirmBox(body,'A fluent reviewer checked the Tamil, including any dub, against this English original.')
+  if(staff){
+    fluent=confirmBox(body,'A fluent reviewer checked the Tamil, including any dub, against this English original.')
+    fluent.parentElement.hidden=true
+  }
   const enable=()=>{
     if(consent)consent.onchange()
     submit.disabled=!review.checked||!english.value.trim()||Boolean(caption?.value.trim()&&!fluent.checked)

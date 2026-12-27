@@ -112,3 +112,50 @@ def test_completion_cannot_bypass_a_hold_even_with_old_boxes_checked(tmp_path):
     post(c, "complete", 7, 422, index=0)
     post(c, "check", 7, index=0, part=1)
     post(c, "complete", 8, index=0)
+
+
+def test_reviewed_spoken_numbers_keep_both_sources_and_require_a_new_bag_check(
+    tmp_path,
+):
+    import json
+    from pathlib import Path
+
+    cases = Path(__file__).resolve().parents[1] / "eval/counter-words.json"
+    for i, (words, expected) in enumerate(json.loads(cases.read_text())):
+        path = tmp_path / str(i)
+        path.mkdir()
+        c = ready_desk(path)
+        held = post(c, "record_update", 3, index=0, text=words, decision="reviewed")[
+            "items"
+        ][0]
+        assert held["changes"][-1]["text"] == words and "packing" not in held
+        if not expected:
+            post(c, "decide_update", 4, 422, index=0, text=SLOT, decision="apply")
+            continue
+        item = post(c, "decide_update", 4, index=0, text=SLOT, decision="apply")[
+            "items"
+        ][0]
+        assert item["reply"]["move"] == {"slot": SLOT, "to": expected}
+        assert item["reply"]["source"] == SOURCE
+        assert item["changes"][-1]["text"] == words
+        assert not item["checked"][1] and "packing" not in item
+
+
+def test_spoken_counters_must_keep_their_numbers_in_the_reviewed_caption(tmp_path):
+    path, codes = seed(tmp_path)
+    app = create(task_path=path, accounts=True)
+    a, _, office = [login(app, key) for key in codes[:3]]
+    s = approved(a)
+    post(a, "submit_ticket", 2, index=0, digest=s["digest"])
+    seen = staff(office, "seen", staff(office)[0])[0]
+    staff(office, "respond", seen, text=SOURCE, decision="resolved")
+    post(a, "suggest", 5, index=0, text=SOURCE)
+    post(a, "accept", 5)
+    ticket = staff(office)[0]
+    words = MOVE.replace("3", "three").replace("5", "five")
+    args = {"text": words, "decision": "reviewed", "fluent": True}
+    for wrong in ("சாளரம்", "சாளரம் 5 3", "சாளரம் 3 8"):
+        staff(office, "announce", ticket, 422, caption=wrong, **args)
+    update = staff(office, "announce", ticket, caption=TA, **args)[0]
+    assert update["events"][-1]["caption"] == TA
+    assert update["events"][-1]["text"] == words

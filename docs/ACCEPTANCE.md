@@ -1,5 +1,15 @@
 # Acceptance ledger
 
+## Words in a pickup update · 27 December UTC
+
+At `3c946b2` [offline CI](https://github.com/Sudharsan-M-16/mudichachu/actions/runs/52169838841) and [Pages](https://github.com/Sudharsan-M-16/mudichachu/actions/runs/52169838837) passed. All 71 deployed files matched the public build byte for byte. Eleven signed-out browser scenarios passed, including the tour, voice fallback and the pickup change.
+
+- The [18 fictional transcripts](../eval/counter-words.json) compare against a single dated Window 3 instruction. The previous browser matcher offered 1 of 6 correct comparisons and withheld all 12 invalid ones. It also accepted a caption missing both numbers when both English labels were words. The server reproduced the missing-number error.
+- The revised browser matcher offered 6/6 and withheld 12/12. [Server checks](../tests/test_announcement.py) and [browser state checks](../tests/announcement.test.mjs) require a separate decision and a new packing check. Neither numbers alone nor an animation grant readiness. These are authored regression cases, separate from speech recognition or a linguistic evaluation.
+- The comparison button initially fell below the dialog at 1,440 by 830. [Three browser widths](../tests/browser-update.js) now show the action. Installed readback uses a test double. The first playback test used a native utterance with a test voice object and failed. The updated double covers both interfaces. Replaying or choosing a broken clip preserves a typed correction and clears review.
+- A local screen review found a green background hiding the unrelated-update option and the isolated voice pilot summary. Both failures reproduced. The [two-account HTTPS scenario](../tests/browser-announcement.js) now opens the exception by keyboard and verifies that dismissal initially stays disabled. The [voice test](../tests/browser-voice-question.js) also checks visibility.
+- A 5-second, 232,319-byte fictional bulletin played locally. Two separate authenticated browser profiles exercised manual English transcription, a restricted text handoff, an English and Tamil question, an editable draft, comparison, confirmation, repacking and requester completion. The fictional clock was 7 January 2027 in India. Two early filming selectors waited for the wrong panel and a hidden history entry. The final recording follows visible controls. No staff video was sent. No live model, translation assessment or participant trial was involved.
+
 ## Ask my desk · 27 December UTC
 
 [What to try](ASK-MY-DESK.md) · [Development and transfer evidence](../eval/desk.md) · [Simulated transport tests](../tests/test_voice_agent.py) · [Browser](../tests/browser-ask-desk.js)
