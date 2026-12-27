@@ -267,9 +267,13 @@
 </section>
 <section class="wash" id="demo" tabindex="-1"><div class="wrap pair">
 <div><div class="label">Six screens · Local pilot</div>
-<h1>From request to <em>collection.</em></h1>
-<p id="caption">Offline screen tour · A fictional request, two signed-in local accounts. Tap a screen to enlarge.</p>
-<div class="tour-links"><a class="btn" href="#examples">Try the story →</a><a class="tour-back" href="#experience">Back to desk</a></div></div>
+<h1 id="tourTitle">From request to <em>collection.</em></h1>
+<div class="story-switch" role="group" aria-label="Choose a screen tour">
+<a href="#demo" aria-current="page">Request</a>
+<a href="#window-tour" id="window-tour">Window change</a>
+</div>
+<p id="caption">Offline screen tour · Two local accounts, one fictional request. Tap an image to enlarge.</p>
+<div class="tour-links"><a class="btn" id="tryStory" href="#examples">Try the story →</a><a class="tour-back" href="#experience">Back to desk</a></div></div>
 <div>
 <div id="video"><a href="screens/capture.png"><img loading="lazy" width="2160" height="1440" src="screens/capture.png" alt="Student entering a certificate follow-up with two dates"></a></div>
 <div id="tour" hidden>

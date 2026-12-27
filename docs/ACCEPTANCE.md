@@ -1,5 +1,12 @@
 # Acceptance ledger
 
+## Two screen tours · 27 December UTC
+
+- [The pickup tour](https://sudharsan-m-16.github.io/mudichachu/#window-tour) uses six cropped views of the fictional local session. Its pictures are static. The [public exercise](https://sudharsan-m-16.github.io/mudichachu/#pickup) lets the visitor make their own decision.
+- The [browser test](../tests/browser-window-tour.js) initially found no second story, then missed a completion label. It now checks direct entry after reload, all six images, timed progression, keyboard focus, browser history, widths from 320 to 1,440 px and a working handoff to the exercise. Both tours passed without API calls. The original public lifecycle, first use, pickup, and performance scripts also passed.
+- The [optional video check](../tests/browser-film.js) intercepted both player requests locally. The first check closed a frame before it loaded. After waiting for content on both occasions, Escape, history, invalid configuration, user initiation and stopping the tour passed. An early accessibility scan logged a tool error on the loading frame. Scanning after loading yielded no axe violations across six tour states and one simulated player. The site has no configured film URL. This does not establish YouTube playback, human accessibility or language quality.
+- At 390 px in three throttled Chromium runs, cumulative layout shift was 0.004 each. Largest contentful paint was 1,596, 1,824 and 1,824 ms. These are local lab observations.
+
 ## Words in a pickup update · 27 December UTC
 
 At `3c946b2` [offline CI](https://github.com/Sudharsan-M-16/mudichachu/actions/runs/52169838841) and [Pages](https://github.com/Sudharsan-M-16/mudichachu/actions/runs/52169838837) passed. All 71 deployed files matched the public build byte for byte. Eleven signed-out browser scenarios passed, including the tour, voice fallback and the pickup change.

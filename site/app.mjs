@@ -186,23 +186,27 @@ function videoID(value){
  return /^[a-zA-Z0-9_-]{11}$/.test(id)?id:''
 }
 
-function mountFilm(id){
- $('caption').textContent='Watch the narrated walkthrough. Play to connect to YouTube.'
- const b=document.createElement('button')
- b.textContent='Play demo'
- $('video').append(b)
- b.onclick=()=>{
-   const frame=document.createElement('iframe')
-   frame.title='Mudichachu narrated demonstration'
-   frame.src='https://www.youtube-nocookie.com/embed/'+id+'?cc_load_policy=1'
-   frame.allowFullscreen=true
-   $('video').replaceChildren(frame)
-   frame.focus()
+function mountFilm(id,pause){
+ const play=el($('demo').querySelector('.tour-links'),'button','Watch on YouTube',{className:'light',type:'button'})
+ play.onclick=()=>{
+   pause()
+   const panel=el(document.body,'dialog','',{className:'tour-film','aria-label':'Mudichachu narrated demonstration'})
+   const close=el(panel,'button','Close video',{type:'button'})
+   const dismiss=()=>panel.close()
+   close.onclick=dismiss
+   document.addEventListener('desk-navigation',dismiss)
+   panel.onclose=()=>{
+     document.removeEventListener('desk-navigation',dismiss)
+     panel.remove()
+   }
+   el(panel,'iframe','',{title:'Mudichachu narrated demonstration',allowfullscreen:true,
+     src:'https://www.youtube-nocookie.com/embed/'+id+'?cc_load_policy=1'})
+   panel.showModal()
  }
 }
 
 function mountTour(){
- const steps=[
+ const request=[
    ['capture','A request in plain words','The student needs a certificate for an internship. They asked on 6 January and remember a 15 January deadline.'],
    ['conflict','Two dates, one choice','The notice says 12 January. The student must choose which date applies before drafting.'],
    ['review','Check the dates in context','The deadline is now 12 January. The request date stays separate. The student spots one more correction and changes it to 5 January.'],
@@ -210,6 +214,15 @@ function mountTour(){
    ['takeaway','Two things to remember','The office asks for an original student ID at pickup. The student takes a checklist and a Tamil phrase to the counter.'],
    ['complete','Collected and closed','The office has resolved the request. The student checks off both steps and marks the task complete.']
  ]
+ const update=[
+   ['packed','Ready for Window 3','The student packed an original ID and checked the hours for 7 January.'],
+   ['clip','A new office video','Staff play the clip locally, type the English transcript and check it. Only the reviewed text goes to the student.'],
+   ['hold','Two windows for one certificate','The message says Window 5. The old check says Window 3. The desk pauses the pickup until the student compares them.'],
+   ['ask','“Can I go today?”','The student taps a Tamil question. A saved Tamil prompt says to check the change with the office. The student can edit a question before sharing.'],
+   ['compare','Check what still applies','After checking with the office separately, the student confirms the change, keeps the date and hours and checks their bag again.'],
+   ['collected','Two steps done','The office finished its part earlier. The student collected the certificate at Window 5 and closed the task.']
+ ]
+ let steps=request
  const link=$('video').querySelector('a')
  const shot=link.querySelector('img')
  let index=0,timer
@@ -224,7 +237,7 @@ function mountTour(){
  function show(next){
    index=(next+steps.length)%steps.length
    const [asset,title,copy]=steps[index]
-   link.href=shot.src='screens/'+asset+'.png'
+   link.href=shot.src='screens/'+asset+(steps===request?'.png':'.webp')
    shot.alt='Open full screen · '+title
    const heading=document.createElement('strong')
    heading.textContent=(index+1)+' / '+steps.length+'   ·   '+title
@@ -249,15 +262,31 @@ function mountTour(){
    },80)
  }
  link.addEventListener('click',pause)
- document.addEventListener('desk-navigation',()=>{if(location.hash!=='#demo')pause()})
+ document.addEventListener('desk-navigation',()=>{
+   pause()
+   const pickup=location.hash==='#window-tour'
+   if(!pickup&&location.hash!=='#demo')return
+   const next=pickup?update:request
+   if(steps===next)return
+   steps=next
+   for(const choice of document.querySelectorAll('.story-switch a')){
+     if(choice.hash===location.hash)choice.setAttribute('aria-current','page')
+     else choice.removeAttribute('aria-current')
+   }
+   $('tourTitle').replaceChildren(pickup?'Window 3 or ':'From request to ')
+   el($('tourTitle'),'em',pickup?'Window 5?':'collection.')
+   $('tryStory').href=pickup?'#pickup':'#examples'
+   $('tryStory').textContent=pickup?'Try the pickup →':'Try the story →'
+   show(0)
+ })
  document.addEventListener('visibilitychange',()=>{if(document.hidden)pause()})
  window.addEventListener('pagehide',pause)
+ const film=videoID(youtubeURL)
+ if(film)mountFilm(film,pause)
  show(0)
 }
 
-const film=videoID(youtubeURL)
-if(film)mountFilm(film)
-else mountTour()
+mountTour()
 
 $('plan').onclick=()=>{
  const planned=tasks.filter(t=>['certificate','expense'].includes(t.id)&&!['completed','cancelled'].includes(t.stage))
@@ -387,7 +416,7 @@ function openLocation(){
  document.dispatchEvent(new Event('desk-navigation'))
  const id=location.hash.slice(1)
  const story=id==='deadlines'||id==='leave'
- const tool=showView(story?'examples':id)
+ const tool=showView(story?'examples':id==='window-tour'?'demo':id)
  if(id==='staff')staffCheck.open=true
  if(id==='noticeTools')$('noticeTools').open=true
  if(id==='deadlines')return showExample('notice',true)

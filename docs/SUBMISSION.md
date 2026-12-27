@@ -2,7 +2,7 @@
 
 **Stop Procrastinating** · Solo project by Srisudharsan Mukundan
 
-[Open the product](https://sudharsan-m-16.github.io/mudichachu/) · [Compare the dates](https://sudharsan-m-16.github.io/mudichachu/#deadlines) · [Try the workspace](https://sudharsan-m-16.github.io/mudichachu/#experience) · [Six-screen tour](https://sudharsan-m-16.github.io/mudichachu/#demo) · [Source](https://github.com/Sudharsan-M-16/mudichachu)
+[Open the product](https://sudharsan-m-16.github.io/mudichachu/) · [Compare the dates](https://sudharsan-m-16.github.io/mudichachu/#deadlines) · [Try the workspace](https://sudharsan-m-16.github.io/mudichachu/#experience) · [Window 3 or 5?](https://sudharsan-m-16.github.io/mudichachu/#window-tour) · [Request tour](https://sudharsan-m-16.github.io/mudichachu/#demo) · [Source](https://github.com/Sudharsan-M-16/mudichachu)
 
 ## The problem
 
@@ -54,7 +54,7 @@ One transaction associates a reviewed message with the correct student's desk an
 - [Original comparison](../eval/report.md) retains the 3/6 assisted result. The [release checks](../eval/closed-loop.md) test implementation invariants.
 - [Capabilities](CAPABILITIES.md) separates fixed phrases, live translation attempts, supported inputs and human language validation. Do not count ten phrase cards as ten complete speech workflows.
 - [Participant guide](FIELD-TRIAL.md) includes consent, a device check and a private scoring form. No participant claims until observed.
-- The recorded YouTube URL is pending. Use the screen tour while it is unavailable. Once a captioned film is published, set `youtubeURL` in [site/config.mjs](../site/config.mjs) and verify the player from a signed-out browser.
+- The recorded YouTube URL is pending. The two offline screen tours work without a video host. For a short demonstration, show the pickup change in the two signed-in test profiles. The office types and checks the transcript. The student asks a fixed Tamil question and sees the hold. Check with the office separately before confirming and packing again. Once a captioned film is published, set `youtubeURL` in [site/config.mjs](../site/config.mjs) and verify the player from a signed-out browser.
 - [Earlier recording notes](https://github.com/Sudharsan-M-16/mudichachu/blob/d305867f4455eab8bec045a7b6220313cbd97fb0/docs/SUBMISSION.md) describe the previous release.
 
 ## Before submitting

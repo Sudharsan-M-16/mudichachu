@@ -12,6 +12,8 @@ A student saved Window 3. A later bulletin says Window 5. The useful answer is a
 
 ## Try it with two local accounts
 
+The [Window change tour](https://sudharsan-m-16.github.io/mudichachu/#window-tour) shows cropped screens from the local exchange. The separate office check is part of the fictional scenario. No message is sent from the question preview.
+
 Use the [private setup](RUNBOOK.md#two-local-accounts) and fictional data. Staff mark the submitted certificate request as seen, set the decision to resolved, and insert a dated pickup instruction with an original student ID. The student reviews the reply and saves the checklist. Staff refresh the inbox and select **Add a pickup video** on that same request. Use a short, consented English MP4 or type the words. Compare an existing Tamil dub on the same screen if available. The staff member shares only the reviewed text with that student. Open or refresh the student desk to retrieve the correction. An already open view has no background subscription. Refresh before leaving.
 
 For a repeatable local HTTPS exercise with disposable accounts and a pinned certificate, run `uv run --offline python -m scripts.browser_accounts --https --scenario announcement --chromium /path/to/chrome` with Playwright CLI installed. It uses a fixed fictional date and typed words. The [script](../tests/browser-announcement.js) tries a mismatched Tamil number before continuing in English.

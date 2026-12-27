@@ -13,6 +13,10 @@ ASSETS = [
         (f"docs/screens/{name}.png", f"screens/{name}.png")
         for name in ("capture", "conflict", "review", "office", "takeaway", "complete")
     ],
+    *[
+        (f"docs/screens/{name}.webp", f"screens/{name}.webp")
+        for name in ("packed", "clip", "hold", "ask", "compare", "collected")
+    ],
     ("site/style.css", "style.css"),
     ("site/config.mjs", "config.mjs"),
     ("site/search-study.mjs", "search-study.mjs"),

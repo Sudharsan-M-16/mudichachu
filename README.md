@@ -40,7 +40,7 @@ The date suggestion uses a narrow grammar for English, Tamil and Hindi. It can r
 
 ## Can I leave for the office yet?
 
-**Your checklist says Window 3. The latest bulletin says Window 5.** [Try the change](https://sudharsan-m-16.github.io/mudichachu/#pickup). Save the sample instructions, choose **Check an office video** and play the sample bulletin. You can listen with an installed English voice. Compare the words. A new instruction pauses a prepared visit. You decide what applies and recheck your bag. [See how staff preview clips and how the optional Tamil dub is tested](docs/PICKUP-UPDATES.md).
+**Your checklist says Window 3. The latest bulletin says Window 5.** [Watch both sides in six screens](https://sudharsan-m-16.github.io/mudichachu/#window-tour) or [try the change](https://sudharsan-m-16.github.io/mudichachu/#pickup). Save the sample instructions, choose **Check an office video** and play the sample bulletin. You can listen with an installed English voice. Compare the words. A new instruction pauses a prepared visit. You decide what applies and recheck your bag. [See how staff preview clips and how the optional Tamil dub is tested](docs/PICKUP-UPDATES.md).
 
 **[Ask my desk](docs/ASK-MY-DESK.md)** beside an open task. Tap **Can I go today?**, type it, or use an installed speech pack. Check the saved words behind the answer. A changed counter or missing hours puts the trip on hold. **Draft the question** gives you editable wording. You decide whether to share it. [Mobile view](docs/screens/ask-hold.png) · [What the question reader missed](eval/desk.md)
 
@@ -182,7 +182,7 @@ python3 scripts/build_pages.py
 python3 scripts/check_release.py --pages --history
 ```
 
-Node 22+ is used for browser-module tests. Serve `dist` as the root to test the `/mudichachu/` path. For the optional YouTube player, set `youtubeURL` in [site/config.mjs](site/config.mjs) to the final captioned HTTPS watch or youtu.be URL. The default screen tour works without contacting YouTube.
+Node 22+ is used for browser-module tests. Serve `dist` as the root to test the `/mudichachu/` path. For the optional YouTube player, set `youtubeURL` in [site/config.mjs](site/config.mjs) to the final captioned HTTPS watch or youtu.be URL. Both screen tours stay local. The optional player connects only when the visitor chooses to watch.
 
 [Architecture](docs/ARCHITECTURE.md) · [Runbook and rollback](docs/RUNBOOK.md) · [Status](docs/STATUS.md) · [Acceptance history](docs/ACCEPTANCE.md) · [Participant protocol](docs/FIELD-TRIAL.md) · [Demo guide](docs/SUBMISSION.md)
 
