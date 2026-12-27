@@ -31,4 +31,5 @@ jobs:
       - run: uv run --offline coverage run --branch --source=app -m pytest -q
       - run: uv run --offline coverage report -m
       - run: uv run --offline python -m eval.run --offline
+      - run: uv run --offline python -m eval.workflow_eval
       - run: uv run --offline python -m eval.reply_scope

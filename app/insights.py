@@ -14,6 +14,7 @@ from .reply_checks import (
     NEGATIVE,
     REJECTION,
     RESPONSE,
+    arrival_from_source,
     unsupported_decision,
     verify_summary,
 )
@@ -195,6 +196,11 @@ def evidence(model, raw, source):
                 "needs_clarification": True,
                 "tamil": "",
             }
+        if data.kind == "requires_action" and data.quotes == [source]:
+            fixed = arrival_from_source(source, data.tamil)
+            if fixed:
+                verify_summary(source, fixed)
+                return {**data.model_dump(), "tamil": fixed, "source_clock": True}
         verify_summary(source, data.tamil)
     return data.model_dump()
 
@@ -226,6 +232,8 @@ async def infer(provider, op, text, diag):
                 raise
             data = {**raw, "tamil": "", "translation_failed": True}
             diag.update(recovery="original_only", detail=exc.field)
+        if data.get("source_clock"):
+            diag.update(recovery="source_clock", detail="missing_period")
         if op == "plan":
             data["guidance"] = guidance(data["quotes"], text)
         elif data.get("needs_clarification") or (

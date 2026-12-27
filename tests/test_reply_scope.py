@@ -88,3 +88,44 @@ def test_unexpected_and_displaced_document_forms_also_need_comparison():
     assert not review_terms(
         "Bring a copy of your ID.", "पहचान पत्र की कॉपी लाएँ।", "hi-IN"
     )
+
+
+def test_arrival_only_summary_can_use_a_labelled_source_clock(tmp_path):
+    class LostPeriod:
+        live = True
+
+        async def chat(self, _op, data):
+            return {
+                "kind": "requires_action",
+                "quotes": [data["source"]],
+                "tamil": "9:45 மணிக்கு வரவும்.",
+            }
+
+    c = connect(tmp_path / "desk", LostPeriod())
+    post(c, "add", text="Pick up registration")
+    line = "Please arrive at 9:45 AM."
+    res = post(c, "suggest", 1, ai=True, text=line, index=0)
+    assert res["diagnostic"]["recovery"] == "source_clock"
+    p = res["proposal"]
+    assert p["source_clock"] and p["tamil"] == "9:45 AM மணிக்கு வரவும்."
+    assert p["quotes"] == [line] and p["source"] == line
+    assert post(c, "accept", 1)["items"][0]["reply"]["source_clock"]
+
+
+def test_no_clock_recovery_from_ambiguous_or_conflicting_content():
+    for source, summary in [
+        ("Come at 11 AM.", "மாலை 11 மணிக்கு வரவும்."),
+        ("Come at 4 PM.", "5 மணிக்கு வரவும்."),
+        ("Come at 4 PM.", "4 மணிக்கு வர வேண்டாம்."),
+        ("Come at 4 PM if approved.", "4 மணிக்கு வரவும்."),
+        ("Come at 4 PM.\nBring your ID.", "4 மணிக்கு வரவும்."),
+        ("We will reply at 4 PM.", "4 மணிக்கு வரவும்."),
+        ("Arrive at 13 PM.", "13 மணிக்கு வரவும்."),
+        ("Arrive at 8:61 AM.", "8:61 மணிக்கு வரவும்."),
+    ]:
+        with pytest.raises(Violation):
+            evidence(
+                Meaning,
+                {"kind": "requires_action", "quotes": [source], "tamil": summary},
+                source,
+            )

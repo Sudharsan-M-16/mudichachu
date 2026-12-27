@@ -442,6 +442,7 @@ export function mountUnifiedDesk({ runtime, getState, onPrepared }) {
         if(p.kind==='fictional reply')el(preview,'p','Fictional office reply · Check each line, then save this example to My Desk.')
         else if(p.channel)el(preview,'p',p.channel+(p.transcribed?' · Includes your manual transcript':'')+' · Verify independently. Saving discards any attached audio.')
         renderSource(preview,p)
+        if(p.source_clock)el(preview,'small','Fixed Tamil phrase · AM or PM copied from the original. Confirm the day separately.')
         if (p.tamil) el(preview, 'p', p.tamil, { lang: 'ta' })
         if (p.translation_failed) el(preview,'p','Tamil wording could not be verified. Review the original steps below.',{className:'alert'})
         if (p.kind==='unclear') el(preview,'p','Confirm what the office needs before acting. No date has been assumed.')
@@ -750,6 +751,7 @@ export function mountUnifiedDesk({ runtime, getState, onPrepared }) {
       if (t.reply.translation_failed) el(a,'small','Tamil summary withheld. Check the original reply.')
       if(!unverified(t.reply))runtime.readIn?.(a,t.reply.source,'reply')
       if (t.reply.tamil && !t.reply.translation_failed){
+        if(t.reply.source_clock)el(a,'small','Fixed Tamil phrase · Time copied from the original.')
         el(a, 'p', t.reply.tamil, { lang: 'ta' })
         readOnDevice(a,t.reply.tamil,'ta')
       }

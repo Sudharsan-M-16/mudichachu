@@ -121,6 +121,27 @@ def named_months(text):
     return names
 
 
+def arrival_from_source(source, tamil):
+    """A complete, standalone arrival directive with a missing day period only.
+
+    Generate the whole reading aid deterministically. Never patch a fragment in
+    a longer summary or infer whether an unqualified number means AM or PM.
+    """
+    arrival = re.fullmatch(
+        r"(?:please )?(?:come|arrive|be here) at "
+        r"((0?[1-9]|1[0-2])(?::([0-5][0-9]))? ?[ap]m)\.?",
+        source.strip(),
+        re.IGNORECASE | re.ASCII,
+    )
+    short = re.fullmatch(
+        r"([0-9]{1,2}(?::[0-9]{2})?) மணிக்கு (?:வரவும்|வாங்க|வாருங்கள்)\.?",
+        tamil.strip(),
+    )
+    if arrival and short and short[1] == arrival[1][:-2].strip():
+        return f"{arrival[1]} மணிக்கு வரவும்."
+    return None
+
+
 def verify_summary(source, tamil):
     """Fail closed on detectable omissions. Checks do not prove semantic equivalence."""
 
