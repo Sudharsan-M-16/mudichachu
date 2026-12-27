@@ -13,7 +13,7 @@ from pathlib import Path
 
 import httpx
 
-from . import dictation
+from . import dictation, source_search
 from .domain import Violation, require
 from .insights import observe_chat, observe_http
 from .prompts import PROMPTS, SYSTEM
@@ -115,6 +115,7 @@ ENDPOINTS = {
     "page": "/doc-ai/v1/job/extract",
     "translate": "/translate",
     "prism": "/v2/systemone",
+    "search": source_search.PATH,
 }
 EXTRA = {
     "page": "doc_ai_submit",
@@ -180,6 +181,44 @@ def _extensions(path):
     return side, data, limits
 
 
+def search_limit():
+    # A dedicated grant cannot enable the rest of the live pilot.
+    raw = os.getenv("MUDICHACHU_SEARCH_CEILING", "")
+    require(
+        os.getenv("MUDICHACHU_MODE") == "live"
+        and os.getenv("MUDICHACHU_PILOT") == "1"
+        and os.getenv("GRANT_CONFIRMED") == "yes"
+        and os.getenv("MUDICHACHU_CONTINUATION") == "source-search"
+        and re.fullmatch(r"[1-4]", raw)
+    )
+    return int(raw)
+
+
+def start_search(path=LEDGER):
+    """One-time operator action after a grant. No request initializes counters."""
+    search_limit()
+    require(strict(path.read_bytes())["blocked"] is False)
+    side = path.with_suffix(".search.json")
+    with side.open("x") as f:
+        os.fchmod(f.fileno(), 0o600)
+        json.dump({"search": 0}, f)
+        f.flush()
+        os.fsync(f.fileno())
+    return side
+
+
+def search_count(path):
+    limit = search_limit()
+    side = path.with_suffix(".search.json")
+    blob = strict(side.read_bytes())
+    require(
+        blob.keys() == {"search"}
+        and type(blob["search"]) is int
+        and 0 <= blob["search"] < limit
+    )
+    return side, blob["search"]
+
+
 def dictation_limit():
     raw = os.getenv("MUDICHACHU_DICTATE_CEILING", "")
     require(
@@ -224,6 +263,11 @@ def reserve(path, kind, operation=None):
             c = strict(path.read_bytes())
             require(set(c) == set(CAPS) | {"blocked"} and c["blocked"] is False)
             require(all(type(c[k]) == int and 0 <= c[k] <= v for k, v in CAPS.items()))
+            if kind == "search":
+                require(operation == "source_find")
+                side, count = search_count(path)
+                _write_counter(side, {"search": count + 1})
+                return
             if kind == "dictate":
                 require(operation == "staff_reply")
                 side, count = dictation_count(path)
@@ -332,6 +376,7 @@ class Sarvam:
     def __init__(self, key, path=LEDGER, transport=None, *, budget=None):
         self.metrics = deque(maxlen=128)
         self.budget = budget
+        self.search_only = os.getenv("MUDICHACHU_CONTINUATION") == "source-search"
         if not key or not key.strip():
             raise Unavailable("Live access unavailable.")
         self.key, self.path = key, path
@@ -347,6 +392,9 @@ class Sarvam:
 
     def enabled(self, kind):
         try:
+            if kind == "search":
+                search_count(self.path)
+                return strict(self.path.read_bytes()).get("blocked") is False
             if kind == "dictate":
                 dictation_count(self.path)
                 return strict(self.path.read_bytes()).get("blocked") is False
@@ -370,6 +418,9 @@ class Sarvam:
         require(kind in ENDPOINTS and path == ENDPOINTS[kind])
         require(set(kwargs) <= {"files", "headers", "data", "json"})
         require(set(kwargs.get("headers", {})) <= {"Idempotency-Key"})
+        if kind == "search":
+            require(operation == "source_find" and set(kwargs) == {"json"})
+            source_search.validate(kwargs["json"])
         if kind == "dictate":
             require(operation == "staff_reply" and set(kwargs) == {"files", "data"})
             fields = kwargs["data"]

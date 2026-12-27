@@ -124,6 +124,7 @@ export function createDemoAdapter({ storage } = {}) {
         persistence: { backend: 'browser-local-demo', durable: false, schema_version: 1 },
         products: {
           saaras: { status: 'simulated-demo', verified_live: true, role: 'Speech input runs only in authorized live backend' },
+          token_factory: {status:'local-word-search',local_pilot:true,role:'Local word matching only. Semantic comparison requires an authorized backend.'},
           dictate: {status:'local-staff-only',local_pilot:true,role:'Compare spoken and formatted wording before sharing a staff reply.'},
           sarvam_105b: { status: 'simulated-demo', verified_live: true, role: 'Fixed fictional examples and manual checklist previews' },
           bulbul: { status: 'simulated-demo', verified_live: true, role: 'Written Tamil only in Demo mode' },

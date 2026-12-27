@@ -1,0 +1,47 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import {books,matches} from '../web/core/source-find.mjs'
+
+test('the whole source stays intact, including negatives and unselected lines',()=>{
+  const source='  Bring a scan.\r\nDo not pay ₹400.\n\nOnly after written confirmation.'
+  const t={reply:{source,quotes:['Bring a scan.']},notices:[{source:'Receipt\nReceipt'}]}
+  const [a,b]=books(t)
+  assert.equal(a.text,source)
+  assert.deepEqual(a.lines,['  Bring a scan.','Do not pay ₹400.','Only after written confirmation.'])
+  assert.deepEqual(matches(a.lines,'fee'),[1])
+  assert.deepEqual(matches(b.lines,'receipt'),[0,1])
+  assert.deepEqual([a.part,b.part],[-1,0])
+  assert.deepEqual(books({title:'ID',messages:['pending'],ticket:{pending:'ID'}}),[])
+})
+
+test('only reviewed current sources are candidates for optional search',()=>{
+  const reply={source:'Bring your photo.\nOnly on Friday.',original:'Bring your photo.',transcribed:true,channel:'Unverified reply link'}
+  const t={reply,prior:[{source:'Fees changed.'}],notices:[{source:'New deadline',conflicts:[{}]}]}
+  const list=books(t)
+  assert.deepEqual(list.map(x=>x.text),['Bring your photo.','Only on Friday.','New deadline','Fees changed.'])
+  assert.match(list[0].label,/Unverified/)
+  assert.match(list[1].label,/transcript/)
+  assert.match(list[2].label,/conflict/i)
+  assert.match(list[3].label,/Earlier/)
+  assert.ok(list.every(s=>s.part===null))
+})
+
+test('show relevant source lines in order of interest, preserve alternatives and numbers',()=>{
+  const rows=['Apply by 20 April.','Bring your original receipt.','An updated deadline is 25 April.']
+  assert.deepEqual(matches(rows,'last date').sort(),[0,2])
+  assert.deepEqual(matches(rows,'25'),[2])
+  assert.deepEqual(matches(rows,'२५'),[2])
+  assert.deepEqual(matches(rows,'௨௫'),[2])
+  assert.deepEqual(matches(rows,'ரசீது'),[1])
+  assert.deepEqual(matches(['Collect at Desk 5.'],'Where do I park?'),[])
+  assert.deepEqual(matches(['Bring ID.','Collect at Desk 5.'],'Where should I go?'),[1])
+  for(const question of ['','!','What?', 'where to buy train tickets?', '5','.*', 'x'.repeat(600)])
+    assert.deepEqual(matches(rows,question),[])
+})
+
+test('a returned form stays distinct from an office promise',()=>{
+  const list=['We will reply on Monday.','Application returned. Signature required.','Attach your fee receipt.']
+  assert.deepEqual(matches(list,'கையொப்பம்'),[1])
+  assert.deepEqual(matches(list,'kab jawab milega'),[0])
+  assert.deepEqual(matches(list,'signature venuma'),[1])
+})

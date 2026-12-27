@@ -1,4 +1,4 @@
-"""Disposable fixture for browser-reading.js and browser-proposals.js, no network."""
+"""Disposable reading, proposal and source lookup fixture, no provider network."""
 
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -10,7 +10,7 @@ class ReadingFixture:
     live = True  # Show the real review interface with a fake transport.
 
     def enabled(self, kind):
-        return kind == "translate"
+        return kind in ("translate", "search")
 
     async def chat(self, operation, data):
         if operation == "plan":
@@ -38,6 +38,21 @@ class ReadingFixture:
 
     async def send(self, kind, path, **kwargs):
         payload = kwargs["json"]
+        if kind == "search":
+            assert path == "/v2/embeddings"
+            assert payload["model"] == "embeddinggemma-2"
+            assert kwargs["operation"] == "source_find"
+            data = []
+            for i in range(len(payload["input"])):
+                vector = [0.0] * 768
+                vector[i % 2] = 1.0
+                data.append({"index": i, "object": "embedding", "embedding": vector})
+            return {
+                "model": "embeddinggemma-2",
+                "object": "list",
+                "data": data,
+                "usage": {"prompt_tokens": 42, "total_tokens": 42},
+            }
         assert path == "/translate" and kind == "translate"
         assert payload["input"] == "Bring the original ID and signed form to __M0__."
         return {
@@ -51,3 +66,10 @@ class ReadingFixture:
 
 temp = TemporaryDirectory()
 app = create(ReadingFixture(), task_path=Path(temp.name) / "tasks.db")
+
+
+@app.middleware("http")
+async def mark_fixture(request, next_handler):
+    result = await next_handler(request)
+    result.headers["X-Fixture-Search"] = "fictional"
+    return result

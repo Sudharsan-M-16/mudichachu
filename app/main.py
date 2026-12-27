@@ -638,6 +638,11 @@ def create(
     public = origin.startswith("https://")
     if public and provider.live:
         raise ValueError("Hosted demo requires offline sample mode")
+    # The search pilot has a separate, narrow grant. Keep every other
+    # workflow on its offline adapter even when a search key is present.
+    search_provider = provider
+    if getattr(provider, "search_only", False):
+        provider = fixtures.Offline()
     cookie = "__Host-mudichachu" if public else "mudichachu"
     visitors = Visitors(clock, initial)
 
@@ -877,6 +882,15 @@ def create(
                 result["dictate"] = getattr(provider, "enabled", lambda _k: False)(
                     "dictate"
                 )
+        can_search = not accounts or (
+            visitor.account and visitor.account.role == "student"
+        )
+        if (
+            can_search
+            and search_provider.live
+            and getattr(search_provider, "enabled", lambda _k: False)("search")
+        ):
+            result["search_available"] = True
         if result["digest"]:
             result["binding"] = {
                 "revision": state["revision"],
@@ -893,10 +907,11 @@ def create(
         identity.register(app, task_path, visitors, cookie, public)
         reply_links.register(app, task_path)
     extensions.register(
-        app, provider, public=public and not accounts, facts_fn=facts, accounts=accounts
+        app, provider, public=public and not accounts, facts_fn=facts, accounts=accounts,
+        search_provider=search_provider,
     )
     if not public or accounts:
-        tasks.register(app, provider, task_path, clock, prepare_task)
+        tasks.register(app, provider, task_path, clock, prepare_task, search_provider)
         desk_audio.register(app, provider, task_path, clock)
 
     @app.post("/api/{action}")

@@ -47,6 +47,13 @@ def capabilities(provider, public: bool) -> dict:
                 "verified_live": True,
                 "role": "Tamil, Tanglish and English speech transcription",
             },
+            "token_factory": {
+                "status": "local-word-search",
+                "verified_live": False,
+                "local_fallback": True,
+                "local_pilot": True,
+                "role": "Find a line in reviewed paperwork. Optional EmbeddingGemma 2 comparison after consent.",
+            },
             "dictate": {
                 "status": "staff-only",
                 "verified_live": False,
@@ -121,10 +128,18 @@ def review_pending(visitor):
     return None
 
 
-def register(app, provider, *, public: bool, facts_fn, accounts=False):
+def register(app, provider, *, public: bool, facts_fn, search_provider, accounts=False):
     @app.get("/api/capabilities")
     async def get_capabilities(request: Request):
         data = capabilities(provider, public)
+        user = request.state.visitor.account
+        if (
+            not public
+            and (not accounts or (user and user.role == "student"))
+            and search_provider.live
+            and getattr(search_provider, "enabled", lambda _k: False)("search")
+        ):
+            data["products"]["token_factory"]["status"] = "live-configured"
         if accounts:
             data["enterprise_model"] = "operator-issued-seats"
             seat = request.state.visitor.account

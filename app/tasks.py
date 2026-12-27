@@ -15,7 +15,7 @@ from fastapi import Request
 from fastapi.responses import JSONResponse
 from pydantic import Field
 
-from . import notice_steps, reply_links
+from . import notice_steps, reply_links, source_search
 from .domain import Strict, require
 from .insights import infer
 from .provider import Unavailable, strict
@@ -766,7 +766,7 @@ def linked_current(request, path, link):
     return linked_task(request, path, link) is not None
 
 
-def register(app, provider, path, clock, prepare):
+def register(app, provider, path, clock, prepare, search_provider):
     path = Path(path)
 
     @app.post("/api/tasks")
@@ -799,6 +799,20 @@ def register(app, provider, path, clock, prepare):
                 owner = identity(token)
             proposal = None
             reply_token = None
+            if b.op in ("find_preview", "find_source"):
+                if b.version != version:
+                    raise Conflict()
+                require(b.index is not None and b.index < len(items))
+                task = items[b.index]
+                require(task["stage"] not in CLOSED)
+                if task.get("link") and not reply_links.active(task, account):
+                    task.pop("link", None)
+                result = await source_search.lookup(v, search_provider, task, owner, b, clock)
+                require_current()
+                if store(path, owner, account=account)[0] != version:
+                    raise Conflict()
+                return JSONResponse(result)
+            v.search_consent = None
             if b.op == "discard":
                 v.proposal = None
             elif b.op == "export":

@@ -381,3 +381,18 @@ dialog.mc-visit{width:min(92vw,530px);max-height:90dvh;overscroll-behavior:conta
 .proof-layout small,.mc-proof small{font:540 .9rem/1.55 var(--sans);display:block;color:var(--muted);margin:10px 0}
 .mc-proof .proof-guide{font:510 1rem/1.8 var(--sans);white-space:pre-line}
 .proof-result [role=status]:empty{display:none}
+/* A source stays in reading order even when the match is the last line. */
+#taskDesk .mc-find{margin-block:12px;border-block:1px solid var(--line);padding:5px 0;overflow-wrap:anywhere}
+#taskDesk .mc-find summary{padding:10px 0;line-height:1.5;min-height:44px;cursor:pointer}
+#taskDesk .mc-find small{font:540 .91rem/1.6 var(--sans);color:var(--muted);display:block;margin-block:4px 9px}
+#taskDesk .mc-find :is(input[type=search],select){display:block;width:100%;padding:10px;min-height:46px;margin-block:5px 8px;border:1px solid var(--muted);color:var(--ink);background:var(--paper);font:500 1rem/1.55 var(--sans);border-radius:10px}
+#taskDesk .mc-find button{margin:4px 0;min-height:44px;max-width:100%;white-space:normal}
+#taskDesk .mc-find :focus-visible{outline:3px solid var(--amber-ink);outline-offset:2px}
+#taskDesk .mc-find .mc-search-consent{display:flex;align-items:flex-start;gap:9px}
+#taskDesk .mc-citation{margin:13px 0;padding:12px;border-radius:12px;background:var(--wash);overflow-wrap:anywhere}
+#taskDesk .mc-citation strong{color:var(--green);font:720 .94rem/1.5 var(--sans)}
+#taskDesk .mc-citation :is(blockquote,p),#taskDesk .mc-find blockquote{white-space:pre-wrap;overflow-wrap:anywhere;font:520 1rem/1.65 var(--sans);margin:9px 0}
+#taskDesk .mc-citation blockquote{padding:0;border:0;background:none}
+#taskDesk .mc-citation blockquote>:is(span,mark){display:block;padding:7px 10px;color:var(--ink)}
+#taskDesk .mc-citation mark{background:var(--paper);border-inline-start:4px solid var(--leaf);border-radius:3px 9px 9px 3px}
+#taskDesk .mc-citation mark small{font-weight:800;color:var(--green);margin:0}

@@ -10,6 +10,7 @@ import {revisionPanel} from './revisions.mjs'
 import {templates,checkWording} from './staff-ui.mjs'
 import {pickupCard} from './pickup-ui.mjs'
 import {tripApplies} from './pickup.mjs'
+import {sourcePanel} from './source-ui.mjs'
 import {openVisit} from './visit.mjs'
 import {reminder} from './demo-story.mjs'
 import {
@@ -30,6 +31,7 @@ export function renderCapabilities(container, data) {
   const labels = {
     saaras: 'Saaras v4 (STT)',
     dictate: 'Dictate · staff replies',
+    token_factory: 'Token Factory · source search',
     sarvam_105b: 'Sarvam 105B (LLM)',
     bulbul: 'Bulbul v3 (TTS)',
     document_ai: 'Document AI',
@@ -592,11 +594,7 @@ export function mountUnifiedDesk({ runtime, getState, onPrepared }) {
       if(!currentProposal){
         const canAsk=!t.carry?.some(row=>row.conflict)&&t.ticket?.version<18&&
           ['resolved','rejected','needs information'].includes(t.ticket.status)
-        pickupCard(a,t,async packing=>{
-          if(lastItems[index]!==t)return {ok:false,error:'My Desk changed. Close this check and reopen your task.'}
-          const ok=await call('packing',{index,packing})
-          return {ok,error:statusEl.textContent,trigger:get('saved-'+index)?.querySelector('.mc-trip button')}
-        },question=>{
+        const editQuestion=question=>{
           const form=get('saved-'+index)?.querySelector('.mc-question')
           if(!form)return
           const input=form.querySelector('input')
@@ -607,7 +605,20 @@ export function mountUnifiedDesk({ runtime, getState, onPrepared }) {
           form.open=true
           input.focus()
           input.scrollIntoView({block:'center'})
-        },canAsk)
+        }
+        pickupCard(a,t,async packing=>{
+          if(lastItems[index]!==t)return {ok:false,error:'My Desk changed. Close this check and reopen your task.'}
+          const ok=await call('packing',{index,packing})
+          return {ok,error:statusEl.textContent,trigger:get('saved-'+index)?.querySelector('.mc-trip button')}
+        },editQuestion,canAsk)
+        const command=!demo&&getState?.()?.search_available?async(op,params)=>{
+          if(lastItems[index]!==t||currentProposal||!a.isConnected)throw Error()
+          const stamp=version
+          const answer=await runtime.taskCommand(op,{index,...params},stamp)
+          if(version!==stamp||lastItems[index]!==t||!a.isConnected)throw Error()
+          return answer
+        }:null
+        sourcePanel(a,t,{ask:canAsk?editQuestion:null,command})
       }
     }
 

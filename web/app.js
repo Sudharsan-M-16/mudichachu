@@ -556,6 +556,10 @@ async function init(){
   $('evidence').before($('review'))
   show('examples',offline)
   $('privacy').textContent=offline?'Fictional examples only. Try changing a date or amount. No Sarvam calls.':'Sarvam processes your request, shared audio and draft. Leave out names and private details.'
+  if(offline&&s.search_available){
+    $('mode').textContent='Local · Optional search'
+    $('privacy').textContent='Requests use fictional examples. Only a reviewed search in My Desk can use Sarvam, with separate consent.'
+  }
   if(!offline){
     $('extract').textContent='Share & check details →'
     $('privacy').before(Object.assign(node('p','தமிழில் பேசலாம் அல்லது எழுதலாம்.'),{lang:'ta'}))
