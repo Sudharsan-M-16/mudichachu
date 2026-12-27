@@ -6,8 +6,19 @@ const show=(id,on)=>{$(id).hidden=!on}
 const say=(id,text)=>{$(id).textContent=text}
 let key=location.hash.slice(1),permit='',clip,clear,review,busy=false
 history.replaceState(null,'',location.pathname)
+let expiry,expiryTimer
+function checkWindow(){
+  if(expiry && (Date.now()>=expiry.wall || performance.now()>=expiry.elapsed)){
+    end('Link expired','The message and draft were cleared. Check with the sender before requesting a new link.')
+  }
+  return Boolean(key&&permit)
+}
+document.addEventListener('visibilitychange',checkWindow)
+window.addEventListener('focus',checkWindow)
+
 
 async function post(path,payload){
+  const wall=Date.now(),elapsed=performance.now()
   const response=await fetch('/api/reply/'+path,{
     method:'POST',mode:'same-origin',credentials:'omit',cache:'no-store',redirect:'error',referrerPolicy:'no-referrer',
     headers:{'X-Reply-Key':key,'Content-Type':'application/json'},
@@ -18,6 +29,14 @@ async function post(path,payload){
     if(response.status===410)end('Link unavailable','Ask the sender whether a reply arrived before requesting a new link.')
     if(response.status===429)throw Error('Wait a minute before trying again.')
     throw Error(typeof data.error==='string'?data.error:'Check this link or contact the sender.')
+  }
+  if(path==='open'&&key){
+    // Use a server duration instead of trusting a recipient's local time zone or clock.
+    // Start at request time and allow for one second of server timestamp rounding.
+    const ttl=Number(response.headers.get('X-Reply-TTL'))
+    const ms=Number.isInteger(ttl)&&ttl>1&&ttl<=86400?(ttl-1)*1000:0
+    expiry={wall:wall+ms,elapsed:elapsed+ms}
+    expiryTimer=setTimeout(checkWindow,Math.ceil(Math.max(0,expiry.elapsed-performance.now())))
   }
   return data
 }
@@ -31,6 +50,8 @@ function detach(){
   $('permission').checked=false
 }
 function wipe(){
+  clearTimeout(expiryTimer)
+  expiry=null
   key=permit=''
   clear?.()
   detach()
@@ -63,6 +84,7 @@ $('open').onclick=async()=>{
     const record=await post('open',{})
     if(!key)return
     permit=record.permit
+    if(!checkWindow())return
     say('notice','')
     document.querySelector('h1').textContent='Their request'
     say('subject',record.subject)
@@ -93,7 +115,7 @@ $('open').onclick=async()=>{
 }
 $('remove').onclick=()=>{detach();$('device').querySelector('summary').focus()}
 $('review').onclick=()=>{
-  if(!permit||busy)return
+  if(!checkWindow()||busy)return
   const text=$('words').value.trim()
   if(!$('device').hidden&&(!$('preview').hidden||$('record').disabled)){
     say('problem','Attach or discard the audio preview before reviewing.')
@@ -141,7 +163,7 @@ function encode(file){
   })
 }
 $('send').onclick=async()=>{
-  if(!permit||busy||!review||(review.clip&&!$('permission').checked))return
+  if(!checkWindow()||busy||!review||(review.clip&&!$('permission').checked))return
   busy=$('send').disabled=$('edit').disabled=$('permission').disabled=true
   $('player').pause()
   say('result','Sharing your reviewed reply…')
@@ -151,9 +173,9 @@ $('send').onclick=async()=>{
       payload.voice=await encode(review.clip)
       payload.consent=true
     }
-    if(!key)return
+    if(!checkWindow())return
     const r=await post('answer',payload)
-    if(r.received)end('Reply received.','It’s in the requester’s desk for review. This link is now closed.')
+    if(key&&r.received)end('Reply received.','It’s in the requester’s desk for review. This link is now closed.')
   }catch(e){
     if(key)say('result',e instanceof TypeError||e.name==='TimeoutError'?'Delivery uncertain. Ask the requester to check their desk before trying again.':e.message)
   }finally{

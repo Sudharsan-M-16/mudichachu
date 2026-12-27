@@ -55,6 +55,20 @@ async (page,keys,attachWave)=>{
     if(!/reply\.html#[a-zA-Z0-9_-]{43}$/.test(dest))throw Error('bad path')
     await hit(panel,'Hide link')
     if(await secret.count())throw Error('visible')
+    step='expire-open-tab'
+    const old=await visitor.newPage()
+    old.setDefaultTimeout(3500)
+    await old.clock.install()
+    await old.goto(dest)
+    await hit(old,'Open request →')
+    await old.locator('#words').fill('Draft visible only before expiry')
+    await hit(old,'Review reply →')
+    await old.clock.fastForward(86402000)
+    await old.evaluate(()=>document.dispatchEvent(new Event('visibilitychange')))
+    await old.getByText('Link expired',{exact:true}).waitFor()
+    if(await old.evaluate(()=>['subject','message','text','valid'].some(id=>document.getElementById(id).textContent)||
+        document.getElementById('words').value||!document.getElementById('reviewPane').hidden))throw Error('view')
+    await old.close()
     step='read'
     await guest.goto(dest)
     await guest.locator('#open').waitFor()
@@ -95,6 +109,25 @@ async (page,keys,attachWave)=>{
     if(await guest.evaluate(()=>localStorage.length+sessionStorage.length))throw Error('guest storage')
     if((await visitor.cookies()).length)throw Error('cookie')
     await photo(guest,'result')
+    // Replay a simulated post-cleanup response to test the requester display.
+    // test_reply_links.py separately advances the actual storage clock.
+    step='expired-audio-view'
+    const expired=await page.evaluate(async()=>{
+      // Keep test traffic inside Chromium's pinned origin and loopback resolver.
+      const {mountLink}=await import('/reply-panel.js')
+      const view=text=>{
+        const card=document.createElement('article')
+        const external={text,received:1,voice_until:2,voice_available:false}
+        mountLink(card,{external},()=>{},{index:0},()=>({}),new Map())
+        return {message:card.textContent,field:!!card.querySelector('textarea')}
+      }
+      return [view('Written instructions survive.'),view('')]
+    })
+    if(expired.some(row=>!row.message.includes('recording expired')||
+      row.message.includes('Listen to private reply')||row.field)||
+      !expired[0].message.includes('Written instructions survive.')||
+      !expired[0].message.includes('Review unverified reply')||
+      expired[1].message.includes('Review unverified reply'))throw Error('expired controls')
     step='review'
     await hit(page,'Refresh desk')
     await hit(panel,'Listen to private reply')
@@ -126,6 +159,26 @@ async (page,keys,attachWave)=>{
     if((await transcript.inputValue()).length!==1190)throw Error('clipped input')
     await photo(page,'transcript-limit')
     await page.setViewportSize({width:1280,height:940})
+    step='draft-unchanged'
+    await transcript.fill('Temporary note written for the first clip.')
+    await hit(panel,'Review unverified reply')
+    await hit(page,'Discard proposal')
+    if(!await transcript.inputValue())throw Error('discard lost draft on unchanged desk')
+    step='draft-version'
+    await hit(panel,'Review unverified reply')
+    await page.getByRole('button',{name:'Discard proposal'}).waitFor()
+    const changed=await page.evaluate(async()=>{
+      const {nonce}=await (await fetch('/api/state')).json()
+      const post=data=>fetch('/api/tasks',{method:'POST',headers:{'X-Nonce':nonce,'Content-Type':'application/json'},body:JSON.stringify(data)})
+      const {version}=await (await post({op:'list',version:0})).json()
+      return (await post({op:'add',version,text:'New task saved in another tab'})).ok
+    })
+    if(!changed)throw Error('could not change version')
+    step='draft-rebind'
+    await hit(page,'Discard proposal')
+    await page.getByText('New task saved in another tab',{exact:true}).first().waitFor()
+    if(await transcript.inputValue())throw Error('old transcript associated with new desk')
+    step='transcript'
     await transcript.fill('We will update you by 8 January 2027.')
     await hit(panel,'Review unverified reply')
     await page.locator('#proposal').getByText('Bring your original student ID.',{exact:true}).first().waitFor()

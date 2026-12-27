@@ -404,7 +404,9 @@ export function mountUnifiedDesk({ runtime, getState, onPrepared }) {
         return
       }
       lastItems = result.items || []
-      if (['erase','delete'].includes(op) || (op==='list' && version!==before)) drafts.clear()
+      // List and discard can return a newer desk without a version check.
+      // A numeric index may now refer to an entirely different recording.
+      if (['erase','delete'].includes(op) || (['list','discard'].includes(op) && version!==before)) drafts.clear()
       if (op==='respond') drafts.delete('office'+data.index)
       if (op==='ask') drafts.delete('ask'+data.index)
       if(op==='accept' && previousProposal?.channel==='Unverified reply link')drafts.delete('clip'+previousProposal.index)

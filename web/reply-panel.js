@@ -75,9 +75,15 @@ function incoming(card,ext,act,scope,getState,drafts){
   if(ext.text)el(box,'blockquote',ext.text,{dir:'auto'})
   let field,writtenOnly
   const error=el(null,'p','',{role:'status'})
-  if(ext.voice_until){
-    el(box,'p','Private audio expires '+time(ext.voice_until)+'. Saving or discarding the reply removes the clip.')
-    actionButton(box,'Listen to private reply',e=>play(scope,getState,e.currentTarget),'light')
+  const expired=ext.voice_until&&ext.voice_available===false
+  if(expired){
+    el(box,'p',ext.text?'The recording expired. You can still check the written reply.':'The recording expired. Ask for a written reply or discard this entry to make a new link.')
+  }
+  if(ext.voice_until&&(!expired||drafts.get('clip'+scope.index))){
+    if(!expired){
+      el(box,'p','Private audio expires '+time(ext.voice_until)+'. Saving or discarding the reply removes the clip.')
+      actionButton(box,'Listen to private reply',e=>play(scope,getState,e.currentTarget),'light')
+    }else el(box,'small','Only your unsaved notes remain. Check them with the sender before saving.')
     field=el(el(box,'label','Type what you heard · one line per step'),'textarea','',{maxlength:1200,rows:3,spellcheck:'false',autocomplete:'off'})
     field.value=drafts.get('clip'+scope.index)||''
     const meter=el(box,'small','',{id:'reply-space-'+scope.index})
@@ -85,7 +91,7 @@ function incoming(card,ext,act,scope,getState,drafts){
     if(ext.text){
       const label=el(box,'label','',{className:'mc-step'})
       writtenOnly=el(label,'input','',{type:'checkbox'})
-      label.append('Keep just the written reply. Delete the audio when I save.')
+      label.append(expired?'Keep just the written reply.':'Keep just the written reply. Delete the audio when I save.')
       writtenOnly.onchange=()=>{error.textContent=''}
     }
     const update=()=>{
@@ -108,7 +114,7 @@ function incoming(card,ext,act,scope,getState,drafts){
     el(box,'small','No automated transcript or translation. Only reviewed text will remain.')
   }
   box.append(error)
-  actionButton(box,'Review unverified reply',()=>{
+  if(ext.text||field)actionButton(box,'Review unverified reply',()=>{
     const notes=field?.value.trim()||''
     if(field&&!notes&&!writtenOnly?.checked){
       error.textContent=writtenOnly?'Enter what you heard or choose to keep just the written reply.':'Enter what you heard before saving. If the clip is unclear, check with the sender.'

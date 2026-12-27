@@ -45,6 +45,8 @@ def visit(guest, key, status=200):
     assert r.status_code == status, r.status_code
     assert r.headers["cache-control"] == "no-store"
     assert not r.cookies
+    if status == 200:
+        assert 0 < int(r.headers["x-reply-ttl"]) <= 86_400
     return r.json()
 
 
@@ -267,14 +269,18 @@ def test_clip_expiration_is_independent_of_desk_visits(tmp_path, monkeypatch):
         voice=base64.b64encode(audio(320000)).decode(),
         consent=True,
     )
-    until = post(student, "list")["items"][0]["external"]["voice_until"]
+    pending = post(student, "list")["items"][0]["external"]
+    assert pending["voice_available"] is True
+    until = pending["voice_until"]
     monkeypatch.setattr(reply_links, "now", lambda: until)
     r = student.post("/api/reply/audio", json={"index": 0, "version": 4})
     assert r.status_code == 404
     reply_links.purge_expired(path)
     with sqlite3.connect(path) as db:
         assert db.execute("SELECT count(*) FROM reply_audio").fetchone() == (0,)
-    assert post(student, "list")["items"][0]["external"]["text"] == "Bring your ID."
+    expired = post(student, "list")["items"][0]["external"]
+    assert expired["text"] == "Bring your ID."
+    assert expired["voice_available"] is False
 
 
 def test_cross_link_permit_cookie_replay_and_cancel(tmp_path):

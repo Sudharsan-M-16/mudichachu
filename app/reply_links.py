@@ -84,6 +84,8 @@ def present(task, user=None):
         }
     if ext := task.get("external"):
         result["external"] = {k: v for k, v in ext.items() if k != "clip_id"}
+        if "voice_until" in ext:
+            result["external"]["voice_available"] = ext["voice_until"] > now()
     return result
 
 
@@ -195,13 +197,16 @@ def permit_view(db, task, key):
         "INSERT INTO reply_openings VALUES(?,?,?)",
         (key, fingerprint(nonce), link["expires"]),
     )
-    return {
-        "subject": task["text"],
-        "body": task["body"],
-        "expires": link["expires"],
-        "voice": link["voice"],
-        "permit": nonce,
-    }
+    return JSONResponse(
+        {
+            "subject": task["text"],
+            "body": task["body"],
+            "expires": link["expires"],
+            "voice": link["voice"],
+            "permit": nonce,
+        },
+        headers={"X-Reply-TTL": str(max(0, link["expires"] - now()))},
+    )
 
 
 def deliver(db, row, key, answer):
