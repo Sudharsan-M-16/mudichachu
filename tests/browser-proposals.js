@@ -39,5 +39,19 @@ async page=>{
   await carried.getByRole('button',{name:'Mark resolved'}).click({timeout:3000})
   await task.getByText('Complete task').click({timeout:3000})
   await task.getByText('Completed',{exact:true}).waitFor()
+  // The second task receives a standalone arrival time. Show the labelled recovery twice.
+  const remaining=page.locator('#tasks article').filter({hasText:'Check claim'})
+  await remaining.locator('summary').filter({hasText:/Paste a reply/}).click({timeout:3000})
+  const line='Please arrive at 9:45 AM.'
+  await remaining.getByRole('textbox',{name:'Office reply · one line per manual step'}).fill(line)
+  await remaining.getByText('Share reply with Sarvam for analysis').click()
+  const preview=page.locator('#proposal')
+  await preview.getByText(/AM or PM copied from the original/).waitFor({timeout:3500})
+  if(await preview.locator('blockquote').innerText()!==line)throw Error('Original time lost')
+  const clock='9:45 AM மணிக்கு வரவும்.'
+  await preview.getByText(clock,{exact:true}).waitFor({timeout:3500})
+  await preview.getByRole('button',{name:'Confirm and save'}).click({timeout:3500})
+  await remaining.getByText(/Time copied from the original/).waitFor({timeout:3500})
+  await remaining.getByText(clock,{exact:true}).waitFor({timeout:3500})
   return 'PASS simulated model proposals through completion'
 }

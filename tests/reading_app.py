@@ -23,6 +23,12 @@ class ReadingFixture:
                 "quotes": ["Send it soon"],
                 "tamil": "எது என்று கேளுங்கள்.",
             }
+        if data["source"] == "Please arrive at 9:45 AM.":
+            return {
+                "kind": "requires_action",
+                "quotes": [data["source"]],
+                "tamil": "9:45 மணிக்கு வரவும்.",
+            }
         assert data["source"] == "Bring ID and form by 4 PM"
         return {
             "kind": "requires_action",
