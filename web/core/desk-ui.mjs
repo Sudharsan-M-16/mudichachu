@@ -4,9 +4,10 @@ import {needsVerification,noticePreview,pickTask} from './notice-review.mjs'
 import {cases} from './demo-story.mjs'
 import {checklist,earlierSource,unverified} from './next.mjs'
 import {nextFor as guidance,roles,sourceLabel,actionOwner} from './thread.mjs'
-import {askPanel,briefing,guidePanel,labelStep,questionPreview,resourcePanel,templates,renderSource} from './thread-ui.mjs'
+import {askPanel,briefing,guidePanel,labelStep,questionPreview,resourcePanel,renderSource} from './thread-ui.mjs'
 import {readOnDevice,cancelReading} from './spoken.mjs'
 import {revisionPanel} from './revisions.mjs'
+import {templates,checkWording} from './staff-ui.mjs'
 import {pickupCard} from './pickup-ui.mjs'
 import {tripApplies} from './pickup.mjs'
 import {openVisit} from './visit.mjs'
@@ -363,11 +364,12 @@ export function mountUnifiedDesk({ runtime, getState, onPrepared }) {
         field.value = drafts.get(key) || ''
         field.oninput = () => drafts.set(key,field.value)
         templates(card,field,decision)
+        checkWording(card,field,decision,deadline(t))
         actionButton(card,'Use example',()=>{
           if(field.value.trim()&&!confirm('Replace the current reply with the example?'))return
           field.value = t.text===cases.leave.subject ? cases.leave.reply : t.body.includes('₹') ? 'Bring the original receipt.\nInclude the signed claim form.' :
             'Bring your student ID.\nCollect the certificate at the academic office.'
-          field.oninput()
+          field.dispatchEvent(new Event('input',{bubbles:true}))
           field.focus()
         },'light')
         actionButton(card,'Return simulated reply',()=>call('respond',{index,text:field.value,decision:decision.value}))

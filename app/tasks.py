@@ -249,6 +249,16 @@ def item(text, category="academic", priority=False):
 CLOSED = {"Completed", "Cancelled"}
 
 
+# Keep known credential requests and direction overrides out of the office channel.
+# This limited screen supplements, and cannot replace, the sender's review.
+RESTRICTED_REPLY = re.compile(
+    r"\b(?:password|passcode|OTP|one[ -]time (?:code|password)|UPI PIN|CVV|API key)\b"
+    r"|கடவுச்சொல்|पासवर्ड|ओटीपी"
+    r"|[\x00-\x09\x0b-\x1f\x7f\u0085\u200b\u2028-\u202e\u2066-\u2069]",
+    re.IGNORECASE,
+)
+
+
 def office(task, command):
     """One visitor plays both sides. Only a saved approval can open a ticket."""
     task.pop("packing", None)
@@ -280,6 +290,7 @@ def office(task, command):
             require(status in ("needs information", "resolved", "rejected"))
             reply = command.text.strip()
             require(reply and len(reply.splitlines()) <= 12)
+            require(not RESTRICTED_REPLY.search(reply))
             ticket["pending"] = reply
     require(ticket["version"] < 20)
     ticket["version"] += 1

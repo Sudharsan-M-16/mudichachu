@@ -367,3 +367,19 @@ def test_backup_cannot_reactivate_a_revoked_login_and_keeps_ticket(tmp_path):
     assert ticket["status"] == "received" and ticket["body"] == s["body"]
     assert lookup(target, codes[0]) is None
     assert lookup(path, key) is None
+
+
+def test_staff_reply_blocks_credentials_and_hidden_reordering_without_consuming_revision(tmp_path):
+    path, keys = seed(tmp_path)
+    app = create(task_path=path, accounts=True)
+    student, officer = [login(app, keys[i]) for i in (0, 2)]
+    s = approved(student)
+    post(student, "submit_ticket", 2, index=0, digest=s["digest"])
+    seen = staff(officer, "seen", staff(officer)[0])[0]
+    for text in ("Send your OTP.", "Enter your UPI PIN.", "Verify\u202e 221", "पासवर्ड भेजें", "கடவுச்சொல் தேவை"):
+        staff(officer, "respond", seen, 422, text=text, decision="needs information")
+        assert staff(officer)[0] == seen
+    reply = "Please bring your ID."
+    sent = staff(officer, "respond", seen, decision="needs information", text=reply)[0]
+    assert sent["version"] == seen["version"] + 1
+    assert sent["events"][-1]["text"] == reply

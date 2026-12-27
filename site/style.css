@@ -245,3 +245,6 @@ header .brand span{display:none}
 #pickupSource p:first-child{font-weight:800}
 #pickupSource p:last-child{padding-top:15px;border-top:1px dashed #96ab9c;font:500 1.3rem/1.5 var(--display)}
 .slip-foot{font:650 .84rem/1.6 var(--sans);background:var(--mint);color:var(--green);flex-wrap:wrap}
+#staff{grid-column:1/-1;min-width:0;border-top:1px solid var(--line);padding-top:32px;scroll-margin-top:16px}
+#staff>h3{font:500 clamp(1.6rem,3.3vw,2.45rem)/1.14 var(--display);margin:14px 0;color:var(--green)}
+#staff p{font-size:1rem;line-height:1.6;max-width:68ch;margin:8px 0 16px}

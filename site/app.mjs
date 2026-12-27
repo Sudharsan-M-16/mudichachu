@@ -4,6 +4,7 @@ import {roleOf} from './core/thread.mjs'
 import {el} from './core/model.mjs'
 import {createRuntime} from './core/runtime.mjs'
 import {mountUnifiedDesk,renderCapabilities,renderNoticeAnalysis,renderWorkflowCatalog} from './core/desk-ui.mjs'
+import {noticeBuilder} from './core/staff-ui.mjs'
 import {samplePickup} from './core/pickup.mjs'
 const $=id=>document.getElementById(id)
 function menu(open){
@@ -259,6 +260,7 @@ $('siteNoticeBtn').onclick=async()=>{
 }
 
 const workspace=mountUnifiedDesk({runtime:demoRuntime})
+const staffCheck=noticeBuilder($('staff'),true)
 const pickupText=samplePickup()
 for(const line of pickupText.split('\n'))el($('pickupSource'),'p',line)
 $('pickupTry').onclick=()=>workspace.pickupExample(pickupText)
@@ -296,6 +298,7 @@ for(const [index,source] of cases.leave.reply.split('\n').entries()){
   el(answer,'p',detail)
 }
 function openComparison(){
+ if(location.hash==='#staff')staffCheck.open=true
  if(location.hash==='#deadlines')showExample('notice',true)
  if(location.hash==='#leave')showExample('leave')
 }

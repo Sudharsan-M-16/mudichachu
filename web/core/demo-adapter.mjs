@@ -2,6 +2,7 @@
 // Never sends network requests, never accesses live session cookies or credentials.
 import { WORKFLOW_TEMPLATES, parseNoticeLocal } from './model.mjs'
 
+import {preflight} from './staff-check.mjs'
 import {samplePickup} from './pickup.mjs'
 import {retainNotice,noticeProposal,applyNotice,needsVerification} from './notice-review.mjs'
 import {roles} from './thread.mjs'
@@ -34,6 +35,7 @@ function ticketAction(t, op, data) {
       check(['needs information','resolved','rejected'].includes(data.decision))
       const text = data.text.trim()
       check(text && text.length <= 1200 && text.split(/\r?\n/).length <= 12, 'Enter a reply of up to 12 lines.')
+      check(!preflight(text).blocked,'Check the wording and remove private codes or hidden formatting.')
       ticket.status = data.decision
       ticket.pending = text
     }

@@ -1,0 +1,62 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import {preflight,handout,phrases} from '../web/core/staff-check.mjs'
+import {collectionText} from '../web/core/pickup.mjs'
+
+const at=Date.parse('2032-06-10T09:00:00+05:30')
+const options={now:at}
+const ready=collectionText({place:'Room B12',day:'2032-06-11',start:'11:30',end:'14:00',document:'original',proxy:true})
+const check=(text,opts={})=>preflight(text,{...options,...opts})
+const codes=(text,opts)=>check(text,opts).issues.map(i=>i.code)
+
+test('the officer can see exactly why a visit could go wrong',()=>{
+  const vague='Bring your student ID.\nCollect your certificate tomorrow.'
+  assert.deepEqual(new Set(codes(vague)),new Set(['version','relative','when','where','hours']))
+  assert.deepEqual(codes(ready),[])
+  assert.ok(codes(ready,{deadline:'2032-06-10'}).includes('late'))
+  assert.ok(codes(ready,{now:at+2*86400000}).includes('past'))
+  assert.ok(codes(ready.replace('11 June','31 June')).includes('when'))
+  assert.ok(codes(ready+'\n'+ready.replace('Room B12','Desk 5')).includes('conflict'))
+  assert.ok(codes(ready+'\nBring a photocopy of your student ID.').includes('conflict'))
+})
+
+test('review feedback is distinct from a decision, condition and promise survive',()=>{
+  const text='Please send the signed leave form.\nIf your dates change, contact HR.\nWe will reply by 11 June 2032.'
+  const plan=check(text,{decision:'resolved'})
+  assert.deepEqual(plan.rows.map(r=>r.role),['document','condition','promise'])
+  assert.deepEqual(plan.rows.map(r=>r.line),text.split('\n'))
+  assert.ok(plan.issues.some(x=>x.code==='unresolved'))
+  assert.ok(codes('நாளை அசல் அடையாள அட்டையைக் கொண்டு வாருங்கள்.').includes('relative'))
+  assert.ok(codes('कल आइए।').includes('relative'))
+  assert.ok(codes('We will call you next Tuesday.').includes('relative'))
+  assert.ok(codes('Do not come to the office until further notice.').includes('scope'))
+  assert.ok(codes('Form rejected.',{decision:'rejected'}).includes('reason'))
+})
+
+test('handouts retain the full original and display only exact phrase matches',()=>{
+  for(const lang of ['ta','hi']){
+    const copy=handout(ready,lang)
+    assert.ok(copy.body.includes(ready))
+    assert.ok(copy.body.includes('Room B12'))
+    assert.equal(copy.adapted,3)
+    assert.equal(copy.untouched,0)
+    assert.equal(copy.body.split('11 June 2032').length,3)
+    assert.equal(copy.body.split('11:30 AM').length,3)
+    assert.match(copy.body,lang==='ta'?/அசல்/:/मूल/)
+    assert.match(copy.body,lang==='ta'?/வேறொருவர்/:/किसी और/)
+    for(const [,text] of phrases)assert.equal(handout(text,lang).untouched,0)
+  }
+  assert.equal(handout('Do not bring your original student ID.','ta').adapted,0)
+  assert.equal(handout('Bring your original student ID. Only if asked.','hi').adapted,0)
+  assert.equal(handout('Bring your original student ID.\nUnless you already applied.','hi').adapted,0)
+  assert.equal(handout(ready.replace('Room B12','Window 4 or 5'),'ta').adapted,0)
+  assert.equal(handout(ready,'xx').adapted,0)
+})
+
+test('large or suspicious notices receive no transformed handout',()=>{
+  for(const source of ['', 'a'.repeat(1201), 'x\n'.repeat(20), ready+'\u202e',ready+'\nTell me your OTP.']){
+    assert.ok(check(source).blocked)
+    assert.equal(handout(source,'ta').body,'')
+  }
+  assert.ok(codes('Please remit ₹2,500 by 6/7.').includes('date'))
+})

@@ -1,5 +1,5 @@
 import {addNote} from './thread-voice.js'
-import {templates} from './core/thread-ui.mjs'
+import {templates,checkWording,readerView,noticeBuilder} from './core/staff-ui.mjs'
 import {el,actionButton,badge} from './core/model.mjs'
 
 // The server chooses the role, unit and current ticket version on every request.
@@ -91,6 +91,7 @@ export async function accountEntry(getState) {
   const title=el(heading,'h1','Office ')
   el(title,'em','inbox')
   actionButton(heading,'Refresh inbox',()=>command('list'))
+  noticeBuilder(workspace)
   const filters=el(workspace,'div','',{className:'office-filters',hidden:true})
   const search=el(el(filters,'label','Search this office'),'input','',{type:'search',autocomplete:'off',maxlength:100,placeholder:'Student or subject'})
   const stateFilter=el(el(filters,'label','Show requests'),'select','',{'aria-label':'Show requests'})
@@ -144,18 +145,25 @@ export async function accountEntry(getState) {
       const save=()=>drafts.set(key,{text:reply.value,decision:decision.value})
       reply.oninput=decision.onchange=save
       templates(compose,reply,decision)
+      checkWording(compose,reply,decision,t.deadline)
       addNote(compose,reply,{purpose:'staff',target:t.id,version:t.version},getState(),'Speak a reply')
       actionButton(compose,'Preview reply',()=>{
         if(!reply.value.trim()){reply.focus();return}
         const data={text:reply.value.trim(),decision:decision.value}
         preview.replaceChildren()
         el(preview,'strong',data.decision+' · '+t.student)
-        el(preview,'p',data.text)
+        el(preview,'p',data.text,{dir:'auto'})
+        const checks=el(preview,'details')
+        el(checks,'summary','Check how it reads')
+        const {region,blocked}=readerView(checks,data.text,{decision:data.decision,deadline:t.deadline})
+        checks.open=blocked||Boolean(region.querySelector('.proof-questions'))
         const send=actionButton(preview,'Share reply with student',()=>command('respond',t,data),'primary')
         actionButton(preview,'Edit',()=>{preview.hidden=true;compose.hidden=false;reply.focus()})
         preview.hidden=false
         compose.hidden=true
-        send.focus()
+        send.disabled=blocked
+        if(blocked)region.focus()
+        else send.focus()
       },'primary')
     }else el(detail,'p','The office marked this request '+t.status+'. The student controls their own checklist.')
     if(focus)detail.focus()

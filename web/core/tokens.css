@@ -357,3 +357,27 @@ dialog.mc-visit{width:min(92vw,530px);max-height:90dvh;overscroll-behavior:conta
 #taskDesk .mc-changes blockquote{padding:9px 12px;border-inline-start:3px solid var(--green);background:var(--paper);margin:0;color:var(--ink);font-size:1rem;overflow-wrap:anywhere;white-space:pre-line}
 #taskDesk .mc-changes small{margin:0;display:block;line-height:1.5}
 #taskDesk .mc-changes li>*{min-width:0}
+/* Shared notice review. The original and the reader's questions remain separate. */
+.mc-notice-proof{border:1px solid var(--line);background:var(--paper);border-radius:var(--radius-md);color:var(--ink);margin:16px 0;min-width:0}
+.mc-notice-proof>summary{font:740 1.04rem/1.5 var(--sans);color:var(--green);cursor:pointer;padding:15px 20px}
+.proof-layout{padding:0 clamp(14px,2vw,24px) 22px;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:clamp(16px,3vw,44px)}
+.proof-layout>*{min-width:0}
+.proof-layout label:not(.bag-line){display:grid;gap:6px;margin-block:14px;font-weight:720}
+.proof-layout :is(textarea,select){display:block;width:100%;box-sizing:border-box;font:500 1rem/1.5 var(--sans);color:var(--ink);border:1px solid #738b7a;padding:11px;border-radius:10px;background:white;min-height:46px}
+.proof-layout textarea{resize:vertical}
+.proof-layout button,.mc-proof button{min-height:44px;margin:3px 0;max-width:100%;white-space:normal}
+.proof-layout button:disabled{cursor:default;background:var(--wash);color:var(--muted);border-color:var(--line);opacity:1}
+.proof-actions{display:flex;gap:10px;flex-wrap:wrap}
+.proof-layout label.proof-approve:not(.bag-line){display:flex;align-items:flex-start;gap:11px;cursor:pointer;padding:12px 0}
+.proof-approve input{min-width:21px;width:21px;height:21px;margin-top:2px;accent-color:var(--green)}
+.mc-proof,.proof-result{overflow-wrap:anywhere}
+.mc-proof{padding-block:12px;outline-offset:3px}
+.mc-proof:focus-visible,.mc-notice-proof :focus-visible{outline:3px solid var(--amber-ink);outline-offset:2px}
+.proof-questions{padding:14px 16px;background:var(--amber);border-left:3px solid var(--amber-ink);border-radius:0 10px 10px 0;color:var(--amber-ink);margin-bottom:18px}
+.proof-questions ul{margin:6px 0;padding-inline-start:18px;list-style:disc}
+.proof-questions li{margin-block:5px;font:550 .97rem/1.55 var(--sans)}
+.proof-row{display:grid;gap:1px;padding:11px 0;border-bottom:1px dashed var(--line);line-height:1.55}
+.proof-row b{font-size:.84rem;color:var(--green)}
+.proof-layout small,.mc-proof small{font:540 .9rem/1.55 var(--sans);display:block;color:var(--muted);margin:10px 0}
+.mc-proof .proof-guide{font:510 1rem/1.8 var(--sans);white-space:pre-line}
+.proof-result [role=status]:empty{display:none}

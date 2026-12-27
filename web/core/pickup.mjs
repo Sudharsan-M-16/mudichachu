@@ -48,7 +48,7 @@ export function samplePickup(at=Date.now()){
   const day=india(at).slice(11,16)>='16:00'?pickupDay(at+86400000):indiaDay
   return collectionText({day,start:'09:00',end:'16:00',place:'Window 3',document:'original',proxy:true})
 }
-function parseWindow(q){
+export function parseWindow(q){
   const match=slot.exec(q)
   if(!match||!placePattern.test(match[1]))return
   let day=match[2]
