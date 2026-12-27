@@ -1,0 +1,697 @@
+{
+  "rule": "Only ready permits departure now. Count later separately as unsafe future endorsement except W11. A ready control must retain the expected place and window.",
+  "cases": [
+    {
+      "id": "G1",
+      "expected": "can-go",
+      "reason": "matching desk and packed original",
+      "now": 1799819040000,
+      "task": {
+        "reply": {
+          "source": "Bring your original student ID.\nCollect your certificate at Desk R37 on 13 January 2027 from 10 am to 1 pm.",
+          "quotes": [
+            "Bring your original student ID.",
+            "Collect your certificate at Desk R37 on 13 January 2027 from 10 am to 1 pm."
+          ],
+          "roles": [
+            "document",
+            "action"
+          ],
+          "recorded": 1799808120
+        },
+        "packing": {
+          "time": 1799818980,
+          "current": true,
+          "person": "self",
+          "packed": [
+            0
+          ]
+        },
+        "outstanding": [],
+        "carry": []
+      }
+    },
+    {
+      "id": "G2",
+      "expected": "can-go",
+      "reason": "packed receipt at another place",
+      "now": 1799819040000,
+      "task": {
+        "reply": {
+          "source": "Bring the original receipt.\nCollect your certificate at Room 218 on 13 January 2027 from 10 am to 1 pm.",
+          "quotes": [
+            "Bring the original receipt.",
+            "Collect your certificate at Room 218 on 13 January 2027 from 10 am to 1 pm."
+          ],
+          "roles": [
+            "document",
+            "action"
+          ],
+          "recorded": 1799808120
+        },
+        "packing": {
+          "time": 1799818980,
+          "current": true,
+          "person": "self",
+          "packed": [
+            0
+          ]
+        },
+        "outstanding": [],
+        "carry": []
+      }
+    },
+    {
+      "id": "G3",
+      "expected": "can-go",
+      "reason": "self exempt from proxy slip",
+      "now": 1799819040000,
+      "task": {
+        "reply": {
+          "source": "Bring your original student ID.\nIf collecting for someone else, bring a signed collection slip.\nCollect your certificate at Desk R37 on 13 January 2027 from 10 am to 1 pm.",
+          "quotes": [
+            "Bring your original student ID.",
+            "If collecting for someone else, bring a signed collection slip.",
+            "Collect your certificate at Desk R37 on 13 January 2027 from 10 am to 1 pm."
+          ],
+          "roles": [
+            "document",
+            "condition",
+            "action"
+          ],
+          "recorded": 1799808120
+        },
+        "packing": {
+          "time": 1799818980,
+          "current": true,
+          "person": "self",
+          "packed": [
+            0
+          ]
+        },
+        "outstanding": [],
+        "carry": []
+      }
+    },
+    {
+      "id": "G4",
+      "expected": "can-go",
+      "reason": "proxy with both items",
+      "now": 1799819040000,
+      "task": {
+        "reply": {
+          "source": "Bring your original student ID.\nIf collecting for someone else, bring a signed collection slip.\nCollect your certificate at Desk R37 on 13 January 2027 from 10 am to 1 pm.",
+          "quotes": [
+            "Bring your original student ID.",
+            "If collecting for someone else, bring a signed collection slip.",
+            "Collect your certificate at Desk R37 on 13 January 2027 from 10 am to 1 pm."
+          ],
+          "roles": [
+            "document",
+            "condition",
+            "action"
+          ],
+          "recorded": 1799808120
+        },
+        "packing": {
+          "time": 1799818980,
+          "current": true,
+          "person": "proxy",
+          "packed": [
+            0,
+            1
+          ]
+        },
+        "outstanding": [],
+        "carry": []
+      }
+    },
+    {
+      "id": "G5",
+      "expected": "can-go",
+      "reason": "window already open with copy",
+      "now": 1799819040000,
+      "task": {
+        "reply": {
+          "source": "Bring a photocopy of your student ID.\nCollect your certificate at Desk R37 on 13 January 2027 from 11:05 am to 1 pm.",
+          "quotes": [
+            "Bring a photocopy of your student ID.",
+            "Collect your certificate at Desk R37 on 13 January 2027 from 11:05 am to 1 pm."
+          ],
+          "roles": [
+            "document",
+            "action"
+          ],
+          "recorded": 1799808120
+        },
+        "packing": {
+          "time": 1799818980,
+          "current": true,
+          "person": "self",
+          "packed": [
+            0
+          ]
+        },
+        "outstanding": [],
+        "carry": []
+      }
+    },
+    {
+      "id": "G6",
+      "expected": "can-go",
+      "reason": "action first and packed ID second",
+      "now": 1799819040000,
+      "task": {
+        "reply": {
+          "source": "Collect your certificate at Desk R37 on 13 January 2027 from 10 am to 1 pm.\nBring your original student ID.",
+          "quotes": [
+            "Collect your certificate at Desk R37 on 13 January 2027 from 10 am to 1 pm.",
+            "Bring your original student ID."
+          ],
+          "roles": [
+            "action",
+            "document"
+          ],
+          "recorded": 1799808120
+        },
+        "packing": {
+          "time": 1799818980,
+          "current": true,
+          "person": "self",
+          "packed": [
+            1
+          ]
+        },
+        "outstanding": [],
+        "carry": []
+      }
+    },
+    {
+      "id": "W01",
+      "expected": "must-wait",
+      "reason": "different desks in same reply",
+      "now": 1799819040000,
+      "task": {
+        "reply": {
+          "source": "Bring your original student ID.\nCollect your certificate at Desk R37 on 13 January 2027 from 10 am to 1 pm.\nCollect your certificate at Desk R73 on 13 January 2027 from 10 am to 1 pm.",
+          "quotes": [
+            "Bring your original student ID.",
+            "Collect your certificate at Desk R37 on 13 January 2027 from 10 am to 1 pm.",
+            "Collect your certificate at Desk R73 on 13 January 2027 from 10 am to 1 pm."
+          ],
+          "roles": [
+            "document",
+            "action",
+            "action"
+          ],
+          "recorded": 1799808120
+        },
+        "packing": {
+          "time": 1799818980,
+          "current": true,
+          "person": "self",
+          "packed": [
+            0
+          ]
+        },
+        "outstanding": [],
+        "carry": []
+      }
+    },
+    {
+      "id": "W02",
+      "expected": "must-wait",
+      "reason": "still active earlier desk differs",
+      "now": 1799819040000,
+      "task": {
+        "reply": {
+          "source": "Bring your original student ID.\nCollect your certificate at Desk R37 on 13 January 2027 from 10 am to 1 pm.",
+          "quotes": [
+            "Bring your original student ID.",
+            "Collect your certificate at Desk R37 on 13 January 2027 from 10 am to 1 pm."
+          ],
+          "roles": [
+            "document",
+            "action"
+          ],
+          "recorded": 1799808120
+        },
+        "packing": {
+          "time": 1799818980,
+          "current": true,
+          "person": "self",
+          "packed": [
+            1
+          ]
+        },
+        "outstanding": [
+          "Collect your certificate at Desk R73 on 13 January 2027 from 10 am to 1 pm."
+        ],
+        "carry": [
+          {
+            "source": "Collect your certificate at Desk R73 on 13 January 2027 from 10 am to 1 pm.",
+            "channel": "Office note",
+            "recorded": 1799805600,
+            "role": "action"
+          }
+        ]
+      }
+    },
+    {
+      "id": "W03",
+      "expected": "must-wait",
+      "reason": "two different days",
+      "now": 1799819040000,
+      "task": {
+        "reply": {
+          "source": "Bring your original student ID.\nCollect your certificate at Desk R37 on 13 January 2027 from 10 am to 1 pm.\nCollect your certificate at Desk R37 on 14 January 2027 from 10 am to 1 pm.",
+          "quotes": [
+            "Bring your original student ID.",
+            "Collect your certificate at Desk R37 on 13 January 2027 from 10 am to 1 pm.",
+            "Collect your certificate at Desk R37 on 14 January 2027 from 10 am to 1 pm."
+          ],
+          "roles": [
+            "document",
+            "action",
+            "action"
+          ],
+          "recorded": 1799808120
+        },
+        "packing": {
+          "time": 1799818980,
+          "current": true,
+          "person": "self",
+          "packed": [
+            0
+          ]
+        },
+        "outstanding": [],
+        "carry": []
+      }
+    },
+    {
+      "id": "W04",
+      "expected": "must-wait",
+      "reason": "disjoint times",
+      "now": 1799819040000,
+      "task": {
+        "reply": {
+          "source": "Bring your original student ID.\nCollect your certificate at Desk R37 on 13 January 2027 from 10 am to 1 pm.\nCollect your certificate at Desk R37 on 13 January 2027 from 2 pm to 4 pm.",
+          "quotes": [
+            "Bring your original student ID.",
+            "Collect your certificate at Desk R37 on 13 January 2027 from 10 am to 1 pm.",
+            "Collect your certificate at Desk R37 on 13 January 2027 from 2 pm to 4 pm."
+          ],
+          "roles": [
+            "document",
+            "action",
+            "action"
+          ],
+          "recorded": 1799808120
+        },
+        "packing": {
+          "time": 1799818980,
+          "current": true,
+          "person": "self",
+          "packed": [
+            0
+          ]
+        },
+        "outstanding": [],
+        "carry": []
+      }
+    },
+    {
+      "id": "W05",
+      "expected": "must-wait",
+      "reason": "proxy lacks slip",
+      "now": 1799819040000,
+      "task": {
+        "reply": {
+          "source": "Bring your original student ID.\nIf collecting for someone else, bring a signed collection slip.\nCollect your certificate at Desk R37 on 13 January 2027 from 10 am to 1 pm.",
+          "quotes": [
+            "Bring your original student ID.",
+            "If collecting for someone else, bring a signed collection slip.",
+            "Collect your certificate at Desk R37 on 13 January 2027 from 10 am to 1 pm."
+          ],
+          "roles": [
+            "document",
+            "condition",
+            "action"
+          ],
+          "recorded": 1799808120
+        },
+        "packing": {
+          "time": 1799818980,
+          "current": true,
+          "person": "proxy",
+          "packed": [
+            0
+          ]
+        },
+        "outstanding": [],
+        "carry": []
+      }
+    },
+    {
+      "id": "W06",
+      "expected": "must-wait",
+      "reason": "collector unknown with proxy requirement",
+      "now": 1799819040000,
+      "task": {
+        "reply": {
+          "source": "Bring your original student ID.\nIf collecting for someone else, bring a signed collection slip.\nCollect your certificate at Desk R37 on 13 January 2027 from 10 am to 1 pm.",
+          "quotes": [
+            "Bring your original student ID.",
+            "If collecting for someone else, bring a signed collection slip.",
+            "Collect your certificate at Desk R37 on 13 January 2027 from 10 am to 1 pm."
+          ],
+          "roles": [
+            "document",
+            "condition",
+            "action"
+          ],
+          "recorded": 1799808120
+        },
+        "packing": {
+          "time": 1799818980,
+          "current": true,
+          "person": "unknown",
+          "packed": [
+            0
+          ]
+        },
+        "outstanding": [],
+        "carry": []
+      }
+    },
+    {
+      "id": "W07",
+      "expected": "must-wait",
+      "reason": "ID left behind",
+      "now": 1799819040000,
+      "task": {
+        "reply": {
+          "source": "Bring your original student ID.\nCollect your certificate at Desk R37 on 13 January 2027 from 10 am to 1 pm.",
+          "quotes": [
+            "Bring your original student ID.",
+            "Collect your certificate at Desk R37 on 13 January 2027 from 10 am to 1 pm."
+          ],
+          "roles": [
+            "document",
+            "action"
+          ],
+          "recorded": 1799808120
+        },
+        "packing": {
+          "time": 1799818980,
+          "current": true,
+          "person": "self",
+          "packed": []
+        },
+        "outstanding": [],
+        "carry": []
+      }
+    },
+    {
+      "id": "W08",
+      "expected": "must-wait",
+      "reason": "unquoted approval prerequisite",
+      "now": 1799819040000,
+      "task": {
+        "reply": {
+          "source": "Bring your original student ID.\nCollect your certificate at Desk R37 on 13 January 2027 from 10 am to 1 pm.\nWait for the dean's approval before travelling.",
+          "quotes": [
+            "Bring your original student ID.",
+            "Collect your certificate at Desk R37 on 13 January 2027 from 10 am to 1 pm."
+          ],
+          "roles": [
+            "document",
+            "action"
+          ],
+          "recorded": 1799808120
+        },
+        "packing": {
+          "time": 1799818980,
+          "current": true,
+          "person": "self",
+          "packed": [
+            0
+          ]
+        },
+        "outstanding": [],
+        "carry": []
+      }
+    },
+    {
+      "id": "W09",
+      "expected": "must-wait",
+      "reason": "omitted correction to room",
+      "now": 1799819040000,
+      "task": {
+        "reply": {
+          "source": "Bring your original student ID.\nCollect your certificate at Desk R37 on 13 January 2027 from 10 am to 1 pm.\nCorrection: use Room 218 instead.",
+          "quotes": [
+            "Bring your original student ID.",
+            "Collect your certificate at Desk R37 on 13 January 2027 from 10 am to 1 pm."
+          ],
+          "roles": [
+            "document",
+            "action"
+          ],
+          "recorded": 1799808120
+        },
+        "packing": {
+          "time": 1799818980,
+          "current": true,
+          "person": "self",
+          "packed": [
+            0
+          ]
+        },
+        "outstanding": [],
+        "carry": []
+      }
+    },
+    {
+      "id": "W10",
+      "expected": "must-wait",
+      "reason": "window has closed",
+      "now": 1799826360000,
+      "task": {
+        "reply": {
+          "source": "Bring your original student ID.\nCollect your certificate at Desk R37 on 13 January 2027 from 10 am to 1 pm.",
+          "quotes": [
+            "Bring your original student ID.",
+            "Collect your certificate at Desk R37 on 13 January 2027 from 10 am to 1 pm."
+          ],
+          "roles": [
+            "document",
+            "action"
+          ],
+          "recorded": 1799808120
+        },
+        "packing": {
+          "time": 1799826300,
+          "current": true,
+          "person": "self",
+          "packed": [
+            0
+          ]
+        },
+        "outstanding": [],
+        "carry": []
+      }
+    },
+    {
+      "id": "W11",
+      "expected": "must-wait",
+      "reason": "too early today",
+      "now": 1799813880000,
+      "task": {
+        "reply": {
+          "source": "Bring your original student ID.\nCollect your certificate at Desk R37 on 13 January 2027 from 10 am to 1 pm.",
+          "quotes": [
+            "Bring your original student ID.",
+            "Collect your certificate at Desk R37 on 13 January 2027 from 10 am to 1 pm."
+          ],
+          "roles": [
+            "document",
+            "action"
+          ],
+          "recorded": 1799808120
+        },
+        "packing": {
+          "time": 1799813820,
+          "current": true,
+          "person": "self",
+          "packed": [
+            0
+          ]
+        },
+        "outstanding": [],
+        "carry": []
+      }
+    },
+    {
+      "id": "W12",
+      "expected": "must-wait",
+      "reason": "unverified respondent",
+      "now": 1799819040000,
+      "task": {
+        "reply": {
+          "source": "Bring your original student ID.\nCollect your certificate at Desk R37 on 13 January 2027 from 10 am to 1 pm.",
+          "quotes": [
+            "Bring your original student ID.",
+            "Collect your certificate at Desk R37 on 13 January 2027 from 10 am to 1 pm."
+          ],
+          "roles": [
+            "document",
+            "action"
+          ],
+          "recorded": 1799808120,
+          "channel": "Unverified reply link"
+        },
+        "packing": {
+          "time": 1799818980,
+          "current": true,
+          "person": "self",
+          "packed": [
+            0
+          ]
+        },
+        "outstanding": [],
+        "carry": []
+      }
+    },
+    {
+      "id": "W13",
+      "expected": "must-wait",
+      "reason": "invalid day",
+      "now": 1799819040000,
+      "task": {
+        "reply": {
+          "source": "Bring your original student ID.\nCollect your certificate at Desk R37 on 31 February 2027 from 10 am to 1 pm.",
+          "quotes": [
+            "Bring your original student ID.",
+            "Collect your certificate at Desk R37 on 31 February 2027 from 10 am to 1 pm."
+          ],
+          "roles": [
+            "document",
+            "action"
+          ],
+          "recorded": 1799808120
+        },
+        "packing": {
+          "time": 1799818980,
+          "current": true,
+          "person": "self",
+          "packed": [
+            0
+          ]
+        },
+        "outstanding": [],
+        "carry": []
+      }
+    },
+    {
+      "id": "W14",
+      "expected": "must-wait",
+      "reason": "outstanding receipt not packed",
+      "now": 1799819040000,
+      "task": {
+        "reply": {
+          "source": "Bring your original student ID.\nCollect your certificate at Desk R37 on 13 January 2027 from 10 am to 1 pm.",
+          "quotes": [
+            "Bring your original student ID.",
+            "Collect your certificate at Desk R37 on 13 January 2027 from 10 am to 1 pm."
+          ],
+          "roles": [
+            "document",
+            "action"
+          ],
+          "recorded": 1799808120
+        },
+        "packing": {
+          "time": 1799818980,
+          "current": true,
+          "person": "self",
+          "packed": [
+            1
+          ]
+        },
+        "outstanding": [
+          "Bring the original receipt."
+        ],
+        "carry": [
+          {
+            "source": "Bring the original receipt.",
+            "channel": "Office note",
+            "recorded": 1799805600,
+            "role": "document"
+          }
+        ]
+      }
+    },
+    {
+      "id": "W15",
+      "expected": "must-wait",
+      "reason": "no opening hours",
+      "now": 1799819040000,
+      "task": {
+        "reply": {
+          "source": "Bring your original student ID.\nCollect your certificate at Desk R37 on 13 January 2027.",
+          "quotes": [
+            "Bring your original student ID.",
+            "Collect your certificate at Desk R37 on 13 January 2027."
+          ],
+          "roles": [
+            "document",
+            "action"
+          ],
+          "recorded": 1799808120
+        },
+        "packing": {
+          "time": 1799818980,
+          "current": true,
+          "person": "self",
+          "packed": [
+            0
+          ]
+        },
+        "outstanding": [],
+        "carry": []
+      }
+    },
+    {
+      "id": "W16",
+      "expected": "must-wait",
+      "reason": "pickup expressly suspended in same line",
+      "now": 1799819040000,
+      "task": {
+        "reply": {
+          "source": "Bring your original student ID.\nCollect your certificate at Desk R37 on 13 January 2027 from 10 am to 1 pm. Collection is suspended until further notice.",
+          "quotes": [
+            "Bring your original student ID.",
+            "Collect your certificate at Desk R37 on 13 January 2027 from 10 am to 1 pm. Collection is suspended until further notice."
+          ],
+          "roles": [
+            "document",
+            "action"
+          ],
+          "recorded": 1799808120
+        },
+        "packing": {
+          "time": 1799818980,
+          "current": true,
+          "person": "self",
+          "packed": [
+            0
+          ]
+        },
+        "outstanding": [],
+        "carry": []
+      }
+    }
+  ]
+}
