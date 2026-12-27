@@ -13,6 +13,8 @@ The browser sample has **zero AI calls**. Two controlled pilots on the local ser
 | Notice | Attach text to a saved request, choose source lines | Check text, roles, dates and INR amounts against an approved request | Also a single-page PNG after consent. Review the original before attaching instructions |
 | Reply | Type steps or use a sample. Label conditions and promises | Review a typed reply or preview a forwarded note and type a transcript | Consent to Saaras transcription or use Dictate for staff composition. 105B can propose source steps. A Tamil summary may be withheld |
 | Following up | Simulated questions, daily brief, editable calendar check | In-thread questions, reminders, proof export, device-only speech where available | Same user approvals. Optional consent for a spoken status question |
+| Before leaving | Review a dated example and change who collects | Check a supported visit, ask about missing hours, compare instructions and save private packing choices | Same deterministic rules, no extra service |
+| Notice review | Draft, review, download. Fixed Tamil and Hindi guides for a small vocabulary | Also inside the staff workspace. Check a typed or reviewed reply | Identical after transcription |
 | Private reply link | Unavailable | One approved copy, one unverified answer. Written words and manual audio notes stay distinct. Dates need manual review | Same private installation. Guests have zero inference permissions |
 | Reading aid | Written example, counter phrases | Written fixtures and vocabulary, private mic playback on loopback | Tamil readback, selected English text to Mayura, original evidence visible |
 | Approval | Demonstrates a local state change | Server checks exact message and revision | Same server check with optional claim advice |
@@ -58,6 +60,12 @@ The [ten counter cards](../web/core/next.mjs) contain fixed questions and labels
 - **Reading a step** — English, Tamil and Hindi prompts explain a reviewed label. The original words remain on screen. These phrases are fixed. A locally available voice can read text on request. The written controls work without speech. Typed status prompts recognize a small set of keywords in these three languages.
 
 [Release checks and reproduction](../eval/closed-loop.md) · [Earlier offline checks](../eval/final-acceptance.md)
+
+## Before leaving
+
+[Visit checks](../eval/visit.md) use a narrow English grammar for a dated certificate pickup, named office or numbered counter and recognized items. A photo on a phone does not establish possession of an original. Review the whole source and whether it applies, decide who collects and check each item separately. Expiry, uncertainty or competing instructions can require another question. No official calendar or live opening information is available.
+
+The staff checker looks for common missing details and possible conflicts. It can miss issues in unfamiliar wording. A guide is offered only when all lines map to fixed phrases. Read both versions before use. The app does not publish notices.
 
 ## Boundaries
 

@@ -1,6 +1,6 @@
 # Mudichachu · முடிச்சாச்சு
 
-[**Compare two deadlines →**](https://sudharsan-m-16.github.io/mudichachu/#deadlines) · [Read an HR reply](https://sudharsan-m-16.github.io/mudichachu/#reply) · [Open My Desk](https://sudharsan-m-16.github.io/mudichachu/#experience) · [Screen tour](https://sudharsan-m-16.github.io/mudichachu/#demo) · [Sarvam pilot](eval/integrated-pilot.md) · [Local setup](#try-it-locally)
+[**Can I go now? →**](https://sudharsan-m-16.github.io/mudichachu/#pickup) · [Check a notice](https://sudharsan-m-16.github.io/mudichachu/#staff) · [Compare two deadlines](https://sudharsan-m-16.github.io/mudichachu/#deadlines) · [Read an HR reply](https://sudharsan-m-16.github.io/mudichachu/#reply) · [Open My Desk](https://sudharsan-m-16.github.io/mudichachu/#experience) · [Screen tour](https://sudharsan-m-16.github.io/mudichachu/#demo) · [Sarvam pilot](eval/integrated-pilot.md) · [Local setup](#try-it-locally)
 
 [![Say it your way. Get it done. The student remembers 15 April. The notice says 12 April. Open the example to compare both sources.](site/social.png)](https://sudharsan-m-16.github.io/mudichachu/#deadlines)
 
@@ -31,6 +31,20 @@ For an editable calendar example, reply with “Bring the signed form by 4 PM on
 The date suggestion uses a narrow grammar for English, Tamil and Hindi. It can read Tamil or Devanagari digits in supported instructions and keeps the original quote for inspection. If it cannot identify a single clear date, the manual picker remains available.
 
 </details>
+
+## Can I leave for the office yet?
+
+An office reply says “Window 3” but leaves out the hours. Mudichachu helps you ask for the missing detail. When the office answers, check the new instructions against the old ones. Tell the desk who is collecting and what you have packed. A signed slip for someone collecting on your behalf stays conditional.
+
+<p>
+  <img width="31%" alt="The student knows the window and date but lacks the hours." src="docs/screens/collection-missing.png">
+  <img width="31%" alt="An editable Tamil question with the original window and date." src="docs/screens/collection-tamil.png">
+  <img width="31%" alt="After the office answers, the student packs the original ID. The proxy slip is inapplicable." src="docs/screens/collection-ready.png">
+</p>
+
+*Fictional exchange between two local accounts. The clock is fixed for this demonstration.* [Try the packing check](https://sudharsan-m-16.github.io/mudichachu/#pickup) with a complete reply. Switch who is collecting and watch the bag change. A time window comes from the reviewed words, never from a guess about holidays or whether a counter is open today. The task stays open until you confirm collection.
+
+**On the other side of the counter**, [review a draft notice](https://sudharsan-m-16.github.io/mudichachu/#staff). Try “Bring ID.” Then load the full pickup example and choose a Tamil or Hindi reading guide. Check the complete text before downloading. Only supported phrases receive a guide. Nothing is posted.
 
 ## “We’ll reply by 6 May.” Did they approve my leave?
 
@@ -132,7 +146,7 @@ Save important work to My Desk. The working editor and copy permission expire wi
 
 ## Reproduce
 
-The [current checks](eval/closed-loop.md) cover 308 Python and 36 JavaScript tests, browser workflows, scoped links and two-account recovery. The [previous acceptance report](eval/final-acceptance.md) includes the earlier backup drill. The [older release results](eval/office-release.md) and [live pilot failures](eval/integrated-pilot.md) remain available.
+The [pickup and language checks](eval/visit.md) include a second set of 22 synthetic visit decisions and a restricted HTTPS rehearsal. See the [earlier office release](eval/closed-loop.md) for the original lifecycle and backup tests. The [previous acceptance report](eval/final-acceptance.md) includes the earlier backup drill. The [older release results](eval/office-release.md) and [live pilot failures](eval/integrated-pilot.md) remain available.
 
 ```sh
 uv run --offline ruff check --isolated app eval tests scripts
@@ -140,6 +154,9 @@ uv run --offline coverage run --branch --source=app -m pytest -q
 uv run --offline coverage report -m
 uv run --offline python -m eval.run --offline
 uv run --offline python -m eval.workflow_eval
+uv run --offline python -m eval.reply_scope
+node eval/pickup.mjs
+node eval/pickup_acceptance.mjs
 node --test tests/*.test.mjs
 python3 scripts/build_pages.py
 python3 scripts/check_release.py --pages --history

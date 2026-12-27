@@ -1,5 +1,12 @@
 # Acceptance ledger
 
+## Before going to the office · 27 December 2026
+
+[Measurements, retained failures and scripts](../eval/visit.md) · [Device and participant work](FIELD-TRIAL.md)
+
+Checked a missing-hours question, two separate accounts, an office revision, conditional packing, expiry, and actual requester completion in isolated browser profiles. The one-reply guest route also ran over pinned loopback HTTPS with no provider. Tested sample pickup and staff handouts down to 320 CSS pixels. These are scripted results. No new human or live-service evidence.
+
+
 ## Requests, replies and commitments · 26 December 2026
 
 [Reproduce the release](../eval/closed-loop.md) · [Staff comparison](../eval/staff-reply.md) · [Capability matrix](CAPABILITIES.md) · [Try a reply](https://sudharsan-m-16.github.io/mudichachu/#reply)

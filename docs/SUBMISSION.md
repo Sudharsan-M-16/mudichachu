@@ -8,6 +8,12 @@
 
 A student can explain exactly what they need in Tanglish and still hesitate over one English email. Then a circular conflicts with their memory. When the office finally replies, they may still need a signature and an original ID. The hardest part is keeping the whole request straight.
 
+## A quick first impression
+
+[Can I go now?](https://sudharsan-m-16.github.io/mudichachu/#pickup) Review the three lines and confirm them. Open **Check pickup**, choose yourself, check your original ID and confirm the source. Switch to collecting for someone else. The signed slip now matters. Check the window in India time. Outside the example hours, expect a wait. Use [the staff view](https://sudharsan-m-16.github.io/mudichachu/#staff) to find what a short notice leaves out.
+
+The public example is fictional and keyless. In the [local two-account walkthrough](../eval/visit.md) the student also asks about missing hours, and an office operator revises the answer. Only the student confirms collection.
+
 ## What to show in 90 seconds
 
 | Time | Action | What the viewer can check |

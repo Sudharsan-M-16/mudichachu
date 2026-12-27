@@ -75,6 +75,10 @@ The [translation adapter](../app/translation.py) separates protected lines and u
 
 The personal offline microphone check uses the local audio stream and releases it on stop, cancellation or late permission. It has no transcription action. The separate live upload flow needs user consent and an available operation allowance.
 
+The [pickup evaluator](../web/core/pickup.mjs) recomputes a view from retained sources and unresolved steps. It rejects incomplete source coverage, conflicting slots, untrusted replies and unsupported context. A person explicitly checks applicability, proxy status and packed items. Saved choices belong to the requester. A clock tick, tab change or desk revision can invalidate the displayed result. Neither packing nor crossing a time boundary updates the office decision. A follow-up returns to preview and approval.
+
+The [staff checker](../web/core/staff-check.mjs) uses the same slot parser. It treats prose as text, flags likely gaps and supports an all-lines-or-original reading guide. Edits invalidate export approval. This browser aid cannot authorize delivery. The server independently enforces permissions, revisions and input restrictions for staff replies. Guest views expire against the session lifetime returned by the server. Revocation takes effect at the server on the next access, with no remote erasure of copies already seen.
+
 ## Continuing a request
 
 - **Who does what.** The [shared thread UI](../web/core/thread-ui.mjs) proposes labels for short quoted steps. The requester can correct each role. An estimate and a conditional instruction carry different meanings from a commitment. A later reply retains earlier open work. A requester can explicitly supersede a step, ask the assigned office a question, or confirm completion after handling all outstanding items. An internal staff resolution records a report, with no authority to attest pickup.

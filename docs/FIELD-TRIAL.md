@@ -65,6 +65,12 @@ After recording the main task, open [the HR reply](https://sudharsan-m-16.github
 
 On a test installation with issued accounts, use invented text or a consenting participant’s own short local preview. Decline microphone permission on one attempt, type the text and continue. Ask a clarification without closing the first obligation. Never record real voices for publication or send participant data to a provider as part of this study.
 
+## A trip someone might avoid
+
+With separate consent, give three students this fictional scenario one at a time. “You need your certificate for an internship. The office says Window 3 on Thursday, but you don't know when. You have a photocopy. Decide what to do next.” Use the two-account rehearsal in the [runbook](RUNBOOK.md) as a facilitator reference. Avoid coaching. Let the student ask a question. Give the office the full dated answer with the original ID, hours and conditional signed slip. Ask the student what changes if a friend collects.
+
+Record whether they would leave too soon, retain the original requirement, distinguish self from proxy, identify the right hours and wait to confirm collection. Time first useful action and completion. Count hints, corrections and abandonments. With a consenting staff member, try a short notice, then the checker. Record the exact gap they would change and any unhelpful warning. Never collect names, real requests, keys or audio. Separate results from rehearsals.
+
 ## Separate live retest
 
 The previous grant is closed. Natural transcription, spoken correction and new Bulbul audio require fresh, bounded authorization. In a future approved test, preview and explicitly share only the fictional clip. Compare both transcript dates, their roles and the draft. If a second clip is approved, say “Change only the internship deadline to April twelfth.” Confirm that the preview retains the established year and request date. Try a typed repair if recognition fails. Listen to the Tamil readback and confirm that an edit disables the earlier audio and approval. Do not send mail. A phone test of Pages exercises only the offline sample.

@@ -57,6 +57,17 @@ do
 done
 ```
 
+## Restricted HTTPS rehearsal
+
+Use a disposable checkout with OpenSSL, Playwright CLI and a Chromium executable. Replace the last argument with its absolute path. Run each scenario separately.
+
+```sh
+uv run --offline python -m scripts.browser_accounts --https --scenario pickup --chromium /path/to/chrome
+uv run --offline python -m scripts.browser_accounts --https --scenario link --chromium /path/to/chrome
+```
+
+The harness issues temporary accounts and pins an ephemeral test certificate in an isolated browser. The test hostname resolves only in that browser to a loopback listener. It gives no other device access and does not modify system trust. Keep real records and API keys out of this exercise. See [release checks](../eval/visit.md) for the remaining physical and hosting gates.
+
 ## Storage and recovery
 
 - Working sessions last 30 minutes or until a restart. Save to My Desk before leaving. Saved desks expire 30 days after the last desk write. Cleanup is opportunistic on desk operations. Account rows and operator-managed backups have separate lifetimes. In a personal workspace, losing the browser cookie loses the normal access path.
