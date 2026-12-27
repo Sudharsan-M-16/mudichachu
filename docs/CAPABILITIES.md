@@ -20,6 +20,7 @@ The browser sample has **zero AI calls**. Two controlled pilots on the local ser
 | Private reply link | Unavailable | One approved copy, one unverified answer. Written words and manual audio notes stay distinct. Dates need manual review | Same private installation. Guests have zero inference permissions |
 | Reading aid | Written example, counter phrases | Written fixtures and vocabulary, private mic playback on loopback | Tamil readback, selected English text to Mayura, original evidence visible |
 | Approval | Demonstrates a local state change | Server checks exact message and revision | Same server check with optional claim advice |
+| [Pickup update](PICKUP-UPDATES.md) | Silent bulletin or personal transcript, local video preview, compare and repack | Staff share checked English and optional reviewed Tamil text with the student | Content Studio upload, preset Tamil dub and SRT review exercised with mock HTTP only |
 | Office | One visitor simulates both roles | Personal simulation or operator-issued student and staff identities | Signed-in ticket loop tested locally |
 | Storage | Per-browser sample history | SQLite for saved tasks, memory for current editor | Same as local offline |
 
@@ -75,5 +76,5 @@ The staff checker looks for common missing details and possible conflicts. It ca
 ## Boundaries
 
 - Token Factory has one measured responsibility, locating original text by meaning. The [model catalog](https://docs.sarvam.ai/api/getting-started/models) is a planning reference. A listed service alone does not establish a working integration.
-- Dictate is limited to composing outgoing staff replies. Incoming audio uses Saaras or manual transcription. A raw transcript can itself be mistaken. Voice Agents, calls, Cowork, connectors and external workflow engines would require a new trust boundary and a demonstrated need beyond the internal queue. Content Studio and voice cloning have no job in completing a request. No credits are claimed for those products.
+- Dictate is limited to composing outgoing staff replies. Incoming audio uses Saaras or manual transcription. A raw transcript can itself be mistaken. Voice Agents, calls, Cowork, connectors and external workflow engines would require a new trust boundary and a demonstrated need beyond the internal queue. The separate Content Studio pilot uses a preset voice for a reviewed change of counter. No live use or credit is claimed for it. Voice cloning is excluded.
 - See [pilot controls](PILOT.md) for dispatch requirements and [Document AI retention](https://docs.sarvam.ai/doc-ai/resources/data-retention) for the provider's default 45-day document and result retention. Use fictional or properly redacted data.

@@ -1,5 +1,20 @@
 # Acceptance ledger
 
+## Changed pickup counter · 27 December UTC
+
+[Reproduction and boundaries](PICKUP-UPDATES.md) · [Browser example](../tests/browser-update.js) · [Two accounts](../tests/browser-announcement.js) · [Dubbing contract](../tests/test_dubbing.py)
+
+The previous release rejected the new action. Three initial browser-state cases and eight Python cases failed before support. A later search case exposed missing update evidence. A first isolated office test timed out after sharing because the only receipt was inside a collapsed history. Staff now see the exact update on the selected ticket.
+
+- Chromium at 320, 390 and 1,440 px saved a fictional Window 3 checklist, reviewed a silent bulletin, blocked the old check across reload, selected Window 5 and required a fresh bag check. Axe found no violations in four sampled states per size. Inspection also caught and corrected a split Close button.
+- Two isolated local HTTPS profiles used typed words. An incorrect Tamil number was withheld. The office shared the English correction. The student reviewed both sources, confirmed the change, repacked and confirmed actual completion. Separate API tests cover stale writes, another office, restart, incorrect source and checked boxes.
+- A disposable loopback run sent a five-second synthetic MP4 through the real staff upload form, checked the local digest, played a mock MP4 response and compared a supplied Tamil subtitle. The mock used a tone, with zero speech inference or human evaluation. A sixth multipart field was rejected at parsing with HTTP 400, earlier than the original assertion expected. Fourteen offline transport cases include changed cloning settings, stale and cross-job exports, partial failure and revoked requests.
+- Local regression at this checkpoint passed 354 Python and 83 JavaScript tests. A Starlette test-client deprecation warning remains. The earlier frozen 22-case readiness evaluation remained at 22/22 with no false ready results. Those 22 cases do not test the new grammar. Real translation, mobile playback, human comprehension and external backend access remain open.
+
+## Public frontend verification
+
+Revision `8727a853d93bdd138b73a586eb069a15e2a134db` passed [CI](https://github.com/Sudharsan-M-16/mudichachu/actions/runs/52161381349) and [Pages](https://github.com/Sudharsan-M-16/mudichachu/actions/runs/52161381358). All 66 public assets matched locally built bytes. Fourteen signed-out scripts covered desktop and mobile, keyboard and first use, personal playback, the tour, custom approval, simulated office, conflicts, reminders, pickup, return reasons, practice, combined visits and performance. This evidence is specific to that revision.
+
 ## Direct desk and voice · 27 December UTC
 
 A fresh visitor should see a task field, voice, save and a complete working example before scrolling. The earlier certificate slip was 103 px wide and 2,330 px tall in a 1,871 × 782 viewport. The old first field began at y = 1,498 on a 390 px phone. The [new regression](../tests/browser-first-use.js) checks all four controls and the ticket at nine sizes from 320 to 1,871 px, actual playback progress, navigation, save and reload. The ticket now has a dedicated grid track independent of the staff tool. The tour still uses six local screens. It reports elapsed time immediately.

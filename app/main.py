@@ -14,7 +14,15 @@ from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
 
 from . import accounts as identity
-from . import desk_audio, extensions, fixtures, notice_steps, reply_links, tasks
+from . import (
+    desk_audio,
+    dubbing,
+    extensions,
+    fixtures,
+    notice_steps,
+    reply_links,
+    tasks,
+)
 from .composition import basic, suggestion
 from .domain import (
     Draft,
@@ -632,10 +640,13 @@ def create(
     task_path=".local/tasks.sqlite3",
     clock=time.monotonic,
     accounts=False,
+    dub_provider=None,
 ):
     origin = local_origin()
     provider = provider or fixtures.Offline()
     public = origin.startswith("https://")
+    if dub_provider is not None and (public or not accounts or provider.live):
+        raise ValueError("Dubbing requires an isolated loopback office pilot")
     if public and provider.live:
         raise ValueError("Hosted demo requires offline sample mode")
     # The search pilot has a separate, narrow grant. Keep every other
@@ -765,6 +776,7 @@ def create(
             upload_path = request.url.path in (
                 "/api/hear",
                 "/api/desk/voice",
+                "/api/office/dub",
                 "/api/notice/analyze",
             )
             max_bytes = (
@@ -878,6 +890,8 @@ def create(
             result["accounts"] = True
             result["session_seconds"] = max(0, int(visitor.expires - clock()))
             result["account"] = visitor.account.public() if visitor.account else None
+            if visitor.account and visitor.account.role == "staff" and dub_provider and dub_provider.enabled():
+                result["pickup_dub"] = True
             if visitor.account and visitor.account.role == "staff" and provider.live:
                 result["dictate"] = getattr(provider, "enabled", lambda _k: False)(
                     "dictate"
@@ -905,6 +919,8 @@ def create(
 
     if accounts:
         identity.register(app, task_path, visitors, cookie, public)
+        if dub_provider:
+            dubbing.register(app, dub_provider, task_path)
         reply_links.register(app, task_path)
     extensions.register(
         app, provider, public=public and not accounts, facts_fn=facts, accounts=accounts,

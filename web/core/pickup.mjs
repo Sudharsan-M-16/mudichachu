@@ -2,6 +2,8 @@
 // Recognize complete instructions, never a date embedded in unrelated prose.
 import {earlierSource,unverified} from './next.mjs'
 
+import {compareMove,currentStep,pendingMove} from './changes.mjs'
+
 const months='January February March April May June July August September October November December'.split(' ')
 const placePattern=/^(?:(?:window|counter|desk|room) [a-z]?\d{1,4}[a-z]?|(?:academic|administration|college|registrar’s|registrar's|accounts|exam) office)$/i
 const slot=/^(?:please )?(?:collect|pick up) (?:your |the )?(?:bonafide |bonafide student )?certificate (?:at|from) (?:the )?(.{1,40}?) on (\d{1,2} [a-z]+ 20\d\d|20\d\d-\d\d-\d\d)(?: from (\d{1,2}(?::\d\d)? ?[ap]m) to (\d{1,2}(?::\d\d)? ?[ap]m)(?: IST)?)?\.?$/i
@@ -71,7 +73,7 @@ export function pickupSources(t){
     const notice=t.notices?.find(n=>n.source===source?.source&&n.channel===source?.channel)
     const ticket=source?.ticket_version&&t.ticket
     const from=source?.channel||(ticket?(ticket.unit?'Assigned office':'Office simulation'):'Reviewed reply')
-    return {index,line,role:role||source?.role,source:source?.source,from,
+    return {index,line,effective:currentStep(t,line,source),role:role||source?.role,source:source?.source,from,
       conflict:!!source?.conflict,guest:unverified(source),
       recorded:notice?.time||source?.recorded||ticket?.events?.[source.ticket_version-1]?.time}
   })
@@ -114,7 +116,7 @@ export function pickup(t,now=Date.now(),bag=packingFor(t,now)){
   let unknown=!completeSources(rows)
   for(const row of rows){
     const doc=requirement.exec(row.line)
-    const window=parseWindow(row.line)
+    const window=parseWindow(row.effective)
     if(doc){
       const conditional=!!(doc[1]||doc[5])
       if(doc[1]&&doc[5] || row.role&&row.role!==(conditional?'condition':'document'))unknown=true
@@ -134,6 +136,14 @@ export function pickup(t,now=Date.now(),bag=packingFor(t,now)){
   const full='Could you confirm the pickup date, collection hours, counter and which documents I should bring?'
   if(t.external?.pending||t.ticket?.pending)return result('pending','New reply','Review the reply before leaving.')
   const withoutSlot=()=>{for(const key of ['place','day','date','start','end','hours','slotSource'])delete view[key]}
+  const update=pendingMove(t)
+  if(update){
+    withoutSlot()
+    const {from,to}=compareMove(t,update)
+    const action=to?`Check the change from ${from} to ${to}.`:'Confirm whether the announcement applies to your visit.'
+    const question=to?`Could you confirm the change from ${from} to ${to} and whether the original date and hours still apply?`:full
+    return result('conflict','Not ready · check the update',action,question,'conflict')
+  }
   if(rows.some(x=>x.conflict)){
     withoutSlot()
     return result('conflict','Check the notice','Compare the notice with your approved request.',full)
@@ -147,8 +157,14 @@ export function pickup(t,now=Date.now(),bag=packingFor(t,now)){
       'I have different collection instructions. Which date, hours and counter should I use?',clashes?'documents':'conflict')
   }
   if(['seen','received'].includes(t.ticket?.status))return result('pending','Waiting for the office','Check for an updated reply.')
-  if(t.ticket&&(t.reply?.ticket_version!==t.ticket.version||t.ticket.events?.at(-1)?.text!==t.reply?.source))
-    return result('verify','Check the source','These details do not match the latest office response.',full)
+  if(t.ticket){
+    // A pickup update has its own decision. All other revisions still invalidate an old reply.
+    const history=t.ticket.events||[]
+    let newer=0
+    while(history.at(-1-newer)?.status==='pickup update')newer++
+    if(t.reply?.ticket_version!==t.ticket.version-newer||history.at(-1-newer)?.text!==t.reply?.source)
+      return result('verify','Check the source','These details do not match the latest office response.',full)
+  }
   if((t.ticket&&t.ticket.status!=='resolved')||t.stage!=='Action required'||['unclear','rejected'].includes(t.reply?.kind)||
     t.context?.clarify||t.context?.depends_on||unknown){
     return result('unknown','Check with the office','A condition or instruction still needs clarification.',full)

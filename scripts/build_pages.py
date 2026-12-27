@@ -39,6 +39,8 @@ ASSETS = [
     ("web/core/visits.mjs", "core/visits.mjs"),
     ("web/core/counter-turns.mjs", "core/counter-turns.mjs"),
     ("web/core/pickup.mjs", "core/pickup.mjs"),
+    ("web/core/changes.mjs", "core/changes.mjs"),
+    ("web/core/announcement-ui.mjs", "core/announcement-ui.mjs"),
     ("web/core/pickup-ui.mjs", "core/pickup-ui.mjs"),
     ("web/core/model.mjs", "core/model.mjs"),
     ("web/core/runtime.mjs", "core/runtime.mjs"),

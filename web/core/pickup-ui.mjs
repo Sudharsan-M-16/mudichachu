@@ -61,6 +61,11 @@ function evidence(parent,t,view){
     el(details,'small',origin+day)
     el(details,'blockquote',row.source||row.line,{dir:'auto'})
   }
+  for(const update of t.changes||[]){
+    el(details,'small',update.origin+' · '+update.state)
+    el(details,'blockquote',update.text,{lang:'en'})
+    if(update.caption)el(details,'blockquote',update.caption,{lang:'ta'})
+  }
   if(t.body){
     el(details,'small','Your approved request')
     el(details,'blockquote',t.body,{dir:'auto'})
@@ -127,13 +132,14 @@ export function pickupCard(parent,t,save,showQuestion,canAsk){
     }
     const fields=el(dialog,'div')
     let person
-    if(view.conditional){
+    const hold=t.changes?.some(c=>c.state==='pending')
+    if(!hold&&view.conditional){
       person=el(el(fields,'label','Who are you collecting for?'),'select')
       for(const [value,text] of [['unknown','Choose who'],['self','Myself'],['proxy','Someone else']])el(person,'option',text,{value})
       person.value=fresh.person
     }
-    if(view.docs.length)el(fields,'h3','In my bag')
-    const checks=view.docs.map(doc=>{
+    if(!hold&&view.docs.length)el(fields,'h3','In my bag')
+    const checks=(hold?[]:view.docs).map(doc=>{
       const input=box(fields,doc.name,fresh.packed.includes(doc.index))
       if(doc.conditional)el(input.parentElement.lastElementChild,'small','Only for someone else')
       return {input,doc}
@@ -144,7 +150,7 @@ export function pickupCard(parent,t,save,showQuestion,canAsk){
       packed:checks.filter(({input})=>input.checked&&!input.disabled).map(({doc})=>doc.index),
       current:current?.checked||false,person:person?.value||'unknown',
     })
-    const info=el(dialog,'small','Private packing notes reset each day. Checking your bag leaves your task open.')
+    const info=el(dialog,'small',hold?'Compare the update on your task before checking your bag.':'Private packing notes reset each day. Checking your bag leaves your task open.')
     const day=pickupDay()
     let saved=false,waiting=false,focusTrigger=true,changed=false,verifiedAt=0
     const warning=el(dialog,'p','',{role:'alert'})

@@ -10,6 +10,8 @@ A student can explain exactly what they need in Tanglish and still hesitate over
 
 ## A quick first impression
 
+**Try the change of counter.** A student has packed for Window 3. An office bulletin says Window 5. [Open the sample](https://sudharsan-m-16.github.io/mudichachu/#pickup), choose **Check what to bring** and save the reviewed lines. Choose **Check an office video → Play sample bulletin**. Review the English transcript, compare it and see why the old plan is on hold. Confirm which instruction applies and recheck the bag. The sample is silent and fictional. [The local version](PICKUP-UPDATES.md) also supports a real staff account and reviewed captions. The optional Sarvam dub transport has mock evidence only.
+
 [Can I go now?](https://sudharsan-m-16.github.io/mudichachu/#pickup) Choose **Check what to bring**, review the three lines and confirm them. Open **Check pickup**, choose yourself, check your original ID and confirm the source. Switch to collecting for someone else. The signed slip now matters. Check the window in India time. Outside the example hours, expect a wait. Use [the staff view](https://sudharsan-m-16.github.io/mudichachu/#staff) to find what a short notice leaves out.
 
 The public example is fictional and keyless. In the [local two-account walkthrough](../eval/visit.md) the student also asks about missing hours, and an office operator revises the answer. Only the student confirms collection.

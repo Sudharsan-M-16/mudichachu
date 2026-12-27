@@ -1,0 +1,375 @@
+"""Opt-in, single-clip Content Studio pilot. No default live mode or user URLs."""
+
+import asyncio
+import fcntl
+import hashlib
+import json
+import math
+import os
+import re
+import sqlite3
+import subprocess
+import time
+from asyncio import sleep as pause
+from base64 import b64encode
+from pathlib import Path
+
+import httpx
+from fastapi import Request
+from fastapi.responses import JSONResponse
+
+from . import accounts, provider, tasks
+from .domain import require
+from .visitors import require_current
+
+ROOT = "https://api.sarvam.ai/dubbing"
+LIMITS = {
+    "create": 1,
+    "upload": 1,
+    "start": 1,
+    "status": 4,
+    "exports": 2,
+    "video": 1,
+    "srt": 1,
+}
+MAX_SOURCE = 1_000_000
+CONFIG = {
+    "src_lang": "en-IN",
+    "target_langs": ["ta-IN"],
+    "num_speakers": 1,
+    "voice_cloning": False,
+    "voice_id": "ishita",
+    "editor_flow": False,
+    "export_options": ["video", "srt"],
+    "disable_watermark": False,
+}
+
+
+def probe(data):
+    """Only the operator's local, reviewed MP4 is probed. No HTTP uploads run ffprobe."""
+    require(32 <= len(data) <= MAX_SOURCE and data[4:8] == b"ftyp")
+    result = subprocess.run(
+        [
+            "ffprobe",
+            "-v",
+            "error",
+            "-protocol_whitelist",
+            "pipe",
+            "-f",
+            "mov",
+            "-i",
+            "pipe:0",
+            "-show_entries",
+            "stream=codec_type,duration:format=duration",
+            "-of",
+            "json",
+        ],
+        input=data,
+        capture_output=True,
+        timeout=6,
+        check=True,
+    )
+    info = provider.strict(result.stdout)
+    streams = info["streams"]
+    require(sorted(s["codec_type"] for s in streams) == ["audio", "video"])
+    lengths = [float(s["duration"]) for s in [info["format"], *streams]]
+    require(all(math.isfinite(d) and 1 <= d <= 8 for d in lengths))
+    return max(lengths)
+
+
+def binding(handle, target, version, text, data):
+    header = json.dumps([handle, target, version, text], ensure_ascii=False).encode()
+    return hashlib.sha256(header + b"\0" + data).hexdigest()
+
+
+def authorized(path):
+    require(
+        os.getenv("MUDICHACHU_DUB_GRANT") == "one-pickup-ta"
+        and os.getenv("GRANT_CONFIRMED") == "yes"
+        and os.getenv("MUDICHACHU_MODE") == "offline"
+        and os.getenv("MUDICHACHU_PILOT") == "1"
+    )
+    base = provider.strict(path.read_bytes())
+    require(
+        base.keys() == set(provider.CAPS) | {"blocked"} and base["blocked"] is False
+    )
+    require(
+        all(
+            type(base[k]) is int and 0 <= base[k] <= limit
+            for k, limit in provider.CAPS.items()
+        )
+    )
+
+
+def approve(path, handle, target, version, text, data):
+    """Explicit local operator step after approval. Refuse existing or partial ledgers."""
+    authorized(path)
+    require(0 < len(text) <= 480 and not tasks.RESTRICTED_REPLY.search(text))
+    seconds = probe(data)
+    entry = {
+        "binding": binding(handle, target, version, text, data),
+        "duration": seconds,
+        "expires": int(time.time()) + 900,
+        "attempts": dict.fromkeys(LIMITS, 0),
+    }
+    with path.with_suffix(".dubbing.json").open("x") as f:
+        os.fchmod(f.fileno(), 0o600)
+        json.dump(entry, f)
+        f.flush()
+        os.fsync(f.fileno())
+
+
+def signed(url, path):
+    # Accept only the documented host, exact job, target and export. No
+    # redirects, userinfo, fragments, arbitrary storage hosts or signed URL logs.
+    prefix = ROOT + path + "?"
+    require(isinstance(url, str) and url.startswith(prefix) and 0 < len(url) <= 4096)
+    require(re.fullmatch(r"[-A-Za-z0-9_.~%=&+:,/]+", url[len(prefix) :]))
+    parsed = httpx.URL(url)
+    require(len(parsed.params.get_list("sig")) == 1 and parsed.params["sig"])
+    return parsed
+
+
+def captions(data):
+    srt = data.decode("utf-8-sig").strip().replace("\r\n", "\n")
+    lines = []
+    for i, cue in enumerate(re.split(r"\n{2,}", srt), start=1):
+        index, times, text = cue.split("\n", 2)
+        require(index == str(i) and i <= 25)
+        require(re.fullmatch(r"00:00:[0-5]\d,\d{3} --> 00:00:[0-5]\d,\d{3}", times))
+        require(
+            times[:12] < times[-12:] and text.strip() and not re.search("[<>]", text)
+        )
+        lines.append(text.strip())
+    result = "\n".join(lines)
+    require(0 < len(result) <= 640 and not tasks.RESTRICTED_REPLY.search(result))
+    return result
+
+
+def exports(data, job):
+    values = data["exports"]
+    require(isinstance(values, list) and len(values) <= 2)
+    urls = {}
+    for row in values:
+        ext = row["export_type"]
+        require(ext in CONFIG["export_options"] and ext not in urls)
+        require(
+            row["target_language"] == "ta-IN" and row.get("is_stale", False) is False
+        )
+        require(
+            row["status"]
+            in ("queued", "pending", "in_progress", "processing", "completed")
+        )
+        urls[ext] = (
+            signed(row["download_url"], f"/exports/{job}/ta-IN/{ext}")
+            if row["status"] == "completed"
+            else None
+        )
+    return urls if len(urls) == 2 and all(urls.values()) else None
+
+
+class Pilot:
+    def __init__(self, key, path=provider.LEDGER, transport=None):
+        require(key and key.strip())
+        self._key, self.path, self._transport = key, Path(path), transport
+        self.side = self.path.with_suffix(".dubbing.json")
+
+    def grant(self):
+        authorized(self.path)
+        entry = provider.strict(self.side.read_bytes())
+        counts = entry["attempts"]
+        require(entry["expires"] > time.time() and 1 <= entry["duration"] <= 8)
+        require(counts.keys() == LIMITS.keys())
+        require(
+            all(
+                type(counts[k]) is int and 0 <= counts[k] <= v
+                for k, v in LIMITS.items()
+            )
+        )
+        return entry
+
+    def enabled(self):
+        try:
+            return not any(self.grant()["attempts"].values())
+        except (
+            ValueError,
+            KeyError,
+            TypeError,
+            AttributeError,
+            OSError,
+            RecursionError,
+        ):
+            return False
+
+    def reserve(self, step, digest):
+        with self.path.with_suffix(".lock").open("a") as lock:
+            fcntl.flock(lock, fcntl.LOCK_EX)
+            entry = self.grant()
+            counts = entry["attempts"]
+            require(entry["binding"] == digest and counts[step] < LIMITS[step])
+            if step == "create":
+                require(not any(counts.values()))
+            counts[step] += 1
+            provider._write_counter(self.side, entry)
+
+    async def render(self, digest, source, current):
+        async with httpx.AsyncClient(
+            transport=self._transport,
+            timeout=12,
+            follow_redirects=False,
+            trust_env=False,
+        ) as client:
+
+            async def exchange(step, method, location, limit=32_000, **kwargs):
+                headers = {"Accept-Encoding": "identity"}
+                if step in ("create", "start", "status", "exports"):
+                    headers["api-subscription-key"] = self._key
+                    location = ROOT + location
+                elif step == "upload":
+                    headers.update(
+                        {"x-ms-blob-type": "BlockBlob", "Content-Type": "video/mp4"}
+                    )
+                client.cookies.clear()
+                current()
+                self.reserve(step, digest)
+                async with client.stream(
+                    method, location, headers=headers, **kwargs
+                ) as response:
+                    require(
+                        response.is_success
+                        and response.headers.get("content-encoding", "identity")
+                        == "identity"
+                    )
+                    raw = bytearray()
+                    async for part in response.aiter_bytes(chunk_size=8192):
+                        require(len(part) + len(raw) <= limit)
+                        raw.extend(part)
+                if step in ("upload", "video", "srt"):
+                    return bytes(raw)
+                payload = provider.strict(bytes(raw))
+                require(payload["status"] == "success")
+                return payload["data"]
+
+            meta = await exchange("create", "POST", "/jobs", json=CONFIG)
+            job = meta["job_id"]
+            require(re.fullmatch(r"dub_[a-zA-Z0-9_-]{1,80}", job))
+            require(
+                meta["voice_cloning"] is False and meta["processing_started"] is False
+            )
+            url = signed(meta["upload_url"], "/uploads/" + job)
+            await exchange("upload", "PUT", url, content=source)
+            first = await exchange("start", "POST", f"/jobs/{job}/start")
+            require(
+                first["job_id"] == job
+                and first["status"]
+                in ("queued", "processing", "in_progress", "completed")
+            )
+            for _ in range(LIMITS["status"]):
+                await pause(15)
+                progress = await exchange("status", "GET", f"/jobs/{job}/live-status")
+                require(progress["job_id"] == job and not progress.get("error_message"))
+                if progress["status"] == "completed":
+                    break
+                require(progress["status"] in ("queued", "in_progress"))
+            else:
+                raise ValueError("Processing incomplete")
+            for attempt in range(LIMITS["exports"]):
+                if attempt:
+                    await pause(10)
+                data = await exchange("exports", "GET", f"/jobs/{job}/export-status")
+                urls = exports(data, job)
+                if urls:
+                    video = await exchange("video", "GET", urls["video"], 2_000_000)
+                    require(len(video) >= 32 and video[4:8] == b"ftyp")
+                    words = captions(await exchange("srt", "GET", urls["srt"], 8_192))
+                    current()
+                    return {"video": b64encode(video).decode("ascii"), "caption": words}
+            raise ValueError("Export unavailable")
+
+
+def register(app, pilot, path):
+    @app.post("/api/office/dub")
+    async def dub(request: Request):
+        v = request.state.visitor
+        user = v.account
+        if not user or user.role != "staff" or not pilot or not pilot.enabled():
+            return JSONResponse(
+                {"error": "Dubbing is off. Use the English transcript."}, 403
+            )
+        if v.busy:
+            return JSONResponse(
+                {"error": "Please wait for the current operation."}, 429
+            )
+        v.busy = True
+        try:
+            async with request.form(
+                max_files=1, max_fields=5, max_part_size=2048
+            ) as form:
+                require(
+                    len(form.multi_items()) == 6
+                    and set(form)
+                    == {"file", "target", "version", "consent", "review", "text"}
+                )
+                require(form["review"] == form["consent"] == "yes")
+                target, version, text = (
+                    form["target"],
+                    int(form["version"]),
+                    form["text"],
+                )
+                require(form["file"].content_type == "video/mp4")
+                source = await form["file"].read(MAX_SOURCE + 1)
+                require(32 <= len(source) <= MAX_SOURCE and source[4:8] == b"ftyp")
+            digest = binding(user.handle, target, version, text, source)
+            require(pilot.grant()["binding"] == digest)
+
+            def current():
+                require_current()
+                with accounts.database(path) as db:
+                    row = next(accounts.queue(db, user.unit, target), None)
+                    if not row:
+                        raise tasks.Conflict()
+                    owner, _, index, ticket = row
+                    stage = db.execute(
+                        "SELECT json_extract(items, ?) FROM desks WHERE owner=?",
+                        (f"$[{index}].stage", owner),
+                    ).fetchone()[0]
+                    if (
+                        stage in tasks.CLOSED
+                        or ticket["version"] != version
+                        or ticket["status"] != "resolved"
+                        or ticket["awaiting_review"]
+                        or not any(
+                            e["status"] == "resolved"
+                            and re.search(r"\bcertificate\b", e["text"], re.IGNORECASE)
+                            for e in ticket["events"]
+                        )
+                    ):
+                        raise tasks.Conflict()
+
+            current()
+            async with asyncio.timeout(100):
+                return await pilot.render(digest, source, current)
+        except tasks.Conflict:
+            return JSONResponse(
+                {"error": "The request changed. Refresh the office inbox."}, 409
+            )
+        except (
+            ValueError,
+            TypeError,
+            KeyError,
+            AttributeError,
+            RecursionError,
+            httpx.HTTPError,
+            TimeoutError,
+            OSError,
+            sqlite3.Error,
+            OverflowError,
+        ):
+            return JSONResponse(
+                {
+                    "error": "Dub unavailable. Check the English transcript and continue manually."
+                },
+                422,
+            )
+        finally:
+            v.busy = False

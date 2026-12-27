@@ -171,17 +171,19 @@ def access(path, visitors, request, visitor, issue_session):
         return JSONResponse({"error": "Sign in to open your desk."}, 401)
     if route == "/api/desk/voice":
         return None  # checks role, task ownership and revision before dispatch
-    if (user.role == "staff") != (route == "/api/office"):
+    if (user.role == "staff") != (route in ("/api/office", "/api/office/dub")):
         return JSONResponse({"error": "This action belongs to the other desk."}, 403)
     return None
 
 
 class OfficeCommand(Strict):
-    op: Literal["list", "seen", "respond"]
+    op: Literal["list", "seen", "respond", "announce"]
     id: str = Field(default="", max_length=40)
     version: int = Field(default=0, ge=0)
     decision: str = Field(default="", max_length=32)
     text: str = Field(default="", max_length=1200)
+    caption: str = Field(default="", max_length=640)
+    fluent: bool = False
 
 
 def queue(db, unit, identifier=""):
@@ -237,12 +239,13 @@ def office_action(path, user, cmd):
             require(
                 task["stage"] not in tasks.CLOSED and task["ticket"]["id"] == cmd.id
             )
+            require(cmd.op == "announce" or (not cmd.caption and not cmd.fluent))
             tasks.office(task, cmd)
             ticket = task["ticket"]
             ticket["events"][-1]["actor"] = user.handle
             task["history"] = (
                 task["history"]
-                + [{"event": "Office · " + ticket["status"], "time": int(time.time())}]
+                + [{"event": "Office · " + ticket["events"][-1]["status"], "time": int(time.time())}]
             )[-30:]
             if (
                 db.execute(

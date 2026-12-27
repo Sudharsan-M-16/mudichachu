@@ -15,7 +15,7 @@ from fastapi import Request
 from fastapi.responses import JSONResponse
 from pydantic import Field
 
-from . import notice_steps, reply_links, source_search
+from . import announcements, notice_steps, reply_links, source_search
 from .domain import Strict, require
 from .insights import infer
 from .provider import Unavailable, strict
@@ -263,6 +263,15 @@ def office(task, command):
     """One visitor plays both sides. Only a saved approval can open a ticket."""
     task.pop("packing", None)
     ticket = task.get("ticket")
+    if command.op == "announce":
+        require(ticket and ticket["version"] < 20)
+        announcements.record(task, command, RESTRICTED_REPLY, staff=True)
+        ticket["version"] += 1
+        ticket["events"].append({
+            "status": "pickup update", "time": int(time.time()), "text": command.text,
+            "caption": getattr(command, "caption", ""),
+        })
+        return
     if command.op == "submit_ticket":
         require(
             not ticket
@@ -455,7 +464,7 @@ def preserve_steps(task):
                 {
                     "role": role,
                     "source": old["source"],
-                    **{k: old[k] for k in ("recorded", "ticket_version") if k in old},
+                    **{k: old[k] for k in ("recorded", "ticket_version", "move") if k in old},
                     **link_evidence(old),
                 }
             )
@@ -577,7 +586,15 @@ def update(items, b, state, proposal, account=None):
         # Invalidate them when either source or the delivery context changes.
         if b.op not in ("packing", "check", "priority", "schedule"):
             task.pop("packing", None)
-        if b.op == "packing":
+        if b.op in ("check", "packing", "waiting", "complete"):
+            require(not announcements.pending(task))
+        if b.op == "record_update":
+            announcements.record(task, b, RESTRICTED_REPLY)
+            event = "Added pickup transcript"
+        elif b.op == "decide_update":
+            announcements.decide(task, b)
+            event = "Confirmed counter change" if b.decision == "apply" else "Set aside pickup update"
+        elif b.op == "packing":
             bag = b.packing
             count = len(task.get("outstanding", [])) + len(
                 (task.get("reply") or {}).get("quotes", [])
@@ -637,7 +654,7 @@ def update(items, b, state, proposal, account=None):
         elif account and b.op in ("submit_ticket", "share_response", "reopen_ticket"):
             student_ticket(task, b, account)
             event = "Office · " + task["ticket"]["events"][-1]["status"]
-        elif b.op in ("submit_ticket", "seen", "respond"):
+        elif b.op in ("submit_ticket", "seen", "respond", "announce"):
             require(not account)
             office(task, b)
             event = "Office simulation · " + task["ticket"]["status"]
@@ -784,7 +801,7 @@ def register(app, provider, path, clock, prepare, search_provider):
             previous = getattr(v, "proposal", None)
             account = v.account
             if account:
-                if account.role != "student" or b.op in ("seen", "respond"):
+                if account.role != "student" or b.op in ("seen", "respond", "announce"):
                     return JSONResponse({"error": "Access denied."}, 403)
                 owner = account.owner
                 version, items = store(path, owner, account=account)

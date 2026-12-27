@@ -87,7 +87,10 @@ export function books(task){
       push([title,label].filter(Boolean).join(' · '),text,part)
     }
   }
-  addReply(task.reply,'Latest reviewed reply',true)
+  for(const c of [...(task.changes||[])].reverse()){
+    push('Pickup update · '+c.origin+' · '+c.state,c.text)
+  }
+  addReply(task.reply,task.changes?.length?'Original reply · compare pickup updates':'Latest reviewed reply',true)
   task.notices?.forEach((n,i)=>{
     const conflict=n.conflicts?.length
     push(['Notice '+(i+1),n.channel,conflict?'conflict recorded':''].filter(Boolean).join(' · '),

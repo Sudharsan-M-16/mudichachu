@@ -432,3 +432,47 @@ dialog.mc-visit{width:min(92vw,530px);max-height:90dvh;overscroll-behavior:conta
 .mc-visit .mc-practice div[hidden],.mc-visit .mc-practice button[hidden]{display:none}
 .mc-visit .mc-practice div[tabindex] div[tabindex]{padding:6px 14px 10px;margin-top:12px;background:var(--mint);border-radius:12px}
 .mc-visit .mc-practice div[tabindex]:focus-visible{outline:2px solid var(--leaf);outline-offset:3px}
+/* Pickup announcements. The signed-off text stays legible beside a local dub. */
+#taskDesk .change-alert,.mc-bulletin .draft-quote{border:1px solid #dcc18f;border-radius:16px;background:#fff7e5;padding:16px;margin-block:12px;color:var(--amber-ink)}
+#taskDesk .change-alert>strong{display:block;color:var(--amber-ink);font-weight:750}
+#taskDesk .change-alert p,.update-sources blockquote{white-space:pre-line;overflow-wrap:anywhere}
+#taskDesk .change-alert>button{margin:0}
+.counter-diff{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:12px;align-items:center;margin:14px 0;max-width:460px}
+.counter-diff>div{min-width:0}
+.counter-diff b,#taskDesk .counter-diff b{display:block;font:570 clamp(1.15rem,5vw,1.8rem)/1.15 var(--display);letter-spacing:-.04em;color:var(--green)}
+.counter-diff>div:first-child b,#taskDesk .counter-diff>div:first-child b{color:var(--amber-ink)}
+.counter-diff>span{font:500 1.6rem var(--display);color:var(--amber-ink)}
+#taskDesk .counter-diff small,.mc-bulletin .counter-diff small{color:var(--muted);margin:0 0 4px;font:730 .84rem var(--sans)}
+#taskDesk .change-open{background:transparent;border-color:var(--line);color:var(--green)}
+#taskDesk .change-open:hover{background:var(--mint)}
+.mc-bulletin .bulletin-frame{background:var(--green);color:var(--paper);margin-top:8px;padding:16px;border-radius:14px}
+.mc-bulletin .bulletin-frame strong{font:560 1.6rem/1.15 var(--display);color:var(--paper)}
+.mc-bulletin .bulletin-frame :is(small,.counter-diff>div b,span){color:var(--paper)}
+.mc-bulletin .bulletin-frame .counter-diff>div:last-child b{color:#ffdb83}
+@media(prefers-reduced-motion:no-preference){
+ .bulletin-frame .counter-diff>div:first-child{animation:paper-in .48s .35s backwards}
+ .bulletin-frame .counter-diff>span{animation:paper-in .35s 1.05s backwards}
+ .bulletin-frame .counter-diff>div:last-child{animation:paper-in .42s 1.45s backwards}
+}
+@keyframes paper-in{from{opacity:0;transform:translateY(.45em)}to{opacity:1;transform:translateY(0)}}
+dialog.mc-bulletin:has(.update-columns>div+div){width:min(94vw,780px)}
+.mc-bulletin .update-columns{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,262px),1fr));gap:0 18px}
+.update-columns>div{min-width:0}
+.mc-bulletin video{display:block;max-height:210px;width:100%;background:#10261c;border-radius:10px}
+.mc-bulletin textarea,.mc-bulletin input[type=file]{max-width:100%;width:100%;display:block;box-sizing:border-box;background:white;color:var(--ink);margin-top:5px;font:580 1rem/1.5 var(--sans);border:1px solid #84988d;padding:10px;border-radius:10px}
+.mc-bulletin input[type=file]{font-size:.91rem}
+.mc-bulletin summary{cursor:pointer;font-weight:680;padding:12px 0;color:var(--green)}
+.mc-bulletin button:disabled{background:var(--wash);color:#58645d;border-color:var(--line);cursor:default}
+.mc-bulletin .primary{margin-bottom:8px}
+.mc-bulletin .dub-grant{background:var(--mint);padding:8px 12px;border-radius:14px}
+.mc-bulletin .update-sources{padding:6px 14px;background:var(--mint);border-radius:12px}
+.mc-bulletin .update-sources blockquote{border:0;padding:0}
+@media(max-width:480px){
+ .counter-diff{gap:6px}
+ #taskDesk .change-alert{padding:12px}
+ #taskDesk .change-alert .counter-diff b{font-size:clamp(1rem,4.7vw,1.4rem)}
+}
+.mc-visit .visit-header{gap:10px}
+.mc-visit .visit-header>button{white-space:nowrap;flex-shrink:0}
+.mc-bulletin blockquote{font:560 1.06rem/1.55 var(--sans);padding:0 0 0 12px;background:transparent;border-radius:0;color:var(--ink)}
+.mc-bulletin .update-sources blockquote[lang=ta]{line-height:1.8}

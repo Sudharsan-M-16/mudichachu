@@ -1,4 +1,5 @@
 // Read-only suggestions. Only an explicit user command can change a task or a date.
+import {currentStep} from './changes.mjs'
 const dayMs = 86400000
 function day(value){
   if(typeof value!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(value))return null
@@ -23,7 +24,8 @@ export function hasUnverifiedWork(t){
 
 export function checklist(task) {
   if (['Cancelled','Completed'].includes(task.stage) || task.ticket?.pending || task.stage==='Clarify') return []
-  const selected=[...(task.outstanding||[]),...(task.reply?.quotes||[]).filter((_,i)=>!task.checked?.[i])]
+  const selected=[...(task.outstanding||[]).map((q,i)=>currentStep(task,q,task.carry?.[i])),
+    ...(task.reply?.quotes||[]).filter((_,i)=>!task.checked?.[i]).map(q=>currentStep(task,q,task.reply))]
   if([...(task.outstanding||[]),...(task.reply?.quotes||[])].some(text=>typeof text!=='string'||/[\x00-\x09\x0b-\x1f\u202a-\u202e\u2066-\u2069]/.test(text)))return []
   return [...new Set(selected)]
 }

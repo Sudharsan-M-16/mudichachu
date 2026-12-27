@@ -1,4 +1,5 @@
 // Read-only cues. The reviewer assigns roles and confirms each saved step.
+import {currentStep,pendingMove} from './changes.mjs'
 import {pickup,tripApplies,pickupQuestion} from './pickup.mjs'
 import {singleReason} from './recheck.mjs'
 import {guidance,unverified,earlierSource,hasUnverifiedWork} from './next.mjs'
@@ -93,6 +94,7 @@ export function actionOwner(hint){
 export function nextFor(t,today,now=Date.now()){
   if(['Cancelled','Completed'].includes(t.stage)||t.archived)return null
   if(t.external?.pending)return {kind:'external',text:'Review an unverified reply',order:0}
+  if(pendingMove(t))return {kind:'conflict',text:pickup(t,now).next,order:0}
   if(t.carry?.some(c=>c.conflict))return {kind:'conflict',text:'Verify the notice against the approved wording',order:0}
   if(!t.ticket?.pending&&hasUnverifiedWork(t))return {
     kind:'unverified',order:1,text:'Check the unverified reply with a trusted contact',
@@ -160,7 +162,8 @@ export function answerStatus(q,t,today){
   if(!/pending|what|status|left|bring|need|remaining|என்ன|நிலை|மீதி|வேண்டும்|क्या|बाकी|स्थिति|ले जाना/i.test(text))return 'Ask about status, remaining steps or dates. No changes made.'
   const pending=t.ticket?.pending||t.external?.pending
   if(pending)return (ta?'புதிய பதிலைச் சரிபார்க்கவும்':hi?'नया जवाब जाँचें':'Review the new reply first')
-  const lines=[...(t.outstanding||[]),...(t.reply?.quotes||[]).filter((_,i)=>!t.checked[i])]
+  const lines=[...(t.outstanding||[]).map((q,i)=>currentStep(t,q,t.carry?.[i])),
+    ...(t.reply?.quotes||[]).filter((_,i)=>!t.checked[i]).map(q=>currentStep(t,q,t.reply))]
   const caution=ta?'சரிபார்க்கப்படாத பதில்':hi?'अपुष्ट जवाब':'Unverified reply link'
   const warning=hasUnverifiedWork(t)?caution+'\n':''
   return lines.length?warning+title+'\n'+lines.join('\n'):nextFor(t,today)?.text||t.stage
@@ -183,12 +186,18 @@ export function receipt(t,simulation=false){
     if(unverified(r)&&r.transcribed&&!r.original)lines.push(r.channel+' · audio only')
     for(const [label,value] of sourceParts(r))add(label||'Reviewed reply',value)
   }
+  for(const entry of t.changes||[]){
+    add(dated(entry.time)+' · '+entry.origin+' · '+entry.state,entry.text)
+    add('Tamil caption (human review reported)',entry.caption)
+    if(entry.reviewed)add('Student review',dated(entry.reviewed))
+    add('Original pickup instruction',entry.slot)
+  }
   for(const n of t.notices||[])add(n.channel,n.source)
   for(const [i,q] of (t.outstanding||[]).entries()){
     const source=sourceLabel(earlierSource(t,i),q)
-    add('Earlier step still open'+(source?' · '+source:''),q)
+    add('Earlier step still open'+(source?' · '+source:''),currentStep(t,q,t.carry?.[i]))
   }
-  for(const [i,q] of (t.reply?.quotes||[]).entries())add([t.checked[i]?'Checked':'Open',roles[t.reply.roles?.[i]]||'Step',sourceLabel(t.reply,q)].filter(Boolean).join(' · '),q)
+  for(const [i,q] of (t.reply?.quotes||[]).entries())add([t.checked[i]?'Checked':'Open',roles[t.reply.roles?.[i]]||'Step',sourceLabel(t.reply,q)].filter(Boolean).join(' · '),currentStep(t,q,t.reply))
   if(t.packing){
     const view=pickup(t)
     add('Personal bag check',dated(t.packing.time))

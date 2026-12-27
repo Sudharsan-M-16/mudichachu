@@ -1,4 +1,5 @@
 import {actionButton,el,downloadText,todayISO} from './model.mjs'
+import {currentStep,pendingMove} from './changes.mjs'
 import {roles,interpret,answerStatus,receipt,brief,actionOwner,sourceParts,sourceLabel} from './thread.mjs'
 import {readOnDevice,cancelReading} from './spoken.mjs'
 import {counterLanguage,offerVisits} from './visit.mjs'
@@ -107,10 +108,16 @@ export function guidePanel(parent,t){
       el(line,'strong',cue,{lang})
       const origin=sourceLabel(t.reply,q)
       if(origin)el(line,'small',origin)
+      const current=currentStep(t,q,t.reply)
+      if(current!==q){
+        el(line,'strong',current)
+        el(line,'small','Original wording before the pickup update')
+      }
       el(line,'blockquote',q,{dir:'auto'})
       speech.push(cue)
     })
     readOnDevice(content,speech.join(' '),lang,'Read guidance on this device')
+    if(pendingMove(t)||t.reply.move)return
     for(const [label,value] of sourceParts(t.reply)){
       readOnDevice(content,value,null,label?'Read · '+label:'Read original on this device')
     }

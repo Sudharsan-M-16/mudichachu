@@ -40,6 +40,8 @@ The date suggestion uses a narrow grammar for English, Tamil and Hindi. It can r
 
 ## Can I leave for the office yet?
 
+**Your checklist says Window 3. The latest bulletin says Window 5.** [Try the change](https://sudharsan-m-16.github.io/mudichachu/#pickup). Save the sample instructions, choose **Check an office video** and play the silent bulletin. Compare the words. A new instruction pauses a prepared visit. You decide what applies and recheck your bag. [See how staff preview clips and how the optional Tamil dub is tested](docs/PICKUP-UPDATES.md).
+
 An office reply says “Window 3” but leaves out the hours. Mudichachu helps you ask for the missing detail. When the office answers, check the new instructions against the old ones. Tell the desk who is collecting and what you have packed. A signed slip for someone collecting on your behalf stays conditional.
 
 With two prepared visits, compare the overlap and your available time. You confirm the site and how long you need. Rehearse the conversation with short Tamil or Hindi prompts. Each errand keeps its own checklist.

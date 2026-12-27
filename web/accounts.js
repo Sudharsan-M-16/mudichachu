@@ -1,3 +1,4 @@
+import {officeUpdates} from './core/announcement-ui.mjs'
 import {shiftPanel} from './core/recheck-ui.mjs'
 import {addNote} from './thread-voice.js'
 import {templates,checkWording,readerView,noticeBuilder} from './core/staff-ui.mjs'
@@ -32,6 +33,20 @@ export async function accountEntry(getState) {
       throw Error(typeof result.error==='string'?result.error:result.error?.message||'Refresh and check your session.')
     }
     return result
+  }
+  async function dub(t,blob,text){
+    const data=new FormData()
+    for(const [name,value] of Object.entries({target:t.id,version:t.version,text,review:'yes',consent:'yes'}))
+      data.append(name,value)
+    data.append('file',blob,'pickup.mp4')
+    const response=await fetch('/api/office/dub',{
+      method:'POST',headers:{'X-Nonce':getState().nonce},body:data,signal:AbortSignal.timeout(110000)
+    })
+    if(response.status===401)goHome()
+    if(!response.ok)throw Error()
+    const result=await response.json()
+    const bytes=Uint8Array.from(atob(result.video),s=>s.charCodeAt(0))
+    return {video:new Blob([bytes],{type:'video/mp4'}),caption:result.caption}
   }
   if(!user){
     $('mode').textContent='Private workspace'
@@ -123,6 +138,7 @@ export async function accountEntry(getState) {
     for(const e of t.events){
       el(history,'small',new Date(e.time*1000).toLocaleString()+' · '+e.actor+' · '+e.status)
       if(e.text)el(history,'p',e.text)
+      if(e.caption)el(history,'p',e.caption,{lang:'ta'})
     }
     const last=t.events.at(-1)
     const incoming=last.status==='seen'?t.events.at(-2):last
@@ -168,6 +184,14 @@ export async function accountEntry(getState) {
         else send.focus()
       },'primary')
     }else el(detail,'p','The office marked this request '+t.status+'. The student controls their own checklist.')
+    if(last.status==='pickup update'){
+      const note=el(detail,'div','',{className:'desk-note',role:'status'})
+      el(note,'strong','Pickup update shared with '+t.student)
+      el(note,'p',last.text,{lang:'en'})
+      if(last.caption)el(note,'p',last.caption,{lang:'ta'})
+    }
+    officeUpdates(detail,t,{recipient:t.student,save:(op,data)=>command(op,t,data),
+      dub:getState().pickup_dub?(blob,text)=>dub(t,blob,text):null})
     if(focus)detail.focus()
   }
   function renderQueue(){
@@ -214,6 +238,7 @@ export async function accountEntry(getState) {
       for(const key of drafts.keys())if(!present.has(key))drafts.delete(key)
       renderQueue()
       message.textContent=''
+      return true
     }catch(err){message.textContent=err.message;count.textContent='Your previous view is unchanged. Refresh to check the current decision.'}
     finally{workspace.inert=false;busy=false}
   }

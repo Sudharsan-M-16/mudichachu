@@ -1,0 +1,115 @@
+"""Reviewed pickup corrections. Never use a translation to decide where to go."""
+
+import re
+import time
+
+from .domain import require
+
+MOVE = re.compile(
+    r"Certificate (?:pickup|collection) has moved from (Window [1-9][0-9]{0,3}) "
+    r"to (Window [1-9][0-9]{0,3})\.?",
+    re.IGNORECASE | re.ASCII,
+)
+SLOT = re.compile(
+    r"(?:Please )?(?:Collect|Pick up) (?:your |the )?(?:bonafide |bonafide student )?"
+    r"certificate (?:at|from) (?:the )?(Window [1-9][0-9]{0,3}) on "
+    r"(?:[0-9]{1,2} [a-z]+ 20[0-9]{2}|20[0-9]{2}-[0-9]{2}-[0-9]{2})"
+    r"(?: from [0-9]{1,2}(?::[0-9]{2})? ?[ap]m to [0-9]{1,2}(?::[0-9]{2})? ?[ap]m(?: IST)?)?\.?",
+    re.IGNORECASE | re.ASCII,
+)
+
+
+def pending(task):
+    return next((c for c in task.get("changes", []) if c["state"] == "pending"), None)
+
+
+def record(task, command, restricted, *, staff=False):
+    ticket = task.get("ticket", {})
+    text = command.text
+    caption = getattr(command, "caption", "")
+    require(
+        command.decision == "reviewed"
+        and text == text.strip()
+        and 0 < len(text) <= 480
+        and not restricted.search(text)
+        and not ticket.get("pending")
+    )
+    if staff:
+        require(
+            ticket.get("status") == "resolved"
+            and any(
+                e["status"] == "resolved"
+                and re.search(r"\bcertificate\b", e["text"], re.IGNORECASE)
+                for e in ticket["events"]
+            )
+        )
+        origin = "Assigned office" if ticket.get("unit") else "Office simulation"
+    else:
+        require(task.get("reply") and not pending(task))
+        origin = "Personal transcript"
+    if caption:
+        require(
+            staff
+            and command.fluent
+            and caption == caption.strip()
+            and not restricted.search(caption)
+            and re.search(r"[\u0b80-\u0bff]", caption)
+            and re.findall(r"\d+", text) == re.findall(r"\d+", caption)
+        )
+    changes = task.setdefault("changes", [])
+    require(len(changes) < 8)
+    require(
+        not any(
+            c["state"] == "pending" and c["text"] == text and c["origin"] == origin
+            for c in changes
+        )
+    )
+    task.pop("packing", None)
+    changes.append(
+        {
+            "origin": origin,
+            "text": text,
+            "caption": caption,
+            "time": int(time.time()),
+            "state": "pending",
+        }
+    )
+
+
+def decide(task, command):
+    change = pending(task)
+    require(change and not task.get("ticket", {}).get("pending"))
+    if command.decision == "unrelated":
+        require(not command.text)
+        change.update(state="unrelated", reviewed=int(time.time()))
+        return
+    # Only one dated checklist line and a complete, unqualified statement.
+    # Bind the override to that source so it cannot change a subsequent reply.
+    move = MOVE.fullmatch(change["text"])
+    require(command.decision == "apply" and move and move[1].lower() != move[2].lower())
+    reply = task.get("reply") or {}
+    rows = [
+        (q, task["carry"][i], None)
+        for i, q in enumerate(task.get("outstanding", []))
+        if i < len(task.get("carry", []))
+    ]
+    rows.extend((q, reply, i) for i, q in enumerate(reply.get("quotes", [])))
+    slots = [(q, r, i) for q, r, i in rows if SLOT.fullmatch(q)]
+    require(len(slots) == 1)
+    line, source, position = slots[0]
+    require(
+        line == command.text
+        and source.get("channel") != "Unverified reply link"
+        and not source.get("conflict")
+        and line in source["source"].splitlines()
+    )
+    previous = source.get("move", {})
+    old = previous["to"] if previous.get("slot") == line else SLOT.fullmatch(line)[1]
+    require(old.lower() == move[1].lower())
+    place = move[2].title()
+    source["move"] = {"slot": line, "to": place}
+    if position is not None:
+        task["checked"][position] = False
+    if task["stage"] == "Waiting":
+        task["stage"] = "Action required"
+    change.update(state="applied", slot=line, to=place, reviewed=int(time.time()))

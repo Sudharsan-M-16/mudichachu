@@ -8,6 +8,8 @@ import {askPanel,briefing,guidePanel,labelStep,questionPreview,resourcePanel,ren
 import {readOnDevice,cancelReading} from './spoken.mjs'
 import {revisionPanel} from './revisions.mjs'
 import {templates,checkWording} from './staff-ui.mjs'
+import {officeUpdates,pickupUpdates} from './announcement-ui.mjs'
+import {pendingMove,currentStep} from './changes.mjs'
 import {pickupCard} from './pickup-ui.mjs'
 import {tripApplies} from './pickup.mjs'
 import {sourcePanel} from './source-ui.mjs'
@@ -405,6 +407,7 @@ export function mountUnifiedDesk({ runtime, getState, onPrepared, onLayout }) {
       for (const e of ticket.events) {
         el(card,'small',when(e.time)+' · '+e.status)
         if (e.text) el(card,'p',e.text)
+        if (e.caption) el(card,'p',e.caption,{lang:'ta'})
       }
       if (!active(t)) el(card,'strong',t.stage)
       else if (ticket.status==='received') actionButton(card,'Mark as seen',()=>call('seen',{index}))
@@ -427,6 +430,7 @@ export function mountUnifiedDesk({ runtime, getState, onPrepared, onLayout }) {
         },'light')
         actionButton(card,'Return simulated reply',()=>call('respond',{index,text:field.value,decision:decision.value}))
       }
+      if(active(t))officeUpdates(card,ticket,{simulated:true,save:(op,data)=>call(op,{index,...data})})
     }
     return false
   }
@@ -574,7 +578,7 @@ export function mountUnifiedDesk({ runtime, getState, onPrepared, onLayout }) {
   }
 
   function matchesFilter(t) {
-    if (searchQuery && ![t.text,t.captured_title,t.ticket?.pending,t.reply?.source,t.deadline,t.due,
+    if (searchQuery && ![...(t.changes||[]).map(c=>c.text),t.text,t.captured_title,t.ticket?.pending,t.reply?.source,t.deadline,t.due,
       ...(t.outstanding||[]),...(t.notices||[]).map(n=>n.source)].some(
         text=>typeof text==='string'&&text.toLowerCase().includes(searchQuery)))return false
     if (activeFilter === 'archived') return Boolean(t.archived)
@@ -661,6 +665,7 @@ export function mountUnifiedDesk({ runtime, getState, onPrepared, onLayout }) {
     }
 
     el(a, 'h3', t.text)
+    if(!active(t))pickupUpdates(a,t,{})
     if(active(t)){
       const hint=nextAction(t,todayISO())
       if(hint){
@@ -681,6 +686,19 @@ export function mountUnifiedDesk({ runtime, getState, onPrepared, onLayout }) {
           input.focus()
           input.scrollIntoView({block:'center'})
         }
+        pickupUpdates(a,t,{ask:canAsk?editQuestion:null,simulated:demo,save:async(op,data)=>{
+          if(lastItems[index]!==t||currentProposal||!a.isConnected)return false
+          const ok=await call(op,{index,...data})
+          if(ok)requestAnimationFrame(()=>{
+            const target=get('saved-'+index)
+            if(target){
+              const next=target.querySelector('.change-alert button,.mc-trip button')||target
+              next.focus({preventScroll:true})
+              target.scrollIntoView({block:'start'})
+            }
+          })
+          return ok
+        }})
         pickupCard(a,t,async packing=>{
           if(lastItems[index]!==t)return {ok:false,error:'My Desk changed. Close this check and reopen your task.'}
           const ok=await call('packing',{index,packing})
@@ -813,7 +831,7 @@ export function mountUnifiedDesk({ runtime, getState, onPrepared, onLayout }) {
       el(box, 'strong', t.carry?.some(row=>row.channel)?'Outstanding requirements':'Unresolved items from earlier replies')
       t.outstanding.forEach((q, part) => {
         const row = el(box, 'div', '', { className: 'mc-meta-row' })
-        el(row, 'span', q)
+        el(row, 'span', currentStep(t,q,t.carry?.[part]))
         const earlier=earlierSource(t,part)
         if(earlier){
           const why=el(row,'details')
@@ -843,8 +861,10 @@ export function mountUnifiedDesk({ runtime, getState, onPrepared, onLayout }) {
       el(source,'summary',unverified(t.reply)?'Check who wrote what':'Original reply · '+t.reply.kind)
       renderSource(source,t.reply)
       if (t.reply.translation_failed) el(a,'small','Tamil summary withheld. Check the original reply.')
-      if(!unverified(t.reply))runtime.readIn?.(a,t.reply.source,'reply')
-      if (t.reply.tamil && !t.reply.translation_failed){
+      const updated=Boolean(t.reply.move||pendingMove(t))
+      if(updated)el(a,'small','The pickup update affects this reply. Compare the originals before leaving.')
+      if(!updated&&!unverified(t.reply))runtime.readIn?.(a,t.reply.source,'reply')
+      if (t.reply.tamil && !t.reply.translation_failed&&!updated){
         if(t.reply.source_clock)el(a,'small','Fixed Tamil phrase · Time copied from the original.')
         el(a, 'p', t.reply.tamil, { lang: 'ta' })
         readOnDevice(a,t.reply.tamil,'ta')
@@ -858,13 +878,13 @@ export function mountUnifiedDesk({ runtime, getState, onPrepared, onLayout }) {
         const l = el(a, 'label')
         const box = el(l, 'input', '', { type: 'checkbox', 'data-checklist-step':true })
         box.checked = Boolean(t.checked?.[part])
-        box.disabled = done || t.stage === 'Waiting'
+        box.disabled = done || t.stage === 'Waiting'||Boolean(pendingMove(t))
         box.onchange = () => {
           box.checked = !box.checked
           act('check', { part })
         }
         l.className = 'mc-step'
-        const words=el(l,'span',(box.checked?' Done · ':' To do · ') + q,{dir:'auto'})
+        const words=el(l,'span',(box.checked?' Done · ':' To do · ') + currentStep(t,q,t.reply),{dir:'auto'})
         const role=t.reply.roles?.[part]
         if(roles[role])el(words,'small',roles[role],{className:'mc-role'})
         const origin=sourceLabel(t.reply,q)
@@ -873,7 +893,7 @@ export function mountUnifiedDesk({ runtime, getState, onPrepared, onLayout }) {
     }
 
     if (!done) {
-      const ready = !t.external && !t.ticket?.pending && !t.outstanding?.length && (!t.checked || t.checked.every(Boolean))
+      const ready = !pendingMove(t) && !t.external && !t.ticket?.pending && !t.outstanding?.length && (!t.checked || t.checked.every(Boolean))
       const today = todayISO()
       if (t.due) {
         el(a, 'p', (t.due <= today ? 'Follow up now · ' : 'Next check · ') + t.due)
@@ -899,6 +919,7 @@ export function mountUnifiedDesk({ runtime, getState, onPrepared, onLayout }) {
           const why=el(explanation,'details','',{className:'mc-reason'})
           el(why,'summary',(hint.promised?'One day after ':'One day before ')+display(pickup.date)+' · see reply')
           el(why,'div','“'+pickup.source+'”')
+          if(t.reply?.move?.slot===pickup.source)el(why,'strong','You confirmed the new counter · '+t.reply.move.to)
         }else el(explanation,'div','One day before the deadline')
         actionButton(offer,'Review date',()=>{
           dates.open=true

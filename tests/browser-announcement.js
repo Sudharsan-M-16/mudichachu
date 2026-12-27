@@ -1,0 +1,107 @@
+// Isolated HTTPS student and staff browsers. Manual transcripts only.
+async(page,keys)=>{
+  const other=await page.context().browser().newContext({viewport:{width:1280,height:910},reducedMotion:'reduce'})
+  const office=await other.newPage()
+  const hit=(p,name)=>p.getByRole('button',{name,exact:true}).click()
+  const see=(p,text)=>p.getByText(text,{exact:true}).filter({visible:true}).first().waitFor()
+  const card=page.locator('#saved-0')
+  const dialog=page.getByRole('dialog')
+  const errors=[]
+  const old='Collect your certificate at Window 3 on 7 January 2027 from 10 AM to 1 PM.'
+  const update='Certificate pickup has moved from Window 3 to Window 5.'
+  let step='start'
+  const reload=async()=>{
+    await page.reload()
+    await page.locator('#openDesk').click()
+  }
+  const pack=async place=>{
+    await hit(page,'Check pickup')
+    await see(dialog,place)
+    if(await dialog.getByLabel('original student ID').isChecked())throw Error('old packing')
+    await dialog.getByLabel('original student ID').check()
+    await dialog.getByLabel('I checked the source',{exact:false}).check()
+    await hit(page,'Save pickup check')
+    await see(dialog,'Ready for pickup')
+    await hit(dialog,'Close')
+  }
+  try{
+    await office.goto(page.url())
+    await page.setViewportSize({width:390,height:854})
+    for(const [i,p] of [page,office].entries()){
+      p.setDefaultTimeout(4800)
+      p.on('pageerror',e=>errors.push(e.name))
+      p.on('request',r=>{
+        if(!r.url().startsWith('blob:')&&new URL(r.url()).origin!==new URL(page.url()).origin)errors.push('outside')
+      })
+      await p.clock.setFixedTime(new Date('2027-01-07T11:10:00+05:30'))
+      const key=p.locator('#accessKey')
+      await key.fill(keys[i])
+      await key.press('Enter')
+      await key.waitFor({state:'hidden'})
+    }
+    step='approval'
+    for(const id of ['extract','confirm','reviewed','approve','track'])await page.locator('#'+id).click()
+    await hit(page,'Review office submission')
+    await hit(page,'Submit to north')
+    await card.getByText(/Shared with north/).first().waitFor()
+    step='pickup'
+    await hit(office,'Refresh inbox')
+    await hit(office,'Mark as seen')
+    await office.getByLabel('Office reply',{exact:true}).fill('Bring your original student ID.\n'+old)
+    await office.getByLabel('Decision',{exact:true}).selectOption('resolved')
+    await hit(office,'Preview reply')
+    await hit(office,'Share reply with student')
+    await see(office,'Awaiting student review')
+    await reload()
+    await hit(page,'Review office checklist')
+    await hit(page,'Confirm and save')
+    await pack('Window 3')
+    step='update'
+    await hit(office,'Refresh inbox')
+    await hit(office,'Add a pickup video')
+    const clip=office.getByRole('dialog')
+    await see(clip,'Sarvam dubbing is off. Check an existing dub or share English only.')
+    await clip.getByLabel('English transcript',{exact:true}).fill(update)
+    const review=clip.getByLabel('I checked the full English transcript',{exact:false})
+    await review.check()
+    const caption=clip.getByLabel('Tamil caption',{exact:false})
+    await caption.fill('சாளரம் 3 முதல் 8 வரை')
+    if(await review.isChecked())throw Error('review retained')
+    await review.check()
+    await clip.getByLabel('A fluent reviewer',{exact:false}).check()
+    await hit(clip,'Share text with student')
+    await clip.getByText(/order of every number/).waitFor()
+    await caption.fill('')
+    await review.check()
+    await hit(clip,'Share text with student')
+    await clip.waitFor({state:'hidden'})
+    step='office-record'
+    await see(office,update)
+    step='hold'
+    await reload()
+    const alert=card.locator('.change-alert')
+    await see(alert,'Window 5')
+    await hit(card,'Compare update')
+    await see(dialog,update)
+    await see(dialog,old)
+    await dialog.getByLabel('I confirmed',{exact:false}).check()
+    await hit(dialog,'Use Window 5')
+    await card.locator('.mc-step').filter({hasText:'at Window 5'}).waitFor()
+    step='repack'
+    await pack('Window 5')
+    await reload()
+    for(let part=0;part<2;part++){
+      await card.locator('.mc-step input').nth(part).click()
+      await card.locator('.mc-step input:checked').nth(part).waitFor()
+    }
+    step='completion'
+    await hit(card,'Complete task')
+    await see(card,'Completed')
+    await card.getByText('Pickup updates (1)').click()
+    await see(card,update)
+    if(errors.length)throw Error('browser')
+    return 'PASS issued seats, pickup → office correction → hold → explicit review and repacking → student completion'
+  }catch(e){
+    throw Error('account-stage='+step+(e.name==='TimeoutError'?'-timeout':'-check'))
+  }finally{await other.close()}
+}
