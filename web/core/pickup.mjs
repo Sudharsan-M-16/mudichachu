@@ -194,11 +194,17 @@ export function pickup(t,now=Date.now(),bag=packingFor(t,now)){
   const missing=docs.filter(d=>d.applies&&!d.packed)
   if(missing.length)return result('missing',missing.length===1?'One item to pack':missing.length+' items to pack','Pack '+missing[0].name+'.')
   if(!bag.current)return result('verify','Review before leaving','Check that the instructions are current and apply to you.')
+  // Exclude any started minute. For a future slot only budget from opening.
+  const closes=Date.parse(view.day+'T00:00:00+05:30')+view.end*60000
+  view.wholeMinutes=early?view.end-view.start:Math.floor((closes-now)/60000)
+  if(view.wholeMinutes<1)return result('closing','Less than a minute left',
+    'Check with the office before leaving.','Could you confirm another pickup time?','another')
   if(early)return result('later','Packed for later','Pickup starts '+view.date+' at '+clock(view.start)+' IST.')
   return result('ready','Ready for pickup','Your items are packed. The stated window ends at '+clock(view.end)+' IST.')
 }
 // Fixed questions. Preserve office text and dates literally, even in a different script.
 const questions={
+  another:['வேறொரு நேரத்தில் வந்து பெற்றுக்கொள்ளலாமா?','क्या मैं किसी और समय आकर ले सकता हूँ?'],
   details:['எந்த நாளில், எந்த நேரத்தில், எங்கே வர வேண்டும்? என்னென்ன ஆவணங்களைக் கொண்டு வர வேண்டும்?',
     'किस दिन, किस समय और कहाँ आना है? कौन से दस्तावेज़ साथ लाने हैं?'],
   contact:['இந்த விவரங்களை அலுவலகம் நேரடியாக உறுதிப்படுத்த முடியுமா?',

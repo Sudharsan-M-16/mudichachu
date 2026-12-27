@@ -44,6 +44,8 @@ The date suggestion uses a narrow grammar for English, Tamil and Hindi. It can r
 
 **[Ask my desk](docs/ASK-MY-DESK.md)** beside an open task. Tap **Can I go today?**, type it, or use an installed speech pack. Check the saved words behind the answer. A changed counter or missing hours puts the trip on hold. **Draft the question** gives you editable wording. You decide whether to share it. [Mobile view](docs/screens/ask-hold.png) · [What the question reader missed](eval/desk.md)
 
+**[Will I make it?](docs/ASK-MY-DESK.md#will-i-make-it)** If the office closes at 4 PM and it’s 3:35, knowing you packed your ID is only half the answer. Enter your own time for travel, waiting and collection. Mudichachu counts whole minutes and offers a draft asking for another time if there’s no room to spare.
+
 An office reply says “Window 3” but leaves out the hours. Mudichachu helps you ask for the missing detail. When the office answers, check the new instructions against the old ones. Tell the desk who is collecting and what you have packed. A signed slip for someone collecting on your behalf stays conditional.
 
 With two prepared visits, compare the overlap and your available time. You confirm the site and how long you need. Rehearse the conversation with short Tamil or Hindi prompts. Each errand keeps its own checklist.
@@ -176,6 +178,9 @@ uv run --offline python -m eval.workflow_eval
 uv run --offline python -m eval.reply_scope
 node eval/pickup.mjs
 node eval/pickup_acceptance.mjs
+node eval/desk_questions.mjs
+node eval/desk_transfer.mjs
+node eval/visit_time.mjs
 node eval/source_lookup.mjs
 node --test tests/*.test.mjs
 python3 scripts/build_pages.py

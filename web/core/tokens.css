@@ -509,7 +509,13 @@ dialog.mc-bulletin:has(.update-columns>div+div){width:min(94vw,780px)}
 .mc-ask form input,.mc-ask .ask-draft textarea{min-width:0;flex:1 1 100px;background:white;color:var(--ink);padding:10px 12px;min-height:46px;border-radius:10px;border:1px solid var(--leaf);font:500 1rem/1.45 var(--sans);box-sizing:border-box}
 .mc-ask form .primary{display:inline-block;min-width:64px;width:auto;margin:0}
 .mc-ask .ask-answer{background:var(--mint);padding:14px 16px;border-radius:14px;scroll-margin-block:4rem}
-.mc-ask .ask-answer[data-state=conflict]{background:#ffedcd}
+.mc-ask .ask-time{margin-block:14px}
+.mc-ask .ask-time form input{flex-basis:70px}
+.mc-ask .ask-time form button{max-width:100%;white-space:normal}
+.mc-ask .ask-answer [lang=ta],.mc-ask .ask-time:lang(ta){line-height:1.55}
+.mc-ask .ask-time label{display:block;font-weight:750}
+.mc-ask .ask-time small{display:block;margin:4px 0 8px;color:var(--green)}
+.mc-ask .ask-answer:is([data-state=conflict],[data-state=short],[data-state=closing]){background:#ffedcd}
 .mc-ask .ask-answer h3{margin:0;color:var(--green);line-height:1.22}
 .mc-ask .ask-answer p{white-space:pre-line;margin:6px 0 12px}
 .mc-ask .ask-tools .mc-read{margin:0}

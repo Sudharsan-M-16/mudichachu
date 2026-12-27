@@ -70,6 +70,13 @@ async(page,keys)=>{
     await hit(card,'Ask my desk')
     await hit(dialog,'Can I go today?')
     await see(dialog,'Ready for this window.')
+    step='estimate'
+    await hit(dialog,'Will I make it?')
+    const minutes=dialog.getByLabel('Total minutes I need',{exact:true})
+    await minutes.fill('100')
+    await hit(dialog,'Check time')
+    await dialog.getByText(/10 whole minutes to spare/).waitFor()
+    if(await dialog.getByText('Draft the question').isVisible())throw Error('wrong estimate')
     if(await dialog.locator('input[type=file]').count())throw Error('service in public mode')
     step='update'
     await hit(office,'Refresh inbox')
@@ -109,6 +116,7 @@ async(page,keys)=>{
     await hit(card,'Ask my desk')
     await hit(dialog,'What changed?')
     await see(dialog,'Wait. Check the change.')
+    if(await minutes.isVisible()||await dialog.getByText('Will I make it?').isVisible())throw Error('time after hold')
     await hit(dialog,'Draft the question')
     const question='Is it Window 5 at the same time?'
     await dialog.getByLabel('Your draft').fill(question)

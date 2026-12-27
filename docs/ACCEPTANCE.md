@@ -1,5 +1,11 @@
 # Acceptance ledger
 
+## Visit time · 27 December UTC
+
+- [20 authored cases](../eval/desk.md#time-before-closing) went from 3 matching before the new feature to 20 after. The old reader showed ready with 25 seconds left. The new check withholds that answer. The earlier 24 questions and 22 visit cases still pass. The indirect question in the second set remains unanswered.
+- [Playwright](../tests/browser-visit-time.js) reproduced the missing action, then found an English selector over a Hindi response. After both repairs, the new question, native digits, shortfall, exact tie, editable draft, expiry, recheck, and absence of task writes passed at 1440, 390 and 320 px. A separate local axe run reported no violations across four states at each size. Fluent and physical checks remain open.
+- [Two accounts on isolated loopback HTTPS](../tests/browser-announcement.js) checked a 100-minute estimate at 11:10 AM for a 1 PM close. The office then shared a revised counter. The old student view required refresh and the held visit offered no time check. The original review, packing reset and requester completion still passed. No new Sarvam calls.
+
 ## Two screen tours · 27 December UTC
 
 - [The pickup tour](https://sudharsan-m-16.github.io/mudichachu/#window-tour) uses six cropped views of the fictional local session. Its pictures are static. The [public exercise](https://sudharsan-m-16.github.io/mudichachu/#pickup) lets the visitor make their own decision.

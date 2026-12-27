@@ -10,6 +10,16 @@
 
 ![An open question about the changed pickup. The answer says to wait and offers a draft.](screens/ask-hold.png)
 
+## Will I make it?
+
+1. Save the packing check for an applicable visit. In **Ask my desk**, choose **Can I go today? → Will I make it?** Or type **நேரம் போதுமா?** or **क्या इतना समय काफी है?**
+2. Enter the total number of minutes you expect to spend travelling, waiting and collecting. Use whole minutes from 1 to 720. The entry accepts digits from one of three sets, such as **20**, **௨௦** or **२०**. Speech cannot set this value.
+3. Choose **Check time**. At 3:35:12 PM with a stated 4 PM close, 24 whole minutes remain. If you need 20 minutes, you have a four-minute margin on that estimate. At 24 minutes there is no buffer. At 25 you are one whole minute short. **Draft the question** lets you ask for another time.
+
+[See the phone example](screens/visit-time.png) · [Review all 20 fictional cases](../eval/desk.md#time-before-closing)
+
+Before opening, the desk uses only the stated interval from opening to closing. Check again on the day. With less than a minute left it warns you to check with the office. A fresh announcement takes priority over timing. The app does the arithmetic locally. It has no location, queue length or actual opening data. It does not save the duration. The Tamil and Hindi text still needs fluent feedback.
+
 ## What the answer knows
 
 One question reads one open task. The rules cover a small set of English, Tamil, Tanglish and Hindi phrases. An installed browser speech pack can supply editable words. A matching local voice can speak the result. The browser never falls back to cloud dictation. If speech is missing, tap a question or type. Tamil and Hindi prompts are authored text awaiting fluent review. English source lines, counter numbers and dates remain available.

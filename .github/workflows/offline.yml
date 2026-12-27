@@ -25,6 +25,7 @@ jobs:
           node eval/pickup_acceptance.mjs
           node eval/desk_questions.mjs
           node eval/desk_transfer.mjs
+          node eval/visit_time.mjs
           node eval/source_lookup.mjs
           python scripts/build_pages.py
           python scripts/check_release.py --pages

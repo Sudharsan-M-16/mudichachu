@@ -21,6 +21,7 @@ export function topicFor(words){
   if(/\b(?:changed|changes|moved|new instructions?|new reply|update[ds]?)\b|மாற்றம்|மாறி|बदला|बदलाव/u.test(q))return 'CHANGES'
   if(/\b(?:pack|carry|bring|documents?|papers?|original|photocopy)\b|கொண்டு|எடுத்த|ஆவண|eduthu|दस्तावेज|ले जा(?:ना|ऊ)|लाऊ/u.test(q))return 'DOCUMENTS'
   const plain=q.replace(/[?!.।]+$/u,'').trim().replace(/\s+/gu,' ')
+  if(/^(?:will i make it|can i make it(?: in time)?|can i get there in time|do i have enough time|how much time (?:do i have|is left)|is there enough time|நேரம் போதுமா|neram po[dt]huma|क्या इतना समय काफी है)$/u.test(plain))return 'TIME_LEFT'
   if(currentVisit.some(pattern=>pattern.test(plain)))return 'VISIT'
   if(/\b(?:when|deadline|date|dates|reminders?|due|hours|what time)\b|எப்போது|தேதி|நேரம்|eppo|कब|तारीख|समय/u.test(q))return 'DATES'
   if(/\b(?:next|left|remaining|status|pending|still to do|what should i do)\b|அடுத்தது|நிலை|மீதி|aduthu|बाकी|स्थिति|आगे/u.test(q))return 'NEXT'
@@ -34,6 +35,10 @@ const captions={
   missing:['Pack before you go.','முதலில் ஆவணங்களை எடுத்து வையுங்கள்.','पहले दस्तावेज़ रख लें।'],
   ready:['Ready for this window.','குறிப்பிட்ட நேரத்தில் செல்லத் தயார்.','दिए गए समय में जाने के लिए तैयार हैं।'],
   later:['Packed for later.','நேரம் இன்னும் வரவில்லை.','अभी समय नहीं हुआ है।'],
+  closing:['Less than a minute left.','ஒரு நிமிடத்திற்கும் குறைவாக உள்ளது.','एक मिनट से भी कम समय बचा है।'],
+  estimate:['Will I make it?','நேரம் போதுமா?','क्या इतना समय काफी है?'],
+  margin:['Time to spare on your estimate','உங்கள் கணக்கின்படி நேரம் மீதமுள்ளது.','आपके अनुमान से समय बचेगा।'],
+  short:['No time to spare.','கூடுதல் நேரம் இல்லை.','अतिरिक्त समय नहीं है।'],
   past:['The pickup window has passed.','பெறும் நேரம் முடிந்துவிட்டது.','लेने का समय निकल गया है।'],
   condition:['Who is collecting?','யார் பெற்றுக்கொள்ளப் போகிறார்கள்?','कौन लेने जा रहा है?'],
   verify:['Check before leaving.','கிளம்பும் முன் சரிபாருங்கள்.','निकलने से पहले जाँचें।'],
@@ -43,7 +48,48 @@ const captions={
   review:['Confirm with the office.','அலுவலகத்தில் உறுதிப்படுத்துங்கள்.','दफ़्तर से पुष्टि करें।'],
   clarify:['Ask about this task.','இந்த வேலை பற்றிக் கேளுங்கள்.','इस काम के बारे में पूछें।'],
 }
-export function deskAnswer(t,q,now=Date.now(),language){
+// Accept one decimal script, without silently dropping punctuation or units.
+function minuteValue(s){
+  if(typeof s!=='string'||s.length>3)return
+  if(/^[०-९]+$/u.test(s))s=s.replace(/[०-९]/gu,d=>d.charCodeAt(0)-0x0966)
+  if(/^[௦-௯]+$/u.test(s))s=s.replace(/[௦-௯]/gu,d=>d.charCodeAt(0)-0x0be6)
+  if(/^[1-9]\d{0,2}$/.test(s)&&Number(s)<=720)return Number(s)
+}
+
+// Describe the same subtraction in each language. Leave the office's slot untouched.
+function timeCheck(view,raw,lang,title,result){
+  const say=(en,ta,hi)=>lang==='ta'?ta:lang==='hi'?hi:en
+  const count=n=>n+(n===1?' whole minute':' whole minutes')
+  const n=view.wholeMinutes
+  const when=view.state==='later'?
+    say(count(n)+' from opening. Recheck on the day.',
+      'திறக்கும் நேரத்திலிருந்து '+n+' நிமிடம். அன்று மீண்டும் சரிபாருங்கள்.',
+      'खुलने से '+n+' मिनट मिलेंगे। उस दिन फिर से जाँचें।'):
+    say(count(n)+' left now.','இப்போது '+n+' நிமிடம் உள்ளது.','अभी '+n+' मिनट बचे हैं।')
+  const slot=[view.place,view.date,view.hours].join(' · ')+'\n'
+  const answer=(state,line,draft='')=>({
+    ...result(state,title(state),slot+line,draft,lang==='en'?'':title(state)+' '+line),estimate:true,
+  })
+  const minutes=minuteValue(raw)
+  if(minutes===undefined){
+    const hint=say('Enter 1 to 720 whole minutes.','1 முதல் 720 வரை முழு நிமிடங்களை உள்ளிடுங்கள்.',
+      '1 से 720 तक पूरे मिनट लिखें।')
+    return answer('estimate',raw===undefined?when:when+'\n'+hint)
+  }
+  const margin=n-minutes
+  const estimate=say('Your estimate is '+minutes+(minutes===1?' minute. ':' minutes. '),
+    'உங்கள் கணக்கு '+minutes+' நிமிடம். ','आपका अनुमान '+minutes+' मिनट है। ')
+  const rest=margin>0?say(count(margin)+' to spare. Confirm the office is open.',
+    margin+' நிமிடம் மீதம் இருக்கும். அலுவலகம் திறந்திருப்பதை உறுதிப்படுத்துங்கள்.',
+    margin+' मिनट बचेंगे। दफ़्तर खुला है या नहीं, जाँच लें।'):
+    (margin===0?say('No buffer before closing. ','நேரம் மீதம் இல்லை. ','अतिरिक्त समय नहीं बचेगा। '):
+      say('Short by '+count(-margin)+'. ',-margin+' நிமிடம் குறைவு. ',-margin+' मिनट कम हैं। '))+
+      say('Check another time with the office.','வேறு நேரம் கேளுங்கள்.','दफ़्तर से दूसरा समय पूछें।')
+  const draft=margin>0?'':pickupQuestion({topic:'another',question:'Could you confirm another pickup time?'},lang)
+  return {...answer(margin>0?'margin':'short',when+'\n'+estimate+rest,draft),margin}
+}
+
+export function deskAnswer(t,q,now=Date.now(),language,minutes){
   const topic=topicFor(q)
   const lang=language||(/[\u0b80-\u0bff]/u.test(q)?'ta':/[\u0900-\u097f]/u.test(q)?'hi':'en')
   const title=key=>captions[key][lang==='ta'?1:lang==='hi'?2:0]
@@ -82,9 +128,11 @@ export function deskAnswer(t,q,now=Date.now(),language){
   if(t.carry?.some(c=>c.conflict))return result('conflict',title('conflict'),'Compare the notice with the approved request first.')
   if(hasUnverifiedWork(t)||view?.rows.some(r=>r.guest))return result('verify',title('review'),
     'Unverified reply link. Check the instructions with a trusted contact before relying on them.')
-  if(topic==='VISIT'){
-    if(view)return visit()
-    return result('unknown',title('review'),'There is no confirmed pickup for this task.')
+  if(topic==='VISIT'||topic==='TIME_LEFT'){
+    if(!view)return result('unknown',title('review'),'There is no confirmed pickup for this task.')
+    if(!['ready','later'].includes(view.state))return visit()
+    if(topic==='VISIT')return {...visit(),timePrompt:title('estimate')}
+    return timeCheck(view,minutes,lang,title,result)
   }
   if(topic==='DOCUMENTS'){
     if(view){

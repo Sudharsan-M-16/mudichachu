@@ -17,11 +17,25 @@ The first classifier matched collection keywords in questions about tomorrow, a 
 
 The separate [Voice Agent boundary](../docs/ASK-MY-DESK.md) returns a proposed question type. A simulated agent classified an indirect question about bus fare. That tests the review interface only. Before considering an expanded pilot, compare new indirect questions with the shortcuts and local phrase rules. Track first-pass topic matches, transcription mistakes, wrong suggestions accepted, recovery taps and time. Stop on any unauthorized operation, lost condition, provider error or suspected personal charge.
 
+## Time before closing
+
+[Twenty authored cases](visit_time.mjs) test how to answer a new question. Each uses a fictional counter, a clock in India time and a separately typed duration. The positive cases need an exact remaining margin. The other 15 must ask for information, warn or withhold a positive answer.
+
+| Run | Exact outcomes | Positive answers when a hold or clarification was required |
+|---|---:|---:|
+| Before the feature, `00f263b` | 3/20 | 1/15 |
+| After the change | 20/20 | 0/15 |
+
+The baseline matched three clarification cases. It had no duration field. Some prompts fell back to dates or clarification. The existing “Can I go today?” said ready at 12:59:35 PM for a 1 PM close. The shared check now warns when less than a whole minute remains. The new comparison counts from the later of opening and the current time. An exact tie gets a warning and draft.
+
+These are development examples for deterministic logic. The before and after counts include availability of a new feature. They say nothing about reductions in missed pickups or model accuracy. The [browser exercise](../tests/browser-visit-time.js) also checks that Hindi and Tamil estimates stay with the matching controls. Actual comprehension and pronunciation need human review.
+
 ## Reproduce
 
 ```sh
 node eval/desk_questions.mjs
 node eval/desk_transfer.mjs
+node eval/visit_time.mjs
 node --test tests/desk-answer.test.mjs tests/pickup.test.mjs
 uv run --offline pytest -q tests/test_voice_agent.py tests/test_dubbing.py
 ```

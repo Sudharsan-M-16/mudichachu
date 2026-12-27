@@ -11,6 +11,11 @@ const prompts={
   DATES:['When?','எப்போது?','कब?'],
   NEXT:['What next?','அடுத்தது என்ன?','आगे क्या?'],
 }
+const timeFields={
+  en:['Total minutes I need','Include travel, the queue and collection. Only used for this check.','Check time'],
+  ta:['மொத்தம் எத்தனை நிமிடம் தேவை?','பயணம், காத்திருப்பு, சான்றிதழ் பெறும் நேரம் அனைத்தையும் சேர்க்கவும். இந்தக் கணக்குக்கு மட்டும்.','நேரம் சரிபார்'],
+  hi:['कुल कितने मिनट चाहिए?','सफ़र, कतार और प्रमाणपत्र लेने का समय जोड़ें। सिर्फ़ इस जाँच के लिए।','समय जाँचें'],
+}
 const languages=['en','ta','hi']
 const speech={en:'en-IN',ta:'ta-IN',hi:'hi-IN'}
 const expired='Your task may have changed. Refresh My Desk after closing this window.'
@@ -37,6 +42,13 @@ function openQuestion(trigger,t,{fresh,edit,voice}){
   const input=el(form,'input','',{type:'text',placeholder:'Your question',maxlength:200,
     'aria-label':'Your question',autocomplete:'off',enterkeyhint:'go',dir:'auto'})
   el(form,'button','Ask',{type:'submit',className:'primary'})
+  const timing=el(controls,'div','',{className:'ask-time',hidden:true})
+  const minuteLabel=el(timing,'label','',{for:'tripMinutes'})
+  const help=el(timing,'small','',{id:'tripHelp'})
+  const calc=el(timing,'form')
+  const minutes=el(calc,'input','',{type:'text',id:'tripMinutes',inputmode:'numeric',autocomplete:'off',
+    'aria-describedby':'tripHelp',placeholder:'30',enterkeyhint:'go'})
+  const compare=el(calc,'button','',{type:'submit',className:'primary'})
   const status=el(dialog,'small','',{role:'status'})
   const output=el(dialog,'div')
   const events=new AbortController()
@@ -45,9 +57,15 @@ function openQuestion(trigger,t,{fresh,edit,voice}){
   let attempt=0,cancel,timer,stale=false,handedOff=false
   const active=()=>dialog.open&&trigger.isConnected&&!document.hidden&&!stale
   const info='Speak uses an installed pack. Check the words before asking.'
-  function reset(){
+  function reset(keepMinutes=false){
+    if(!keepMinutes){
+      timing.hidden=true
+      minutes.value=''
+    }
     attempt++
     clearTimeout(timer)
+    minutes.removeAttribute('aria-invalid')
+    minutes.setAttribute('aria-describedby','tripHelp')
     cancelReading()
     output.replaceChildren()
     status.textContent=info
@@ -100,6 +118,7 @@ function openQuestion(trigger,t,{fresh,edit,voice}){
     })
   }
   function choices(){
+    input.lang=language.value
     quick.replaceChildren()
     const keys=tripApplies(t)?['VISIT','DOCUMENTS','CHANGES']:['NEXT','DATES','DOCUMENTS']
     for(const key of keys){
@@ -116,9 +135,9 @@ function openQuestion(trigger,t,{fresh,edit,voice}){
     }catch{if(!active()||token!==attempt)return}
     invalidate()
   }
-  async function ask(){
+  async function ask(duration){
     if(!active()||cancel)return
-    reset()
+    reset(duration!==undefined)
     const token=attempt
     const q=input.value.trim()
     if(!q){status.textContent='Type or tap a question.';input.focus();return}
@@ -126,14 +145,38 @@ function openQuestion(trigger,t,{fresh,edit,voice}){
     const task=await current(token)
     if(!task)return
     const languageCode=/[\u0b80-\u0bff]/u.test(q)?'ta':/[\u0900-\u097f]/u.test(q)?'hi':language.value
-    const answer=deskAnswer(task,q,Date.now(),languageCode)
+    if(languageCode!==language.value){
+      language.value=languageCode
+      choices()
+    }
+    const checkedAt=Date.now()
+    const answer=deskAnswer(task,q,checkedAt,languageCode,duration)
+    timing.hidden=!answer.estimate
+    if(timing.hidden)minutes.value=''
+    else{
+      timing.lang=answer.lang
+      const [label,hint,action]=timeFields[answer.lang]
+      minuteLabel.textContent=label
+      help.textContent=hint
+      compare.textContent=action
+      if(answer.state==='estimate'&&duration!==undefined)minutes.setAttribute('aria-invalid','true')
+    }
     status.textContent=''
     const box=el(output,'section','',{className:'ask-answer',tabindex:-1,'aria-labelledby':'askResult'})
     box.dataset.state=answer.state
     el(box,'h3',answer.title,{id:'askResult',lang:answer.lang})
-    el(box,'p',answer.detail,{dir:'auto'})
+    if(answer.estimate){
+      const [slot,...summary]=answer.detail.split('\n')
+      el(box,'small',slot,{lang:'en'})
+      el(box,'p',summary.join('\n'),{lang:answer.lang,dir:'auto',id:'tripResult'})
+      minutes.setAttribute('aria-describedby','tripHelp tripResult')
+    }else el(box,'p',answer.detail,{dir:'auto'})
     if(answer.state==='ready')el(box,'small','Based on saved hours and your packing check. Confirm the office is open.')
     const row=el(box,'div','',{className:'ask-tools'})
+    if(answer.timePrompt)actionButton(row,answer.timePrompt,()=>{
+      input.value=answer.timePrompt
+      ask()
+    }).lang=answer.lang
     if(answer.draft)actionButton(row,'Draft the question',e=>{
       e.currentTarget.remove()
       const area=el(box,'div','',{className:'ask-draft'})
@@ -145,7 +188,7 @@ function openQuestion(trigger,t,{fresh,edit,voice}){
         if(!text){field.focus();return}
         const updated=await current(token)
         if(!updated||text!==field.value.trim())return
-        const check=deskAnswer(updated,q,Date.now(),languageCode)
+        const check=deskAnswer(updated,q,Date.now(),languageCode,duration)
         if(check.draft!==answer.draft||check.state!==answer.state)return invalidate()
         handedOff=true
         dialog.close()
@@ -159,20 +202,25 @@ function openQuestion(trigger,t,{fresh,edit,voice}){
       el(evidence,'summary','Compare saved words')
       for(const line of answer.evidence)el(evidence,'blockquote',line,{dir:'auto'})
     }
-    box.focus({preventScroll:true})
-    box.scrollIntoView({block:'nearest'})
+    const focus=answer.state==='estimate'?minutes:box
+    focus.focus({preventScroll:true})
+    focus.scrollIntoView({block:'nearest'})
     // A snapshot must never remain a green light when the stated hour ends.
-    if(answer.state==='ready'){
-      const now=Date.now()
+    if(['ready','margin','estimate'].includes(answer.state)){
       timer=setTimeout(()=>{
         if(token!==attempt||!active())return
-        reset()
-        status.textContent='Time has moved on. Ask again before leaving.'
-      },Math.min(45000,60000-(now%60000)))
+        reset(answer.estimate)
+        status.textContent=answer.estimate?'Time has moved on. Check time again.':'Time has moved on. Ask again before leaving.'
+      },Math.min(45000,60000-(checkedAt%60000)))
     }
   }
   form.onsubmit=e=>{e.preventDefault();ask()}
-  input.oninput=reset
+  input.oninput=()=>reset()
+  minutes.oninput=()=>{reset(true);status.textContent=''}
+  calc.onsubmit=e=>{
+    e.preventDefault()
+    if(!timing.hidden)ask(minutes.value)
+  }
   language.onchange=()=>{reset();input.value='';choices()}
   const hide=()=>{if(dialog.open)dialog.close()}
   for(const name of ['session-ended','hashchange','pagehide'])window.addEventListener(name,hide,{signal})

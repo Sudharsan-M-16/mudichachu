@@ -18,6 +18,8 @@ The public example is fictional and keyless. In the [local two-account walkthrou
 
 For a fresh example, open My Desk and type a fictional need or use **Use voice**. Recording is local. Dictation depends on an installed language pack. Check the wording, choose **Save task**, then **Write first request**. Change a detail before approval. Make a separate simulated submission and show the difference between a resolved office ticket and a completed errand.
 
+**A second question for the judge.** Once a packing check is saved, open **Ask my desk → Can I go today? → Will I make it?**. Enter the total minutes needed, including the queue. Try matching the available whole minutes. With no buffer, the student gets a question to ask about another time. This runs locally and needs no voice or location permission.
+
 ## What to show in 90 seconds
 
 | Time | Action | What the viewer can check |

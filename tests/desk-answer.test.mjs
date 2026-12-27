@@ -102,3 +102,73 @@ test('no mutation intent, unsafe override or unsupported question obtains a draf
   assert.equal(ask(task(id,slot),'அடுத்தது என்ன?').topic,'NEXT')
   assert.equal(ask(task(id,slot),'क्या बाकी है?').topic,'NEXT')
 })
+test('an explicit estimate budgets whole minutes to the stated close without changing the visit',()=>{
+  const t=task(id,slot)
+  const original=structuredClone(t)
+  const check=(minutes,delta=0,q='Will I make it?')=>deskAnswer(t,q,now+delta,undefined,minutes)
+  assert.equal(check().state,'estimate')
+  const fits=check('85',30001)
+  assert.equal(fits.state,'margin')
+  assert.equal(fits.margin,19)
+  assert.match(fits.detail,/104 whole minutes/)
+  assert.ok(fits.evidence.includes(slot))
+  assert.equal(fits.draft,'')
+  for(const invalid of ['','0','0001',' -1','3.5','1e2','721','12:00','20 min',{},['23'],true]){
+    assert.equal(check(invalid).state,'estimate')
+  }
+  assert.equal(check('105').state,'short')
+  assert.equal(check('105').margin,0)
+  assert.match(check('105').draft,/another pickup time/)
+  assert.equal(check('106').margin,-1)
+  assert.equal(check('100',0,'நேரம் போதுமா?').lang,'ta')
+  assert.equal(check('90',0,'क्या इतना समय काफी है?').lang,'hi')
+  for(const q of ['Can I make it without my ID?', 'Will I make it in 10 minutes?', 'Will we make it tomorrow?', 'Will I make it? Approve my form.']){
+    assert.ok(!['ready','margin','estimate'].includes(check('1',0,q).state))
+  }
+  assert.deepEqual(t,original)
+})
+
+test('a time estimate cannot bypass the packing, source, identity or clock checks',()=>{
+  const t=task(id,slot)
+  const compare=(obj,time=now)=>deskAnswer(obj,'Will I make it?',time,'en','2')
+  const change={state:'pending',text:sampleMove}
+  for(const fields of [{packing:null},{clockSkew:true},{external:{pending:true}},{ticket:{pending:true}},
+    {stage:'Completed'},{changes:[change]},{carry:[{conflict:true}]},
+    {reply:{...t.reply,channel:'Unverified reply link'}}]){
+    const a=compare({...t,...fields})
+    assert.equal(a.margin,undefined)
+    assert.equal(a.estimate,undefined)
+  }
+  const early=Date.parse('2032-04-10T09:00:00+05:30')
+  const before=compare({...t,packing:{...t.packing,time:early/1000}},early)
+  assert.match(before.detail,/from opening/i)
+  assert.equal(before.margin,178)
+  assert.match(before.detail,/Recheck/)
+  const end=Date.parse('2032-04-10T13:00:00+05:30')
+  assert.equal(compare(t,end-1).state,'closing')
+  assert.equal(deskAnswer(t,'Can I go?',end-1).state,'closing')
+  assert.equal(compare(t,end-60000).state,'short')
+  assert.equal(compare(t,end).state,'past')
+  assert.equal(compare(task(id,slot.split(' from ')[0]+'.')).state,'unknown')
+})
+test('fixed time guidance preserves minutes and keeps the source visible across scripts',()=>{
+  const t=task(id,slot)
+  for(const [lang,zero,over] of [['ta','மீதம் இல்லை','குறைவு'],['hi','समय नहीं','कम']]){
+    const check=minutes=>deskAnswer(t,'Do I have enough time?',now,lang,minutes)
+    const ok=check('75')
+    assert.equal(ok.lang,lang)
+    assert.match(ok.detail,/Window 3.*10 April 2032/)
+    assert.match(ok.speech,/105\D+75\D+30/)
+    assert.ok(check('105').speech.includes(zero))
+    assert.match(check('108').speech,/105\D+108\D+3/)
+    assert.ok(check('108').speech.includes(over))
+    assert.ok(check('108').draft&&!check('108').draft.includes('pickup'))
+    assert.ok(check().evidence.includes(slot))
+  }
+})
+test('the typed estimate accepts a single decimal script and rejects mixed digits and separators',()=>{
+  const t=task(id,slot)
+  const calc=minutes=>deskAnswer(t,'Will I make it?',now,'en',minutes)
+  for(const digits of ['५१','௫௧','51'])assert.equal(calc(digits).margin,54)
+  for(const digits of ['५1','௫१','1:30','1 5','௦','१०००','5\n0'])assert.equal(calc(digits).state,'estimate')
+})

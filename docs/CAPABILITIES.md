@@ -70,6 +70,8 @@ The [ten counter cards](../web/core/next.mjs) contain fixed questions and labels
 
 ## Before leaving
 
+The [time comparison](ASK-MY-DESK.md#will-i-make-it) runs in both the sample and signed-in desk. It compares an explicit duration with the remaining whole minutes of one reviewed visit. It never infers traffic, wait times or a location. Fixed Tamil and Hindi guidance has [structural checks](../eval/desk.md#time-before-closing) only.
+
 [Visit checks](../eval/visit.md) use a narrow English grammar for a dated certificate pickup, named office or numbered counter and recognized items. A photo on a phone does not establish possession of an original. Review the whole source and whether it applies, decide who collects and check each item separately. Expiry, uncertainty or competing instructions can require another question. No official calendar or live opening information is available.
 
 The staff checker looks for common missing details and possible conflicts. It can miss issues in unfamiliar wording. A guide is offered only when all lines map to fixed phrases. Read both versions before use. The app does not publish notices.
