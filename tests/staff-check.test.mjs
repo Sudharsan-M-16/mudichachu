@@ -60,3 +60,9 @@ test('large or suspicious notices receive no transformed handout',()=>{
   }
   assert.ok(codes('Please remit ₹2,500 by 6/7.').includes('date'))
 })
+test('the returned claim explains the reason before it requests the corrections',()=>{
+  const lines=phrases.find(([title])=>title==='Claims · returned form')[1]
+  assert.deepEqual(preflight(lines).rows.map(x=>x.role),['status','document','action'])
+  assert.equal(preflight('If the form was returned, reapply.').rows[0].role,'condition')
+  assert.equal(preflight('Your claim was not returned.').rows[0].role,'clarify')
+})

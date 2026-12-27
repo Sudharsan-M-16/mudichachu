@@ -1,5 +1,6 @@
 // Read-only cues. The reviewer assigns roles and confirms each saved step.
 import {pickup,tripApplies,pickupQuestion} from './pickup.mjs'
+import {singleReason} from './recheck.mjs'
 import {guidance,unverified,earlierSource,hasUnverifiedWork} from './next.mjs'
 
 // A guest's written reply and a requester's account of audio have different authors.
@@ -42,6 +43,7 @@ const valuePattern=new RegExp(datePattern.source+String.raw`|(?:₹\s?|INR\s|Rs\
 export function roleOf(q){
   if(risky.test(q))return 'clarify'
   if(conditional.test(q))return 'condition'
+  if(singleReason.test(q))return 'status'
   if(/\b(?:expect(?:ed)?|estimate(?:d)?|hope|aim|may|might|likely|tentative|probably|should be|usually|intend|planned|possibly|target)\b|எதிர்பார்க்|சாத்தியம்|संभव|उम्मीद|शायद/iu.test(q.replace(datePattern,'')))return 'estimate'
   if(/\b(?:we|i|our (?:office|team)|the office|hr|finance) (?:will|promise to)\b|we['’]ll\b|(?:அழை|அனுப்பு|வழங்கு|தெரிவி)ப்போம்|(?:करेंगे|भेजेंगे|देंगे)/iu.test(q))return 'promise'
   if(/\b(?:bring|show|provide|submit|missing|attach|need|send|produce|required|include|carry|upload|present)\b.*\b(?:form|copy|receipt|mark ?sheet|passport|student ID|ID|certificate|letter|document|invoice|bill|proof|photo|card)\b|ரசீது|அடையாள|படிவ|சான்று|रसीद|पहचान|दस्तावेज़|प्रमाणपत्र|फॉर्म/iu.test(q))return 'document'

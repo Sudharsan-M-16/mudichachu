@@ -7,7 +7,7 @@ export const phrases=[
   ['College · collection','Your certificate is ready.\nBring your student ID when you collect it.'],
   ['HR · leave dates','Please confirm your first and last day of leave.\nPlease provide the name of your handover contact.'],
   ['HR · signed form','Please send the signed leave form.\nIf your dates have changed, please attach the updated schedule.'],
-  ['Claims · returned form','Please attach the original receipt.\nPlease sign and resubmit the claim form.'],
+  ['Claims · returned form','Your claim was returned because the receipt is missing.\nPlease attach the original receipt.\nPlease sign and resubmit the claim form.'],
 ]
 // Pair complete clauses, including the condition. Refuse partial rewrites, even
 // where a single sentence in a longer notice matches one of these strings.
@@ -24,6 +24,7 @@ const pairs=new Map([
   ['Please provide the name of your handover contact.',['பணியை ஒப்படைக்கும் நபரின் பெயரைத் தெரிவிக்கவும்.','कृपया उस व्यक्ति का नाम बताएँ जिसे आप काम सौंप रहे हैं।']],
   ['Please send the signed leave form.',['கையொப்பமிட்ட விடுப்புப் படிவத்தை அனுப்பவும்.','कृपया हस्ताक्षरित छुट्टी का फ़ॉर्म भेजें।']],
   ['If your dates have changed, please attach the updated schedule.',['தேதிகள் மாறியிருந்தால், புதுப்பித்த அட்டவணையை இணைக்கவும்.','अगर तारीखें बदली हैं, तो नई समय-सारणी संलग्न करें।']],
+  ['Your claim was returned because the receipt is missing.',['ரசீது இல்லாததால் உங்கள் கோரிக்கை திருப்பி அனுப்பப்பட்டது.','रसीद न होने के कारण आपका दावा लौटा दिया गया है।']],
   ['Please attach the original receipt.',['அசல் ரசீதை இணைக்கவும்.','कृपया मूल रसीद संलग्न करें।']],
   ['Please sign and resubmit the claim form.',['கோரிக்கைப் படிவத்தில் கையொப்பமிட்டு மீண்டும் சமர்ப்பிக்கவும்.','कृपया दावे के फ़ॉर्म पर हस्ताक्षर करके उसे दोबारा जमा करें।']],
 ])

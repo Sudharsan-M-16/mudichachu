@@ -1,3 +1,4 @@
+import {shiftPanel} from './core/recheck-ui.mjs'
 import {addNote} from './thread-voice.js'
 import {templates,checkWording,readerView,noticeBuilder} from './core/staff-ui.mjs'
 import {el,actionButton,badge} from './core/model.mjs'
@@ -99,6 +100,7 @@ export async function accountEntry(getState) {
     el(stateFilter,'option',label,{value})
   }
   const count=el(workspace,'p','',{role:'status'})
+  const refreshHandover=shiftPanel(workspace,open)
   const queue=el(workspace,'div','',{className:'office-layout'})
   const requests=el(queue,'div','',{className:'office-list',role:'group','aria-label':'Assigned requests'})
   const detail=el(queue,'article','',{className:'office-detail',tabindex:'-1'})
@@ -177,6 +179,7 @@ export async function accountEntry(getState) {
       const studentTurn=t.awaiting_review || t.status==='needs information'
       return filter==='all'||(filter==='closed'?decided:!decided && (filter==='student'?studentTurn:!studentTurn))
     })
+    refreshHandover(visible)
     requests.replaceChildren()
     detail.replaceChildren()
     filters.hidden=inbox.length<2 && !query && filter==='all'

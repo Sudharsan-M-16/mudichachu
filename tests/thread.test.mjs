@@ -71,7 +71,9 @@ test('an isolated question and two kinds of closure survive in the offline desk'
  const story=['inspect','notice','confirm','approve'].reduce((t,op)=>step(t,op),start('notice'))
  const snapshot=(await cmd('snapshot',{story})).items[0]
  await cmd('submit_ticket',{digest:snapshot.digest})
+ await assert.rejects(cmd('complete'))
  await cmd('seen')
+ await assert.rejects(cmd('complete'))
  const text='Submit a passport photo.\nWe will reply by 9 April 2032.'
  await cmd('respond',{decision:'resolved',text})
  const p=(await cmd('suggest',{text})).proposal

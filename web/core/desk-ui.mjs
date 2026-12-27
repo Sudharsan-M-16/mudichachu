@@ -11,6 +11,7 @@ import {templates,checkWording} from './staff-ui.mjs'
 import {pickupCard} from './pickup-ui.mjs'
 import {tripApplies} from './pickup.mjs'
 import {sourcePanel} from './source-ui.mjs'
+import {returnPanel} from './recheck-ui.mjs'
 import {openVisit} from './visit.mjs'
 import {reminder} from './demo-story.mjs'
 import {
@@ -618,6 +619,7 @@ export function mountUnifiedDesk({ runtime, getState, onPrepared }) {
           if(version!==stamp||lastItems[index]!==t||!a.isConnected)throw Error()
           return answer
         }:null
+        returnPanel(a,t,canAsk?editQuestion:null)
         sourcePanel(a,t,{ask:canAsk?editQuestion:null,command})
       }
     }
@@ -880,7 +882,8 @@ export function mountUnifiedDesk({ runtime, getState, onPrepared }) {
         actionButton(form,'Preview manual checklist',()=>suggest(false),'light')
         if(live) actionButton(form,'Share reply with Sarvam for analysis',()=>suggest(true))
       }
-      const officeClosed = !account || !t.ticket || ['resolved','rejected'].includes(t.ticket.status)
+      const officeClosed = !t.ticket || ['resolved','rejected'].includes(t.ticket.status) ||
+        (!account && t.ticket.status==='needs information')
       if (ready && officeClosed && !t.link?.active) actionButton(a, 'Complete task', () => act('complete'))
     } else {
       actionButton(a,'Reopen task',()=>act('reopen'))

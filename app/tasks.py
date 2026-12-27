@@ -694,6 +694,7 @@ def update(items, b, state, proposal, account=None):
             if task["reply"].get("channel"):
                 detail["channel"] = task["reply"]["channel"]
         elif b.op == "complete":
+            require(task.get("ticket", {}).get("status") not in ("received", "seen"))
             if account and "ticket" in task:
                 require(task["ticket"]["status"] in ("resolved", "rejected"))
             require(

@@ -24,6 +24,8 @@ ASSETS = [
     ("web/core/notice-review.mjs", "core/notice-review.mjs"),
     ("web/core/thread.mjs", "core/thread.mjs"),
     ("web/core/revisions.mjs", "core/revisions.mjs"),
+    ("web/core/recheck.mjs", "core/recheck.mjs"),
+    ("web/core/recheck-ui.mjs", "core/recheck-ui.mjs"),
     ("web/core/source-find.mjs", "core/source-find.mjs"),
     ("web/core/source-ui.mjs", "core/source-ui.mjs"),
     ("web/core/staff-check.mjs", "core/staff-check.mjs"),

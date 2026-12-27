@@ -406,6 +406,7 @@ export function createDemoAdapter({ storage } = {}) {
           t.carry?.splice(data.part,1)
           op=data.decision||op
         } else if (op === 'complete') {
+          check(!['received','seen'].includes(t.ticket?.status), 'Review the office response first.')
           check(ready, 'Resolve all checklist items first.')
           t.stage = 'Completed'
           setReminder(t,'')

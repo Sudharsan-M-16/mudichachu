@@ -22,6 +22,9 @@ async page => {
   }
   await hit('Submit to simulated office →')
   await see('#deskPane','received')
+  await hit('My Desk')
+  if(await button('Complete task').count())throw Error('Unanswered request can close')
+  await hit('Office Desk')
   await hit('Mark as seen')
   const field=at('#deskPane textarea')
   await field.fill('Bring an original invoice.\nCollect the form on 17 May 2032.')
