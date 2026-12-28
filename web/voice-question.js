@@ -1,10 +1,12 @@
 import {el,actionButton} from './core/model.mjs'
+import {conversation} from './conversation.js'
 
 // Only attached to the exact authorized student on the isolated loopback server.
 // The browser has no signing URL, provider credential, or agent tools.
 export function pilotQuestion(state,{index,version}){
   const offer=state.voice_question
   if(offer?.index!==index||offer.version!==version||state.account?.role!=='student')return
+  if(offer.conversation)return conversation(state,{index,version})
   return (parent,{signal,active,fresh,review,lock})=>{
     const panel=el(parent,'details','',{className:'voice-pilot'})
     el(panel,'summary','Try one Sarvam Voice Agent question')

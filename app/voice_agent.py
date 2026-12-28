@@ -55,7 +55,7 @@ class Deployment:
         return f"{ROOT}/orgs/{self.org}/workspaces/{self.workspace}/apps/{self.app}/url"
 
 
-def connect_url(spec, url):
+def connect_url(spec, url, *, streaming=False):
     # A signed query is a bearer credential. No redirects, user-supplied
     # destinations, account IDs, API keys, or persistent caller identifiers.
     require(
@@ -83,6 +83,8 @@ def connect_url(spec, url):
                 "user_identifier",
                 "user_identifier_type",
                 "sample_rate",
+                "input_sample_rate",
+                "output_sample_rate",
                 "interaction_type",
                 "version",
                 "api_key",
@@ -98,7 +100,10 @@ def connect_url(spec, url):
                 "user_identifier": secrets.token_urlsafe(18),
                 "user_identifier_type": "custom",
                 "interaction_type": "call",
-                "sample_rate": "16000",
+                **(
+                    {"input_sample_rate": "16000", "output_sample_rate": "16000"}
+                    if streaming else {"sample_rate": "16000"}
+                ),
             }
         )
     )
@@ -125,9 +130,14 @@ def approve(path, spec, handle, index, version, raw):
     """Operator only. Never replace a grant, including one partly consumed."""
     provider.check_pilot(path, "MUDICHACHU_VOICE_GRANT", "one-question")
     require(accounts.SLUG.fullmatch(handle))
+    _issue(path, spec, handle, index, version, _audio(index, version, raw))
+
+
+def _issue(path, spec, handle, index, version, digest):
+    # Both modes share an exclusive ledger. Starting a pilot never replenishes it.
     entry = {
         "binding": _binding(spec, handle),
-        "input": _audio(index, version, raw),
+        "input": digest,
         "target": index,
         "version": version,
         "expires": int(time.time()) + 900,
@@ -244,6 +254,9 @@ async def exchange(socket, reference, pcm, current):
 
 
 class Pilot:
+    label = "one-question"
+    streaming = False
+
     def __init__(self, key, spec, path=provider.LEDGER, transport=None, socket=None):
         require(key and key.strip())
         self._key, self.spec, self.path = key, spec, Path(path)
@@ -251,7 +264,7 @@ class Pilot:
         self._transport, self._socket = transport, socket or _socket
 
     def grant(self):
-        provider.check_pilot(self.path, "MUDICHACHU_VOICE_GRANT", "one-question")
+        provider.check_pilot(self.path, "MUDICHACHU_VOICE_GRANT", self.label)
         data = provider.strict(self.side.read_bytes())
         require(
             data.keys()
@@ -312,7 +325,8 @@ class Pilot:
             counts[step] = 1
             provider._write_counter(self.side, data)
 
-    async def ask(self, handle, digest, raw, current):
+    @asynccontextmanager
+    async def connection(self, handle, digest, current):
         current()
         self.reserve("sign", handle, digest)
         async with (
@@ -338,7 +352,7 @@ class Pilot:
                 require(len(data) + len(chunk) <= 8192)
                 data.extend(chunk)
             result = provider.strict(bytes(data))
-        url = connect_url(self.spec, result["url"])
+        url = connect_url(self.spec, result["url"], streaming=self.streaming)
         require(ID.fullmatch(result["reference_id"]))
         current()
         self.reserve("socket", handle, digest)
@@ -354,7 +368,11 @@ class Pilot:
 
         async with self._socket(url) as socket:
             allowed()
-            return await exchange(socket, result["reference_id"], raw[44:], allowed)
+            yield socket, result["reference_id"], allowed
+
+    async def ask(self, handle, digest, raw, current):
+        async with self.connection(handle, digest, current) as (socket, reference, allowed):
+            return await exchange(socket, reference, raw[44:], allowed)
 
 
 def register(app, pilot, path, clock):

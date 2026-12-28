@@ -73,7 +73,7 @@ FIELDS = {
 # Only fixed route names may enter restricted-host diagnostics. Never log paths,
 # parameters, account handles, request content or reply capabilities.
 LOG_OPERATIONS = frozenset(FIELDS) | {
-    "state", "account/login", "account/logout", "office", "tasks", "desk/voice",
+    "state", "account/login", "account/logout", "office", "office/handover", "tasks", "desk/voice",
     "capabilities", "workflows", "translate", "notice/analyze", "verify/advisory",
     "reply/open", "reply/answer", "reply/audio",
 }
@@ -932,7 +932,12 @@ def create(
     if accounts:
         identity.register(app, task_path, visitors, cookie, public)
         if voice_provider:
-            voice_agent.register(app, voice_provider, task_path, clock)
+            if getattr(voice_provider, "streaming", False):
+                from . import live_voice
+
+                live_voice.register(app, voice_provider, task_path, clock, visitors, origin, cookie)
+            else:
+                voice_agent.register(app, voice_provider, task_path, clock)
         if dub_provider:
             dubbing.register(app, dub_provider, task_path)
         reply_links.register(app, task_path)

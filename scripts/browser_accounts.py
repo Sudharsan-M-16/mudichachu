@@ -83,7 +83,7 @@ def _offline_clock(instant):
     return app
 
 
-def run(chromium, scenario="accounts", https=False):
+def run(chromium, scenario="accounts", https=False, desktop=False):
     from app.accounts import issue
 
     executable = shutil.which("playwright-cli")
@@ -100,9 +100,9 @@ def run(chromium, scenario="accounts", https=False):
                 ("student23", "student"),
             )
         ]
-        if scenario == "voice-question" and https:
+        if scenario in ("voice-question","conversation") and https:
             raise ValueError("Voice pilot uses the isolated loopback profile only")
-        if scenario not in ("accounts", "thread", "link", "leave", "pickup", "announcement", "voice-question"):
+        if scenario not in ("accounts", "thread", "link", "leave", "pickup", "announcement", "voice-question", "conversation"):
             raise ValueError("Unknown browser scenario")
         spec = (ROOT / f"tests/browser-{scenario}.js").read_text()
         script = folder / "session.js"
@@ -113,7 +113,7 @@ def run(chromium, scenario="accounts", https=False):
             + json.dumps(keys)
             + ",("
             + (ROOT / "tests/attach-wave.js").read_text()
-            + "))}"
+            + ")," + json.dumps(desktop) + ")}"
         )
         sock.bind((HOST, 0))
         port = sock.getsockname()[1]
@@ -128,6 +128,8 @@ def run(chromium, scenario="accounts", https=False):
                 *([pin] if https else []),
             ]
         }
+        if scenario=="conversation":
+            options["args"] += ["--use-fake-device-for-media-stream", "--use-fake-ui-for-media-stream"]
         if chromium:
             options["executablePath"] = str(chromium.resolve(strict=True))
         config = folder / "chromium.json"
@@ -178,6 +180,9 @@ def run(chromium, scenario="accounts", https=False):
                     if scenario in ("pickup", "announcement")
                     else ["voice_question_app:app", "--app-dir", str(ROOT / "tests")]
                     if scenario == "voice-question"
+                    else ["conversation_app:app", "--app-dir", str(ROOT / "tests"),
+                          "--ws","websockets-sansio","--ws-max-size","2048","--ws-per-message-deflate","false"]
+                    if scenario=="conversation"
                     else ["app.main:app"]
                 ),
                 "--fd",
@@ -233,7 +238,7 @@ if __name__ == "__main__":
     )
     parser.add_argument(
         "--scenario",
-        choices=["accounts", "thread", "link", "leave", "pickup", "announcement", "voice-question"],
+        choices=["accounts", "thread", "link", "leave", "pickup", "announcement", "voice-question", "conversation"],
         default="accounts",
     )
     parser.add_argument(
@@ -241,5 +246,6 @@ if __name__ == "__main__":
         action="store_true",
         help="Use an ephemeral, loopback-only TLS origin. Requires local OpenSSL.",
     )
+    parser.add_argument("--desktop", action="store_true", help="Exercise the conversation at desktop width")
     args = parser.parse_args()
-    run(args.chromium, args.scenario, args.https)
+    run(args.chromium, args.scenario, args.https, args.desktop)

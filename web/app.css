@@ -340,3 +340,9 @@ main>#privacy{color:var(--teal)}
  #decision[data-conflict] #sources>div+div{animation-delay:.07s;animation-fill-mode:backwards}
  @keyframes arrive{from{transform:translateY(6px);opacity:.3}}
 }
+
+.mc-ask .voice-details,.mc-ask .voice-transcript{margin:12px 0;overflow-wrap:anywhere}
+.mc-ask .voice-details p,.mc-ask .voice-transcript p{margin:2px 0 10px;line-height:1.55}
+.mc-ask .voice-transcript{max-height:29vh;overflow-y:auto;overscroll-behavior:contain}
+.mc-ask .voice-pilot .bag-line[hidden],.mc-ask .voice-pilot button[hidden]{display:none}
+.mc-ask .voice-pilot .primary{margin:10px 0;max-width:100%;white-space:normal}
