@@ -32,6 +32,7 @@ os.environ.update(
 )
 endpoint = "wss://fixture.sarvam.ai/not-used"
 spec = voice_agent.Deployment("demo", "workspace", "app", 5, endpoint)
+pickup = os.environ.get("MUDICHACHU_TEST_PICKUP") == "1"
 with accounts.database(path) as db:
     student = accounts.Account(
         *db.execute(
@@ -44,7 +45,7 @@ class FictionalSession(live_voice.Conversation):
     def offer(self, handle):
         if handle == student.handle and not self.side.exists():
             try:
-                selected = live_voice.snapshot(path, student, 0, 1)
+                selected = live_voice.snapshot(path, student, 0, 7 if pickup else 1)
             except (ValueError, IndexError):
                 return None
             live_voice.approve(ledger, spec, student, selected)
@@ -73,6 +74,13 @@ async def socket(url):
             msg = json.loads(raw)
             if msg["type"] == "client.action.interaction_start":
                 assert msg["agent_variables"]["user_name"] == "Student"
+                if pickup:
+                    fields = msg["agent_variables"]
+                    assert "Revised pickup at Window 5 on 2027-01-07" in fields["conversation_summary"]
+                    assert "Window 3" not in str(fields)
+                    assert "If collecting for someone else, bring a signed authorization letter." in fields["missing_documents"]
+                    assert "Bring your original student ID." in fields["missing_documents"]
+                    assert "Student completion unknown" in fields["request_status"]
                 put(
                     "action.interaction_connected",
                     reference_id="test",
@@ -105,7 +113,7 @@ async def socket(url):
                         "event.transcription", role="bot", content="Which office reply?"
                     )
                     put("event.variable_update", call_outcome="resolved")
-                    put("event.transcription", role="user", content="Can I go today?")
+                    put("event.transcription", role="user", content="What changed?" if pickup else "Can I go today?")
 
         async def recv(self):
             return await queue.get()

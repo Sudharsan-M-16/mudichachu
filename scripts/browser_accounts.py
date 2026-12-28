@@ -83,7 +83,7 @@ def _offline_clock(instant):
     return app
 
 
-def run(chromium, scenario="accounts", https=False, desktop=False):
+def run(chromium, scenario="accounts", https=False, desktop=False, reviewed_pickup=False):
     from app.accounts import issue
 
     executable = shutil.which("playwright-cli")
@@ -100,6 +100,8 @@ def run(chromium, scenario="accounts", https=False, desktop=False):
                 ("student23", "student"),
             )
         ]
+        if reviewed_pickup and scenario != "conversation":
+            raise ValueError("The reviewed pickup flag belongs to the conversation fixture")
         if scenario in ("voice-question","conversation") and https:
             raise ValueError("Voice pilot uses the isolated loopback profile only")
         if scenario not in ("accounts", "thread", "link", "leave", "pickup", "announcement", "voice-question", "conversation"):
@@ -113,7 +115,7 @@ def run(chromium, scenario="accounts", https=False, desktop=False):
             + json.dumps(keys)
             + ",("
             + (ROOT / "tests/attach-wave.js").read_text()
-            + ")," + json.dumps(desktop) + ")}"
+            + ")," + json.dumps(desktop) + "," + json.dumps(reviewed_pickup) + ")}"
         )
         sock.bind((HOST, 0))
         port = sock.getsockname()[1]
@@ -150,6 +152,8 @@ def run(chromium, scenario="accounts", https=False, desktop=False):
             MUDICHACHU_WORKSPACE="accounts",
             MUDICHACHU_DB=str(path),
         )
+        if reviewed_pickup:
+            env["MUDICHACHU_TEST_PICKUP"] = "1"
 
         def cli(*args, timeout=70):
             response = subprocess.run(
@@ -247,5 +251,6 @@ if __name__ == "__main__":
         help="Use an ephemeral, loopback-only TLS origin. Requires local OpenSSL.",
     )
     parser.add_argument("--desktop", action="store_true", help="Exercise the conversation at desktop width")
+    parser.add_argument("--reviewed-pickup", action="store_true", help="Exercise the synthetic conversation on a reviewed counter change")
     args = parser.parse_args()
-    run(args.chromium, args.scenario, args.https, args.desktop)
+    run(args.chromium, args.scenario, args.https, args.desktop, args.reviewed_pickup)

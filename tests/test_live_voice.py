@@ -392,3 +392,40 @@ def test_deadline_stops_a_silent_provider(seats, monkeypatch):
     assert len(sent) == 1
     assert pilot.counts() == {"sign": 1, "socket": 1}
     assert post(c, "list")["version"] == 2
+
+
+@pytest.mark.parametrize("phase", ["sign", "socket"])
+def test_stop_interrupts_stalled_connection_before_provider_timeout(seats, phase):
+    import threading
+
+    client, _, pilot, _, sent = setup(seats)
+    start = request(client)
+    entered, cancelled = threading.Event(), threading.Event()
+
+    async def stall(_):
+        entered.set()
+        try:
+            await asyncio.sleep(3)
+        except asyncio.CancelledError:
+            cancelled.set()
+            raise
+        raise TimeoutError
+
+    @asynccontextmanager
+    async def handshake(url):
+        await stall(url)
+        yield
+
+    if phase == "sign":
+        pilot._transport = httpx.MockTransport(stall)
+    else:
+        pilot._socket = handshake
+    with client.websocket_connect(WS) as session:
+        session.send_json(start)
+        assert entered.wait(2)
+        session.send_text("stop")
+        assert cancelled.wait(1)
+        assert session.receive()["type"] == "websocket.close"
+    assert pilot.counts() == {"sign": 1, "socket": int(phase == "socket")}
+    assert not sent
+    assert post(client, "list")["version"] == 2

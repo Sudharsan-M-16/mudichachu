@@ -6,6 +6,21 @@ const endpoint='/api/desk/conversation'
 const labels={user_name:'Name',request_type:'Request',request_status:'Status',
   missing_documents:'Documents',next_action:'Next step',conversation_summary:'Source details',call_summary:'Outcome'}
 
+// This tab only. No names, transcript text, provider identifiers or analytics requests.
+function showReceipt(parent,record){
+  const box=el(parent,'details','',{className:'voice-receipt'})
+  el(box,'summary','Session details')
+  el(box,'p',record.reason+' · '+record.elapsed+' ms')
+  el(box,'p',[
+    record.connected==null?'Connection unconfirmed':'Connected in '+record.connected+' ms',
+    record.audio==null?'No audio received':'First audio in '+record.audio+' ms',
+  ].join(' · '))
+  el(box,'p','Microphone sent · '+(record.bytes/32000).toFixed(2)+' s')
+  el(box,'p','Transcripts · '+record.user+' student · '+record.bot+' assistant')
+  el(box,'p','Interruptions · '+record.interrupts)
+  el(box,'small','Measured from connection start in this tab. Confirm audible playback and credit use separately.')
+}
+
 export function conversation(state,selection){
   return (parent,{signal,active,fresh,review,lock})=>{
     const panel=el(parent,'details','',{className:'voice-pilot'})
@@ -58,9 +73,12 @@ export function conversation(state,selection){
         context.hidden=true
         const session=el(area,'div')
         el(session,'strong','Voice advice can be wrong. Check the saved reply before acting.')
-        const finish=actionButton(session,'End conversation',()=>end('Conversation ended.'),'primary')
+        const finish=actionButton(session,'End conversation',()=>end('Conversation ended.','Stopped by you'),'primary')
         const chat=el(session,'div','',{role:'log','aria-label':'Voice conversation',className:'voice-transcript'})
         let socket,mic,ready=false,ended=false,question='',bytes=0
+        let started
+        const record={user:0,bot:0,interrupts:0}
+        const elapsed=()=>Math.round(performance.now()-started)
         // Adapt the pinned interface to local CSP and a single permission attempt.
         class Audio extends BrowserAudioInterface{
           async loadWorklet(ctx){
@@ -79,9 +97,12 @@ export function conversation(state,selection){
         }
         const fail=()=>end('Voice stopped. No automatic retry. Type a question to continue.')
         let timer=setTimeout(fail,15000)
-        function end(message){
+        function end(message,reason='Stopped early'){
           if(ended)return
           ended=true
+          record.reason=reason
+          record.bytes=bytes
+          record.elapsed=elapsed()
           clearTimeout(timer)
           stop=null
           ready=false
@@ -112,6 +133,7 @@ export function conversation(state,selection){
             start.hidden=row.hidden=false
             return
           }
+          showReceipt(session,record)
           if(question){
             const verify=actionButton(session,'Check my question against this task',async()=>{
               verify.disabled=true
@@ -137,15 +159,16 @@ export function conversation(state,selection){
           await mic.start(async audio=>{
             if(!ready||ended)return
             if(!visible()||socket.readyState!==WebSocket.OPEN||socket.bufferedAmount>32000)return fail()
-            bytes+=audio.byteLength
-            if(bytes>35*32000)return end('Microphone time is up. Review your last question.')
+            if(bytes+audio.byteLength>35*32000)return end('Microphone time is up. Review your last question.','Microphone limit reached')
             socket.send(audio)
+            bytes+=audio.byteLength
           })
           if(ended||!visible()||!await fresh()||ended||!visible())throw Error()
           spent=true
           status.textContent='Connecting to Mudichachu Live…'
           clearTimeout(timer)
-          timer=setTimeout(fail,42000)
+          started=performance.now()
+          timer=setTimeout(()=>end('Session time is up. Review your last question.','Session limit reached'),42000)
           socket=new WebSocket('ws://'+location.host+endpoint)
           socket.binaryType='arraybuffer'
           socket.onopen=()=>{
@@ -156,22 +179,26 @@ export function conversation(state,selection){
             if(!visible()||ended)return fail()
             if(data instanceof ArrayBuffer){
               if(!ready)return fail()
+              record.audio??=elapsed()
               mic.output(new Uint8Array(data),16000).catch(fail)
               return
             }
             const {event,text}=JSON.parse(data)
             if(event==='ready'){
               ready=true
+              record.connected=elapsed()
               status.textContent='Microphone on · Tamil and English'
             }else if(event==='interrupt'){
+              record.interrupts++
               mic.interrupt()
               status.textContent='Listening again…'
             }else if(event==='user'||event==='bot'){
+              record[event]++
               if(event==='user')question=text.length<=200?text:''
               el(chat,'small',event==='bot'?'Agent suggestion':'You')
               el(chat,'p',text,{dir:'auto',lang:/[\u0b80-\u0bff]/u.test(text)?'ta':'en'})
               chat.scrollTop=chat.scrollHeight
-            }else if(event==='end')end('Conversation ended. Nothing was changed.')
+            }else if(event==='end')end('Conversation ended. Nothing was changed.','Ended by agent')
             else fail()
           }
           socket.onerror=fail

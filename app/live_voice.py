@@ -286,9 +286,6 @@ def register(app, pilot, path, clock, visitors, origin, cookie):
                 review == voice_agent._digest(visitor.state["nonce"], selected.digest)
             )
 
-            # Listen for cancellation before signing. No mic frame is legal until ready.
-            opening = asyncio.create_task(ws.receive())
-
             def current():
                 require(opening is None or not opening.done())
                 require(
@@ -301,18 +298,28 @@ def register(app, pilot, path, clock, visitors, origin, cookie):
                     == selected.digest
                 )
 
-            async with (
-                asyncio.timeout(WALL_SECONDS),
-                pilot.connection(user.handle, selected.digest, current) as (
+            async with asyncio.timeout(WALL_SECONDS) as budget:
+
+                async def first_message():
+                    packet = await ws.receive()
+                    # A disconnect, Stop or early audio terminates even a stalled
+                    # sign/handshake. A reserved attempt stays consumed.
+                    if opening is not None and not budget.expired():
+                        budget.reschedule(0)
+                    return packet
+
+                opening = asyncio.create_task(first_message())
+                # Give an already queued stop a turn before reserving a sign.
+                await asyncio.sleep(0)
+                async with pilot.connection(user.handle, selected.digest, current) as (
                     socket,
                     reference,
                     allowed,
-                ),
-            ):
-                first_packet, opening = opening, None
-                await exchange(
-                    ws, socket, reference, selected.variables, allowed, first_packet
-                )
+                ):
+                    first_packet, opening = opening, None
+                    await exchange(
+                        ws, socket, reference, selected.variables, allowed, first_packet
+                    )
             code = 1000
         except (*ERRORS, RuntimeError, WebSocketDisconnect):
             pass
