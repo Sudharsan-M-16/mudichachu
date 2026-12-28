@@ -99,7 +99,7 @@ export function asksForSister(note){
 // An installed recognizer may return one continuous sentence. Introduce a
 // boundary only before a known second clause. Each clause must still match
 // its whole rule. Keep question marks attached to disputed facts.
-const spokenClause=/ (?:(?:my )?internship (?:application )?(?:closes|deadline)|இன்டர்ன்ஷிப் விண்ணப்பக் கடைசி தேதி|इंटर्नशिप के आवेदन की अंतिम|still no reply|innum reply varala|இன்னும் பதில் வரவில்லை|अभी तक जवाब नहीं आया|(?:can|may|could) my sister|என் அக்கா வாங்கலாமா|en akka collect|क्या मेरी बहन इसे)/giu
+const spokenClause=/ (?:(?:my )?internship (?:application )?(?:closes|deadline)|இன்டர்ன்ஷிப் விண்ணப்பக் கடைசி தேதி|इंटर्नशिप के आवेदन की अंतिम|still no reply|innum reply varala|இன்னும் பதில் வரவில்லை|अभी तक जवाब नहीं आया|please ask the (?:college )?office for|(?:can|may|could) my sister|என் அக்கா வாங்கலாமா|en akka collect|क्या मेरी बहन इसे)/giu
 
 function certificateDraft(note,question){
   const confirmReady='Could you confirm whether my certificate is ready for collection?'
@@ -164,7 +164,7 @@ function certificateDraft(note,question){
   }else if(/^(?:still no reply|innum reply varala|இன்னும் பதில் வரவில்லை|अभी तक जवाब नहीं आया)$/iu.test(extra)){
     if(question)return
     lines.push('I have not received a reply yet.', 'Could you please let me know the status of my request?')
-  }else if(!extra||/^(?:status(?: mattum)?(?: kelunga| enna| please)?|any update|நிலை என்ன|please ask the office for an update)$/i.test(extra)){
+  }else if(!extra||/^(?:status(?: mattum)?(?: kelunga| enna| please)?|any update|நிலை என்ன|please ask the (?:college )?office for (?:an update|a status update))$/i.test(extra)){
     lines.push('Could you please let me know the status of my request?')
   }else return
   return draft('certificate',true,lines)

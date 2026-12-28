@@ -360,3 +360,13 @@ test('local dictation can omit punctuation without losing date roles or a silenc
   assert.match(question.body,/last week.*May my sister collect it.*If so/s)
   assert.equal(firstDraft('I asked for my bonafide last week? can my sister collect it?').kind,'manual')
 })
+
+test('a spoken college office follow-up asks for a status update without a new promise',()=>{
+  const words='I requested a bonafide certificate on December 12, 2026. My internship application deadline is January 10, 2027. Please ask the college office for a status update.'
+  const plain=firstDraft(words.replace('college office for a status update','office for an update'))
+  assert.equal(plain.kind,'certificate')
+  assert.deepEqual(firstDraft(words),plain)
+  assert.deepEqual(firstDraft(words.replaceAll('.','')),plain)
+  assert.equal(firstDraft(words.replace('Please ask','Please do not ask')).kind,'manual')
+  assert.equal(firstDraft(words.replace('a status update','a guaranteed delivery date')).kind,'manual')
+})

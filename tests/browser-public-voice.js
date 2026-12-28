@@ -42,6 +42,9 @@ async page=>{
   assert(!await active(),'Mic started without permission')
   await control('record').click()
   await control('stop').waitFor()
+  assert(!await control('record').isVisible()&&!await at('#deviceDictate').isVisible(),'Competing start controls while recording')
+  assert(!await at('#taskAdd').isVisible()&&!await at('#taskDraft').isVisible(),'Save visible while listening')
+  assert(await control('stop').evaluate(b=>document.activeElement===b),'Stop lost focus')
   if(await page.evaluate(()=>typeof MediaStreamTrackProcessor!=='undefined')){
     await page.waitForFunction(()=>document.querySelector('.wave').style.transform.startsWith('scaleY(1.'))
   }
@@ -77,6 +80,7 @@ async page=>{
   await at('#deviceLanguage').selectOption('ta-IN')
   await at('#deviceDictate').click()
   await page.waitForFunction(()=>voiceTest.recognition?.lang==='ta-IN')
+  assert(await at('#dictationCancel').isVisible()&&!await at('#deviceDictate').isVisible()&&!await control('record').isVisible(),'Mixed listening modes')
   const result=()=>page.evaluate(()=>voiceTest.recognition.onresult?.({results:[[{transcript:'சான்றிதழ் 12 April'}]]}))
   await result()
   await at('#voiceDraft').waitFor()

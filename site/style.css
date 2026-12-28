@@ -370,8 +370,12 @@ main{min-height:calc(100svh - 90px)}
 #dictationReview button{margin:4px 0}
 #voiceCompose{flex:1 1 9rem}
 #taskDesk[aria-busy] #voiceCompose{display:none}
+/* While a microphone is in use, leave a single stop action beside the meter. */
+#voiceNote:has([data-voice=record]:disabled):has(#dictationCancel[hidden]) #dictation,
+#voiceNote:has(#dictationCancel:not([hidden])) #deviceDictate,
+#voiceNote:has([data-voice=record]:disabled) :is(.record-help,button[data-voice=record]),
 #voiceNote:has(#dictationReview:not([hidden])) :is(.record-help,#dictation,button[data-voice=record]),
-#taskDesk #voiceNote[open]:has(#dictationReview:not([hidden]))~:is(a,button){display:none}
+#taskDesk #voiceNote[open]:has([data-voice=record]:disabled,#dictationReview:not([hidden]))~:is(a,button,#starting){display:none}
 #voiceNote:has(#dictationReview:not([hidden])){border-bottom:none}
 #voiceNote #dictationReview button.light{padding-inline:12px}
 #taskDesk button[data-voice=stop]{background:var(--red);color:white}
