@@ -40,12 +40,30 @@ export function mountVoice(root,capture){
     if(dictate.disabled!==record.disabled)dictate.disabled=record.disabled
     if(!stop.hidden&&document.activeElement!==stop)stop.focus()
   }).observe(root,{subtree:true,attributes:true,attributeFilter:['disabled','hidden']})
+  const hint=by('voiceHint'),use=by('useDraft')
+  function combined(){
+    const note=capture.value
+    return (note.trim()?note+(/\s$/.test(note)?'':' '):'')+draft.value.trim()
+  }
+  function editorBusy(){
+    return editor.disabled||!!editor.closest('[inert],[aria-busy="true"]')
+  }
   function updateReview(){
     // Never join separate notes into a saved task without a combined text review.
     compose.hidden=!!capture.value.trim()
-    by('voiceHint').textContent=compose.hidden?'Add these words to your existing note, then check the full text.':'Only the text is saved in this browser. Nothing is sent.'
-    compose.disabled=by('useDraft').disabled=!draft.value.trim()||record.disabled||!cancel.hidden
+    const excess=combined().length-capture.maxLength
+    const waiting=editorBusy()
+    const message=excess>0?'Shorten the combined note to 1,200 characters or fewer.':
+      compose.hidden?'Add these words to your existing note, then check the full text.':
+      waiting?'The editor is opening. You can still add these words to the note.':
+      'Only the text is saved in this browser. Nothing is sent.'
+    if(hint.textContent!==message)hint.textContent=message
+    use.disabled=excess>0||!draft.value.trim()||record.disabled||!cancel.hidden
+    compose.disabled=use.disabled||waiting
   }
+  const ready=new MutationObserver(()=>{if(!review.hidden)updateReview()})
+  ready.observe(editor.closest('#taskDesk'),{attributeFilter:['aria-busy','inert']})
+  ready.observe(editor,{attributeFilter:['disabled','inert']})
   capture.addEventListener('input',updateReview)
   draft.addEventListener('input',updateReview)
   preview.addEventListener('loadedmetadata',()=>{
@@ -99,11 +117,10 @@ export function mountVoice(root,capture){
   }
   function addWords(openDraft){
     if(review.hidden||!whileOpen()||!cancel.hidden||record.disabled)return
-    if(openDraft&&(capture.value.trim()||editor.disabled||editor.closest('[inert],[aria-busy="true"]')))return
-    const words=draft.value.trim()
-    const joined=capture.value+(capture.value&&!/\s$/.test(capture.value)?' ':'')+words
-    if(!words||joined.length>capture.maxLength){
-      status.textContent='Check the words. Your whole task can have up to 1,200 characters.'
+    if(openDraft&&(capture.value.trim()||editorBusy()))return
+    const joined=combined()
+    if(!draft.value.trim()||joined.length>capture.maxLength){
+      updateReview()
       draft.focus()
       return
     }
@@ -113,7 +130,7 @@ export function mountVoice(root,capture){
     if(openDraft)editor.click()
     else capture.focus()
   }
-  by('useDraft').onclick=()=>addWords(false)
+  use.onclick=()=>addWords(false)
   compose.onclick=()=>addWords(true)
   return {clear}
 }

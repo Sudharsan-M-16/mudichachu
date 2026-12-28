@@ -86,6 +86,10 @@ async page=>{
   await at('#voiceDraft').waitFor()
   assert(await at('#capture').inputValue()==='Keep my draft.'&&!await at('#saved-0').count(),'Implicit overwrite or save')
   assert(!await at('#voiceCompose').isVisible(),'Could draft a combination without checking')
+  await at('#voiceDraft').fill('x'.repeat(1200))
+  assert(await at('#useDraft').isDisabled() && await at('#voiceHint').isVisible() &&
+    (await at('#voiceHint').innerText()).includes('1,200'),'Missing visible combined length warning')
+  assert(await at('#capture').inputValue()==='Keep my draft.','Overflow erased existing text')
   await at('#voiceDraft').fill('சான்றிதழ் 15 April')
   await at('#useDraft').click()
   assert(await at('#capture').inputValue()==='Keep my draft. சான்றிதழ் 15 April','Lost correction or initial text')
