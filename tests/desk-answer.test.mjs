@@ -172,3 +172,30 @@ test('the typed estimate accepts a single decimal script and rejects mixed digit
   for(const digits of ['५१','௫௧','51'])assert.equal(calc(digits).margin,54)
   for(const digits of ['५1','௫१','1:30','1 5','௦','१०००','5\n0'])assert.equal(calc(digits).state,'estimate')
 })
+test('an unsupported question stays unanswered, with a matching local prompt and no draft',()=>{
+  const t=task(id,slot)
+  for(const [lang,question,script] of [
+    ['ta','நாளைக்கு என் தம்பி வரலாமா?',/[\u0b80-\u0bff]/u],
+    ['hi','क्या मेरी बहन आ सकती है?',/[\u0900-\u097f]/u],
+    ['en','Can my sister visit tomorrow?',/edit/i]
+  ]){
+    const answer=ask(t,question,lang)
+    assert.equal(answer.state,'clarify')
+    assert.equal(answer.draft,'')
+    assert.match(answer.detail,script)
+    if(lang!=='en')assert.doesNotMatch(answer.speech,/[a-z]/i)
+    assert.deepEqual(answer.evidence,[])
+  }
+})
+test('a question about the collector keeps the original instruction beside local guidance',()=>{
+  const t=task(id,proxy,slot)
+  t.packing.person='unknown'
+  for(const lang of ['ta','hi']){
+    const answer=ask(t,'Can I go now?',lang)
+    assert.equal(answer.state,'condition')
+    assert.match(answer.detail,/Check which requirements apply to you/)
+    assert.ok(answer.evidence.includes(proxy))
+    assert.doesNotMatch(answer.speech,/[A-Za-z]/)
+    assert.ok(answer.speech.length>answer.title.length)
+  }
+})

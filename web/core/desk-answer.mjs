@@ -40,13 +40,20 @@ const captions={
   margin:['Time to spare on your estimate','உங்கள் கணக்கின்படி நேரம் மீதமுள்ளது.','आपके अनुमान से समय बचेगा।'],
   short:['No time to spare.','கூடுதல் நேரம் இல்லை.','अतिरिक्त समय नहीं है।'],
   past:['The pickup window has passed.','பெறும் நேரம் முடிந்துவிட்டது.','लेने का समय निकल गया है।'],
-  condition:['Who is collecting?','யார் பெற்றுக்கொள்ளப் போகிறார்கள்?','कौन लेने जा रहा है?'],
+  condition:['Who is collecting?','யார் பெறுவது?','कौन लेने जा रहा है?'],
   verify:['Check before leaving.','கிளம்பும் முன் சரிபாருங்கள்.','निकलने से पहले जाँचें।'],
   documents:['Your packing list','கொண்டு செல்ல வேண்டியவை','साथ क्या ले जाएँ'],
   dates:['Your dates','தேதிகள்','तारीखें'],
   next:['Your next step','அடுத்த படி','अगला कदम'],
   review:['Confirm with the office.','அலுவலகத்தில் உறுதிப்படுத்துங்கள்.','दफ़्तर से पुष्टि करें।'],
   clarify:['Ask about this task.','இந்த வேலை பற்றிக் கேளுங்கள்.','इस काम के बारे में पूछें।'],
+  retry:['I couldn’t check that. Edit your question or choose a suggestion above.',
+    'பதில் தெரியவில்லை. கேள்வியை மாற்றவும் அல்லது மேலே ஒன்றைத் தேர்வு செய்யவும்.',
+    'मैं इसकी पुष्टि नहीं कर पाया। अपना सवाल बदलें या ऊपर दिए गए सवालों में से किसी एक को चुनें।'],
+  collector:['Are you collecting for yourself or for someone else? Check which documents apply.',
+    'உங்களுக்காகவா, வேறு ஒருவருக்காகவா? அதற்கேற்ப எந்த ஆவணங்கள் தேவை என்று சரிபார்க்கவும்.',
+    'आप अपने लिए लेने जा रहे हैं या किसी और के लिए? उसी हिसाब से ज़रूरी दस्तावेज़ जाँचें।'],
+
 }
 // Accept one decimal script, without silently dropping punctuation or units.
 function minuteValue(s){
@@ -99,7 +106,7 @@ export function deskAnswer(t,q,now=Date.now(),language,minutes){
     speech:spoken||[headline,detail].join('\n'),
   })
   if(t.archived||['Completed','Cancelled'].includes(t.stage))return result('closed','This task is closed.','Open its history to review it.')
-  if(topic==='CLARIFY')return result('clarify',title('clarify'),'Try a visit, a date or your next step. I can read this task and prepare a question.')
+  if(topic==='CLARIFY')return result('clarify',title('clarify'),title('retry'))
   if(t.external?.pending||t.ticket?.pending)return result('pending',title('pending'),'Review the new reply before using an earlier instruction.')
   const today=pickupDay(now)
   const view=tripApplies(t)||pendingMove(t)?pickup(t,now):null
@@ -119,6 +126,10 @@ export function deskAnswer(t,q,now=Date.now(),language,minutes){
           'क्या खिड़की '+digits(from)+' से '+digits(to)+' पर बदलाव हुआ है? दफ़्तर से पुष्टि करें।'
         return result(state,title('conflict'),guidance+'\n'+next,draft,guidance)
       }
+    }
+    if(state==='condition'){
+      const guidance=title('collector')
+      return result(state,title(state),lang==='en'?guidance:guidance+'\n'+next,draft,title(state)+' '+guidance)
     }
     if(state==='ready'||state==='later')return result(state,title(state),slot+'\n'+next)
     if(state==='unknown'&&view.topic==='hours')return result(state,title('hours'),slot+'\n'+next,draft,title('hours')+' '+draft)

@@ -792,9 +792,7 @@ export function mountUnifiedDesk({ runtime, getState, onPrepared, onLayout }) {
           const items=await freshDesk(lastItems)
           if(a.isConnected&&items)return items[index]
         }
-        askDesk(next,t,{fresh,edit:canAsk||t.follow_up?.offer?editQuestion:null,
-          voice:runtime.voiceQuestion?.({index,version})})
-        pickupUpdates(a,t,{ask:canAsk?editQuestion:null,simulated:demo,save:async(op,data)=>{
+        const compareUpdate=pickupUpdates(a,t,{ask:canAsk?editQuestion:null,simulated:demo,save:async(op,data)=>{
           if(lastItems[index]!==t||currentProposal||!a.isConnected)return false
           const ok=await call(op,{index,...data})
           if(ok)requestAnimationFrame(()=>{
@@ -810,12 +808,14 @@ export function mountUnifiedDesk({ runtime, getState, onPrepared, onLayout }) {
         // The modal survives its own successful saves. Advance its reference
         // only on that exact command. Other renders still invalidate it.
         let packingTask=t
-        pickupCard(a,t,async packing=>{
+        const checkPickup=pickupCard(a,t,async packing=>{
           if(lastItems[index]!==packingTask)return {ok:false,error:'My Desk changed. Close this check and reopen your task.'}
           const ok=await call('packing',{index,packing})
           if(ok)packingTask=lastItems[index]
           return {ok,task:lastItems[index],error:statusEl.textContent,trigger:get('saved-'+index)?.querySelector('.mc-trip button')}
         },editQuestion,canAsk,hint?.kind==='steps'?next:null)
+        askDesk(next,t,{fresh,checkPickup,compareUpdate,edit:canAsk||t.follow_up?.offer?editQuestion:null,
+          voice:runtime.voiceQuestion?.({index,version})})
         const command=!demo&&getState?.()?.search_available?async(op,params)=>{
           if(lastItems[index]!==t||currentProposal||!a.isConnected)throw Error()
           const stamp=version

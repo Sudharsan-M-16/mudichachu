@@ -27,7 +27,7 @@ function modal(trigger,title,subtitle){
   panel.onclose=()=>{
     life.abort()
     panel.remove()
-    if(trigger?.isConnected)trigger.focus()
+    if(trigger?.isConnected&&document.activeElement===document.body)trigger.focus()
   }
   async function run(action){
     if(busy||!panel.open)return
@@ -295,13 +295,15 @@ export function officeUpdates(parent,ticket,options){
 export function pickupUpdates(parent,t,{save,ask,simulated}){
   const pending=pendingMove(t)
   const active=save&&!t.external&&!t.ticket?.pending
+  let compare
   if(pending&&active){
     const hold=el(parent,'div','',{className:'change-alert'})
     const {from,to}=compareMove(t)
     el(hold,'strong',to?'Pickup changed · check before leaving':'New instructions · check before leaving')
     if(to)contrast(hold,{from,to})
     else el(hold,'p',pending.text,{lang:'en'})
-    actionButton(hold,'Compare update',e=>decide(e.currentTarget,t,save,ask),'primary')
+    const trigger=actionButton(hold,'Compare update',()=>compare(),'primary')
+    compare=()=>decide(trigger,t,save,ask)
   }else if(active&&tripApplies(t)&&t.reply&&(t.changes?.length||0)<8){
     actionButton(parent,'Check an office video',e=>editUpdate(e.currentTarget,{save,simulated,example:t.example==='pickup'&&!t.changes?.length}),'light change-open')
   }
@@ -313,4 +315,5 @@ export function pickupUpdates(parent,t,{save,ask,simulated}){
       pair(log,entry)
     }
   }
+  return compare
 }

@@ -81,20 +81,22 @@ export function pickupCard(parent,t,save,showQuestion,canAsk,nextAction){
   // Put the decision before secondary tools. A conflict, incoming reply or
   // follow-up must keep its own priority until the requester reviews it.
   const primary=nextAction && view.conditional && ['condition','missing','verify','ready','later'].includes(view.state)
+  let start
   if(primary){
     nextAction.classList.add('mc-trip','mc-prepare')
     const owner=nextAction.querySelector('.mc-owner')
     if(view.state==='condition')owner.textContent='You · Confirm who’s collecting'
-    const start=actionButton(nextAction,'Check pickup',e=>open(e.currentTarget),'primary')
+    start=actionButton(nextAction,'Check pickup',e=>open(e.currentTarget),'primary')
     owner.after(start)
   }else{
     const strip=el(parent,'div','',{className:'mc-trip'})
     const head=el(strip,'div')
     el(head,'small','Before you leave')
     el(head,'strong',['ready','later'].includes(view.state)?'Recheck the pickup window':view.title)
-    actionButton(strip,'Check pickup',e=>open(e.currentTarget),'light')
+    start=actionButton(strip,'Check pickup',e=>open(e.currentTarget),'light')
   }
-  function open(trigger){
+  return ()=>open(start,true)
+  function open(trigger,fromQuestion=false){
     const dialog=el(document.body,'dialog','',{className:'mc-visit mc-pack','aria-labelledby':'pickupTitle'})
     const top=el(dialog,'div','',{className:'visit-header'})
     el(top,'small','Before you leave · India time')
@@ -296,8 +298,9 @@ export function pickupCard(parent,t,save,showQuestion,canAsk,nextAction){
       clearInterval(timer)
       life.abort()
       dialog.remove()
-      if(focusTrigger&&trigger?.isConnected)trigger.focus({preventScroll:true})
+      if(focusTrigger&&trigger?.isConnected&&document.activeElement===document.body)trigger.focus({preventScroll:true})
     }
     dialog.showModal()
+    if(fromQuestion&&person?.value==='unknown')person.focus({preventScroll:true})
   }
 }

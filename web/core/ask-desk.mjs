@@ -22,11 +22,11 @@ const speech={en:'en-IN',ta:'ta-IN',hi:'hi-IN'}
 const expired='Your task may have changed. Refresh My Desk after closing this window.'
 const instruction='Read and draft only. Nothing here sends a message.'
 
-// A fresh read and (optionally) an editor are the only desk capabilities.
+// Desk answers can re-read the task or open an existing review. Only that review can save.
 export function askDesk(parent,t,options){
   const trigger=actionButton(parent,'Ask my desk',()=>openQuestion(trigger,t,options),'light ask-desk')
 }
-function openQuestion(trigger,t,{fresh,edit,voice}){
+function openQuestion(trigger,t,{fresh,checkPickup,compareUpdate,edit,voice}){
   const dialog=el(document.body,'dialog','',{className:'mc-visit mc-pack mc-ask','aria-labelledby':'askTitle'})
   const header=el(dialog,'div','',{className:'visit-header'})
   el(header,'small','One task · Read only')
@@ -183,11 +183,35 @@ function openQuestion(trigger,t,{fresh,edit,voice}){
     if(answer.state==='ready')el(box,'small','Based on saved hours and your packing check. Confirm the office is open.')
     if(answer.state==='conflict'&&answer.topic==='CHANGES')explainMove(box,task)
     const row=el(box,'div','',{className:'ask-tools'})
+    if(answer.state==='clarify'){
+      const label={en:'Edit my question',ta:'கேள்வியைத் திருத்தவும்',hi:'सवाल बदलें'}
+      actionButton(row,label[answer.lang],()=>{
+        reset()
+        input.focus()
+        input.scrollIntoView({block:'nearest'})
+      }).lang=answer.lang
+    }
+    // A shortcut can only open an existing review. Re-read its version, just
+    // as for a draft handoff. Never carry a choice or approval across dialogs.
+    const conflict=answer.state==='conflict'
+    const packing=['condition','missing','documents'].includes(answer.state)
+    const review=conflict?compareUpdate:packing&&checkPickup
+    const shortcut=review?actionButton(row,conflict?'Compare update':'Check pickup',async()=>{
+      const latest=await current(token)
+      if(!latest||!shortcut.isConnected)return
+      const check=deskAnswer(latest,q,Date.now(),languageCode,duration)
+      if(check.state!==answer.state)return invalidate()
+      handedOff=true
+      dialog.close()
+      review()
+    },'primary'):null
+
     if(answer.timePrompt)actionButton(row,answer.timePrompt,()=>{
       input.value=answer.timePrompt
       ask()
     }).lang=answer.lang
     if(answer.draft)actionButton(row,'Draft the question',e=>{
+      shortcut?.remove()
       e.currentTarget.remove()
       const area=el(box,'div','',{className:'ask-draft'})
       const field=el(el(area,'label','Your draft'),'textarea','',{rows:3,maxlength:500,dir:'auto',autocomplete:'off'})
@@ -242,7 +266,8 @@ function openQuestion(trigger,t,{fresh,edit,voice}){
     stop()
     reset()
     dialog.remove()
-    if(!handedOff&&trigger.isConnected)trigger.focus({preventScroll:true})
+    // Native close may already have restored focus or the user may have moved on.
+    if(!handedOff&&trigger.isConnected&&document.activeElement===document.body)trigger.focus({preventScroll:true})
   }
   choices()
   stop()
