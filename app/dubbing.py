@@ -23,6 +23,7 @@ from .domain import require
 from .visitors import require_current
 
 ROOT = "https://api.sarvam.ai/dubbing"
+JOB_ID = re.compile(r"dub_[a-zA-Z0-9_-]{1,80}")
 LIMITS = {
     "create": 1,
     "upload": 1,
@@ -181,7 +182,7 @@ def exports(data, job):
         ext = row["export_type"]
         require(ext in CONFIG["export_options"] and ext not in urls)
         require(
-            row["target_language"] == "ta-IN" and row.get("is_stale", False) is False
+            row["target_language"] == "ta-IN" and row.get("is_stale") is False
         )
         require(
             row["status"]
@@ -217,7 +218,9 @@ class Pilot:
 
     def enabled(self):
         try:
-            return not any(self.grant()["attempts"].values())
+            return not self.path.with_suffix(".dub-reference").exists() and not any(
+                self.grant()["attempts"].values()
+            )
         except (
             ValueError,
             KeyError,
@@ -235,9 +238,29 @@ class Pilot:
             counts = entry["attempts"]
             require(entry["binding"] == digest and counts[step] < LIMITS[step])
             if step == "create":
-                require(not any(counts.values()))
+                require(
+                    not any(counts.values())
+                    and not self.path.with_suffix(".dub-reference").exists()
+                )
             counts[step] += 1
             provider._write_counter(self.side, entry)
+
+    def remember_job(self, digest, job):
+        # A create can succeed upstream even when later local checks fail.
+        # Keep the support reference separate from accounting and user data.
+        require(JOB_ID.fullmatch(job))
+        with self.path.with_suffix(".lock").open("a") as lock:
+            fcntl.flock(lock, fcntl.LOCK_EX)
+            entry = provider.strict(self.side.read_bytes())
+            require(entry["binding"] == digest and entry["attempts"]["create"] == 1)
+            with open(
+                self.path.with_suffix(".dub-reference"),
+                "x",
+                opener=lambda path, flags: os.open(path, flags, 0o600),
+            ) as fp:
+                fp.write(job)
+                fp.flush()
+                os.fsync(fp.fileno())
 
     async def render(self, digest, source, current, text):
         async with httpx.AsyncClient(
@@ -280,7 +303,7 @@ class Pilot:
 
             meta = await exchange("create", "POST", "/jobs", json=CONFIG)
             job = meta["job_id"]
-            require(re.fullmatch(r"dub_[a-zA-Z0-9_-]{1,80}", job))
+            self.remember_job(digest, job)
             require(
                 meta["voice_cloning"] is False and meta["processing_started"] is False
             )

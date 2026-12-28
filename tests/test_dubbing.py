@@ -275,3 +275,41 @@ def test_stops_on_first_problem_no_leaked_urls_no_automatic_retry(
         )
         == count
     )
+
+
+def test_keep_only_job_reference_after_create_when_upload_is_unsafe(
+    tmp_path, monkeypatch
+):
+    _, codes, ledger, app, form, calls = setup(tmp_path, monkeypatch, "host")
+    c = login(app, codes[2])
+    result = submit(c, form)
+    assert result.status_code == 422 and calls == ["jobs"]
+    private = ledger.with_suffix(".dubbing.json").read_text()
+    reference = ledger.with_suffix(".dub-reference")
+    assert reference.read_text() == JOB
+    assert reference.stat().st_mode & 0o077 == 0
+    assert JOB not in private
+    assert JOB not in result.text
+    assert "sig=" not in private and "http" not in private
+    assert not c.get("/api/state").json().get("pickup_dub")
+
+
+def test_freshness_is_required_for_all_exports():
+    data = {
+        "exports": [
+            {
+                "status": "completed",
+                "export_type": kind,
+                "target_language": "ta-IN",
+                "download_url": ROOT
+                + "exports/"
+                + JOB
+                + "/ta-IN/"
+                + kind
+                + "?sig=fake",
+            }
+            for kind in ("video", "srt")
+        ]
+    }
+    with pytest.raises(ValueError):
+        dubbing.exports(data, JOB)
