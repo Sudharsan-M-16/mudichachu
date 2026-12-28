@@ -25,14 +25,72 @@ async function encode(chunks, strict=false){
   const peak=data.reduce((m,x)=>Math.max(m,Math.abs(x)),0)
   return {file:new Blob([view],{type:'audio/wav'}),peak,seconds:data.length/16000}
 }
-export function recorder(root,submit,canShare,{forwarded=false,signal}={}){
-  let stream,rec,timer,url,blob,version=0
+// The WAV encoder's offline context cannot accept a live stream.
+function liveMeter(stream,audioContext){
+  let sum=0,count=0
+  function collect(samples){
+    for(const sample of samples)sum+=sample*sample
+    count+=samples.length
+  }
+  function read(){
+    const level=Math.min(1,Math.sqrt(sum/count)||0)
+    sum=count=0
+    return level
+  }
+  if(audioContext){
+    const analyser=audioContext.createAnalyser()
+    analyser.fftSize=2048
+    const samples=new Float32Array(analyser.fftSize)
+    const source=audioContext.createMediaStreamSource(stream)
+    source.connect(analyser)
+    return {
+      read(){analyser.getFloatTimeDomainData(samples);collect(samples);return read()},
+      close(){source.disconnect()}
+    }
+  }
+  if(typeof MediaStreamTrackProcessor==='undefined')return
+  const track=stream.getAudioTracks()[0]
+  const reader=new MediaStreamTrackProcessor({track,maxBufferSize:1}).readable.getReader()
+  let active=true,samples
+  function close(){
+    if(!active)return
+    active=false
+    sum=count=0
+    reader.cancel().catch(()=>{})
+  }
+  async function consume(){
+    try{
+      while(active){
+        const {done,value:frame}=await reader.read()
+        if(done)break
+        try{
+          if(!active)break
+          if(samples?.length!==frame.numberOfFrames)samples=new Float32Array(frame.numberOfFrames)
+          for(let planeIndex=0;planeIndex<frame.numberOfChannels;planeIndex++){
+            frame.copyTo(samples,{planeIndex,format:'f32-planar'})
+            collect(samples)
+          }
+        }finally{frame.close()}
+      }
+    }finally{close();reader.releaseLock()}
+  }
+  consume().catch(()=>{})
+  return {read,close}
+}
+
+export function recorder(root,submit,canShare,{forwarded=false,signal,audioContext}={}){
+  let stream,rec,timer,url,blob,meter,version=0
+  const emitLevel=detail=>root.dispatchEvent(new CustomEvent('mic-level',{detail}))
   const el=id=>root.querySelector('[data-voice='+id+']')||root.querySelector('#'+id)
   function stop(){
     clearInterval(timer)
+    const reset=!!rec
+    meter?.close()
+    meter=null
     if(rec?.state==='recording')rec.stop()
     stream?.getTracks().forEach(t=>t.stop())
     stream=rec=null
+    if(reset)emitLevel(0)
   }
   function clear(){
     version++
@@ -122,14 +180,25 @@ export function recorder(root,submit,canShare,{forwarded=false,signal}={}){
         }catch{fail()}
       }
       rec.start()
+      // Metering is optional. Unsupported audio tracks must still record.
+      try{meter=liveMeter(stream,audioContext)}catch{}
       const start=performance.now()
+      let displayed=-1
       el('stop').hidden=false
       el('mic').textContent='Recording…'
       timer=setInterval(()=>{
         const seconds=Math.floor((performance.now()-start)/1000)
-        el('mic').textContent='Recording · '+seconds+' s'
-        if(seconds>=20)stop()
-      },200)
+        if(token!==version||rec?.state!=='recording')return
+        if(seconds>=20)return stop()
+        if(seconds!==displayed){
+          displayed=seconds
+          el('mic').textContent='Recording · '+seconds+' s'
+        }
+        if(meter){
+          try{emitLevel(meter.read())}
+          catch{meter.close();meter=null;emitLevel(0)}
+        }
+      },100)
     }catch{fail()}
   }
   el('stop').onclick=stop

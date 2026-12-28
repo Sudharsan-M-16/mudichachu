@@ -1,0 +1,167 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import {firstDraft} from '../web/core/first-draft.mjs'
+
+test('asks about readiness and proxy collection without presuming permission',()=>{
+  const source='I asked for my bonafide last Friday. Internship closes tomorrow. Can my sister collect it?'
+  const draft=firstDraft(source)
+  assert.deepEqual(firstDraft(source),draft)
+  assert.equal(draft.kind,'certificate')
+  assert.equal(draft.followUp,true)
+  assert.match(draft.subject,/bonafide.*(?:status|follow-up)/i)
+  assert.match(draft.body,/last Friday.*\b/i)
+  assert.match(draft.body,/internship.*tomorrow/i)
+  assert.match(draft.body,/ready.*\?/i)
+  assert.match(draft.body,/(?:can|may|could) my sister collect.*\?/i)
+  assert.match(draft.body,/what .*required.*\?/i)
+  assert.doesNotMatch(draft.body,/\d|urgent|asap|approv|\bID\b|promised|will collect/i)
+})
+
+test('first requests ask for the certificate without implying a previous application',()=>{
+  for(const source of ['I need a bonafide certificate for my internship.', 'Enakku bonafide venum',
+    'मुझे बोनाफाइड सर्टिफिकेट चाहिए।','எனக்கு போனஃபைடு சான்றிதழ் வேண்டும்']){
+    const draft=firstDraft(source)
+    assert.equal(draft.kind,'certificate',source)
+    assert.equal(draft.followUp,false)
+    assert.match(draft.body,/bonafide certificate/i)
+    assert.doesNotMatch(draft.body,/follow|status|requested|submitted|ready/i)
+    if(source.includes('internship'))assert.match(draft.body,/internship/)
+  }
+})
+
+test('Tanglish keeps both date roles and respects status only',()=>{
+  const draft=firstDraft('Office-la March 18, 2032 bonafide certificate ketten. Internship application deadline April 9, 2032. Status mattum kelunga.')
+  assert.equal(draft.kind,'certificate')
+  assert.equal(draft.followUp,true)
+  assert.match(draft.body,/requested.*March 18, 2032/i)
+  assert.match(draft.body,/deadline.*April 9, 2032/i)
+  assert.match(draft.body,/status/i)
+  assert.doesNotMatch(draft.body,/collect|bring|next step/i)
+  for(const source of ['Bonafide ketten. Status enna?', 'बोनाफाइड प्रमाणपत्र की स्थिति क्या है?', 'போனஃபைடு சான்றிதழ் நிலை என்ன?']){
+    const d=firstDraft(source)
+    assert.equal(d.kind,'certificate',source)
+    assert.equal(d.followUp,true)
+  }
+})
+
+test('travel status keeps the amount and claims submission only when explicit',()=>{
+  for(const source of ['I submitted my travel claim for ₹2,450. Please ask Finance for an update.',
+    'Please follow up on my travel reimbursement for ₹2,450.']){
+    const d=firstDraft(source)
+    assert.equal(d.kind,'reimbursement')
+    assert.equal(d.followUp,true)
+    assert.match(d.subject,/travel reimbursement/i)
+    assert.match(d.body,/status/i)
+    assert.match(d.body,/₹2,450/)
+    assert.doesNotMatch(d.body,/approved|overdue|paid/i)
+    if(!source.includes('submitted'))assert.doesNotMatch(d.body,/submitted|sent|as discussed/i)
+  }
+  assert.equal(firstDraft('I need travel reimbursement.').followUp,false)
+})
+
+test('manual text preserves the original, including qualifiers and editor limits',()=>{
+  for(const source of ['Private note · Original degree needed for a scholarship.',
+    'I may need a bonafide certificate only if selected.', 'I need a bonafide or travel reimbursement.',
+    'My travel claim was about ₹2,450, possibly less.', 'x'.repeat(1200), 'line\n'.repeat(10)]){
+    const d=firstDraft(source)
+    assert.equal(d.kind,'manual')
+    assert.ok(d.body.includes(source))
+    assert.ok(d.body.length<=1200 && d.body.split('\n').length<=12)
+  }
+})
+
+test('follow-up is independent of topic and resists negation and speculation',()=>{
+  for(const source of ['Please follow up on my library card.', 'I already submitted my hostel form.',
+    'I asked for my transcript last week.', 'मेरे आवेदन की स्थिति क्या है?', 'விண்ணப்பத்தின் நிலை என்ன?']){
+    const d=firstDraft(source)
+    assert.equal(d.kind,'manual')
+    assert.equal(d.followUp,true,source)
+  }
+  for(const source of ['I never requested a bonafide.', 'I haven’t submitted my travel claim.',
+    'Do not follow up on my travel reimbursement.', 'If I submitted my form, what would happen?',
+    'I think I asked for my bonafide.', 'I need a status certificate.', 'Help me update my address.',
+    'I asked for my bonafide. My sister cannot collect it. Do not follow up.']){
+    const d=firstDraft(source)
+    assert.equal(d.kind,'manual',source)
+    assert.equal(d.followUp,false,source)
+  }
+})
+
+test('withholds private commentary and security codes from the proposed copy',()=>{
+  for(const source of ['I asked for my bonafide. The clerk is an idiot.', 'I need a bonafide. My OTP is 232323.',
+    'Follow up on my claim. Do not mention my diagnosis.']){
+    const d=firstDraft(source)
+    assert.equal(d.kind,'manual')
+    assert.doesNotMatch(d.subject+d.body,/idiot|OTP|232323|diagnosis/i)
+  }
+})
+
+test('questions about prior action and conflicting time cues stay manual',()=>{
+  for(const source of ['I submitted my travel claim?', 'I asked for my bonafide? Status please.',
+    'I requested a bonafide tomorrow.', 'Did I submit my travel reimbursement?',
+    'Should I follow up on my transcript?', 'I might have requested my certificate.']){
+    const d=firstDraft(source)
+    assert.equal(d.kind,'manual',source)
+    assert.equal(d.followUp,false,source)
+    assert.ok(d.body.includes(source))
+  }
+})
+
+test('basic mixed-language status and request signals stay distinct',()=>{
+  for(const source of ['Bonafide certificate venum for internship', 'मुझे bonafide certificate चाहिए।',
+    'எனக்கு bonafide certificate வேண்டும்']){
+    const d=firstDraft(source)
+    assert.equal(d.kind,'certificate',source)
+    assert.equal(d.followUp,false)
+  }
+  for(const source of ['Office-la bonafide certificate ketten. Status mattum kelunga.',
+    'Bonafide certificate கேட்டேன். நிலை என்ன?', 'मैंने बोनाफाइड प्रमाणपत्र के लिए आवेदन किया था।']){
+    const d=firstDraft(source)
+    assert.equal(d.kind,'certificate',source)
+    assert.equal(d.followUp,true)
+  }
+})
+
+test('topic labels alone do not establish a request or prior contact',()=>{
+  for(const source of ['Bonafide', 'Bonafide certificate?', 'Travel reimbursement', 'Status of my health']){
+    const d=firstDraft(source)
+    assert.equal(d.kind,'manual',source)
+    assert.equal(d.followUp,false,source)
+  }
+})
+
+for(const source of ['I submitted my travel claim for ₹817.50?', 'Naan last Tuesday bonafide ketten?',
+  'I wonder whether I submitted my hostel application.']){
+  test('keeps uncertain history manual for '+source,()=>{
+    const d=firstDraft(source)
+    assert.equal(d.followUp,false)
+    assert.equal(d.kind,'manual')
+    assert.ok(d.body.includes(source))
+  })
+}
+
+test('withholds verification codes from editable copy',()=>{
+  const d=firstDraft('I need a bonafide. Leave out my verification code 504826.')
+  assert.equal(d.body,'')
+  assert.doesNotMatch(d.subject,/verification code|504826/i)
+  assert.equal(d.kind,'manual')
+  assert.equal(d.followUp,false)
+})
+
+test('reports silence and asks for certificate status without assuming an outcome',()=>{
+  const d=firstDraft('I asked for my bonafide last week. Still no reply.')
+  assert.equal(d.kind,'certificate')
+  assert.equal(d.followUp,true)
+  assert.match(d.subject,/bonafide certificate status/i)
+  assert.match(d.body,/requested.*last week.*(?:no reply|not received a reply).*status.*\?/is)
+  assert.doesNotMatch(d.body,/reject|denied|declin|approv|overdue/i)
+  const other='I asked for my bonafide last week. Still no reply from my tutor.'
+  assert.ok(firstDraft(other).body.includes(other))
+})
+
+test('a question after a completed sentence leaves submission intact',()=>{
+  const d=firstDraft('I submitted my travel reimbursement claim for ₹3,681.75. Any update?')
+  assert.equal(d.kind,'reimbursement')
+  assert.equal(d.followUp,true)
+  assert.match(d.body,/status.*₹3,681\.75/i)
+})

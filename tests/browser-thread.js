@@ -25,13 +25,15 @@ async (page,keys,attachWave)=>{
     if(await button(modal,'Share this clip with Saaras').count())throw Error('offline share')
   }
   try{
+    const origin=new URL(page.url()).origin
+    if(!['http://127.0.0.1:8001','https://office.test'].includes(origin))throw Error('test origin')
     for(const p of [page,staff]){
       p.setDefaultTimeout(4800)
       p.on('pageerror',()=>faults.push('exception'))
       p.on('response',r=>{if(r.status()>=400)faults.push('response')})
       p.on('request',r=>{
         const u=new URL(r.url())
-        if(u.pathname==='/api/desk/voice'||u.protocol==='https:')faults.push('upload')
+        if(u.pathname==='/api/desk/voice'||u.origin!==origin||r.headers()['content-type']?.includes('multipart/form-data'))faults.push('upload')
       })
     }
     const url=page.url()

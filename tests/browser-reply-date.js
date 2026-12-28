@@ -1,4 +1,6 @@
-// Run in an empty browser on either the local offline installation or Pages.
+// Use an empty browser on Pages or the disposable offline local app started
+// with --factory scripts.browser_accounts:reminder_fixture. Match the server clock
+// so the app can suggest a reminder without bypassing its clock-skew check.
 async page=>{
   page.setDefaultTimeout(3600)
   await page.clock.setFixedTime(new Date('2026-12-27T09:00:00Z'))

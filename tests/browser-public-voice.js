@@ -42,8 +42,12 @@ async page=>{
   assert(!await active(),'Mic started without permission')
   await control('record').click()
   await control('stop').waitFor()
+  if(await page.evaluate(()=>typeof MediaStreamTrackProcessor!=='undefined')){
+    await page.waitForFunction(()=>document.querySelector('.wave').style.transform.startsWith('scaleY(1.'))
+  }
   await page.waitForTimeout(780)
   await control('stop').click()
+  assert(await at('.wave').first().evaluate(e=>e.style.transform==='scaleY(1)'),'Meter did not reset')
   await page.waitForFunction(()=>document.querySelector('[data-voice=preview]').readyState>0 ||
     document.querySelector('[data-voice=mic]').textContent.includes('unavailable'))
   assert(await control('preview').isVisible(),await control('mic').textContent())

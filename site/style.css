@@ -235,73 +235,87 @@ header .brand span{display:none}
 #taskDesk[aria-busy] #pickupSource p:last-child{min-height:3em}
 #taskDesk[aria-busy] :is(.notepad,.starters,.slip-foot){opacity:.76}
 
+/* One working surface. The microphone and the keyboard share the same note. */
 [hidden]{display:none!important}
-body{font-family:var(--sans)}
-body>.wrap,main>.wrap,.tool-head{width:min(90%,1150px)}
-.mast{display:flex;align-items:center;padding-block:17px;border:0;gap:24px}
-.mast .brand{margin-right:auto;color:var(--green);font-weight:610}
-.mast #tourLink,.mast #menu{display:inline-flex;color:var(--green);align-items:center;font:720 .92rem/1.3 var(--sans);min-height:44px;background:none;padding:0;border:0}
-#tourLink svg,#menu svg,.compose svg{flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;width:21px;height:21px}
-#tourLink svg{margin-right:8px}
-#tourLink span{margin-right:.25em}
-.mast #menu{gap:8px;border-left:1px solid #bac8bd;padding-left:22px;border-radius:0}
-#menu:hover,#tourLink:hover{text-decoration:underline;text-underline-offset:4px;transform:none}
-.mast #nav{display:grid;position:absolute;background:var(--paper);top:calc(100% - 6px);left:auto;right:0;gap:0;width:min(100%,320px);max-height:calc(100dvh - 90px);overflow-y:auto;padding:8px;border:1px solid #b4c4b9;box-shadow:0 14px 34px #183a2c21;border-radius:14px}
-.mast #nav a{padding:10px 16px;border-radius:7px}
-.mast #nav a:is(:hover,:focus-visible){background:var(--mint)}
-.mast #nav a:nth-child(8){border-top:1px solid var(--line)}
-#taskDesk .mc-switch{display:flex;align-items:stretch;flex-wrap:nowrap;gap:clamp(12px,3vw,40px);padding-bottom:0;border-bottom:1px solid #becdc2}
-#taskDesk .mc-switch button{position:relative;flex:0 1 auto;font-size:.94rem;min-height:50px;border:0;gap:7px;box-shadow:none;color:var(--muted);padding:9px 1px 14px;border-radius:0}
-#taskDesk .mc-switch button:hover{background:none;color:var(--green);transform:none;text-decoration:underline;text-underline-offset:5px}
-#taskDesk .mc-switch button[aria-pressed=true]{color:var(--green);background:none;font-weight:800}
-#taskDesk .mc-switch button[aria-pressed=true]:after{content:"";position:absolute;inset:auto 0 -1px;height:3px;background:var(--leaf)}
-#taskDesk .mc-context{margin:22px 0}
-#taskDesk .mc-context h2{font-size:1.87rem;margin:0}
+body{font-family:var(--sans);background:radial-gradient(ellipse 76% 640px at 50% 265px,#edebff 0%,#f7f7ff 53%,#fbfbfe 100%) no-repeat,#fbfbfe}
+body>.wrap,main>.wrap,.tool-head{width:min(90%,1240px)}
+main{min-height:calc(100svh - 90px)}
+.mast{padding-block:22px;gap:28px;border:0}
+.mast .brand{margin-right:auto;gap:10px;font-weight:800;letter-spacing:-.055em}
+.mast :is(#tourLink,#menu,#myDesk){display:inline-flex;align-items:center;justify-content:center;gap:8px;color:#393955;font:700 .91rem/1.3 var(--sans);min-height:44px;min-width:44px;background:none;padding:0;border:0}
+.mast svg,.compose-actions svg,#privacy svg,.orb svg{flex:none;fill:none;stroke:currentColor;stroke-width:1.85;stroke-linecap:round;stroke-linejoin:round;width:20px;height:20px}
+.mast #menu{border-radius:50%;border:1px solid #dcdfec;background:#fff}
+.mast #menu span{display:none}
+#taskCount{padding:2px 6px;background:var(--mint);border-radius:7px;color:var(--green)}
+.mast :is(#tourLink,#menu,#myDesk):hover{color:var(--green)}
+.mast #nav{display:grid;position:absolute;background:white;top:calc(100% - 12px);left:auto;right:0;gap:0;width:min(100%,310px);max-height:calc(100dvh - 90px);overflow-y:auto;overscroll-behavior:contain;padding:8px;border:1px solid var(--line);box-shadow:0 14px 44px #2420531c;border-radius:18px}
+.mast #nav :is(a,button){display:flex;align-items:center;justify-content:start;padding:8px 14px;border-radius:9px;color:var(--ink);background:none;min-height:44px;font:660 .92rem var(--sans);text-decoration:none}
+.mast #nav :is(a,button):is(:hover,:focus-visible){background:var(--mint)}
+.mast #nav span{padding:12px 14px 2px;color:var(--muted);font-size:.8rem;border-top:1px solid var(--line);margin-top:6px}
+#taskDesk,.compose,#noticeTools{width:100%;max-width:900px;margin-inline:auto;min-width:0}
+#taskDesk .mc-context h2{font:780 1.88rem/1.25 var(--sans);margin:0}
 #taskDesk:not([data-has-tasks]):has(#deskEntry:not([hidden])) .mc-context,#taskStatus:empty,#deskTasks:empty{display:none}
-#taskDesk #deskEntry{align-items:start;column-gap:clamp(38px,6vw,104px);row-gap:30px;grid-template-columns:minmax(0,1fr) clamp(328px,35%,400px);margin-block:clamp(26px,5.5vh,56px) 38px}
-#taskDesk .compose{min-width:0}
-.compose h1{font-size:clamp(2.45rem,4.45vw,3.65rem);margin:2px 0 9px;letter-spacing:-.045em}
+#taskDesk #deskEntry{display:block;margin-block:clamp(30px,6.4vh,82px) 52px}
+.compose h1{font:800 clamp(2.45rem,4.3vw,3.55rem)/1.1 var(--sans);letter-spacing:-.06em;text-align:center;margin:0}
+.compose h1 em{color:#5740e3;font:inherit}
 #resume{display:flex;justify-content:end;gap:10px;margin:12px 0 0}
 #taskDesk #resume button{margin:0;gap:8px}
-#taskDesk[data-has-tasks] #deskEntry{border-top:1px solid var(--line);padding-top:30px}
+#taskDesk[data-has-tasks] #deskEntry{border-top:1px solid var(--line);padding-top:35px}
 #taskDesk[data-has-tasks] .compose h1{font-size:2.1rem}
-#captureHint{font:545 1rem/1.55 var(--sans);margin:0 0 22px}
-.notepad{background:#fffefa;border:1px solid #aabbad;padding:17px 18px 14px;border-radius:17px;box-shadow:0 3px 0 #1d52410a,0 12px 24px -18px #1d524135}
-.notepad:focus-within{border-color:var(--green)}
-#taskDesk #capture{border:0;resize:vertical;font:530 1.14rem/1.55 var(--sans);background:none;border-radius:4px;margin:0;min-height:83px;padding:2px 4px}
-#taskDesk #capture::placeholder{color:#61756a;opacity:1}
-.compose-actions{display:flex;flex-wrap:wrap;align-items:start;gap:8px;margin-top:13px}
-#taskDesk .compose-actions button,#voiceNote summary{min-height:46px;margin:0;gap:10px;font-weight:755}
-#taskDesk #taskAdd{margin-left:auto;padding-inline:19px}
-#taskAdd span,#pickupTry span{font-size:1.32rem;line-height:1;margin-top:-2px}
-#taskDesk #taskLines{font-size:.86rem;padding-inline:11px}
-#voiceNote{margin:0;padding:0;border:none;min-width:0}
-#voiceNote[open]{width:100%}
-#voiceNote summary{display:inline-flex;align-items:center;color:var(--green);background:var(--mint);padding:9px 14px;border-radius:10px;list-style:none}
+#captureHint{font:535 clamp(1rem,1.45vw,1.16rem)/1.55 var(--sans);color:var(--muted);text-align:center;margin:14px auto 0;text-wrap:balance}
+#voiceNote{margin:clamp(17px,3.3vh,36px) auto 22px;padding:0;border:0;background:none;min-width:0}
+#voiceNote summary{display:block;text-align:center;margin:auto;list-style:none;color:var(--green);font:760 .96rem/1.4 var(--sans);padding:0;max-width:758px;border-radius:16px}
 #voiceNote summary::-webkit-details-marker{display:none}
-#voiceNote summary:hover{background:#d4e8d9}
-#voiceNote[open] summary:after{content:"×";font:600 1.4rem/1 var(--sans)}
-.recording{font-size:.93rem;border-bottom:1px dashed #aabbad;padding-bottom:12px}
+#voiceNote summary:after,#voiceNote[open] .speak,#voiceNote:not([open]) .close-mic{display:none}
+.soundscape{display:flex;align-items:center;justify-content:center;gap:25px;margin-bottom:10px}
+.orb{display:grid;place-items:center;flex:none;border-radius:50%;height:94px;width:94px;color:white;background:radial-gradient(ellipse at 36% 4%,#bdafff 0%,#896fff 23%,#6043f4 55%,#4930de 83%);box-shadow:inset 0 2px 3px #ffffffa8,inset 0 -4px 6px #3420aa42,0 8px 20px #482aea4a,0 0 0 7px #f9f8ff,0 0 0 8px #dad3ff,0 0 0 15px #e5e0ff;transition:transform .2s}
+.orb svg{width:42px;height:42px;stroke-width:2.3}
+#voiceNote summary:hover .orb{transform:scale(1.045)}
+.wave{min-width:0;width:100%;max-height:112px;stroke:#6746f9;stroke-width:3.5;stroke-linecap:round;transition:transform .09s}
+.wave:last-child{rotate:180deg}
+#voiceNote[open] .orb{box-shadow:inset 0 2px 3px #ffffffa8,0 0 0 5px white,0 0 0 8px #8777fa,0 0 0 15px #e5e0ff}
+.recording{font-size:.93rem;margin:14px auto;padding:12px 24px 20px;background:white;border:1px solid var(--line);border-radius:22px;max-width:760px}
 .recording>div{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
 .recording p{margin:10px 0}
 .recording audio{width:100%;display:block}
-#dictation{border-top:1px solid var(--line);margin-top:12px;gap:8px}
+#dictation{border-bottom:1px solid var(--line);padding-bottom:14px;gap:8px}
 #voiceNote #deviceLanguage{flex:1 1 144px;margin:0}
 #dictation>:is(label,p,div){width:100%;margin-bottom:0}
 #dictation #voiceDraft{resize:vertical}
-#taskDesk .compose-actions button:disabled{opacity:.66;cursor:default;transform:none}
 #taskDesk button[data-voice=stop]{background:#8e311a;color:white}
-.starters{margin-top:28px}
-.starters h2,.desk-tools a,#noticeTools summary{font:760 1rem/1.45 var(--sans);letter-spacing:0}
-.starters h2{margin:0 0 8px}
-#taskDesk .starters :is(a,button){border:0;border-bottom:1px solid #d3ddd3;display:flex;text-decoration:none;align-items:center;text-align:left;gap:17px;min-height:63px;justify-content:flex-start;padding:10px 6px 10px 0;color:var(--ink);background:none;border-radius:0;width:100%;margin:0}
-#taskDesk .starters :is(a,button):hover{box-shadow:none;transform:none;color:var(--leaf)}
-#taskDesk .starters :is(a,button):hover strong{text-decoration:underline;text-underline-offset:4px}
-#taskDesk .starters :is(a,button):after{content:"→";font-size:1.23rem;color:var(--green);margin-left:auto}
-.starters svg{color:var(--leaf);width:24px;height:24px;stroke-width:1.65}
-.starters strong{font:760 1rem/1.4 var(--sans)}
-#taskDesk .starters small{font:540 .88rem/1.5 var(--sans);margin:3px 0 0}
-#pickup{width:100%;min-width:0;scroll-margin-top:20px}
+.notepad{max-width:780px;margin:auto;background:white;border:1px solid #d5d4eb;padding:21px 18px 15px;border-radius:23px;box-shadow:0 14px 42px -19px #39348533,0 2px 4px #39348509}
+.notepad:focus-within{border-color:#7562ea;box-shadow:0 0 0 3px #6754f619,0 12px 30px -18px #39348538}
+#taskDesk #capture{margin:0;padding:0 6px;resize:vertical;min-height:65px;max-height:35vh;border:none;border-radius:0;box-shadow:none;outline:0;font:525 1.1rem/1.55 var(--sans);background:none}
+#capture::placeholder{color:#707590;opacity:1}
+.compose-actions{display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin-top:8px}
+#taskDesk .compose-actions button,#paste{font:740 .94rem/1.3 var(--sans);min-height:46px;gap:8px;margin:0;border-radius:13px}
+#paste{display:inline-flex;align-items:center;color:var(--muted);text-decoration:none;padding-inline:6px;margin-right:auto}
+#paste:hover{color:var(--green)}
+#taskDesk .compose-actions #taskAdd{color:#454962;background:#f2f3fa;border:0}
+#taskDesk #taskLines{font-size:.84rem;padding-inline:11px}
+#taskDesk #taskDraft{background:#5438ed;border-color:transparent;box-shadow:inset 0 1px 0 #ffffff36,0 3px 6px #3e1bef1a;padding-inline:20px}
+#taskDesk #taskDraft:hover{background:#3922bf}
+#privacy{max-width:none;display:flex;align-items:center;justify-content:center;gap:6px;color:var(--muted);font-size:.81rem;margin:14px 0 0}
+#privacy svg{width:15px;height:15px}
+.starters{margin:clamp(24px,4vh,48px) auto 0;max-width:820px}
+.desk-tools{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}
+.desk-tools h2{font:780 1.1rem/1.4 var(--sans);margin:0;letter-spacing:-.035em}
+.desk-tools a,#pickupBack{display:inline-flex;align-items:center;min-height:44px;gap:7px;font:730 .89rem var(--sans);color:var(--green);text-decoration:none}
+.desk-tools a:hover,#pickupBack:hover{text-decoration:underline}
+.samples{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
+#taskDesk .samples :is(a,button){display:flex;align-items:flex-start;flex-direction:column;justify-content:start;text-decoration:none;text-align:left;color:#232440;background:white;border:1px solid #e1e2f0;border-radius:18px;box-shadow:0 3px 9px #1f225806;margin:0;width:100%;min-width:0;padding:16px 15px;gap:10px}
+#taskDesk .samples :is(a,button):hover{border-color:#938af0;box-shadow:0 6px 16px #343a8810}
+.samples svg{width:54px;height:52px;filter:drop-shadow(0 3px 3px #30226b14)}
+.samples strong{display:block;font:780 .95rem/1.45 var(--sans);letter-spacing:-.025em}
+#taskDesk .samples small{font:530 .84rem/1.5 var(--sans);margin:3px 0 0}
+#pickup{width:min(100%,460px);margin-inline:auto;min-width:0;scroll-margin-top:20px}
+#pickupBack{margin-bottom:12px}
+#deskEntry:has(#pickup:not([hidden])) .compose{display:none}
+#noticeTools{max-width:780px;margin-block:20px}
+#taskDesk article:has(.mc-compose:not([hidden]))>:not(h3,.mc-compose){display:none}
+#taskDesk article:has(.mc-compose:not([hidden]))>h3{font:570 1rem/1.55 var(--sans);letter-spacing:0;color:var(--muted);margin:4px 0 22px}
+#taskDesk .mc-compose label{display:block;font-weight:740;margin-block:14px}
+#taskDesk .mc-compose textarea{field-sizing:content;min-height:10em;max-height:45vh;resize:vertical}
 .pickup-slip{position:relative;overflow:hidden;background:var(--paper);border-radius:17px;border:1px solid #c5cfbe;box-shadow:0 18px 35px -20px #244f4030}
 .slip-head{display:flex;align-items:center;justify-content:space-between;background:var(--green);color:var(--paper);padding:12px 22px;gap:8px;font:690 .93rem/1.4 var(--sans)}
 .window-number{display:inline-flex;align-items:center;gap:9px;font-size:.84rem}
@@ -317,9 +331,8 @@ body>.wrap,main>.wrap,.tool-head{width:min(90%,1150px)}
 .slip-foot:before,.slip-foot:after{content:"";position:absolute;top:-12px;left:-14px;width:22px;height:22px;border:1px solid #c5cfbe;border-radius:50%;background:var(--cream)}
 .slip-foot:after{left:auto;right:-14px}
 #taskDesk #pickupTry{width:100%;gap:18px;margin:0;min-height:48px;color:var(--ink);background:#f7d487;border-color:#eac36f}
-.desk-tools,.tool-head,footer{display:flex;align-items:center;flex-wrap:wrap;gap:8px 24px}
-.desk-tools{padding-block:14px;border-top:1px solid var(--line)}
-.desk-tools a,.tool-head a,footer a{display:inline-flex;align-items:center;min-height:44px;color:var(--green);font-size:.91rem;text-underline-offset:4px}
+.tool-head,footer{display:flex;align-items:center;flex-wrap:wrap;gap:8px 24px}
+.tool-head a,footer a{display:inline-flex;align-items:center;min-height:44px;color:var(--green);font-size:.91rem;text-underline-offset:4px}
 #noticeTools{margin-top:0;padding-bottom:0}
 #noticeTools summary{font-size:.93rem;min-height:46px}
 #noticeTools[open]{padding-bottom:20px}
@@ -328,8 +341,8 @@ body>.wrap,main>.wrap,.tool-head{width:min(90%,1150px)}
 #more aside h2{font-size:1.65rem}
 #taskDesk #viewTitle{padding:0;margin:0}
 #taskDesk>article,#taskDesk :is(#deskPane,#deskTasks)>article,#taskDesk #proposal:not(:empty){max-width:850px;margin-inline:auto}
-#taskDesk .mc-compose h4{font:550 1.36rem var(--display);margin:14px 0 7px}
-#taskDesk .mc-compose{border-left:3px solid var(--leaf);padding:1px 0 6px 16px}
+#taskDesk .mc-compose h4{font:780 1.56rem var(--display);letter-spacing:-.04em;margin:0 0 4px}
+#taskDesk .mc-compose{border:0;background:none;padding:0}
 #taskDesk .mc-owner{font-weight:700;max-width:none}
 #taskDesk .mc-secondary{background:none;border-color:transparent;color:var(--green);text-decoration:underline;text-underline-offset:3px}
 #taskDesk .mc-secondary:hover{background:var(--mint);box-shadow:none}
@@ -369,51 +382,128 @@ body>.wrap,main>.wrap,.tool-head{width:min(90%,1150px)}
 footer.wrap{border-top:1px solid var(--line);font:600 .85rem var(--sans);color:var(--muted);gap:0 22px;padding-block:12px}
 footer.wrap>span{margin-right:auto}
 footer.wrap a{font-size:inherit}
-@media(max-width:980px){
- #taskDesk #deskEntry{column-gap:32px;grid-template-columns:minmax(0,1fr) clamp(296px,38%,360px)}
- .compose h1{font-size:2.6rem}
- #taskDesk .compose-actions button,#voiceNote summary{font-size:.91rem}
- .slip-head{padding-inline:18px}
- .mast .brand span{display:none}
+#taskDesk:has(#filters[aria-expanded=false]) #taskFilterBar,
+#taskDesk[data-review] :is(.mc-context,#taskFilterBar),
+#taskDesk:has(#proposal .request-title) #deskTasks,
+#taskDesk:has(#proposal .request-title) #deskEntry{display:none}
+#taskDesk .mc-focus{background:#ebe9ff;border-radius:16px;border:1px solid #dcd6ff;padding:18px}
+#taskDesk .mc-focus b{font:690 1.02rem/1.45 var(--sans)}
+#taskDesk #resume{justify-content:start}
+#taskDesk #resume #newTask{background:var(--green);color:white;border-color:transparent}
+#taskDesk #resume #filters{margin-left:auto;order:1}
+#taskDesk #resume #filters[aria-expanded=true]{background:var(--mint)}
+#taskDesk:has(#taskFilterBar[data-filtering]) #filters{background:var(--green);color:white}
+#emptyTip{color:var(--muted);padding-left:6px}
+#taskDesk #useSuggestion{padding:0 2px;margin:0;color:var(--green);border:0;text-decoration:underline;text-underline-offset:3px}
+#backToTasks{display:inline-flex;min-height:44px;align-items:center;color:var(--green);font-weight:740}
+#taskDesk #deskPane h3{font-weight:750}
+#taskDesk #proposal .mc-original{margin-bottom:18px;border:0;padding:0}
+#taskDesk #proposal .mc-original summary{font-size:.95rem;min-height:44px;color:var(--green);padding:9px 0}
+.mc-original p{white-space:pre-wrap;color:var(--muted)}
+#taskDesk .mc-other-options details{margin:12px 0;padding:0;border:0}
+#taskDesk .mc-other-options summary{color:var(--green);font-weight:720}
+
+#taskDesk #deskTasks article,#taskDesk #proposal:not(:empty){scroll-margin-top:22px;padding:clamp(16px,3vw,30px);box-shadow:0 10px 32px -22px #39348538;border-radius:21px}
+#taskDesk #proposal h3{font-weight:760}
+#taskDesk #proposal .request-title{font:760 clamp(1.4rem,3.7cqw,2rem)/1.18 var(--sans);letter-spacing:-.035em;margin:12px 0}
+#taskDesk #proposal blockquote{white-space:pre-wrap}
+#taskDesk #deskTasks article>strong{display:block;margin:12px 0}
+#taskDesk #deskTasks article>h3{font-weight:720;font-size:clamp(1.2rem,2.9cqw,1.63rem)}
+#taskDesk #deskTasks article:has(.mc-compose:not([hidden]))>h3{font-size:1rem;font-weight:570}
+@media(min-width:781px) and (max-height:825px){
+ .mast{padding-block:12px}
+ #taskDesk #deskEntry{margin-top:22px}
+ #voiceNote{margin:17px auto}
+ .starters{margin-top:18px}
+ .soundscape{margin-bottom:7px}
+ .wave{max-height:92px}
+ .orb{width:80px;height:80px}
+ #taskDesk .samples :is(a,button){gap:7px;padding:13px}
+ .samples svg{height:46px}
+}
+@media(max-width:920px){
+ .samples{grid-template-columns:repeat(2,minmax(0,1fr))}
+ #taskDesk .samples :is(a,button){flex-direction:row;align-items:center}
+ .samples svg{flex-shrink:0;width:42px;height:42px}
 }
 @media(max-width:780px){
- body>.wrap,main>.wrap,.tool-head{width:min(91%,600px)}
- #taskDesk #deskEntry{grid-template-columns:minmax(0,1fr);margin-top:26px}
- #pickup{max-width:460px;justify-self:center}
- .mast{padding-block:10px;gap:16px}
- #taskDesk .mc-switch{gap:0;justify-content:space-between}
- #taskDesk .mc-switch button{font-size:clamp(.8rem,3.35vw,.94rem);padding:9px 0;min-height:46px}
- #taskDesk #capture{font-size:1.03rem}
- #captureHint{font-size:.93rem;margin-bottom:14px}
- .starters{margin-top:21px}
- .starters h2{margin-bottom:3px}
- .desk-tools{display:grid;grid-template-columns:1fr 1fr;gap:6px 14px}
- footer.wrap>span{width:100%}
+ body>.wrap,main>.wrap,.tool-head{width:min(91%,640px)}
+ .mast{padding-block:11px;gap:14px}
+ .mast #myDesk span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+ .mast #tourLink span{display:none}
+ .mast :is(#myDesk,#tourLink) svg{width:23px;height:23px}
+ .mast #menu{border:0;background:transparent}
+ .mast #myDesk{position:relative}
+ #taskCount{position:absolute;right:-2px;top:0;font-size:.64rem}
  #more #tourDescription{min-height:auto}
+ footer.wrap>span{width:100%}
+ .compose h1{font-size:clamp(2.25rem,7.4vw,2.9rem)}
+ #taskDesk #deskEntry{margin-top:33px}
+ #voiceNote{margin:26px auto 18px}
+ .orb{width:74px;height:74px}
+ .orb svg{width:34px;height:34px}
+ .wave{stroke-width:5}
+ .soundscape{margin-bottom:18px}
+ .starters{margin-top:26px}
 }
-@media(max-width:520px){
- body>.wrap,main>.wrap,.tool-head{width:calc(100% - 36px)}
- .mast{gap:14px}
- .mast .brand{font-size:1.23rem}
- #tourLink span{display:none}
- .mast #menu{border:0;padding:6px;min-width:44px;margin-right:-8px}
- #menu span{position:absolute;width:1px;height:1px;clip-path:inset(50%);overflow:hidden}
- .mast #tourLink{font-size:.88rem}
- #tourLink svg{margin-right:5px;width:18px}
- .compose h1{font-size:clamp(2rem,9.75vw,2.65rem)}
- .notepad{padding:13px 10px 10px}
- #taskDesk #taskAdd,#voiceNote summary{padding:9px 12px;gap:6px}
- #taskDesk .starters :is(a,button){gap:12px;padding-block:12px}
- .slip-head{font-size:.84rem}
- .window-number{font-size:.78rem}
+@media(max-width:560px){
+ body>.wrap,main>.wrap,.tool-head{width:calc(100% - 32px)}
+ .mast{gap:0}
+ .mast .brand{font-size:1.16rem;gap:7px}
+ .mast .brand img{width:32px}
+ .mast #menu{margin-right:-8px}
+ #captureHint{font-size:.95rem;margin-top:12px}
+ #voiceNote{margin-top:30px}
+ .wave{min-height:56px;stroke-width:6}
+ .notepad{padding:14px 10px 10px;border-radius:20px}
+ #taskDesk #capture{font-size:1rem;min-height:62px}
+ .compose-actions{gap:5px}
+ #taskDesk .compose-actions :is(#taskAdd,#taskDraft),#paste{padding-inline:10px;font-size:.85rem;min-height:44px;gap:5px}
+ #paste{min-width:44px;padding-inline:4px;justify-content:center}
+ #paste span span{display:none}
+ #paste svg{width:22px;height:22px}
+ #privacy{font-size:.76rem}
+ .samples{gap:10px}
+ #taskDesk .samples :is(a,button){flex-direction:column;padding:11px;align-items:start;gap:6px}
+ .samples strong{font-size:.9rem}
+ .samples svg{width:40px;height:36px}
+ #taskDesk .samples small{font-size:.78rem}
+ .desk-tools{margin-bottom:6px}
+ .slip-head{font-size:.84rem;padding-inline:14px}
+ .window-number{font-size:.78rem;gap:6px}
  .window-number b{font-size:1.25rem}
- .window-number{gap:6px}
- .compose-actions{gap:7px}
 }
-@media(max-width:359px){
- .mast{gap:5px}
- .mast .brand img{width:28px}
- #taskDesk #taskAdd,#voiceNote summary{padding-inline:8px;font-size:.83rem}
- #taskDesk .mc-switch button{font-size:.76rem}
- .desk-tools{grid-template-columns:1fr}
+@media(max-width:420px){
+ #taskDesk #resume{gap:4px}
+ #taskDesk #resume button{font-size:.82rem;padding-inline:8px}
+}
+@media(max-width:359px),(max-height:755px) and (max-width:780px){
+ .mast{padding-block:6px}
+ .mast .brand{font-size:1.06rem}
+ .mast .brand img{width:29px}
+ #paste span{display:none}
+ #taskDesk #capture{min-height:51px}
+ .notepad{padding:10px 8px 8px}
+ .desk-tools{margin-bottom:0}
+ #taskDesk .samples small{line-height:1.28}
+
+ #taskDesk #deskEntry{margin-top:18px}
+ .compose h1{font-size:2rem}
+ #captureHint{font-size:.86rem;margin-top:7px}
+ #voiceNote{margin:22px auto 10px}
+ #voiceNote summary{font-size:.85rem}
+ .soundscape{margin-bottom:15px;gap:19px}
+ .orb{width:58px;height:58px}
+ .wave{max-height:64px}
+ #taskDesk .compose-actions :is(#taskAdd,#taskDraft){padding-inline:8px;font-size:.79rem}
+ .compose-actions{gap:3px}
+ #privacy{font-size:.71rem;margin-top:10px}
+ .starters{margin-top:10px}
+ .samples svg{width:32px;height:30px}
+ .samples strong{font-size:.8rem;line-height:1.26}
+ .desk-tools a{font-size:.8rem}
+ #taskDesk .samples :is(a,button){padding:9px}
+}
+@media(prefers-reduced-motion:reduce){
+ .orb,.wave{transition:none;transform:none!important}
 }

@@ -1,9 +1,10 @@
 // Canonical unified Pending Desk, Capabilities, Workflows and Notice UI components.
 // Safe DOM creation only (textContent / attributes). Never interprets untrusted text as HTML.
 import {needsVerification,noticePreview,pickTask} from './notice-review.mjs'
+import {firstDraft} from './first-draft.mjs'
 import {cases} from './demo-story.mjs'
 import {checklist,earlierSource,unverified} from './next.mjs'
-import {nextFor as guidance,roles,sourceLabel,actionOwner} from './thread.mjs'
+import {brief,nextFor as guidance,roles,sourceLabel,actionOwner} from './thread.mjs'
 import {askPanel,briefing,guidePanel,labelStep,questionPreview,resourcePanel,renderSource} from './thread-ui.mjs'
 import {readOnDevice,cancelReading} from './spoken.mjs'
 import {revisionPanel} from './revisions.mjs'
@@ -212,13 +213,15 @@ function composeLocal(card,t,index,drafts,call,edit){
   const key='request'+index
   const saved=drafts.get(key)||t.privateDraft
   const panel=el(card,'div','',{className:'desk-note mc-compose',hidden:!edit})
-  const heading=el(panel,'h4','Write to the simulated office')
-  el(panel,'small','Only this subject and message go to the sample office. Check the wording yourself.')
+  const suggestion=firstDraft(t.text)
+  const heading=el(panel,'h4',suggestion.followUp?'Your follow-up':'Your draft')
+  el(panel,'small',suggestion.kind==='manual'
+    ? 'Write what you want to share. Remove any private details.'
+    : 'Suggested wording from your note. Check the details before sharing.')
   const subject=el(el(panel,'label','Subject'),'input','',{type:'text',maxlength:120})
-  subject.value=saved?.subject||'Request for assistance'
-  const body=el(el(panel,'label','Message'),'textarea','',{rows:6,maxlength:1200})
-  const template='Hello,\n\n'+t.text+'\n\nCould you please let me know the next step?'
-  body.value=saved?.body||(template.length<=1200&&template.split('\n').length<=12?template:t.text)
+  subject.value=saved?.subject??suggestion.subject
+  const body=el(el(panel,'label','Message'),'textarea','',{rows:8,maxlength:1200})
+  body.value=saved?.body??suggestion.body
   const retain=()=>drafts.set(key,{subject:subject.value,body:body.value})
   subject.oninput=body.oninput=retain
   actionButton(panel,'Review message',()=>{
@@ -226,18 +229,22 @@ function composeLocal(card,t,index,drafts,call,edit){
     retain()
     call('review_request',{index,...drafts.get(key)})
   })
-  const start=actionButton(card,'Write first request',()=>{
+  const start=actionButton(card,suggestion.followUp?'Write a follow-up':'Write first request',()=>{
     panel.hidden=false
     start.hidden=true
-    subject.focus()
-    heading.scrollIntoView({block:'nearest'})
+    subject.focus({preventScroll:true})
+    card.scrollIntoView({block:'start'})
   })
+  start.classList.add('mc-draft-start')
   start.hidden=edit
   actionButton(panel,'Back',()=>{panel.hidden=true;start.hidden=false;start.focus()},'light')
 }
 
 function requestPreview(parent,p,call){
-  const title=el(parent,'h3','Check the full message',{tabindex:-1})
+  const title=el(parent,'h2','Check the full message',{tabindex:-1,className:'request-title'})
+  const source=el(parent,'details','',{className:'mc-original'})
+  el(source,'summary','Compare with my private note')
+  el(source,'p',p.source,{dir:'auto'})
   el(parent,'strong',p.subject)
   el(parent,'blockquote',p.body)
   el(parent,'p','Approval saves this wording here. You decide when to share it with the simulated office.')
@@ -333,9 +340,16 @@ export function mountUnifiedDesk({ runtime, getState, onPrepared, onLayout }) {
 
   const demo = runtime.mode === 'demo'
   let view = 'My Desk'
-  const views = account ? ['My Desk', 'Activity', 'Settings'] : ['My Desk', 'Office Desk', 'Activity', 'Settings']
+  const views = account ? ['My Desk', 'Activity', 'Settings'] : ['My Desk', 'Activity', 'Settings', 'Office Desk']
   const bar = el(null, 'div', '', {className:'mc-switch',role:'group','aria-label':'Workspace views'})
   const tabs = views.map(name => actionButton(bar, name, () => selectView(name)))
+  // The public app puts secondary views in its header. Account views remain role-bound.
+  bar.hidden=demo && !!onLayout
+  if(!bar.hidden&&!account){
+    const simulator=el(bar,'details','',{className:'mc-simulator'})
+    el(simulator,'summary','Office simulation')
+    simulator.append(tabs[views.indexOf('Office Desk')])
+  }
   const editor = get('deskEntry')
   const controls = get('deskSettings')
   const context = el(null,'div','',{className:'mc-context'})
@@ -358,9 +372,13 @@ export function mountUnifiedDesk({ runtime, getState, onPrepared, onLayout }) {
   function panel(items) {
     tabs.forEach((b,i)=>b.setAttribute('aria-pressed',String(views[i] === view)))
     const home = view === views[0]
-    onLayout?.({ home, hasTasks: items.length>0, reviewing: Boolean(currentProposal) })
+    const simulator=bar.querySelector('.mc-simulator')
+    if(simulator&&view!=='Office Desk')simulator.open=false
+    onLayout?.({ home, view, count: items.length, reviewing: Boolean(currentProposal) })
     for (const node of [editor, list, filterBar, preview]) node.hidden = !home
     filterBar.hidden = !home || !items.length
+    filterBar.toggleAttribute('data-filtering',!!searchQuery||activeFilter!=='all')
+    if(demo && onLayout)get('filters').textContent=searchQuery||activeFilter!=='all'?'Filtered':'Filter'
     controls.hidden = view !== 'Settings'
     priority.hidden=true
     context.replaceChildren()
@@ -446,7 +464,7 @@ export function mountUnifiedDesk({ runtime, getState, onPrepared, onLayout }) {
     get('saved-'+index)?.focus()
   }
 
-  async function call(op, data = {}) {
+  async function call(op, data = {}, startDraft = false) {
     if (working) return
     working = true
     let savedCard
@@ -476,7 +494,10 @@ export function mountUnifiedDesk({ runtime, getState, onPrepared, onLayout }) {
       if (op==='accept' && currentProposal?.purpose!=='notice') drafts.delete('reply'+currentProposal?.index)
       const acceptedSource = currentProposal?.source
       currentProposal = result.proposal
-      if (op==='submit_ticket' && !account) view = 'Office Desk'
+      if (op==='submit_ticket' && !account) {
+        view = 'Office Desk'
+        if(demo && onLayout)savedCard=get('experience')
+      }
       if (['snapshot','save','add','accept','ask','question','issue_link','pickup_example'].includes(op)) {
         view = 'My Desk'
         activeFilter = 'all'
@@ -492,7 +513,7 @@ export function mountUnifiedDesk({ runtime, getState, onPrepared, onLayout }) {
       const p = result.proposal
       if(op==='issue_link' && result.reply_token)savedCard=runtime.showLink?.(get('saved-'+data.index),result.reply_token)
       if(op==='revoke_link'||op==='reject_reply')savedCard=get('saved-'+data.index)
-      statusEl.textContent = p
+      statusEl.textContent = demo && onLayout && view==='Office Desk' ? '' : p
         ? 'Check against the original before saving.'
         : demo && !lastItems.length && op==='list' ? '' : lastItems.length + ' saved' + (account ? ' · '+account.handle : ' · Nothing sent')
       if(p?.purpose==='request'){
@@ -562,6 +583,13 @@ export function mountUnifiedDesk({ runtime, getState, onPrepared, onLayout }) {
       if (['save','snapshot','add'].includes(op)) {
         const index = (op === 'save' ? getState().linked?.index : null) ?? (lastItems.length - 1)
         savedCard = get('saved-' + index)
+        if(startDraft && op==='add' && demo){
+          const form=savedCard?.querySelector('.mc-compose')
+          if(form){
+            form.hidden=false
+            savedCard.querySelector('.mc-draft-start').hidden=true
+          }
+        }
       }
       return true
     } catch (error) {
@@ -573,7 +601,9 @@ export function mountUnifiedDesk({ runtime, getState, onPrepared, onLayout }) {
       working = false
       // A busy (inert) desk cannot receive keyboard focus until it is unlocked.
       if (savedCard) {
-        savedCard.focus({preventScroll:true})
+        const subject=startDraft && savedCard.querySelector('.mc-compose input')
+        const target=subject||savedCard
+        target.focus({preventScroll:true})
         savedCard.scrollIntoView({block:'start'})
       }
     }
@@ -601,8 +631,13 @@ export function mountUnifiedDesk({ runtime, getState, onPrepared, onLayout }) {
 
   function nextAction(task,today){
     const hint=guidance(task,today)
+    if(demo&&task.simulatedSubject&&!task.ticket&&task.stage==='Open'&&!task.reply&&
+      !task.outstanding?.length&&!needsVerification(task)&&hint?.kind==='handoff'){
+      return {...hint,text:'Check your approved message or try the office reply'}
+    }
     if(demo&&hint?.kind==='plan'&&!task.body&&!task.reply&&!task.due&&!task.deadline&&task.stage==='Open'&&!task.ticket){
-      return {...hint,text:task.privateDraft?'Finish your draft and review it':'Write the request or set a reminder'}
+      return {...hint,text:task.privateDraft?'Finish your draft and review it':
+        firstDraft(task.text).followUp?'Check your follow-up before sharing':'Write the request or set a reminder'}
     }
     return hint
   }
@@ -620,19 +655,22 @@ export function mountUnifiedDesk({ runtime, getState, onPrepared, onLayout }) {
       return
     }
     const today=todayISO()
-    const upcoming=visible.map(({t,index})=>({t,index,hint:nextAction(t,today)}))
-      .filter(entry=>entry.hint)
-      .sort((a,b)=>a.hint.order-b.hint.order||Number(Boolean(b.t.priority))-Number(Boolean(a.t.priority))||
-        (a.t.due||deadline(a.t)||'9999').localeCompare(b.t.due||deadline(b.t)||'9999'))
-    if (upcoming.length && !currentProposal) {
+    const shown=new Set(visible.map(row=>row.index))
+    const upcoming=brief(items,today).find(row=>shown.has(row.index))
+    if (upcoming && !currentProposal) {
       priority.hidden=false
       priority.replaceChildren()
-      const {t,index,hint}=upcoming[0]
+      const {t,index}=upcoming
+      const hint=nextAction(t,today)||upcoming.hint
       const text=el(priority,'div')
       el(text,'small','Next up · '+hint.text)
+      const canDraft=demo && t.stage==='Open' && !t.ticket && !t.reply && !t.example &&
+        !t.body && !t.messages?.length && !t.privateDraft && !needsVerification(t)
       el(text,'b',t.text)
-      actionButton(priority,'Jump to task ↓',()=>{
+      actionButton(priority,canDraft?'Continue writing':'Jump to task ↓',()=>{
         const card=get('saved-'+index)
+        const start=card?.querySelector('.mc-draft-start')
+        if(canDraft&&start){start.click();return}
         card?.focus({preventScroll:true})
         card?.scrollIntoView({block:'start'})
       })
@@ -824,7 +862,7 @@ export function mountUnifiedDesk({ runtime, getState, onPrepared, onLayout }) {
       else if(!currentProposal){
         if(t.simulatedSubject)el(a,'strong','Approved · '+t.simulatedSubject)
         actionButton(a,'Submit to simulated office →',()=>act('submit_ticket',{digest:t.digest}))
-        if(t.simulatedSubject)actionButton(a,'Edit approved message',()=>act('edit_request',{digest:t.digest}),'light')
+        if(t.simulatedSubject)actionButton(a,'Edit approved message',()=>act('edit_request',{digest:t.digest}),'light mc-edit-approved')
       }
     }
     if(t.notices?.length){
@@ -1002,6 +1040,19 @@ export function mountUnifiedDesk({ runtime, getState, onPrepared, onLayout }) {
       actionButton(a, t.archived ? 'Unarchive' : 'Archive', () => act('archive'), 'light')
     }
 
+    // Keep the reviewed handoff in front. A first-time visitor can still find
+    // reminders, the counter card and manual replies without taking a role.
+    if(demo&&t.simulatedSubject&&!t.ticket&&!t.reply&&!blocked&&!done&&!t.outstanding?.length&&
+        !t.notices?.length&&!t.due&&!t.deadline&&t.stage==='Open'&&!currentProposal){
+      const edit=a.querySelector('.mc-edit-approved')
+      if(edit){
+        const extra=el(null,'details','',{className:'mc-other-options'})
+        el(extra,'summary','Reminders, manual replies and completion')
+        while(edit.nextElementSibling)extra.append(edit.nextElementSibling)
+        if(drafts.has('reply'+index))extra.open=true
+        a.append(extra)
+      }
+    }
     resourcePanel(a,t,demo,done?()=>{}:attach)
     if (t.history?.length) {
       const history = el(a, 'details')
@@ -1046,6 +1097,16 @@ export function mountUnifiedDesk({ runtime, getState, onPrepared, onLayout }) {
     split.onclick = () => call('plan', { ai: true, text: capture.value })
   }
   const addBtn = get('taskAdd')
+  const draftBtn = get('taskDraft')
+  if (draftBtn && demo) draftBtn.onclick = () => {
+    if (!capture.value.trim()) {
+      get('emptyTip').hidden=false
+      capture.focus()
+      return
+    }
+    const category=firstDraft(capture.value).kind==='reimbursement'?'finance':'academic'
+    call('add', {text:capture.value,category}, true)
+  }
   if (addBtn) addBtn.onclick = () => call('add', { text: capture.value })
   const linesBtn = get('taskLines')
   if (linesBtn) linesBtn.onclick = () => call('lines', { text: capture.value })

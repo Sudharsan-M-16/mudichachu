@@ -53,6 +53,8 @@ ASSETS = [
     ("web/core/runtime.mjs", "core/runtime.mjs"),
     ("web/core/demo-adapter.mjs", "core/demo-adapter.mjs"),
     ("web/core/live-adapter.mjs", "core/live-adapter.mjs"),
+    ("web/core/first-draft.mjs", "core/first-draft.mjs"),
+    ("web/core/collection-note.mjs", "core/collection-note.mjs"),
     ("web/core/desk-ui.mjs", "core/desk-ui.mjs"),
     ("web/fonts/fraunces-latin-wght-italic.woff2", "fonts/fraunces-latin-wght-italic.woff2"),
     ("web/fonts/fraunces-latin-wght-normal.woff2", "fonts/fraunces-latin-wght-normal.woff2"),

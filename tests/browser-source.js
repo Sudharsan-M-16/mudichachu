@@ -20,6 +20,7 @@ async page=>{
     if(demo&&(r.method()!=='GET'||['fetch','xhr'].includes(r.resourceType())))errors.push('unexpected call')
   })
   if(demo){
+    await at('#pickupLink').click()
     await at('#pickupTry').click()
   }else{
     if(!(await page.evaluate(async()=>location.hostname==='127.0.0.1'&&

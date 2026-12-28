@@ -12,7 +12,7 @@ export function mountVoice(root,capture){
   const dictate=by('deviceDictate'),cancel=by('dictationCancel'),language=by('deviceLanguage')
   const status=by('dictationStatus'),review=by('dictationReview'),draft=by('voiceDraft')
   const initial=status.textContent
-  const unavailable='On-device dictation is unavailable for this language. Listen back and type the task above.'
+  const unavailable='On-device dictation is unavailable for this language. Listen back and type the task below.'
   let stopDictation
 
   function finish(message){
@@ -51,7 +51,7 @@ export function mountVoice(root,capture){
   window.addEventListener('pagehide',reset)
   document.addEventListener('visibilitychange',()=>{if(document.hidden&&!cancel.hidden)clear()})
   language.onchange=reset
-  cancel.onclick=()=>{finish('Stopped. You can type the task above.');dictate.focus()}
+  cancel.onclick=()=>{finish('Stopped. You can type the task below.');dictate.focus()}
   dictate.onclick=()=>{
     if(!whileOpen()||record.disabled||!cancel.hidden)return
     preview.pause()
@@ -68,9 +68,9 @@ export function mountVoice(root,capture){
       finish(reason,words){
         if(!whileOpen())return reset()
         const messages={
-          timeout:'Stopped after 20 seconds. Try a shorter sentence or type it above.',
-          error:'Could not hear the task. Check permission or type it above.',
-          length:'Try a shorter sentence or type the task above.',
+          timeout:'Stopped after 20 seconds. Try a shorter sentence or type it below.',
+          error:'Could not hear the task. Check permission or type it below.',
+          length:'Try a shorter sentence or type the task below.',
           empty:'No words captured. You can type instead.',
           ok:'Check names, numbers and dates before you save.',
         }

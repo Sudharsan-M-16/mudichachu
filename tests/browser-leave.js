@@ -83,8 +83,10 @@ async (page,keys)=>{
       if(!await office.locator('.office-detail').evaluate(n=>n===document.activeElement))throw Error('focus')
     }
     step='template'
-    await toggle(office,'Start from a reply template')
-    await hit(office,'HR · signed form')
+    // The separate notice scratchpad also has templates, even when collapsed.
+    const detail=office.locator('.office-detail')
+    await toggle(detail,'Start from a reply template')
+    await hit(detail,'HR · signed form')
     const field=office.getByLabel('Office reply')
     if(!(await field.inputValue()).includes('leave form'))throw Error('template')
     await field.fill('Please bring the signed leave form.\nIf the dates change, contact the office.\nWe will respond by the 18th of March, 2033.')

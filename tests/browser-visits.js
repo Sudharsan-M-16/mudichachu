@@ -20,6 +20,7 @@ async page=>{
   await hit('Review reply in My Desk →')
   await hit('Review office checklist')
   await hit('Confirm and save')
+  await page.locator('#pickupLink').click()
   await page.locator('#pickupTry').click()
   await hit('Confirm and save')
   const pack=async(index,doc)=>{

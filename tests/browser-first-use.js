@@ -2,6 +2,7 @@
 async page=>{
   page.setDefaultTimeout(3400)
   const faults=[]
+  const at=s=>page.locator(s)
   const check=(test,msg)=>{if(!test)throw Error(msg)}
   page.on('pageerror',e=>faults.push(e.message))
   page.on('request',r=>{if(['xhr','fetch'].includes(r.resourceType())||r.method()!=='GET')faults.push(r.method())})
@@ -15,16 +16,27 @@ async page=>{
       const rect=s=>document.querySelector(s)?.getBoundingClientRect()
       const usable=s=>rect(s)?.width>=44&&rect(s).height>=44&&rect(s).top>=0&&rect(s).bottom<=innerHeight
       return {
-        ticket:rect('.pickup-slip')?.width, heading:rect('.slip-head')?.height, ticketHeight:rect('.pickup-slip')?.height,
-        first:['#capture','#taskAdd','#voiceNote summary','#tryDeadline'].every(usable),
+        first:['#capture','#taskAdd','#taskDraft','#voiceNote summary','#tryDeadline'].every(usable),
         overflow:document.documentElement.scrollWidth>innerWidth+1,
       }
     })
-    check(dims.ticket>=250 && dims.heading<170 && dims.ticketHeight<640,'Collapsed collection instructions at '+width+' '+JSON.stringify(dims))
     check(dims.first&&!dims.overflow,'Missing first action at '+width+' '+JSON.stringify(dims))
     await page.screenshot({path:'.playwright-cli/desk-'+width+'.png',animations:'disabled'})
+    check(!await at('#pickup').isVisible(),'Pickup visible before opening at '+width)
+    await at('#pickupLink').click()
+    await at('#pickup').waitFor()
+    const slip=await page.evaluate(()=>{
+      const rect=s=>document.querySelector(s)?.getBoundingClientRect()
+      return {
+        ticket:rect('.pickup-slip')?.width, heading:rect('.slip-head')?.height, ticketHeight:rect('.pickup-slip')?.height,
+        overflow:document.documentElement.scrollWidth>innerWidth+1,
+      }
+    })
+    check(slip.ticket>=250 && slip.heading<170 && slip.ticketHeight<640,'Collapsed collection instructions at '+width+' '+JSON.stringify(slip))
+    check(!slip.overflow,'Pickup overflow at '+width)
+    await at('#pickupBack').click()
+    await at('#pickup').waitFor({state:'hidden'})
   }
-  const at=s=>page.locator(s)
   await at('#tourLink').click()
   await at('#tourPlay').click()
   await page.waitForFunction(()=>document.querySelector('#tourProgress')?.value>0,null,{timeout:1250})
@@ -42,8 +54,9 @@ async page=>{
   check(await at('#saved-0').evaluate(el=>el.getBoundingClientRect().top<document.querySelector('#deskEntry').getBoundingClientRect().top),'Examples before saved work')
   await at('#newVoice').click()
   await at('#voiceNote [data-voice=record]').waitFor()
-  await page.getByRole('button',{name:'Office Desk',exact:true}).click()
-  await page.getByRole('button',{name:'My Desk',exact:true}).click()
+  await at('#menu').click()
+  await at('button[data-view="Office Desk"]').click()
+  await at('#myDesk').and(page.getByRole('link',{name:'My tasks 1',exact:true})).click()
   check(!await at('#voiceNote [data-voice=record]').isVisible(),'Recorder remained open')
   check(!faults.length,faults.join())
   return 'PASS first use at nine widths, playable tour, no requests to a service, save and resume'

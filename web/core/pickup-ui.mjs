@@ -1,4 +1,5 @@
-import {el,actionButton} from './model.mjs'
+import {collectionNote} from './collection-note.mjs'
+import {el,actionButton,downloadText} from './model.mjs'
 import {collectionText,pickup,packingFor,pickupDay,pickupQuestion,tripApplies} from './pickup.mjs'
 import {sourceLabel} from './thread.mjs'
 import {cancelReading,readOnDevice} from './spoken.mjs'
@@ -150,6 +151,24 @@ export function pickupCard(parent,t,save,showQuestion,canAsk){
       packed:checks.filter(({input})=>input.checked&&!input.disabled).map(({doc})=>doc.index),
       current:current?.checked||false,person:person?.value||'unknown',
     })
+    const slip=el(fields,'details','',{className:'bag-permission',hidden:true})
+    el(slip,'summary','Prepare a collection slip')
+    const instruction=el(slip,'blockquote')
+    const sample=el(slip,'p','',{className:'bag-slip'})
+    el(slip,'small','Unsigned draft. Check whether the office requires its own form. Downloading leaves your packing list unchanged.')
+    const download=actionButton(slip,'Download blank slip',()=>{
+      update()
+      if(!waiting&&!slip.hidden)downloadText(sample.textContent,'collection-slip.txt','text/plain;charset=utf-8')
+    },'light')
+    function presentSlip(note){
+      slip.hidden=!note
+      if(!note)slip.open=false
+      download.disabled=!note||waiting
+      if(sample.textContent!==(note?.body||'')){
+        instruction.textContent=note?.source||''
+        sample.textContent=note?.body||''
+      }
+    }
     const info=el(dialog,'small',t.clockSkew?'Close and refresh after checking your clock.':hold?'Compare the update on your task before checking your bag.':'Private packing notes reset each day. Checking your bag leaves your task open.')
     const day=pickupDay()
     let saved=false,waiting=false,focusTrigger=true,changed=false,verifiedAt=0
@@ -193,6 +212,7 @@ export function pickupCard(parent,t,save,showQuestion,canAsk){
       // a day change, a browser time correction, or leaving this tab.
       if(saved&&(Date.now()-verifiedAt>=60000||Date.now()<verifiedAt))saved=false
       if(changed){
+        presentSlip(null)
         if(!question.hidden)cancelReading()
         title.textContent='My Desk changed'
         next.textContent='Close this check and refresh My Desk before leaving.'
@@ -207,6 +227,7 @@ export function pickupCard(parent,t,save,showQuestion,canAsk){
         if(input.disabled)input.checked=false
       }
       const status=pickup(t,Date.now(),choices())
+      presentSlip(!expired&&canReview&&collectionNote(status,person?.value))
       question.hidden=expired||!status.question
       displayQuestion(status)
       const positive=['ready','later'].includes(status.state)

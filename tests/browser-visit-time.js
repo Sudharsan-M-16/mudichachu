@@ -26,6 +26,7 @@ async page=>{
     await page.setViewportSize({width,height:width===320?650:845})
     await page.evaluate(()=>localStorage.removeItem('mudichachu:demo:tasks:v2'))
     await page.reload()
+    await page.locator('#pickupLink').click()
     await page.locator('#pickupTry').click()
     await hit('Confirm and save',page)
     await hit('Ask my desk',card)

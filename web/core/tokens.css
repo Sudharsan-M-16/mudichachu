@@ -14,27 +14,27 @@
 @font-face{font-family:Malayalam;src:url(../fonts/noto-sans-malayalam-malayalam-wght-normal.woff2) format("woff2");font-weight:100 900;font-display:swap;unicode-range:U+0D00-0D7F}
 
 :root{
-  --cream:#f8f6ef;
-  --wash:#efefe5;
-  --paper:#fffdf8;
-  --green:#155746;
-  --ink:#173c30;
-  --leaf:#28745b;
-  --muted:#53695e;
-  --mint:#e8f1e9;
+  --cream:#f8f9fe;
+  --wash:#eef0fa;
+  --paper:#ffffff;
+  --green:#5038dd;
+  --ink:#191b35;
+  --leaf:#503acc;
+  --muted:#585e78;
+  --mint:#eeecff;
   --amber:#f5e8cc;
   --amber-ink:#714712;
-  --line:#dadfd5;
+  --line:#dfe1ef;
   --red:#91391f;
   --red-bg:#ffebe5;
   --gold:#e4b55b;
-  --display:Fraunces,Georgia,"Times New Roman",Tamil,Devanagari,Bengali,Gurmukhi,Gujarati,Oriya,Telugu,Kannada,Malayalam,serif;
+  --display:var(--sans);
   --sans:Manrope,Tamil,Devanagari,Bengali,Gurmukhi,Gujarati,Oriya,Telugu,Kannada,Malayalam,system-ui,"Nirmala UI","Noto Sans Tamil",sans-serif;
   --radius-sm:10px;
   --radius-md:14px;
   --radius-lg:20px;
-  --shadow-soft:0 16px 54px #183a2c0d;
-  --shadow-card:0 14px 36px -22px #253b3133,0 3px 6px -5px #253b3129;
+  --shadow-soft:0 16px 54px #2624670d;
+  --shadow-card:0 14px 36px -22px #36317733,0 3px 6px -5px #36317729;
 }
 
 .mc-mode-pill{
@@ -158,10 +158,12 @@
 #taskDesk :is(.mc-switch,.mc-meta-row){display:flex;flex-wrap:wrap;align-items:center}
 #taskDesk .mc-switch{gap:6px;border-bottom:1px solid var(--line);padding-bottom:14px}
 #taskDesk button{display:inline-flex;margin:4px 6px 4px 0;padding:10px 15px;min-height:44px;border-radius:10px;font:720 .93rem/1.45 var(--sans);justify-content:center;align-items:center;max-width:100%;cursor:pointer;background:var(--green);color:white;border:1px solid var(--green)}
-#taskDesk button:is(.light,#taskLines,#refreshTasks,#fromSource){background:transparent;color:var(--green);border:1px solid #99b3a7}
+#taskDesk button:is(.light,#taskLines,#refreshTasks,#fromSource){background:transparent;color:var(--green);border:1px solid #adb3d2}
 #taskDesk .mc-switch button{margin:0;background:transparent;color:var(--ink);border-color:transparent}
 #taskDesk .mc-switch button[aria-pressed=true]{color:white;background:var(--ink)}
-#taskDesk button:hover{box-shadow:0 0 0 2px #659584}
+#taskDesk .mc-simulator{margin:0 0 0 auto;border:none;padding:0}
+#taskDesk .mc-simulator summary{font:650 .9rem/1.4 var(--sans);min-height:44px;cursor:pointer}
+#taskDesk button:hover{box-shadow:0 0 0 2px #a39ae9}
 #taskDesk .mc-context{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin:24px 0 18px}
 #taskDesk .mc-context span,#taskDesk small,#taskStatus{color:var(--muted);font:600 .88rem/1.55 var(--sans)}
 #taskDesk h3{font:525 clamp(1.48rem,3.8cqw,2rem)/1.2 var(--display);color:var(--ink);letter-spacing:-.035em;margin:12px 0}
@@ -169,13 +171,13 @@
 #deskEntry{display:grid;gap:16px;grid-template-columns:minmax(0,1fr)}
 #taskDesk :is(.mc-write,.mc-starters){min-width:0;padding:clamp(14px,2.4cqw,26px);background:var(--mint);border-radius:16px}
 #taskDesk .mc-starters{background:var(--ink);color:white}
-#taskDesk .mc-starters :is(button,a){display:flex;width:100%;align-items:center;justify-content:flex-start;background:none;color:white;border:0;border-top:1px solid #507366;margin:0;text-decoration:none;padding:9px 0;font:650 .96rem/1.5 var(--sans)}
+#taskDesk .mc-starters :is(button,a){display:flex;width:100%;align-items:center;justify-content:flex-start;background:none;color:white;border:0;border-top:1px solid #7973bb;margin:0;text-decoration:none;padding:9px 0;font:650 .96rem/1.5 var(--sans)}
 #taskDesk .mc-starters strong{display:block;margin-bottom:14px;color:#f8dc98;font:500 1.5rem var(--display)}
 #taskDesk .mc-starters :focus-visible{outline-color:var(--gold)}
 #taskDesk :is(label,small){display:block;margin:10px 0}
 #taskDesk label{color:var(--ink);font:700 .95rem/1.5 var(--sans)}
 #taskDesk .mc-write label{margin-top:0}
-#taskDesk :is(textarea,select,input:not([type=checkbox])){display:block;width:100%;max-width:100%;min-width:0;border:1px solid #849d90;color:var(--ink);background:white;padding:11px 14px;border-radius:9px;font:500 1rem/1.45 var(--sans);margin:5px 0}
+#taskDesk :is(textarea,select,input:not([type=checkbox])){display:block;width:100%;max-width:100%;min-width:0;border:1px solid #8e93ae;color:var(--ink);background:white;padding:11px 14px;border-radius:9px;font:500 1rem/1.45 var(--sans);margin:5px 0}
 #taskDesk input[type=checkbox]{width:20px;height:20px;accent-color:var(--green);vertical-align:middle}
 #taskDesk .mc-filter-bar{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 #taskDesk :is(article,#proposal:not(:empty)){background:var(--paper);border:1px solid var(--line);border-radius:16px;padding:clamp(12px,3cqw,32px);margin-block:16px;scroll-margin:12px;min-width:0}
@@ -211,7 +213,7 @@
 #taskDesk .mc-reason summary{font-size:.9rem;min-height:32px;padding:4px 0;color:var(--green);cursor:pointer}
 #taskDesk .mc-reason[open] summary{margin-bottom:4px}
 #taskDesk small:empty{display:none}
-#taskDesk :is(button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,summary:focus-visible){outline:3px solid #885116;outline-offset:3px}
+#taskDesk :is(button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,summary:focus-visible){outline:3px solid #4835cd;outline-offset:3px}
 dialog.mc-visit{width:min(92vw,530px);max-height:90dvh;overscroll-behavior:contain;overflow-wrap:anywhere;margin:auto;border:1px solid var(--line);border-radius:22px;padding:clamp(16px,3vw,30px);color:var(--ink);background:var(--paper);box-shadow:0 24px 90px #0c302763;font:550 1rem/1.6 var(--sans)}
 .mc-visit::backdrop{background:rgb(14 43 33 / .63)}
 .mc-visit summary{color:var(--green);background:transparent;min-height:44px;justify-content:flex-start;border-radius:6px}
@@ -344,7 +346,7 @@ dialog.mc-visit{width:min(92vw,530px);max-height:90dvh;overscroll-behavior:conta
  .bag-ticket div{width:100%;padding:8px 0 0;border:0;border-top:1px dashed #b5cfbf}
  #taskDesk .mc-trip button{width:100%}
 }
-.mc-pack .bag-evidence summary,.mc-visit .visit-words summary{background:transparent;color:var(--green);justify-content:flex-start;border-radius:0}
+.mc-pack :is(.bag-evidence,.bag-permission) summary,.mc-visit .visit-words summary{background:transparent;color:var(--green);justify-content:flex-start;border-radius:0}
 .mc-pack .bag-evidence summary:hover,.mc-visit .visit-words summary:hover{text-decoration:underline}
 .mc-window [role=status]:empty{display:none}
 .mc-pack .bag-ask details{margin:6px 0 0}
@@ -524,3 +526,6 @@ dialog.mc-bulletin:has(.update-columns>div+div){width:min(94vw,780px)}
 .mc-ask .ask-tools small:empty,.mc-ask :is(div,button)[hidden]{display:none}
 .mc-ask .bag-evidence{margin-bottom:0}
 .mc-ask :is(.bag-evidence,.ask-answer) small{color:var(--green)}
+
+.bag-permission summary{font-weight:740;padding-block:10px;cursor:pointer}
+.bag-slip{white-space:pre-wrap;overflow-wrap:anywhere}

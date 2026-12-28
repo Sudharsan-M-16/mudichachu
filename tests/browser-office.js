@@ -7,6 +7,15 @@ async page => {
   const see=async (selector,text)=>at(selector).getByText(text,{exact:false}).first().waitFor({timeout:3000})
   const fit=async()=>{if (await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth))throw Error('Overflow')}
   const local=!!await at('#track').count()
+  const view=async name=>{
+    if (local) {
+      if(name==='Office Desk')await click('.mc-simulator summary')
+      return hit(name)
+    }
+    if (name==='My Desk') return at('#myDesk').and(page.getByRole('link',{name:/^My tasks \d+$/})).click({timeout:3000})
+    await click('#menu')
+    await click('button[data-view="'+name+'"]')
+  }
   const desk=local?'#tasks':'#deskTasks'
   page.on('pageerror',e=>errors.push(e.message))
   page.on('console',e=>{if(e.type()==='error')errors.push(e.text())})
@@ -22,9 +31,9 @@ async page => {
   }
   await hit('Submit to simulated office →')
   await see('#deskPane','received')
-  await hit('My Desk')
+  await view('My Desk')
   if(await button('Complete task').count())throw Error('Unanswered request can close')
-  await hit('Office Desk')
+  await view('Office Desk')
   await hit('Mark as seen')
   const field=at('#deskPane textarea')
   await field.fill('Bring an original invoice.\nCollect the form on 17 May 2032.')
@@ -41,10 +50,10 @@ async page => {
   for(const width of [1280,1024,768,390,360,320]){
     await page.setViewportSize({width,height:920})
     await fit()
-    await hit('Office Desk')
+    await view('Office Desk')
     await see('#deskPane','Collect the form')
     await fit()
-    await hit('My Desk')
+    await view('My Desk')
   }
   for(const [i,text] of ['invoice','17 May'].entries()){
     await at(desk).getByRole('checkbox',{name:new RegExp(text)}).click({timeout:3000})
@@ -52,9 +61,9 @@ async page => {
   }
   await hit('Complete task')
   await see(desk,'Completed')
-  await hit('Activity')
+  await view('Activity')
   await see('#deskPane','Office simulation · needs information')
-  await hit('My Desk')
+  await view('My Desk')
   await hit('Reopen task')
   await see(desk,'Open')
   await at('#capture').fill('Ask for a travel voucher\nCheck leave status\nAsk for a transcript')
