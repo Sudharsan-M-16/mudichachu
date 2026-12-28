@@ -328,3 +328,35 @@ test('explicit copy counts travel with the request, separate from document type'
     assert.equal(firstDraft(note).kind,'manual',note)
   }
 })
+
+test('questions about a date or a reply cannot become statements in the outgoing copy',()=>{
+  for(const line of dated){
+    const [sent,due,silence]=line.split(/[.।] /u)
+    for(const source of [sent+'. '+due+'?', sent+'. '+due+'? '+silence,
+        sent+'. '+due+'. '+silence.slice(0,-1)+'?', sent+'. '+due+'? Any update?']){
+      const d=firstDraft(source)
+      assert.equal(d.kind,'manual',source)
+      assert.ok(d.body.includes(source))
+      assert.doesNotMatch(d.body,/deadline is 15 January 2027\.|I have not received a reply yet\./)
+    }
+  }
+})
+
+test('local dictation can omit punctuation without losing date roles or a silence report',()=>{
+  for(const line of dated){
+    const spoken=line.replace(/[.।]/gu,'')
+    const d=firstDraft(spoken)
+    assert.equal(d.kind,'certificate',spoken)
+    assert.equal(d.body,firstDraft(line).body)
+    assert.equal(firstDraft(spoken+' or maybe not').kind,'manual')
+    assert.equal(firstDraft(spoken.replace(/2027|२०२७/u,'$&?')).kind,'manual')
+  }
+  for(const end of ['. Still no reply…',' still no reply',', still no reply...']){
+    const d=firstDraft('I asked for my bonafide last week'+end)
+    assert.equal(d.kind,'certificate')
+    assert.match(d.body,/last week.*not received a reply yet/s)
+  }
+  const question=firstDraft('I asked for my bonafide last week can my sister collect it?')
+  assert.match(question.body,/last week.*May my sister collect it.*If so/s)
+  assert.equal(firstDraft('I asked for my bonafide last week? can my sister collect it?').kind,'manual')
+})

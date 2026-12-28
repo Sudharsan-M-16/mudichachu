@@ -96,7 +96,12 @@ export function asksForSister(note){
   return Boolean(sisterPickup(note))
 }
 
-function certificateDraft(note){
+// An installed recognizer may return one continuous sentence. Introduce a
+// boundary only before a known second clause. Each clause must still match
+// its whole rule. Keep question marks attached to disputed facts.
+const spokenClause=/ (?:(?:my )?internship (?:application )?(?:closes|deadline)|இன்டர்ன்ஷிப் விண்ணப்பக் கடைசி தேதி|इंटर्नशिप के आवेदन की अंतिम|still no reply|innum reply varala|இன்னும் பதில் வரவில்லை|अभी तक जवाब नहीं आया|(?:can|may|could) my sister|என் அக்கா வாங்கலாமா|en akka collect|क्या मेरी बहन इसे)/giu
+
+function certificateDraft(note,question){
   const confirmReady='Could you confirm whether my certificate is ready for collection?'
   for(const pattern of copyRequests){
     const match=pattern.exec(note)
@@ -132,7 +137,7 @@ function certificateDraft(note){
   const ask='Could you please let me know the status of my bonafide certificate request?'
   if(status.test(note))return draft('certificate',true,[ask])
 
-  const parts=note.split(/[.,?!।] +(?=[^\d])/u)
+  const parts=note.split(/[.,!।] +(?=[^\d])/u)
   const history=tamilHistory.exec(parts[0])||hindiHistory.exec(parts[0])
   const request=requested.exec(parts[0])||tanglish.exec(parts[0])
   if(!request&&!history)return
@@ -143,6 +148,7 @@ function certificateDraft(note){
   const due=deadline.exec(parts[0])
   const localDue=localDeadline.map(re=>re.exec(parts[0])).find(Boolean)
   if(due||localDue){
+    if(question&&parts.length===1)return
     const end=checkedDate(due?.[3]||localDue[1])
     if(!end||end.stamp<when.stamp)return
     const timing=/^closes/i.test(due?.[2])?(end.on?' closes on ':' closes '):' deadline is '
@@ -156,6 +162,7 @@ function certificateDraft(note){
     lines.push('Could you please let me know whether it is ready for collection and, if not, when it might be ready?',
       'May my sister collect it on my behalf? If so, what documents or authorization, if any, would be required?')
   }else if(/^(?:still no reply|innum reply varala|இன்னும் பதில் வரவில்லை|अभी तक जवाब नहीं आया)$/iu.test(extra)){
+    if(question)return
     lines.push('I have not received a reply yet.', 'Could you please let me know the status of my request?')
   }else if(!extra||/^(?:status(?: mattum)?(?: kelunga| enna| please)?|any update|நிலை என்ன|please ask the office for an update)$/i.test(extra)){
     lines.push('Could you please let me know the status of my request?')
@@ -182,7 +189,9 @@ export function firstDraft(text){
   // Match equivalent keyboard compositions while keeping the pasted source intact.
   const normalized=text.normalize('NFC').trim().replace(/\s+/gu,' ')
   // A decimal point inside an amount does not end the submission statement.
-  const [opening]=normalized.split(/\.(?!\d)|[!।]/u,1)
+  const clauses=normalized.replace(spokenClause,(text,offset)=>
+    /[\p{L}\p{M}\p{N}]/u.test(normalized[offset-1])?'.'+text:text)
+  const [opening]=clauses.split(/\.(?!\d)|[!।]/u,1)
   const unclearHistory=/^(?:(?:should|would|did|have|could) i |i wonder whether i )/i.test(normalized)
     || /^i (?:asked|requested|submitted|applied)\b.*(?:\?|\btomorrow\b)/i.test(opening)
     || (opening.includes('?')&&[tanglish,tamilHistory,hindiHistory].some(pattern=>pattern.test(opening.split('?',1)[0].trim())))
@@ -190,8 +199,8 @@ export function firstDraft(text){
   // Leave withheld words in the original note only, outside the editable copy.
   if(sensitive.test(normalized)||sensitive.test(text))return manual('',followUp)
   if(unclearHistory)return manual(text,false)
-  const note=normalized.replace(/[.?!।]$/u,'')
-  return certificateDraft(note)||travelDraft(note)||manual(text,followUp)
+  const note=clauses.replace(/(?:\.{3}|[.?!।…])$/u,'')
+  return certificateDraft(note,clauses.endsWith('?'))||travelDraft(note)||manual(text,followUp)
 }
 
 // Resolve one occurrence at a time. The source note may predate this session.

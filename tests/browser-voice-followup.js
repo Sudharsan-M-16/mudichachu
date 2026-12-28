@@ -38,7 +38,8 @@ async page=>{
     await topic.selectOption('follow')
     check(!(await input.inputValue()),'Selecting a topic wrote a note')
     await click('தமிழ்')
-    const heard=await input.inputValue()
+    const phrase=await input.inputValue()
+    const heard=width===320?phrase.replaceAll('.',''):phrase
     check(heard.includes('டிசம்பர்'),'follow-up missing')
     await input.fill('')
     await at('#voiceNote summary').click()
@@ -73,6 +74,12 @@ async page=>{
     await at('#backToTasks').click()
     await at('#saved-0').waitFor()
     check(!await at('#deskPane article').count(),'office carried over')
+    await start()
+    const disputed=phrase.split('.').slice(0,2).join('.')+'?'
+    await input.fill(disputed)
+    await at('#taskDraft').click()
+    const held=await draft.locator('textarea').inputValue()
+    check(held.includes(disputed)&&!held.includes('deadline is 15 January'),'question became a confirmed date')
     for(const lang of ['हिन्दी','Tanglish']){
       await start()
       await topic.selectOption('follow')
