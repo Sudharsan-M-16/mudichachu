@@ -1,3 +1,4 @@
+import {briefing} from './office-brief.js'
 import {officeUpdates} from './core/announcement-ui.mjs'
 import {shiftPanel} from './core/recheck-ui.mjs'
 import {addNote} from './thread-voice.js'
@@ -120,7 +121,7 @@ export async function accountEntry(getState) {
     el(stateFilter,'option',label,{value})
   }
   const count=el(workspace,'p','',{role:'status'})
-  const refreshHandover=shiftPanel(workspace,open)
+  const refreshHandover=shiftPanel(workspace,open,(parent,rows)=>briefing(parent,rows,post))
   const queue=el(workspace,'div','',{className:'office-layout'})
   const requests=el(queue,'div','',{className:'office-list',role:'group','aria-label':'Assigned requests'})
   const detail=el(queue,'article','',{className:'office-detail',tabindex:'-1'})

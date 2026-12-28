@@ -109,7 +109,7 @@ export function returnPanel(parent,t,ask){
   }
 }
 
-export function shiftPanel(parent,open){
+export function shiftPanel(parent,open,exportView){
   const box=el(parent,'details','',{className:'mc-shift',hidden:true})
   const title=el(box,'summary')
   const list=el(box,'div')
@@ -125,6 +125,7 @@ export function shiftPanel(parent,open){
     el(list,'p',count+' for the office · '+queue.length+' in this view. '+
       (overdue?overdue+' past the promised reply date. ':'')+'Dates use India time. Refresh the inbox for changes.')
     const byId=new Map(tickets.map(t=>[t.id,t]))
+    exportView?.(list,queue.map(item=>byId.get(item.id)))
     for(const item of queue){
       const t=byId.get(item.id)
       const row=el(list,'div','',{className:'mc-shift-row'})

@@ -108,10 +108,53 @@ async(page,keys)=>{
     await see(office,update)
     step='handover'
     const shift=office.locator('.mc-shift')
-    await shift.locator('summary').click()
+    await shift.locator(':scope > summary').click()
     await see(shift,'Check revised pickup instructions')
     await see(shift,update)
-    await shift.locator('summary').click()
+    step='handover-review'
+    await hit(shift,'Review handover file')
+    await see(shift,'Window 3 → Window 5 · review required')
+    const brief=JSON.parse(await shift.getByLabel('Handover JSON').inputValue())
+    if(brief.request_count!==1||brief.requirement_count!==1||brief.requests[0].student_completion!=='not_shared')throw Error('projection')
+    if(/student07|office03|Bring your original|Certificate pickup/.test(JSON.stringify(brief)))throw Error('private data')
+    for(const width of [1280,390,320]){
+      await office.setViewportSize({width,height:800})
+      if(await office.evaluate(()=>document.documentElement.scrollWidth>innerWidth))throw Error('overflow')
+    }
+    for(const ext of ['JSON','CSV']){
+      const received=office.waitForEvent('download',{timeout:4000})
+      await hit(shift,'Download '+ext)
+      const file=await received
+      if(!file.suggestedFilename().endsWith('.'+ext.toLowerCase()))throw Error('format')
+      await file.delete()
+    }
+    // A late export from a closed handover must not download after the view changes.
+    step='closing-handover'
+    let unblock,started
+    const release=new Promise(resolve=>{unblock=resolve})
+    const pending=new Promise(resolve=>{started=resolve})
+    await office.route('**/api/office/handover',async route=>{
+      started()
+      await release
+      await route.continue()
+    },{times:1})
+    let late=false
+    office.once('download',()=>{late=true})
+    await hit(shift,'Download JSON')
+    await pending
+    await shift.locator(':scope > summary').click()
+    await shift.getByLabel('Handover JSON').waitFor({state:'detached'})
+    const finished=office.waitForResponse(r=>r.url().endsWith("/api/office/handover"))
+    unblock()
+    await finished
+    step='revoked-download'
+    await office.waitForTimeout(250)
+    if(late)throw Error('closed review downloaded')
+    await shift.locator(':scope > summary').click()
+    await hit(shift,'Review handover file')
+    await hit(shift,'Close review')
+    await office.setViewportSize({width:1280,height:910})
+    await shift.locator(':scope > summary').click()
     step='outdated'
     await page.bringToFront()
     if(!await dialog.isVisible())await hit(card,'Ask my desk')

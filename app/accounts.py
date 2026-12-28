@@ -20,7 +20,7 @@ from fastapi import Request
 from fastapi.responses import JSONResponse
 from pydantic import Field
 
-from . import tasks
+from . import handover, tasks
 from .domain import Strict, require
 from .provider import strict
 from .visitors import TTL, SessionEnded, require_current
@@ -171,9 +171,21 @@ def access(path, visitors, request, visitor, issue_session):
         return JSONResponse({"error": "Sign in to open your desk."}, 401)
     if route == "/api/desk/voice":
         return None  # checks role, task ownership and revision before dispatch
-    if (user.role == "staff") != (route in ("/api/office", "/api/office/dub")):
+    if (user.role == "staff") != (
+        route in ("/api/office", "/api/office/dub", "/api/office/handover")
+    ):
         return JSONResponse({"error": "This action belongs to the other desk."}, 403)
     return None
+
+
+class SharedRevision(Strict):
+    id: str = Field(pattern=r"^[a-zA-Z0-9_-]{27}$")
+    version: int = Field(ge=1)
+    awaiting_review: bool
+
+
+class HandoverSelection(Strict):
+    tickets: list[SharedRevision] = Field(min_length=1, max_length=12)
 
 
 class OfficeCommand(Strict):
@@ -245,7 +257,12 @@ def office_action(path, user, cmd):
             ticket["events"][-1]["actor"] = user.handle
             task["history"] = (
                 task["history"]
-                + [{"event": "Office · " + ticket["events"][-1]["status"], "time": int(time.time())}]
+                + [
+                    {
+                        "event": "Office · " + ticket["events"][-1]["status"],
+                        "time": int(time.time()),
+                    }
+                ]
             )[-30:]
             if (
                 db.execute(
@@ -310,6 +327,40 @@ def register(app, path, visitors, cookie, secure):
     @app.post("/api/account/logout")
     async def logout(request: Request):
         return rotate_session(request.state.visitor, None)
+
+    @app.post("/api/office/handover")
+    async def briefing(request: Request):
+        try:
+            selected = HandoverSelection.model_validate(
+                strict(await request.body())
+            ).tickets
+            expect = {r.id: (r.version, r.awaiting_review) for r in selected}
+            require(len(expect) == len(selected))
+            require_current()
+            user = request.state.visitor.account
+            with database(path) as db:
+                db.execute("BEGIN")
+                if user.role != "staff" or not user.active(db):
+                    raise SessionEnded
+                visible = {
+                    t["id"]: t
+                    for _, _, _, t in queue(db, user.unit)
+                    if t["id"] in expect
+                }
+                actual = {
+                    k: (t["version"], t["awaiting_review"]) for k, t in visible.items()
+                }
+                if actual != expect:
+                    return JSONResponse(
+                        {"error": "Inbox changed. Refresh and review again."}, 409
+                    )
+                return handover.report([visible[r.id] for r in selected])
+        except (ValueError, TypeError, KeyError, RecursionError):
+            return JSONResponse({"error": "Review up to 12 shared requests."}, 422)
+        except (sqlite3.Error, OSError):
+            return JSONResponse(
+                {"error": "Office unavailable. Refresh before exporting."}, 503
+            )
 
     @app.post("/api/office")
     async def office(request: Request):
