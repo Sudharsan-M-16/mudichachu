@@ -28,6 +28,52 @@ export function registerCSV(data){
   }).join(',')).join('\r\n')+'\r\n'
 }
 
+// Keep ISO dates readable in narrow reports without changing the source text.
+function dated(parent,tag,text){
+  const line=el(parent,tag)
+  for(const part of text.split(/(20\d\d-\d\d-\d\d)/)){
+    if(/^20\d\d-\d\d-\d\d$/.test(part))el(line,'time',part,{datetime:part})
+    else line.append(part)
+  }
+}
+
+// Keep the export preview separate from the named inbox and transient
+// download messages. Render only the server's scoped handover projection.
+function showReport(panel,data){
+  const review=el(panel,'section','',{className:'mc-brief',role:'region','aria-label':'Handover preview'})
+  const title=el(review,'div','',{className:'mc-brief-heading'})
+  el(title,'h2','Staff handover')
+  dated(title,'small',data.as_of+' IST')
+  el(review,'strong',data.request_count+(data.request_count===1?' request · ':' requests · ')+
+    data.requirement_count+(data.requirement_count===1?' recognized requirement':' recognized requirements'))
+  el(review,'span',data.unconditional_count+' unconditional · '+data.conditional_count+' conditional')
+  el(review,'p','Counts cover the latest shared replies. Student checklists are private, so the number still outstanding is unknown.')
+  if(data.due_today.length)el(review,'p','Applications due today · '+data.due_today.join(', '))
+  if(data.office_review.length)el(review,'p','Office to review · '+data.office_review.join(', '))
+  if(data.past_promises.length)el(review,'p','Past reply dates · '+data.past_promises.join(', ')+'. Check the inbox for a later reply.')
+  for(const r of data.requests){
+    const row=el(review,'div','',{className:'mc-shift-row'})
+    const info=el(row,'div')
+    el(info,'small',r.source+' · Revision '+r.revision+' · Office status · '+r.office_status)
+    el(info,'strong',(r.owner==='office'?'Office':'Requester')+' · '+r.next_action.replaceAll('_',' '))
+    if(r.application_deadline)dated(info,'span','Application deadline · '+r.application_deadline+' · '+r.deadline_source)
+    if(r.promise_dates.length)dated(info,'span',(r.conflicts.includes('office_response')?'Check conflicting dates · ':'Office response · ')+r.promise_sources.map(p=>p.date+' · '+p.source).join(' / '))
+    for(const slot of r.pickup.instructions)dated(info,'span','Original · '+originalSlot(slot)+' · '+slot.source)
+    const conflicts=r.conflicts.filter(c=>c.startsWith('pickup_'))
+    if(conflicts.length)el(info,'strong','Check conflicting '+conflicts.map(c=>c.replaceAll('_',' ')).join(' and '))
+    for(const change of r.pickup.changes){
+      const updated=el(info,'div','',{className:'mc-brief-change'})
+      el(updated,'span','Window '+change.from+' → Window '+change.to+' · review required')
+      el(updated,'small',change.source)
+    }
+    for(const duty of r.requirements){
+      const task=[duty.condition,duty.action,sources(duty)].filter(Boolean).join(' · ').replaceAll('_',' ')
+      el(info,'span',task[0].toUpperCase()+task.slice(1).replace(/\bid\b/g,'ID'))
+    }
+  }
+  el(review,'small',data.execution)
+}
+
 export function briefing(parent,rows,post){
   if(rows.length>12){
     el(parent,'small','Filter to 12 requests or fewer for a private handover file.')
@@ -54,28 +100,10 @@ export function briefing(parent,rows,post){
         status.textContent='Download requested. Keep the file private.'
         return
       }
-      const changed=Boolean(format)
       snapshot=fresh
       panel.replaceChildren()
-      status.textContent=(format?'Snapshot changed. Review again. ':'')+data.request_count+(data.request_count===1?' request · ':' requests · ')+
-        data.requirement_count+(data.requirement_count===1?' recognized requirement · ':' recognized requirements · ')+data.as_of+' IST'
-      el(panel,'strong',data.unconditional_count+' unconditional · '+data.conditional_count+' conditional')
-      el(panel,'p','These counts cover the latest shared reply for each request. Student checklists are private, so the number still outstanding is unknown.')
-      if(data.office_review.length)el(panel,'p','Office to review · '+data.office_review.join(', '))
-      if(data.past_promises.length)el(panel,'p','Past reply dates · '+data.past_promises.join(', ')+'. Check the inbox for a later reply.')
-      for(const r of data.requests){
-        const row=el(panel,'div','',{className:'mc-shift-row'})
-        const info=el(row,'div')
-        el(info,'small',r.source+' · Revision '+r.revision+' · Office status · '+r.office_status)
-        el(info,'strong',r.owner+' · '+r.next_action.replaceAll('_',' '))
-        if(r.application_deadline)el(info,'span','Application deadline · '+r.application_deadline)
-        if(r.promise_dates.length)el(info,'span',(r.conflicts.includes('office_response')?'Check conflicting dates · ':'Office response · ')+r.promise_dates.join(' / '))
-        for(const slot of r.pickup.instructions)el(info,'span','Original · '+originalSlot(slot)+' · '+slot.source)
-        const conflicts=r.conflicts.filter(c=>c.startsWith('pickup_'))
-        if(conflicts.length)el(info,'strong','Check conflicting '+conflicts.map(c=>c.replaceAll('_',' ')).join(' and '))
-        for(const change of r.pickup.changes)el(info,'span','Window '+change.from+' → Window '+change.to+' · review required')
-        for(const duty of r.requirements)el(info,'span',[duty.condition,duty.action,sources(duty)].filter(Boolean).join(' · ').replaceAll('_',' '))
-      }
+      status.textContent=format?'Snapshot changed. Review again.':'Check the handover before downloading.'
+      showReport(panel,data)
       const full=el(panel,'details')
       el(full,'summary','Inspect export data')
       const json=el(full,'textarea',snapshot,{readonly:true,rows:8,'aria-label':'Handover JSON'})
@@ -91,7 +119,6 @@ export function briefing(parent,rows,post){
         start.focus()
       },'light')
       start.hidden=true
-      if(changed){status.tabIndex=-1;status.focus()}
     }catch{
       panel.replaceChildren()
       start.hidden=false
@@ -100,7 +127,7 @@ export function briefing(parent,rows,post){
     }finally{
       start.disabled=false
       panel.inert=false
-      if(!format||!snapshot){status.tabIndex=-1;status.focus()}
+      if(panel.isConnected&&panel.closest('details[open]')){status.tabIndex=-1;status.focus()}
     }
   }
 }

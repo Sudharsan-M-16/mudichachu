@@ -346,3 +346,15 @@ main>#privacy{color:var(--teal)}
 .mc-ask .voice-transcript{max-height:29vh;overflow-y:auto;overscroll-behavior:contain}
 .mc-ask .voice-pilot .bag-line[hidden],.mc-ask .voice-pilot button[hidden]{display:none}
 .mc-ask .voice-pilot .primary{margin:10px 0;max-width:100%;white-space:normal}
+
+/* The named queue remains outside the read-only handover. */
+.mc-brief{color:var(--ink);background:var(--paper);padding:clamp(12px,2.1vw,26px);border:1px solid var(--line);border-radius:var(--radius-sm);line-height:1.55}
+.mc-brief-heading,.mc-brief-change{display:flex;align-items:baseline;gap:4px 12px;flex-wrap:wrap}
+.mc-brief-heading{justify-content:space-between;padding-bottom:12px;border-bottom:1px solid var(--ink);margin-bottom:14px}
+.mc-brief-heading h2{font:600 clamp(1.55rem,3vw,2rem)/1.12 var(--display);letter-spacing:-.045em;margin:0}
+.mc-brief-heading small,.mc-brief>strong{color:var(--teal);font-weight:750}
+.mc-brief>strong,.mc-brief>span,.mc-brief>small{display:block}
+.mc-brief>p{font-size:.95rem;max-width:72ch;margin:.45em 0 1em;color:var(--muted)}
+.mc-brief>small{border-top:1px solid var(--line);padding-top:12px;font-weight:630;color:var(--teal)}
+.mc-brief-change{margin:.3em 0;font-weight:740;color:var(--accent)}
+.mc-brief time{white-space:nowrap;font-variant-numeric:tabular-nums}

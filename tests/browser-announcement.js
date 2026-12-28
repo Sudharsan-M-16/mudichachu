@@ -121,9 +121,22 @@ async(page,keys)=>{
     if(brief.outstanding_count!==null||brief.conditional_count!==0||brief.unconditional_count!==1)throw Error('obligations')
     if(brief.request_count!==1||brief.requirement_count!==1||brief.requests[0].student_completion!=='not_shared')throw Error('projection')
     if(/student07|office03|Bring your original|Certificate pickup/.test(JSON.stringify(brief)))throw Error('private data')
+    step='report-boundary'
+    const handoverPreview=shift.getByRole('region',{name:'Handover preview',exact:true})
+    await handoverPreview.getByText(/1 request · 1 recognized requirement/).waitFor()
+    step='handover-dates'
+    if(brief.as_of!=='2027-01-07')throw Error('different student and office clocks')
+    await handoverPreview.getByText(/Bring original student ID · R1\/E3\/L1/).waitFor()
+    const noIdentifiers=/student07|student23|office03|Bring your original|Certificate pickup|access key|@/i
+    if(noIdentifiers.test(await handoverPreview.textContent()))throw Error('identity or raw text in export view')
+    await handoverPreview.getByText('Read only. No task changed, message sent or work scheduled.').waitFor()
+    await handoverPreview.getByText(/R1\/E\d+ · Revision/).waitFor()
     for(const width of [1280,390,320]){
       await office.setViewportSize({width,height:800})
       if(await office.evaluate(()=>document.documentElement.scrollWidth>innerWidth))throw Error('overflow')
+      if(await handoverPreview.evaluate(n=>n.scrollWidth>n.clientWidth+1))throw Error('handover overflow')
+      if(!await handoverPreview.locator('time').evaluateAll(times=>times.length>=3&&times.every(n=>n.getClientRects().length===1)))throw Error('split date')
+      await handoverPreview.screenshot({path:'.playwright-cli/handover-'+width+'.png',animations:'disabled'})
     }
     for(const ext of ['JSON','CSV']){
       const received=office.waitForEvent('download',{timeout:4000})
@@ -131,6 +144,8 @@ async(page,keys)=>{
       const file=await received
       if(!file.suggestedFilename().endsWith('.'+ext.toLowerCase()))throw Error('format')
       await file.delete()
+      await handoverPreview.getByText(/1 request · 1 recognized requirement/).waitFor()
+      await handoverPreview.getByText(/Window 3 → Window 5 · review required/).waitFor()
     }
     // A late export from a closed handover must not download after the view changes.
     step='closing-handover'

@@ -61,7 +61,7 @@ def temporary_tls(folder):
 
 
 def visit_fixture():
-    """Bind only the disposable pickup clock to the two browser clocks."""
+    """Use one date for the two browsers, pickup and staff handover."""
     return _offline_clock("2027-01-07T11:10:00+05:30")
 
 
@@ -72,14 +72,16 @@ def reminder_fixture():
 
 def _offline_clock(instant):
     from datetime import datetime
+    from zoneinfo import ZoneInfo
 
-    from app import tasks
+    from app import handover, tasks
     from app.main import app
 
     if os.environ.get("MUDICHACHU_MODE") != "offline":
         raise ValueError("Use the offline browser harness")
     fixed = int(datetime.fromisoformat(instant).timestamp())
     tasks.visit_time = lambda: fixed
+    handover.today_ist = lambda: datetime.fromtimestamp(fixed, ZoneInfo("Asia/Kolkata")).date().isoformat()
     return app
 
 
