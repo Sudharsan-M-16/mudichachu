@@ -194,6 +194,8 @@
 #taskDesk :is(label,small){display:block;margin:10px 0}
 #taskDesk label{color:var(--ink);font:700 .95rem/1.5 var(--sans)}
 #taskDesk .mc-write label{margin-top:0}
+#taskDesk #deskLoading[hidden]{display:none}
+#taskDesk .mc-write button:disabled{background:var(--paper);color:var(--muted);border-color:var(--line);cursor:wait}
 #taskDesk :is(textarea,select,input:not([type=checkbox])){display:block;width:100%;max-width:100%;min-width:0;border:1px solid var(--rule);color:var(--ink);background:white;padding:11px 14px;border-radius:var(--radius-sm);font:500 1rem/1.45 var(--sans);margin:5px 0}
 #taskDesk input[type=checkbox]{width:20px;height:20px;accent-color:var(--green);vertical-align:middle}
 #taskDesk .mc-filter-bar{display:grid;grid-template-columns:1fr 1fr;gap:12px}

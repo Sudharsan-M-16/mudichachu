@@ -480,12 +480,33 @@ export function mountUnifiedDesk({ runtime, getState, onPrepared, onLayout }) {
     get('saved-'+index)?.focus()
   }
 
+  function lockForCommand(op) {
+    // A list read never writes the note. On a slow connection the first tap
+    // and keystrokes must still reach the newly revealed editor.
+    if (op === 'list' && desk.tagName === 'DETAILS' && editor.contains(capture)) {
+      const sections = [...desk.children].filter(node =>
+        node !== editor && node !== statusEl && node.tagName !== 'SUMMARY' && !node.inert)
+      const actions = editor.querySelectorAll('button:enabled')
+      for (const node of sections) node.inert = true
+      for (const action of actions) action.disabled = true
+      const note = get('deskLoading')
+      if (note) note.hidden = false
+      return () => {
+        for (const node of sections) node.inert = false
+        for (const action of actions) action.disabled = false
+        if (note) note.hidden = true
+      }
+    }
+    desk.inert = true
+    return () => { desk.inert = false }
+  }
+
   async function call(op, data = {}, startDraft = false) {
     if (working) return
     working = true
     let savedCard
     const previousProposal=currentProposal
-    desk.inert = true
+    const unlock = lockForCommand(op)
     statusEl.textContent = 'Checking…'
     try {
       const result = await runtime.taskCommand(op, data, version)
@@ -623,7 +644,7 @@ export function mountUnifiedDesk({ runtime, getState, onPrepared, onLayout }) {
       statusEl.scrollIntoView({block:'nearest'})
       return false
     } finally {
-      desk.inert = false
+      unlock()
       working = false
       // A busy (inert) desk cannot receive keyboard focus until it is unlocked.
       if (savedCard) {
