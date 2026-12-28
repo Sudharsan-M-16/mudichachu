@@ -481,6 +481,9 @@ export function mountUnifiedDesk({ runtime, getState, onPrepared, onLayout }) {
   }
 
   function lockForCommand(op) {
+    // The sample ships its action groups inert. Leave its plain text field
+    // available while the initial browser-storage read finishes.
+    if (op === 'list' && onLayout && desk.hasAttribute('aria-busy')) return () => {}
     // A list read never writes the note. On a slow connection the first tap
     // and keystrokes must still reach the newly revealed editor.
     if (op === 'list' && desk.tagName === 'DETAILS' && editor.contains(capture)) {
@@ -1204,7 +1207,7 @@ export function mountUnifiedDesk({ runtime, getState, onPrepared, onLayout }) {
       if (confirm(account ? 'Permanently delete all your tasks and their office records?' : 'Permanently delete all saved tasks in this browser?')) call('erase')
     }
   }
-  if (desk.open || desk.tagName !== 'DETAILS') call('list')
+  const ready = (desk.open || desk.tagName !== 'DETAILS') ? call('list') : null
   async function reviewLines(lines) {
     if (working) return
     if (desk.tagName==='DETAILS' && !desk.open) {
@@ -1266,5 +1269,5 @@ export function mountUnifiedDesk({ runtime, getState, onPrepared, onLayout }) {
       }else if(lastItems[index].stage==='Open'&&!lastItems[index].reply)await call('suggest',{index,text})
     }
   }
-  return { refresh: () => call('list'), snapshot: story => call('snapshot',{story}), selectView, reviewLines, reviewNotice, pickupExample }
+  return { ready, refresh: () => call('list'), snapshot: story => call('snapshot',{story}), selectView, reviewLines, reviewNotice, pickupExample }
 }

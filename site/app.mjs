@@ -7,7 +7,7 @@ import {mountUnifiedDesk,postmark,renderCapabilities,renderNoticeAnalysis,render
 import {noticeBuilder} from './core/staff-ui.mjs'
 import {samplePickup} from './core/pickup.mjs'
 import {mountStudy} from './search-study.mjs'
-import {mountVoice} from './voice.mjs'
+import {voice} from './capture.mjs'
 const $=id=>document.getElementById(id)
 function menu(open){
  $('nav').hidden=!open
@@ -391,13 +391,22 @@ function arrangeDesk({home,view,count,reviewing}){
  if(!hasTasks)$('filters').setAttribute('aria-expanded','false')
  desk.toggleAttribute('data-review',reviewing&&home)
  if(!home)return
+ // Moving a focused textarea in the DOM dismisses the phone keyboard.
+ // If the visitor started a note before storage opened, let them finish it.
+ if(desk.hasAttribute('aria-busy') && (entry.contains(document.activeElement) || $('capture').value || $('voiceNote').open))return
  if(hasTasks||reviewing){
    if(entry.previousElementSibling!==$('deskTasks'))$('deskTasks').after(entry)
  }else if(entry.nextElementSibling!==$('taskStatus'))$('taskStatus').before(entry)
 }
-$('starting').remove()
 const workspace=mountUnifiedDesk({runtime:demoRuntime,onLayout:arrangeDesk})
-$('taskDesk').removeAttribute('aria-busy')
+workspace.ready.finally(()=>{
+ $('starting').remove()
+ for(const node of document.querySelectorAll('[data-on-load]')){
+   node.inert=false
+   node.removeAttribute('data-on-load')
+ }
+ $('taskDesk').removeAttribute('aria-busy')
+})
 $('filters').onclick=()=>{
  const toggle=$('filters')
  const expanded=toggle.getAttribute('aria-expanded')==='true'
@@ -456,27 +465,6 @@ $('pickupTry').onclick=()=>{
 // Keep the original beside the same fictional translation used in the guided example.
 $('letterReading').querySelector('p[lang=en]').textContent=cases.certificate.reply
 $('letterReading').querySelector('p[lang=ta]').textContent=cases.certificate.translation
-const voice=mountVoice($('voiceNote'),$('capture'))
-// Mirror the level of a local recording. No waveform data is stored.
-const waves=document.querySelectorAll('#voiceNote .wave')
-for(const [side,wave] of waves.entries()){
- for(let i=0;i<52;i++){
-   const bar=document.createElementNS('http://www.w3.org/2000/svg','line')
-   const x=5+i*6
-   const energy=(i+1)/52
-   const half=1+energy*(7+34*Math.sin(i*.19+side)**4)*(.58+.48*Math.sin(i*1.69+side)**2)
-   bar.setAttribute('x1',x)
-   bar.setAttribute('x2',x)
-   bar.setAttribute('y1',55-half)
-   bar.setAttribute('y2',55+half)
-   bar.setAttribute('opacity',.15+.8*energy)
-   wave.append(bar)
- }
-}
-$('voiceNote').addEventListener('mic-level',({detail})=>{
- for(const wave of waves)wave.style.transform='scaleY('+Math.min(1.55,1+detail*8)+')'
-})
-
 function syncEditor(){
  if($('capture').value.trim())$('emptyTip').hidden=true
  $('taskLines').hidden=!$('capture').value.trim().includes('\n')

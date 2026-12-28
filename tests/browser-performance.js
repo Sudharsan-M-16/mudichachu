@@ -21,6 +21,19 @@ async page=>{
       await tab.addInitScript(()=>{
         let start=0,last=0,sum=0
         window.metrics={cls:0,lcp:null}
+        // Record the first frame when each input is visible and actionable.
+        // No scripted interactions here. An early keypress would stop LCP.
+        const controls={textAvailable:'#capture',voiceAvailable:'#voiceNote summary',toolsAvailable:'#taskDraft'}
+        function inspect(){
+          for(const [name,selector] of Object.entries(controls)){
+            const el=document.querySelector(selector)
+            if(!el?.offsetWidth||el.closest('[inert]')||el.disabled||getComputedStyle(el).visibility!=='visible')continue
+            window.metrics[name]=Math.round(performance.now())
+            delete controls[name]
+          }
+          if(Object.keys(controls).length&&performance.now()<14500)requestAnimationFrame(inspect)
+        }
+        requestAnimationFrame(inspect)
         new PerformanceObserver(list=>{
           for(const e of list.getEntries())if(!e.hadRecentInput){
             if(e.startTime-last>1000||e.startTime-start>5000){start=e.startTime;sum=0}
@@ -42,6 +55,7 @@ async page=>{
         bytes:Math.round([...performance.getEntriesByType('navigation'),...performance.getEntriesByType('resource')].reduce((s,r)=>s+r.transferSize,0)),
       }))
       if(!result.lcp||result.width!==width)throw Error('Incomplete performance observation')
+      if(!result.textAvailable||!result.voiceAvailable||!result.toolsAvailable)throw Error('Missing first-use control')
       samples.push(result)
     }finally{await context.close()}
   }

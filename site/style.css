@@ -254,9 +254,20 @@ header .brand span{display:none}
 .study-result{margin-top:9px;min-height:1.6em}
 
 /* The public desk opens on a working task, with one secondary view at a time. */
-#starting span{display:flex;align-items:center;min-height:50px;font:730 .94rem var(--sans);color:var(--green)}
+#starting{display:flex;flex:1;align-items:center;flex-wrap:wrap;justify-content:flex-end;gap:0 12px;padding-inline:6px;font:660 .88rem/1.5 var(--sans);color:var(--teal)}
+#starting details{border:0;margin:0;padding:0}
+#starting summary{min-height:44px;cursor:pointer;padding-block:11px;color:var(--leaf)}
+#starting p{font:560 .9rem/1.5 var(--sans);color:var(--muted);margin:2px 0 12px}
+#taskDesk #starting~:is(a,button){display:none}
+#voiceNote[inert] summary{color:var(--muted);cursor:progress}
+@container (max-width:450px){
+ #starting{display:contents}
+ #starting span{align-self:center;text-align:center}
+ #starting details{grid-column:1/-1;padding-inline:8px}
+ .compose-actions:has(#voiceNote[open]) #starting span{grid-column:1/-1}
+}
 #taskDesk[aria-busy] #pickupSource p:last-child{min-height:3em}
-#taskDesk[aria-busy] :is(.notepad,.starters,.slip-foot){opacity:.76}
+[data-on-load][inert]{cursor:progress}
 
 /* A letter starts here. The same writing surface stays available after a task is saved. */
 [hidden]{display:none!important}
