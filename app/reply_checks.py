@@ -3,8 +3,7 @@
 import re
 
 from .domain import months, require
-from .qualifiers import document_cues, time_cues
-from .translation import NEGATIONS
+from .qualifiers import NEGATIONS, document_cues, time_cues
 
 NEGATIVE = re.compile(
     r"\b(?:never|not|no|cannot|without)\b|n['’]t\b|"
@@ -62,9 +61,46 @@ MONTHS = {
     for i, word in enumerate(names, 1)
 }
 TOKENS = re.compile(r"[A-Za-z]+|[\u0900-\u0963]+|[\u0b80-\u0bff]+")
+# Compare common written counts separately from digits. "कल" can refer to either
+# side of today, so a Tamil summary may not choose a direction on its own.
+_COUNT_WORDS = {
+    word: n
+    for vocabulary in (
+        "zero one two three four five six seven eight nine ten",
+        "பூஜ்யம் ஒன்று இரண்டு மூன்று நான்கு ஐந்து ஆறு ஏழு எட்டு ஒன்பது பத்து",
+        "शून्य एक दो तीन चार पाँच छह सात आठ नौ दस",
+    )
+    for n, word in enumerate(vocabulary.split())
+}
+_COUNT_WORDS.update({"ஒரு": 1, "ஓர்": 1, "ஒரே": 1, "இரு": 2, "पांच": 5})
+_DAYS = {
+    "today": 0,
+    "இன்று": 0,
+    "आज": 0,
+    "tomorrow": 1,
+    "நாளை": 1,
+    "நாளைக்கு": 1,
+    "yesterday": -1,
+    "நேற்று": -1,
+    "कल": None,
+}
+_RESTRICTED = re.compile(
+    r"\bonly\b|மட்டும்|மட்டுமே|மாத்திரம்|தான்|केवल|सिर्फ|तभी|(?:^|\s)ही(?=\s|।|$)",
+    re.IGNORECASE,
+)
+
+
+def wording_values(text):
+    for token in TOKENS.findall(text.casefold()):
+        if token in _COUNT_WORDS:
+            yield "quantity", _COUNT_WORDS[token]
+        elif token in _DAYS:
+            yield "relative day", _DAYS[token]
+
+
 CURRENCY = re.compile(r"₹|\b(?:inr|rs|rupees?)\b|ரூபா|ரூ\.|रुप[यए]", re.IGNORECASE)
 APPROVAL = re.compile(
-    r"\b(?:approved|accepted|granted|sanctioned)\b|அங்கீகரி|ஏற்கப்பட்|ஏற்றுக்கொள்ளப்பட்|அனுமதிக்கப்பட்|ஒப்புதல் அளி|(?<!ना)मंजूर|(?<!अ)स्वीकृत",
+    r"\b(?:approved|accepted|granted|sanctioned)\b|அங்கீகரி|ஏற்கப்பட்|ஏற்றுக்கொள்ளப்பட்|அனுமதிக்கப்பட்|ஒப்புதல் அளி|(?<!ना)मंजूर|(?<!अ)स्वीकृत|(?<!अ)स्वीकार किया",
     re.IGNORECASE,
 )
 REJECTION = re.compile(
@@ -99,7 +135,7 @@ def unsupported_decision(kind, source):
 
 
 CONDITION = re.compile(
-    r"\b(?:if|unless|only when|provided that|subject to|in case)\b|ஆனால்|எனில்|என்றால்|ினால்|த்தால்|ட்டால்|பட்சத்தில்|यदि|अगर|शर्त",
+    r"\b(?:if|unless|only when|provided that|subject to|in case)\b|ஆனால்|எனில்|என்றால்|ினால்|த்தால்|ட்டால்|ந்தால்|பட்சத்தில்|यदि|अगर|शर्त",
     re.IGNORECASE,
 )
 UNCERTAIN = re.compile(
@@ -157,6 +193,9 @@ def verify_summary(source, tamil):
     )
     numbers = r"\d+(?:[.,:/-]\d+)*"
     check(re.findall(numbers, source) == re.findall(numbers, tamil), "missing_number")
+    check(
+        list(wording_values(source)) == list(wording_values(tamil)), "check_word_values"
+    )
     check(document_cues(source) == document_cues(tamil), "check_document")
     check(time_cues(source) == time_cues(tamil), "check_clock")
     check(named_months(source) == named_months(tamil), "check_month")
@@ -165,6 +204,7 @@ def verify_summary(source, tamil):
         ("negation", NEGATIVE),
         ("currency", CURRENCY),
         ("condition", CONDITION),
+        ("restriction", _RESTRICTED),
         ("approval", APPROVAL),
         ("rejection", REJECTION),
         ("before", BEFORE),

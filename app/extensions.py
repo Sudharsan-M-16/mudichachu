@@ -216,6 +216,10 @@ def register(app, provider, *, public: bool, facts_fn, search_provider, accounts
                 category = exc.category
                 if exc.field == "keep":
                     error = "Use up to four exact names from the instruction. Avoid duplicate or overlapping names."
+                elif category == "date" and exc.field == "input":
+                    error = "Check the exact date with the office first. Nothing was shared with Mayura."
+                elif category == "decision":
+                    error = "The wording may change the decision or how certain it is. Use the original and ask the office to confirm."
                 elif category == "source_language":
                     error = "Use an English source. Mark exact names to keep. Nothing was shared with Mayura."
                 elif exc.field == "input" and category in {"condition", "polarity"}:

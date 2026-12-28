@@ -2,6 +2,11 @@
 
 import re
 
+NEGATIONS = {
+    "ta-IN": r"வேண்டா|இல்லை|கூடா|முடியா|மாட்ட|தேவையில்லை|ாதீ|ாமல்|க்காத|யாத",
+    "hi-IN": r"नहीं|नही|बिना|(?:^|\s)(?:मत|न|ना)(?:\s|$)",
+}
+
 # Keep each family in order. The time may move before the noun in Tamil, but a
 # photocopy must not replace an original, or a morning window become evening.
 _DOCUMENT = re.compile(

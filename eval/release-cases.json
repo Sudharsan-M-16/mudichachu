@@ -1,0 +1,155 @@
+{
+  "roles": [
+    [
+      "Your scholarship application is still under review.",
+      "status"
+    ],
+    [
+      "Please bring two photocopies and one original.",
+      "document"
+    ],
+    [
+      "Take the letter tomorrow unless counters are closed.",
+      "condition"
+    ],
+    [
+      "We have not approved the claim.",
+      "clarify"
+    ],
+    [
+      "The deadline changed but the filing date did not.",
+      "clarify"
+    ],
+    [
+      "உங்கள் விண்ணப்பம் பரிசீலனையில் உள்ளது.",
+      "status"
+    ],
+    [
+      "आपका आवेदन अभी विचाराधीन है।",
+      "status"
+    ],
+    [
+      "Your brother can collect the pass only if he brings the signed note.",
+      "condition"
+    ],
+    [
+      "Your request has been received.",
+      "status"
+    ],
+    [
+      "We might reply on 3 October 2032.",
+      "estimate"
+    ],
+    [
+      "We will respond by 17 November 2031.",
+      "promise"
+    ],
+    [
+      "Collect your pass tomorrow.",
+      "clarify"
+    ]
+  ],
+  "translations": [
+    [
+      "Your request is under review.",
+      "உங்கள் கோரிக்கை அங்கீகரிக்கப்பட்டது.",
+      "ta",
+      false
+    ],
+    [
+      "Your application is being reviewed.",
+      "आपका आवेदन नामंजूर है।",
+      "hi",
+      false
+    ],
+    [
+      "We may contact you.",
+      "நாங்கள் உங்களை அழைப்போம்.",
+      "ta",
+      false
+    ],
+    [
+      "Send the envelope.",
+      "कल लिफ़ाफ़ा भेजें।",
+      "hi",
+      false
+    ],
+    [
+      "Bring a signed receipt.",
+      "கையொப்பமிட்ட ரசீதைக் கொண்டு வாருங்கள்.",
+      "ta",
+      true
+    ],
+    [
+      "The claim was declined.",
+      "दावा अस्वीकृत है।",
+      "hi",
+      true
+    ],
+    [
+      "Please send the form.",
+      "कृपया फ़ॉर्म भेजें।",
+      "hi",
+      true
+    ],
+    [
+      "We need the original ID.",
+      "அசல் அடையாள அட்டை தேவை.",
+      "ta",
+      true
+    ],
+    [
+      "Your application is under review.",
+      "உங்கள் விண்ணப்பம் பரிசீலனையில் உள்ளது.",
+      "ta",
+      true
+    ],
+    [
+      "The form is required.",
+      "अगर संभव हो तो फ़ॉर्म लाएँ।",
+      "hi",
+      false
+    ]
+  ],
+  "passages": [
+    "The lab coat deposit is ₹560.",
+    "Show the original payment receipt.",
+    "Use Counter 7 at the library.",
+    "Send a signed application for a duplicate pass.",
+    "Arrive before 11 AM."
+  ],
+  "search": [
+    [
+      "how much do I pay",
+      1
+    ],
+    [
+      "can I use a copy of the receipt",
+      2
+    ],
+    [
+      "எந்த கவுண்டர்",
+      3
+    ],
+    [
+      "कितने बजे",
+      5
+    ],
+    [
+      "Where do I get a train pass?",
+      0
+    ],
+    [
+      "is parking included",
+      0
+    ],
+    [
+      "who has to sign the application",
+      4
+    ],
+    [
+      "What is the colour of the form?",
+      0
+    ]
+  ]
+}

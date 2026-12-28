@@ -8,7 +8,7 @@ import {brief,nextFor as guidance,roles,sourceLabel,actionOwner} from './thread.
 import {askPanel,briefing,guidePanel,labelStep,questionPreview,resourcePanel,renderSource} from './thread-ui.mjs'
 import {readOnDevice,cancelReading} from './spoken.mjs'
 import {revisionPanel} from './revisions.mjs'
-import {templates,checkWording} from './staff-ui.mjs'
+import {templates,checkWording,readingGuide} from './staff-ui.mjs'
 import {officeUpdates,pickupUpdates} from './announcement-ui.mjs'
 import {pendingMove,currentStep} from './changes.mjs'
 import {askDesk} from './ask-desk.mjs'
@@ -104,7 +104,7 @@ export function renderNoticeAnalysis(container, payload, desk) {
   })
   const head = el(box, 'div', '', { className: 'mc-meta-row' })
   el(head, 'strong', notice.title || 'Notice analysis')
-  badge(head, notice.engine || 'local-parser', notice.live_inference ? '' : 'muted')
+  badge(head, notice.live_inference ? 'Document AI · Check the original' : 'Local text check', notice.live_inference ? '' : 'muted')
   if (hasInjection) {
     el(
       box,
@@ -133,7 +133,7 @@ export function renderNoticeAnalysis(container, payload, desk) {
     )
   }
   if (notice.deadlines?.length) {
-    el(box, 'strong', 'Deadlines found')
+    el(box, 'strong', 'Dates to check')
     const ul = el(box, 'ul')
     for (const d of notice.deadlines) {
       el(ul, 'li', `${d.label}: “${d.quote}” (${d.line})`)
@@ -147,13 +147,15 @@ export function renderNoticeAnalysis(container, payload, desk) {
     }
   }
   if (notice.requirements?.length) {
-    el(box, 'strong', 'Required documents checklist')
+    el(box, 'strong', 'Documents mentioned')
     const ul = el(box, 'ul')
     for (const r of notice.requirements) {
       el(ul, 'li', `${r.item} — “${r.quote}”`)
     }
   }
   const candidates = noticeLines(notice)
+  if(!hasInjection&&!hasConflicts&&notice.source_lines?.length)
+    readingGuide(box,notice.source_lines.join('\n'))
   if (desk && candidates.length && !hasConflicts) {
     el(box,'small','Check the full notice for conditions before saving. Dates are never scheduled automatically.')
     actionButton(box,'Review as tasks →',()=>desk.reviewLines(candidates))
@@ -1013,7 +1015,10 @@ export function mountUnifiedDesk({ runtime, getState, onPrepared, onLayout }) {
         if(active(t))el(a,'small','The pickup update affects this reply. Compare the originals before leaving.')
         else el(source,'small','This was the original reply. See Pickup updates for the change history.')
       }
-      if(!updated&&!unverified(t.reply))runtime.readIn?.(a,t.reply.source,'reply')
+      if(!updated&&!unverified(t.reply)&&!t.ticket?.pending&&!t.external?.pending){
+        if(!done&&!blocked)readingGuide(a,t.reply.source)
+        runtime.readIn?.(a,t.reply.source,'reply')
+      }
       if (t.reply.tamil && !t.reply.translation_failed&&!updated){
         if(t.reply.source_clock)el(a,'small','Fixed Tamil phrase · Time copied from the original.')
         el(a, 'p', t.reply.tamil, { lang: 'ta' })

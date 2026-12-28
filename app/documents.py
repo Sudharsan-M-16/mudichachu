@@ -33,10 +33,6 @@ REQUIREMENT_CUE = re.compile(
     r"employee\s+id|bank\s+details|attendance\s+sheet)\b"
 )
 
-DEADLINE_LINE = re.compile(
-    r"(?i)\b(deadline|last\s+date|due\s+(?:date|by|on)|submit\s+(?:before|by)|close[sd]?\s+on|cutoff)\b"
-)
-
 PARTIAL_DATE = re.compile(
     r"(?i)\b(?:January|February|March|April|May|June|July|August|September|October|November|December|"
     r"Jan|Feb|Mar|Apr|Jun|Jul|Aug|Sep|Oct|Nov|Dec)\s+\d{1,2}(?:st|nd|rd|th)?\b"
@@ -105,19 +101,6 @@ def detect_prompt_injection(text: str) -> list[str]:
     return hits[:5]
 
 
-def _classify_date_role(line: str) -> str:
-    low = line.lower()
-    if "internship" in low and (
-        "deadline" in low or "last date" in low or "due" in low
-    ):
-        return "application_deadline"
-    if "certificate" in low and ("request" in low or "applied" in low):
-        return "request_date"
-    if DEADLINE_LINE.search(low):
-        return "other_deadline"
-    return "other_date"
-
-
 def extract_notice_facts(text: str, source_label: str = "notice") -> dict[str, Any]:
     """Deterministically extract cited dates, amounts, requirements and warnings from notice text."""
     require(isinstance(text, str) and text.strip(), "empty", "notice")
@@ -160,7 +143,10 @@ def extract_notice_facts(text: str, source_label: str = "notice") -> dict[str, A
                         }
                     )
             else:
-                role = _classify_date_role(line)
+                role = (
+                    labelled_role(line, quote, ("request_date", "application_deadline"))
+                    or "other_date"
+                )
                 key = (role, normalized)
                 if key not in seen_values:
                     seen_values.add(key)
@@ -170,7 +156,6 @@ def extract_notice_facts(text: str, source_label: str = "notice") -> dict[str, A
                             "label": {
                                 "application_deadline": "Internship application deadline",
                                 "request_date": "Certificate request date",
-                                "other_deadline": "Notice deadline",
                             }.get(role, "Notice date"),
                             "value": normalized,
                             "quote": quote,
@@ -233,22 +218,29 @@ ROLE_LABELS = {
 }
 
 
+def labelled_role(line, quote, roles):
+    """Use the same full-line check for labels on screen and in conflicts."""
+    left, match, right = line.partition(quote)
+    if not match or len(line) >= 200 or right.strip() not in ("", "."):
+        return None
+    prefix = re.sub(r"(?:\s+is)?[\s:\-–—]+$", "", left, flags=re.IGNORECASE)
+    return next(
+        (
+            role
+            for role in roles
+            if role in ROLE_LABELS and ROLE_LABELS[role].fullmatch(prefix)
+        ),
+        None,
+    )
+
+
 def comparison_scope(notice):
     """Conservatively scope untrusted notice lines before comparing values."""
     scoped = dict(notice)
     for group in ("amounts", "deadlines"):
         rows = []
         for item in notice[group]:
-            label = ROLE_LABELS.get(item["role"])
-            left, match, right = item["line"].partition(item["quote"])
-            prefix = re.sub(r"(?:\s+is)?[\s:\-–—]+$", "", left, flags=re.IGNORECASE)
-            if (
-                not label
-                or not label.fullmatch(prefix)
-                or not match
-                or right.strip() not in ("", ".")
-                or len(item["line"]) >= 200
-            ):
+            if not labelled_role(item["line"], item["quote"], (item["role"],)):
                 item = {**item, "role": "notice_only"}
             rows.append(item)
         scoped[group] = rows

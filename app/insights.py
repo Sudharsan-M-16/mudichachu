@@ -17,6 +17,7 @@ from .reply_checks import (
     arrival_from_source,
     unsupported_decision,
     verify_summary,
+    wording_values,
 )
 
 _active = ContextVar("task_diagnostic", default=None)
@@ -179,6 +180,7 @@ def evidence(model, raw, source):
             or REJECTION.search(gap)
             or document_cues(gap)
             or time_cues(gap)
+            or any(wording_values(gap))
             for gap in gaps
         ):
             raise Violation("evidence", "omitted_requirement")

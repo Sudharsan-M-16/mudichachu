@@ -6,6 +6,23 @@ import {readOnDevice,cancelReading} from './spoken.mjs'
 
 const labels={action:'Next step',document:'Document',condition:'Condition',promise:'Office promise',
   status:'Reported status',estimate:'Estimate',clarify:'Check meaning'}
+
+// All or nothing. A matching sentence inside a longer exception is unsafe.
+export function readingGuide(parent,source){
+  const tamil=handout(source,'ta').guide
+  if(!tamil)return
+  const hindi=handout(source,'hi').guide
+  if(!hindi)return
+  const guide=el(parent,'details','',{className:'mc-reading-guide'})
+  el(guide,'summary','Compare in தமிழ் and हिन्दी')
+  el(guide,'small','Fixed wording on this device. Check each line against the original before acting.')
+  el(guide,'blockquote',source,{lang:'en'})
+  for(const [lang,name,text] of [['ta','தமிழ்',tamil],['hi','हिन्दी',hindi]]){
+    el(guide,'strong',name,{lang})
+    el(guide,'p',text,{lang})
+  }
+}
+
 export function readerView(parent,text,options={}){
   const result=preflight(text,options)
   const region=el(parent,'div','',{className:'mc-proof',tabindex:'-1'})

@@ -140,9 +140,23 @@ export function noticeLines(n) {
   const lines = n.source_lines ?? []
   if (!lines.length || n.invalid_dates?.length || n.missing_years?.length ||
       n.prompt_injection_warnings?.length || n.deadlines.length>1 ||
-      lines.some(l=>l.length>200 || /\b(?:not|never|no|unless|without|except|ignore|tomorrow|yesterday|instead|if)\b|n't\b|வேண்டாம்|नहीं/i.test(l))) return []
+      lines.some(l=>l.length>200 || /\b(?:not|never|no|unless|without|except|ignore|tomorrow|today|yesterday|instead|if|only|once|until|subject to|provided|optional|otherwise)\b|n['’]t\b|வேண்டாம்|இல்லை|என்றால்|மட்டும்|नहीं|अगर|यदि|के बाद/i.test(l))) return []
   const excerpts = new Set([...n.requirements.map(r=>r.quote), ...n.deadlines.map(d=>d.line)])
   return [...new Set(lines.filter(l=>excerpts.has(l)))]
+}
+
+const noticeLabels={
+  amount:/^(?:(?:my|your|submitted) )?(?:travel )?(?:reimbursement )?claim(?: amount)?$/i,
+  application_deadline:/^(?:the )?internship (?:application )?(?:deadline|last date|due date)$/i,
+  request_date:/^(?:bonafide )?certificate (?:request date|requested on)$/i,
+}
+
+// The display and the conflict check must agree on what each date describes.
+export function noticeRole(line,quote){
+  const at=line.indexOf(quote)
+  if(at<0||line.length>=200||!['','.'].includes(line.slice(at+quote.length).trim()))return
+  const title=line.slice(0,at).replace(/(?:\s+is)?[\s:\-–—]+$/i,'')
+  return Object.keys(noticeLabels).find(k=>noticeLabels[k].test(title))
 }
 
 export function parseNoticeLocal(text) {
@@ -159,8 +173,10 @@ export function parseNoticeLocal(text) {
     const fullDates = Array.from(line.matchAll(FULL_DATE_RE))
     for (const m of fullDates) {
       if (!isoDay(m[0])) { invalid.push(m[0]); continue }
+      const role=noticeRole(line,m[0])
       deadlines.push({
-        label: /internship/i.test(line) ? 'Internship application deadline' : 'Notice date',
+        label: role==='application_deadline'?'Internship application deadline':
+          role==='request_date'?'Certificate request date':'Notice date',
         quote: m[0], value:isoDay(m[0]),
         line: line.slice(0, 200),
       })

@@ -21,15 +21,19 @@ export function label(day){
   const [y,m,d]=day.split('-')
   return Number(d)+' '+months[Number(m)-1]+' '+y
 }
-export function parseWindow(q){
-  const match=slot.exec(q)
-  if(!match||!placePattern.test(match[1]))return
-  let day=match[2]
+export function collectionDay(day){
   if(day.includes(' ')){
+    if(!/^\d{1,2} [a-z]+ 20\d\d$/i.test(day))return
     const [d,m,y]=day.split(' ')
     day=y+'-'+two(months.findIndex(v=>v.toLowerCase()===m.toLowerCase())+1)+'-'+two(d)
   }
-  if(!validDate(day))return
+  if(validDate(day))return day
+}
+export function parseWindow(q){
+  const match=slot.exec(q)
+  if(!match||!placePattern.test(match[1]))return
+  const day=collectionDay(match[2])
+  if(!day)return
   const start=minutes(match[3]),end=minutes(match[4])
   if(match[3]&&(start===null||end===null||start>=end))return
   return {place:match[1],day,date:label(day),start,end,hours:start===null?'':clock(start)+' – '+clock(end)+' IST'}

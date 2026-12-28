@@ -1,4 +1,4 @@
-import {el,actionButton,parseNoticeLocal} from './model.mjs'
+import {el,actionButton,parseNoticeLocal,noticeRole} from './model.mjs'
 import {roles,roleOf} from './thread.mjs'
 
 export const needsVerification=t=>Boolean(t.carry?.some(row=>row.conflict))
@@ -13,21 +13,14 @@ export function retainNotice(n,source){
   return {ref:crypto.randomUUID(),notice:structuredClone(n),source}
 }
 
-const labels={
-  amount:/^(?:(?:my|your|submitted) )?(?:travel )?(?:reimbursement )?claim(?: amount)?$/i,
-  application_deadline:/^(?:the )?internship (?:application )?(?:deadline|last date|due date)$/i,
-  request_date:/^(?:bonafide )?certificate (?:request date|requested on)$/i,
-}
 function labelled(lines){
   const grouped=new Map()
   for(const {quote,line,value} of lines.flatMap(text=>{
     const parsed=parseNoticeLocal(text)
     return [...parsed.amounts,...parsed.deadlines]
   })){
-    const left=line.slice(0,line.indexOf(quote)),right=line.slice(left.length+quote.length)
-    if(value==null||line.length>=200||!['','.'].includes(right?.trim()))continue
-    const title=left.replace(/(?:\s+is)?[\s:\-–—]+$/i,'')
-    const role=Object.keys(labels).find(k=>labels[k].test(title))
+    if(value==null)continue
+    const role=noticeRole(line,quote)
     if(!role||((role==='amount')!==(typeof value==='number')))continue
     if(!grouped.has(role))grouped.set(role,[])
     grouped.get(role).push({line,value})

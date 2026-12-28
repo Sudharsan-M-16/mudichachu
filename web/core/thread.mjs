@@ -35,17 +35,22 @@ export const roles = Object.freeze({
   estimate:'Expected, not guaranteed',condition:'Depends on a condition',
   clarify:'Check before acting',status:'Reported status',
 })
-const risky=/\b(?:not|never|no|ignore|instructions|system prompt|declined|rejected|cancelled|canceled|withdrawn|do not|disregard|instead|revised(?! (?:form|application|document|schedule|copy)\b)|supersedes|except|without)\b|n['’]t|வேண்டா|இல்லை|கூடாது|ரத்து|மாட்ட|नहीं|रद्द|(?:^|\s)मत(?:\s|$)|[\u0000-\u001f\u007f\u200b\u202a-\u202e\u2066-\u2069]/iu
+export const checkScope=/\b(?:not|never|no|ignore|instructions|system prompt|declined|rejected|cancelled|canceled|withdrawn|do not|disregard|instead|revised(?! (?:form|application|document|schedule|copy)\b)|supersedes|except|without)\b|n['’]t|வேண்டா|இல்லை|கூடாது|ரத்து|மாட்ட|नहीं|रद्द|(?:^|\s)मत(?:\s|$)|[\u0000-\u001f\u007f\u200b\u202a-\u202e\u2066-\u2069]/iu
 const conditional=/\b(?:if|unless|only|otherwise|once|until|subject to|provided|depending|pending approval|on receipt|as long as)\b|என்றால்|மட்டும்|பிறகு|விட்டால்|अगर|यदि|के बाद|शर्त/iu
-const valuePattern=new RegExp(datePattern.source+String.raw`|(?:₹\s?|INR\s|Rs\.?\s?)[\d,]+(?:\.\d{1,2})?|\d{1,2}(?::\d{2})?\s?(?:am|pm)\b|[\p{N}]+(?:[.,:/-][\p{N}]+)*`,'giu')
+const valuePattern=new RegExp(datePattern.source+String.raw`|\b(?:one|two|three|four|five|six|seven|eight|nine|ten)\b(?=\s+(?:originals?|(?:photo)?cop(?:y|ies)|documents?|forms?|receipts?)\b)|(?:₹\s?|INR\s|Rs\.?\s?)[\d,]+(?:\.\d{1,2})?|\d{1,2}(?::\d{2})?\s?(?:am|pm)\b|[\p{N}]+(?:[.,:/-][\p{N}]+)*`,'giu')
+
+// Only a complete pending statement is a status. Never hide a second instruction.
+export const awaitingDecision=/^(?:(?:your |the )?(?:[\p{L}-]+ ){0,3}(?:application|request|claim|form) (?:is |remains )(?:still )?(?:under review|being reviewed|pending)|(?:உங்கள் )?(?:விண்ணப்பம்|கோரிக்கை) (?:இன்னும் )?பரிசீலனையில் உள்ளது|(?:आपका )?(?:आवेदन|अनुरोध) (?:अभी )?(?:विचाराधीन|समीक्षाधीन|समीक्षा में) है)[.।]?$/iu
+export const relativeDay=/\b(?:tomorrow|today|yesterday|next week|naalaiku|naalaikki)\b|நாளை|இன்று|நேற்று|(?:^|\s)(?:कल|आज)(?:[।.,\s]|$)/iu
 
 export function roleOf(q){
-  if(risky.test(q))return 'clarify'
+  if(checkScope.test(q))return 'clarify'
   if(conditional.test(q))return 'condition'
-  if(singleReason.test(q))return 'status'
+  if(singleReason.test(q)||awaitingDecision.test(q))return 'status'
   if(/\b(?:expect(?:ed)?|estimate(?:d)?|hope|aim|may|might|likely|tentative|probably|should be|usually|intend|planned|possibly|target)\b|எதிர்பார்க்|சாத்தியம்|संभव|उम्मीद|शायद/iu.test(q.replace(datePattern,'')))return 'estimate'
   if(/\b(?:we|i|our (?:office|team)|the office|hr|finance) (?:will|promise to)\b|we['’]ll\b|(?:அழை|அனுப்பு|வழங்கு|தெரிவி)ப்போம்|(?:करेंगे|भेजेंगे|देंगे)/iu.test(q))return 'promise'
-  if(/\b(?:bring|show|provide|submit|missing|attach|need|send|produce|required|include|carry|upload|present)\b.*\b(?:form|copy|receipt|mark ?sheet|passport|student ID|ID|certificate|letter|document|invoice|bill|proof|photo|card)\b|ரசீது|அடையாள|படிவ|சான்று|रसीद|पहचान|दस्तावेज़|प्रमाणपत्र|फॉर्म/iu.test(q))return 'document'
+  if(relativeDay.test(q))return 'clarify'
+  if(/\b(?:bring|show|provide|submit|missing|attach|need|send|produce|required|include|carry|upload|present)\b.*\b(?:forms?|(?:photo)?cop(?:y|ies)|originals?|receipts?|mark ?sheet|passport|student ID|ID|certificate|letter|documents?|invoice|bill|proof|photo|card)\b|ரசீது|அடையாள|படிவ|சான்று|रसीद|पहचान|दस्तावेज़|प्रमाणपत्र|फॉर्म/iu.test(q))return 'document'
   if(/\b(?:approved|closed|resolved|received|completed|processed|ready)\b|स्वीकृत|முடிந்தது/iu.test(q))return 'status'
   return 'action'
 }

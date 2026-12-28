@@ -5,7 +5,8 @@ import unicodedata
 from typing import Any
 
 from .domain import VALUE, explicit_value, frames, require
-from .qualifiers import document_cues, time_cues
+from .qualifiers import NEGATIONS, document_cues, time_cues
+from .reply_checks import APPROVAL, CONDITION, MAY_DATE, REJECTION, UNCERTAIN
 
 SUPPORTED_LANGS = (
     "ta-IN",
@@ -61,17 +62,41 @@ SCRIPT_RANGES = {
 }
 
 
-NEGATIONS = {
-    "ta-IN": r"வேண்டா|இல்லை|கூடா|முடியா|மாட்ட|தேவையில்லை|ாதீ|ாமல்|க்காத|யாத",
-    "hi-IN": r"नहीं|नही|बिना|(?:^|\s)(?:मत|न|ना)(?:\s|$)",
-}
 NEGATIVE_SOURCE = re.compile(
     r"\b(?:not|never|no|without|cannot)\b|n['’]t\b", re.IGNORECASE
 )
 CONDITIONS = re.compile(
-    r"\b(?:if|unless|except|provided that|subject to|only when|only after|otherwise)\b",
+    r"\b(?:if|unless|except|provided that|subject to|only|otherwise|once|until|"
+    r"as long as|in case|on receipt|pending approval|depending on)\b",
     re.IGNORECASE,
 )
+RELATIVE_DAY = re.compile(
+    r"\b(?:today|tomorrow|yesterday|next week|(?:mon|tues|wednes|thurs|fri|satur|sun)day)\b|"
+    r"நாளை|இன்று|நேற்று|கிழமை|(?:^|\s)(?:आज|कल|परसों|सोमवार|मंगलवार|बुधवार|"
+    r"गुरुवार|शुक्रवार|शनिवार|रविवार)(?=$|[।.,!?\s])",
+    re.IGNORECASE,
+)
+IN_REVIEW = re.compile(
+    r"\b(?:under review|being reviewed|awaiting review|pending)\b|பரிசீலனையில்|"
+    r"நிலுவையில்|விசாரணையில்|विचाराधीन|समीक्षाधीन|समीक्षा में|लंबित",
+    re.IGNORECASE,
+)
+
+
+def check_meaning(masked, output, language):
+    """Compare visible prose only. Kept names and locked dates are not status evidence."""
+    if language not in NEGATIONS:
+        return
+    require(not RELATIVE_DAY.search(output), "date", "translated_text")
+    require(not CONDITION.search(output), "condition", "translated_text")
+    for cue in (APPROVAL, REJECTION, IN_REVIEW, UNCERTAIN):
+        require(
+            bool(cue.search(MAY_DATE.sub("", masked))) == bool(cue.search(output)),
+            "decision",
+            "translated_text",
+        )
+
+
 # A polarity comparison on the whole text cannot locate a negation inside it.
 # Withhold multi-clause negatives before dispatch instead of returning one
 # translated instruction which might have the right words in the wrong order.
@@ -384,6 +409,7 @@ class Mayura:
         # The application calls this route with an English source contract.
         # Permit explicitly masked names, never relabel visible Indic prose as English.
         if source_lang == "en-IN":
+            require(not RELATIVE_DAY.search(masked), "date", "input")
             letters = [c for c in TOKEN_PATTERN.sub("", masked) if c.isalpha()]
             require(
                 letters
@@ -427,7 +453,8 @@ class Mayura:
         require(len(raw["translated_text"]) <= 2500, "size", "translated_text")
         verified = unmask_and_verify(raw["translated_text"], values, target_lang)
         if source_lang == "en-IN":
-            check_polarity(text, verified, target_lang)
+            check_polarity(masked, raw["translated_text"], target_lang)
+            check_meaning(masked, raw["translated_text"], target_lang)
         return {
             "request_id": str(raw.get("request_id", ""))[:80],
             "source_language_code": str(raw.get("source_language_code", source_lang))[
