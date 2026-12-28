@@ -128,6 +128,16 @@ async (page,keys)=>{
     await hit(page,'Save pickup check')
     await see(dialog,'Ready for pickup')
     await capture(page,'ready')
+    step='packing-correction'
+    const id=dialog.getByLabel('original student ID')
+    await id.uncheck()
+    await hit(page,'Save pickup check')
+    await see(dialog,'One item to pack')
+    await dialog.getByText(/Saved privately/).waitFor()
+    if(await dialog.getByRole('button',{name:'Go to checklist'}).isVisible())throw Error('stale packing shortcut')
+    await id.check()
+    await hit(page,'Save pickup check')
+    await see(dialog,'Ready for pickup')
     await hit(page,'Close')
     if(await card.locator('.mc-step input:checked').count())throw Error('false closure')
     step='history'

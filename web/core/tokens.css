@@ -347,6 +347,10 @@ dialog.mc-visit{width:min(92vw,530px);max-height:90dvh;overscroll-behavior:conta
 .bag-message{background:var(--amber);color:var(--amber-ink);margin:12px 0;border-radius:10px;padding:12px 16px}
 .bag-message.bag-good{background:var(--success);color:var(--teal)}
 .mc-pack h3{font:600 1.35rem var(--display);margin:16px 0 6px}
+.mc-pack .bag-who{color:var(--ink);font-size:1rem}
+.mc-pack .bag-proceed:not([hidden]),#taskDesk .mc-prepare button.primary{background:var(--green);color:white;border-color:var(--green)}
+.mc-pack .bag-proceed[hidden]{display:none}
+.mc-pack .bag-proceed:not([hidden]){width:100%;margin-bottom:8px}
 .mc-pack .bag-evidence{border-bottom:1px solid var(--line);margin:0 0 12px}
 .bag-evidence summary{padding:10px 0;cursor:pointer;font-weight:750;color:var(--green)}
 .mc-pack blockquote{margin:4px 0 12px;white-space:pre-line;border-inline-start:3px solid var(--line);padding-inline-start:10px}
@@ -475,7 +479,7 @@ dialog.mc-visit{width:min(92vw,530px);max-height:90dvh;overscroll-behavior:conta
 .mc-bulletin .local-choice summary{padding:10px 0;min-height:44px;font-size:.93rem}
 .mc-bulletin:has(.update-columns) .visit-header{padding-block:0 4px}
 .mc-bulletin:has(.update-columns) h2{margin-block:6px 12px;font-size:clamp(1.7rem,4.7vw,2.15rem)}
-.mc-bulletin .bulletin-frame{background:var(--green);color:var(--paper);margin-top:8px;padding:16px;border-radius:14px}
+.mc-bulletin .bulletin-frame{background:var(--teal);color:var(--paper);margin-top:8px;padding:16px;border-radius:14px}
 .mc-bulletin .bulletin-frame .counter-diff{margin:8px 0 0}
 .mc-bulletin .bulletin-frame strong{font:560 1.4rem/1.15 var(--display);color:var(--paper)}
 .mc-bulletin .bulletin-frame :is(small,.counter-diff>div b,span){color:var(--paper)}
@@ -519,6 +523,11 @@ dialog.mc-bulletin:has(.update-columns>div+div){width:min(94vw,780px)}
 #taskDesk .mc-next.mc-focus .ask-desk{background:var(--paper);border:1px solid var(--rule);color:var(--ink)}
 #taskDesk .mc-next.mc-focus .ask-desk:hover{background:var(--teal);color:white}
 #taskDesk:has(.mc-compose:not([hidden]))>.mc-focus{display:none}
+#taskDesk .mc-next.mc-prepare .mc-owner{flex:1 1 auto;min-width:0}
+#taskDesk .mc-next.mc-prepare button.primary{margin:0;min-height:44px}
+@media(max-width:520px){
+  #taskDesk .mc-next.mc-prepare button.ask-desk{width:100%;justify-content:center}
+}
 #taskDesk .mc-next button.ask-desk{width:auto;display:inline-flex;align-items:center;gap:9px;font-size:.95rem;min-height:44px;margin:0}
 #taskDesk .ask-desk::before,.mc-ask .ask-mic::before{
  content:'';display:inline-block;width:18px;height:18px;vertical-align:middle;

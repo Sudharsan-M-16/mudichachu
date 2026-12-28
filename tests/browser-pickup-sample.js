@@ -75,6 +75,8 @@ async page=>{
         })
         await dialog.getByText('My Desk changed',{exact:true}).waitFor()
         if(await dialog.getByText('Ready for pickup').isVisible())throw Error('stale desk')
+        if(await dialog.getByRole('button',{name:'Go to checklist'}).isVisible())throw Error('stale handoff')
+        if(await dialog.getByRole('button',{name:'Save pickup check'}).isEnabled())throw Error('stale save')
       }finally{await sibling.close()}
     }
     if(width===390){

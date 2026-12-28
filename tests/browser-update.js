@@ -32,6 +32,22 @@ async page=>{
     await hit('Confirm and save')
     await hit('Check an office video',card)
     await hit('Play sample bulletin',dialog)
+    // Both windows must stay readable, including at the smaller phone type size.
+    const contrast=await dialog.locator('.bulletin-frame').evaluate(frame=>{
+      function luminance(color){
+        const [r,g,b]=color.match(/[\d.]+/g).slice(0,3).map(value=>{
+          const v=Number(value)/255
+          return v<=.04045?v/12.92:((v+.055)/1.055)**2.4
+        })
+        return .2126*r+.7152*g+.0722*b
+      }
+      const bg=luminance(getComputedStyle(frame).backgroundColor)
+      return Array.from(frame.querySelectorAll('.counter-diff b'),node=>{
+        const fg=luminance(getComputedStyle(node).color)
+        return (Math.max(fg,bg)+.05)/(Math.min(fg,bg)+.05)
+      })
+    })
+    if(contrast.length!==2||contrast.some(v=>!(v>=4.5)))throw Error('bulletin contrast '+contrast)
     const reviewed=dialog.getByLabel('I checked the full English transcript',{exact:false})
     await reviewed.check()
     const field=dialog.getByLabel('English transcript',{exact:true})

@@ -543,9 +543,17 @@ export function mountUnifiedDesk({ runtime, getState, onPrepared, onLayout }) {
       } else if (p) {
         const heading=el(preview, demo?'h2':'h3', p.kind==='fictional reply'?'Review the pickup instructions':p.kind || 'Proposed tasks',{tabindex:-1})
         if(op==='pickup_example')savedCard=heading
-        if(p.kind==='fictional reply')el(preview,'p','Fictional office reply · Check each line, then save this example to My Desk.')
-        else if(p.channel)el(preview,'p',p.channel+(p.transcribed?' · Includes your manual transcript':'')+' · Verify independently. Saving discards any attached audio.')
-        renderSource(preview,p)
+        // The sample already shows every original line beside its editable role.
+        // Real replies can contain other context and always keep their full source open.
+        if(demo && p.kind==='fictional reply'){
+          el(preview,'p','Sample reply · Check the meaning of each line before saving.')
+          const original=el(preview,'details','',{className:'mc-original'})
+          el(original,'summary','Read the full reply')
+          renderSource(original,p)
+        }else{
+          if(p.channel)el(preview,'p',p.channel+(p.transcribed?' · Includes your manual transcript':'')+' · Verify independently. Saving discards any attached audio.')
+          renderSource(preview,p)
+        }
         if(p.source_clock)el(preview,'small','Fixed Tamil phrase · AM or PM copied from the original. Confirm the day separately.')
         if (p.tamil) el(preview, 'p', p.tamil, { lang: 'ta' })
         if (p.translation_failed) el(preview,'p','Tamil wording could not be verified. Review the original steps below.',{className:'alert'})
@@ -579,7 +587,7 @@ export function mountUnifiedDesk({ runtime, getState, onPrepared, onLayout }) {
           )
         }
         actionButton(preview, 'Confirm and save', () => call('accept', { preview: p.preview, ...(fields.length ? {choices:fields.map(f=>f())} : {roles:roleFields.map(s=>s.value)}) }))
-        actionButton(preview, 'Discard proposal', () => call('discard'))
+        actionButton(preview, 'Discard proposal', () => call('discard'), 'light')
       }
       if (!['list','check','complete','resolve','priority','schedule','deadline','packing'].includes(op)) statusEl.scrollIntoView({ block: 'nearest' })
       if (p) preview.scrollIntoView({block:'center'})
@@ -775,11 +783,15 @@ export function mountUnifiedDesk({ runtime, getState, onPrepared, onLayout }) {
           })
           return ok
         }})
+        // The modal survives its own successful saves. Advance its reference
+        // only on that exact command. Other renders still invalidate it.
+        let packingTask=t
         pickupCard(a,t,async packing=>{
-          if(lastItems[index]!==t)return {ok:false,error:'My Desk changed. Close this check and reopen your task.'}
+          if(lastItems[index]!==packingTask)return {ok:false,error:'My Desk changed. Close this check and reopen your task.'}
           const ok=await call('packing',{index,packing})
+          if(ok)packingTask=lastItems[index]
           return {ok,task:lastItems[index],error:statusEl.textContent,trigger:get('saved-'+index)?.querySelector('.mc-trip button')}
-        },editQuestion,canAsk)
+        },editQuestion,canAsk,hint?.kind==='steps'?next:null)
         const command=!demo&&getState?.()?.search_available?async(op,params)=>{
           if(lastItems[index]!==t||currentProposal||!a.isConnected)throw Error()
           const stamp=version
@@ -948,7 +960,7 @@ export function mountUnifiedDesk({ runtime, getState, onPrepared, onLayout }) {
         el(a, 'p', t.reply.tamil, { lang: 'ta' })
         readOnDevice(a,t.reply.tamil,'ta')
       }
-      if(t.reply.roles?.some(r=>['status','promise','estimate','condition'].includes(r)))el(a,'small','Tick a step only after you have checked the condition or outcome.')
+      if(t.reply.roles?.some(r=>['status','promise','estimate'].includes(r)))el(a,'small','Check a reported outcome before ticking it.')
       if (t.stage === 'Clarify') {
         el(a, 'p', 'Ask which details are needed and when. Verify before marking resolved.')
       }
@@ -963,8 +975,11 @@ export function mountUnifiedDesk({ runtime, getState, onPrepared, onLayout }) {
           act('check', { part })
         }
         l.className = 'mc-step'
-        const words=el(l,'span',(box.checked?' Done · ':' To do · ') + currentStep(t,q,t.reply),{dir:'auto'})
         const role=t.reply.roles?.[part]
+        const condition=role==='condition'
+        const prefix=condition?(box.checked?'Checked':'Check'):(box.checked?'Done':'To do')
+        const words=el(l,'span',prefix+' · '+currentStep(t,q,t.reply),{dir:'auto'})
+        if(condition&&!done&&!box.checked)el(words,'small','Tick when you’ve done this or confirmed it doesn’t apply.')
         if(roles[role])el(words,'small',roles[role],{className:'mc-role'})
         const origin=sourceLabel(t.reply,q)
         if(origin)el(words,'small',origin)

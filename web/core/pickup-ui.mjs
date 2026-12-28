@@ -75,14 +75,25 @@ function evidence(parent,t,view){
   if(t.deadline)el(details,'small','Your deadline · '+t.deadline)
 }
 
-export function pickupCard(parent,t,save,showQuestion,canAsk){
+export function pickupCard(parent,t,save,showQuestion,canAsk,nextAction){
   if(!tripApplies(t)||t.ticket?.pending||t.external?.pending)return
   const view=pickup(t)
-  const strip=el(parent,'div','',{className:'mc-trip'})
-  const head=el(strip,'div')
-  el(head,'small','Before you leave')
-  el(head,'strong',['ready','later'].includes(view.state)?'Recheck the pickup window':view.title)
-  actionButton(strip,'Check pickup',e=>open(e.currentTarget),'light')
+  // Put the decision before secondary tools. A conflict, incoming reply or
+  // follow-up must keep its own priority until the requester reviews it.
+  const primary=nextAction && view.conditional && ['condition','missing','verify','ready','later'].includes(view.state)
+  if(primary){
+    nextAction.classList.add('mc-trip','mc-prepare')
+    const owner=nextAction.querySelector('.mc-owner')
+    if(view.state==='condition')owner.textContent='You · Confirm who’s collecting'
+    const start=actionButton(nextAction,'Check pickup',e=>open(e.currentTarget),'primary')
+    owner.after(start)
+  }else{
+    const strip=el(parent,'div','',{className:'mc-trip'})
+    const head=el(strip,'div')
+    el(head,'small','Before you leave')
+    el(head,'strong',['ready','later'].includes(view.state)?'Recheck the pickup window':view.title)
+    actionButton(strip,'Check pickup',e=>open(e.currentTarget),'light')
+  }
   function open(trigger){
     const dialog=el(document.body,'dialog','',{className:'mc-visit mc-pack','aria-labelledby':'pickupTitle'})
     const top=el(dialog,'div','',{className:'visit-header'})
@@ -90,11 +101,34 @@ export function pickupCard(parent,t,save,showQuestion,canAsk){
     const close=actionButton(top,'Close',()=>dialog.close())
     el(dialog,'h2','Can I go now?',{id:'pickupTitle'})
     el(dialog,'p',t.text,{className:'bag-task'})
+    const hold=t.clockSkew||t.changes?.some(c=>c.state==='pending')
+    const fresh=packingFor(t)
+    let person
+    if(!hold&&view.conditional){
+      const who=el(dialog,'label','Who are you collecting for?',{className:'bag-who'})
+      person=el(who,'select')
+      for(const [value,text] of [['unknown','Choose who'],['self','Myself'],['proxy','Someone else']])el(person,'option',text,{value})
+      person.value=fresh.person
+    }
     slotInfo(dialog,view)
     const message=el(dialog,'div','',{role:'status',className:'bag-message'})
     const title=el(message,'strong')
     const next=el(message,'span')
-    const fresh=packingFor(t)
+    // This is navigation only. Packing never changes a checklist step.
+    const proceed=actionButton(dialog,'Go to checklist',()=>{
+      update()
+      if(proceed.hidden||waiting)return
+      const card=trigger.closest('article')
+      const target=card?.querySelector('input[data-checklist-step]:enabled:not(:checked)')
+      if(!target?.isConnected)return
+      dialog.addEventListener('close',()=>{
+        target.focus({preventScroll:true})
+        target.closest('label').scrollIntoView({block:'center'})
+      },{once:true})
+      focusTrigger=false
+      dialog.close()
+    },'bag-proceed')
+    proceed.hidden=true
     evidence(dialog,t,view)
     const question=el(dialog,'div','',{className:'bag-ask',hidden:true})
     let lastQuestion
@@ -132,13 +166,6 @@ export function pickupCard(parent,t,save,showQuestion,canAsk){
       lang.onchange=()=>{counterLanguage(lang.value);write()}
     }
     const fields=el(dialog,'div')
-    let person
-    const hold=t.clockSkew||t.changes?.some(c=>c.state==='pending')
-    if(!hold&&view.conditional){
-      person=el(el(fields,'label','Who are you collecting for?'),'select')
-      for(const [value,text] of [['unknown','Choose who'],['self','Myself'],['proxy','Someone else']])el(person,'option',text,{value})
-      person.value=fresh.person
-    }
     if(!hold&&view.docs.length)el(fields,'h3','In my bag')
     const checks=(hold?[]:view.docs).map(doc=>{
       const input=box(fields,doc.name,fresh.packed.includes(doc.index))
@@ -179,10 +206,13 @@ export function pickupCard(parent,t,save,showQuestion,canAsk){
       waiting=true
       saveButton.disabled=close.disabled=true
       fields.inert=true
+      if(person)person.disabled=true
+      proceed.hidden=true
       warning.textContent=''
       const result=await save(data)
       waiting=false
       fields.inert=false
+      if(person)person.disabled=false
       close.disabled=false
       if(!dialog.open)return
       if(changed){update();return}
@@ -203,7 +233,8 @@ export function pickupCard(parent,t,save,showQuestion,canAsk){
       info.textContent='Saved privately. Confirm collection separately when you have it.'
       update()
       message.tabIndex=-1
-      message.focus({preventScroll:true})
+      const focus=message.hidden?person:message
+      focus.focus({preventScroll:true})
       dialog.scrollTop=0
     },'primary'):null
     function update(){
@@ -214,11 +245,14 @@ export function pickupCard(parent,t,save,showQuestion,canAsk){
       if(changed){
         presentSlip(null)
         if(!question.hidden)cancelReading()
+        message.hidden=false
         title.textContent='My Desk changed'
         next.textContent='Close this check and refresh My Desk before leaving.'
         message.classList.remove('bag-good')
         question.hidden=true
         fields.inert=true
+        if(person)person.disabled=true
+        proceed.hidden=true
         if(saveButton)saveButton.disabled=true
         return
       }
@@ -231,14 +265,19 @@ export function pickupCard(parent,t,save,showQuestion,canAsk){
       question.hidden=expired||!status.question
       displayQuestion(status)
       const positive=['ready','later'].includes(status.state)
+      // The adjacent selector already asks this question in full.
+      message.hidden=!expired && !changed && status.state==='condition' && !!person
       const summary=expired?'Check again today':positive&&!saved?'Review complete':status.title
       const detail=expired?'Close and reopen the pickup check.':positive&&!saved?'Save to check the latest reply and time.':status.next
       if(title.textContent!==summary)title.textContent=summary
       if(next.textContent!==detail)next.textContent=detail
       message.classList.toggle('bag-good',saved&&positive&&!expired)
+      proceed.hidden=!saved||waiting||expired||!trigger.isConnected||status.state!=='ready'||
+        !trigger.closest('article')?.querySelector('input[data-checklist-step]:enabled:not(:checked)')
       if(saveButton)saveButton.disabled=waiting||expired||saved
     }
     fields.onchange=()=>{saved=false;info.textContent='Save your changes to keep them with this task.';update()}
+    if(person)person.onchange=fields.onchange
     update()
     const life=new AbortController()
     const {signal}=life
