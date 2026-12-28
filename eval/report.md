@@ -1,5 +1,7 @@
 # Evaluation and evidence index
 
+**28 December 2026** · [Voice-first regression results](../docs/ACCEPTANCE.md#voice-first-release-checks--28-december-2026) and [provider evidence](../docs/COMPETITION.md). Automated browser sessions used synthetic audio and a stand-in recognizer. The new handover check compares two authorized local clients using fictional records. Builder self-grading, human reading and live provider outcomes are tracked separately. Earlier evaluations below retain their original scopes and failures.
+
 2026-12-24 19:28 UTC / Dec 25 IST. Local staged snapshot, no commit or remote. Reproduce with README commands. Code paths in app/domain.py, app/main.py and app/review.py. Development evidence only.
 
 ## Observed

@@ -1,0 +1,59 @@
+# Voice-first review · 28 December 2026
+
+**Ready for a private rehearsal.** The application is `09378f8` on `redesign/finish-it`. The [signed-out sample](https://sudharsan-m-16.github.io/mudichachu/) stays at `e22d188`. The private film, editor project, recordings, account files and provider receipts stay outside Git and Pages.
+
+## From a voice note to a follow-up
+
+1. Start the [local desk](../README.md#try-the-redesigned-desk). Use fictional details. Choose **Use voice**. Dictation requires an installed language pack. Alternatively record up to 20 seconds and type from playback. A separate text path works without microphone permission.
+2. Check the words before **Save and draft**. If you started typing first, use **Add to text** and review the combined note. During a slow load you can keep editing. A correction stays in the text box when the editor arrives. Closing the voice panel clears the unsaved recording.
+3. For a repeatable case choose **Follow-up**, then **தமிழ்**, **Tanglish** or **हिन्दी**. The request was made on 12 December 2026. The internship application is due on 15 January 2027. No reply has arrived. The English draft asks for an update. A disputed date needs manual review. **Two copies** retains the quantity. **Pickup** asks whether a sister may collect and what evidence she would need.
+4. Compare the full wording with the original. Approve, check the empty simulated inbox, then explicitly submit. Edit an approved message to require fresh review. In the inbox, a private calendar edit must never rewrite the approved deadline. Return to **My tasks** to check an office reply.
+5. Try **Check pickup**. A reviewed change from Window 3 to 5 puts the trip on hold. Inspect both sources and clarify the hours. After separate confirmation, check the ID again. Only the requester confirms collection.
+
+For the portable version, build the site first and run `python3 scripts/private_preview.py /path/to/new-folder --esbuild /path/to/existing/esbuild`. Open **Open Mudichachu.html** or **Phone.html** in the same directory. The phone frame is 390 px wide and shrinks on narrow screens. File permissions, microphone support and local storage vary by browser. The [file test](../tests/browser-private-preview.js) checks local resources, saved state, focus and external requests. The private review package also includes **Start.html**, timed captions, films and reader exercises.
+
+## What the evidence supports
+
+| Area | Verified | Still open |
+| --- | --- | --- |
+| Public release | All 85 deployed files matched the baseline build. Signed-out Chromium exercised nine example reviews and nine typed cases across three widths. Public notices omitted office templates. | This branch has 86 site assets and has no Pages deployment. |
+| Voice-first sample | Real browser recording and playback with synthetic input. Local speech recognizer doubles covered corrections, refusal, cancellation and late results. | Real microphones, installed recognizers and uncoached readers. The editable drafts cover defined language patterns. |
+| Local accounts | Separate requester and staff profiles exercised reviewed sharing, a revised bulletin, a held trip, a new packing check and requester completion. The local staff preview exported the selected report. | The sample inbox is a simulation. A local office decision cannot prove possession. |
+| Office Copilot | The existing managed agent is owner-confirmed. A separate TLS client exercised eight local read-only tools against fictional application records. | No reachable hosted endpoint or live managed-agent attachment. The owner chose local operation. |
+| Mudichachu Live | One authorized V5 commit followed by official management readback. Tamil first, English supported, Nila, 60-second provider cap. Browser audio from SDK 0.0.42 ran against a simulated provider at phone and desktop widths. | No call, deployment, signing, provider conversation, measured live latency or billing receipt. V6 is a draft. |
+| Content Studio | Preserved the failed API creation and the distinct dashboard attempt. The manual announcement journey worked using fictional English material. | No confirmed dashboard job ID, charge reconciliation, downloadable dub or checked Tamil output. |
+| Film | A 107.40 s master, 20.80 s voice cut and 19.20 s Tamil-question cut decoded with audio. The private CapCut draft has 25 picture segments, four stems and 43 editable cues. | Desktop editor playback, publication and an approved URL. No posting or competition submission. |
+
+The film starts with a synthetic microphone and words typed from playback. A separate two-account session then uses the same fictional request and **10 January** application deadline. The language button exercise above uses **15 January**. The staff sequence uses local application data. The question in Tamil is a preset in the task view. The voiceover is English.
+
+## Local handover and owner setup
+
+The [server report](../app/handover.py) is the common source for staff review and [MCP](../app/office_mcp.py). A two-ticket TLS check produced **two requests, three recognized instructions, two unconditional and one conditional**. The number still outstanding is unknown because packing and completion are private. The report separates application dates, response promises and pickup times. Past promises prompt review. Unsupported prose and missing calendars cannot establish overdue work. The report includes event and line locators and an execution summary.
+
+The [operator CLI](../scripts/office_connector.py) runs independently of the public site. Use a disposable fictional accounts database, a private directory with mode 0700, and a local certificate valid for 127.0.0.1. Keep the key, database and bearer outside the repository.
+
+- Run `uv run --offline python -m scripts.office_connector issue --db "$DB" --token-file "$PRIVATE/grant"`. Enter the staff key at the prompt. Select 1–12 fictional rows and verify the preview before typing `FICTIONAL`. The token file is created once with mode 0600.
+- The local service uses `serve --db "$DB" --key "$KEY" --cert "$CERT"` with the same module. Its only endpoint is `https://127.0.0.1:9467/mcp`. A local client verifies TLS and reads the bearer from the protected file. The [loopback test](../tests/test_connector_tls.py) handles temporary processes and cleanup without live accounts.
+- Inspect `tools/list` and call `prepare_handover` with empty arguments. List tools read due requests, past promises and revised instructions. Detail tools accept only an in-scope reference such as `R1`. Each request rechecks the staff account, office, selection and revisions. The grant lasts at most 15 minutes and permits up to 40 uses.
+- Revoke with `revoke --db "$DB" --token-file "$PRIVATE/grant"`. Confirm that a further read fails. Remove the obsolete token and stop the local process. No tool can send, schedule, edit or mark a student finished.
+
+A hosted [Cowork connector](https://docs.sarvam.ai/managed-agents/features/mcp-connectors) cannot access this loopback address. Keep the existing Office Copilot disconnected. A future owner-only test needs separately approved HTTPS hosting, a reviewed authentication design compatible with that workspace and any required provider review. Use one fictional selection, compare counts and references to the staff report, revoke, and confirm denial. Never provide a real staff key or expose the development server.
+
+The owner reported Cowork v2 at 30/30 on fictional regression checks. The managed builder then self-graded 7/8 and 10/10 on reused substitute records. The intended attachments were missing and the Word file was not independently examined. Earlier counts changed as obligations were split. These are development results. No independent validation or live connectivity follows from the scores.
+
+## Live boundaries
+
+The [Web SDK](https://docs.sarvam.ai/voice-agents/deploy/sdks/web) supplies browser audio. The application uses a same-origin [relay](../app/live_voice.py), so signing and the upstream socket stay server-side. The signed-in requester reviews the selected revision. A changed revision, expired grant, cancelled connection or lost account blocks use. An agent outcome never completes a task.
+
+The single V5 commit allowance was consumed. The separate conversation allowance remains unused. Before it can run, verify current promotional eligibility, sufficient balance, no personal charges or automatic top-up and the owner's physical microphone participation. The displayed credit total cannot answer those questions. The [published rate](https://docs.sarvam.ai/voice-agents/pricing) is ₹3.50 per 60-second pulse before tax on pay as you go. The limit is one signing request, one socket, 42 seconds elapsed in the app, 35 seconds of microphone audio, one pulse, no additional model calls and no retry. Stop on failure. Record first audio time, transcript, playback, interruption, exact facts, termination and actual usage separately from offline tests.
+
+The dashboard job was still in progress after four hours according to the owner. The earlier API attempt returned a local 422 with unknown upstream cause. [Progress and export status](https://docs.sarvam.ai/api-reference/creative-agents-dubbing/live-status) require a job identifier. A title cannot identify the job reliably. Keep both records and screenshots, obtain the exact identifier and billing evidence, and use only an authorized [existing-job check](../scripts/dub_status.py). Avoid another creation, upload, delete or retry.
+
+## Submission checks
+
+- [x] Check a clean checkout, browser paths, local access boundaries, the public baseline and recovery package.
+- [x] Prepare the private master, vertical clips, thumbnail, captions, transcripts and upload text.
+- [ ] Verify CapCut playback, actual phones and supported speech devices. Run the [reader exercise](FIELD-TRIAL.md) with consent and record omissions separately from wrong answers.
+- [ ] Review evidence for any provider claim. Omit unverified hosted results from the pitch.
+- [ ] Obtain the owner's published video URL before changing the website and README. Verify the signed-out video and the specific release selected for submission.
+- [ ] Confirm the final form and cutoff via the [organizer](https://www.sarvam.ai/year-end-hackathon). A progress update does not submit the project.

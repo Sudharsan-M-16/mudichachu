@@ -1,5 +1,7 @@
 # Before the second bus ride
 
+Use the [current private rehearsal and release checklist](COMPETITION.md) for `redesign/finish-it`. The public sample remains at `e22d188`.
+
 A fictional student has packed an ID for Window 3. A bulletin says Window 5. A useful assistant shows the conflict, helps ask a precise question and waits for the student to confirm the change. An office decision alone never proves collection.
 
 ## What a judge can reproduce
@@ -16,9 +18,9 @@ The [published desk](https://sudharsan-m-16.github.io/mudichachu/) runs locally 
 | [Dictate](../app/dictation.py) | [Staff composition](../eval/staff-reply.md) separated three instructions from one synthetic clip | One English trial. Compare before sharing |
 | [Prism](../app/verification.py) | Two advisory claim checks agreed with local rules | No measured gain or approval authority |
 | [Token Factory](../app/source_search.py) | [Task source search](../eval/source-search.md) ranked expected evidence first on 4/4 versus 1/4 for local matching | Small frozen set. Use the complete original offline |
-| [Content Studio](../app/dubbing.py) | Creation attempted once. Local gateway 422, upstream cause unknown. Mocked job, status, downloads and review path | Zero uploads and zero live dubs. English comparison works independently |
-| [Voice Agents](../app/voice_agent.py) | Browser, account and single-turn transport checked with doubles and isolated local socket | No provider conversation. Use typed or on-device questions |
-| [Cowork](https://docs.sarvam.ai/managed-agents/cli/commands) | No integration claimed. [Shift handover](../web/core/recheck.mjs) is a deterministic baseline | Access, applicable pricing and eligibility unresolved |
+| [Content Studio](../app/dubbing.py) | One local API creation attempt returned 422. A separate dashboard job remained in progress at the last owner check. The English workflow ran locally | No confirmed job ID or verified Tamil dub. Preserve both attempts |
+| [Voice Agents](../app/live_voice.py) | V5 committed and capped at 60 seconds. Local SDK audio, signed-in task context and cancellation exercised with a simulated upstream | A real conversation still requires promotional eligibility and a physical microphone check |
+| [Cowork](../app/office_mcp.py) | Owner-confirmed managed agent. A local TLS reader matched the authoritative staff handover | Self-graded builder trials and the local connector are separate. No hosted connection |
 
 The [organizer](https://www.sarvam.ai/year-end-hackathon) lists products and reviews updates separately. Individual scoring is not independently verified. The owner reported Token Factory credit. No new product credit is claimed. The public timeline says December 30 and directs builders to Discord for final submission details. Verify the cutoff and final form there.
 

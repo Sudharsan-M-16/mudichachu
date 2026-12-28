@@ -2,6 +2,8 @@
 
 **Stop Procrastinating** · Solo project by Srisudharsan Mukundan
 
+The [current private cut and checklist](COMPETITION.md#submission-checks) cover a fictional voice note, a reviewed message, staff handover and changed pickup. Label the voice note as synthetic and the account demo as local. The film has no published URL. Keep the public link and branch-specific evidence distinct.
+
 ### Branch rehearsal
 
 Use the [public sample](https://sudharsan-m-16.github.io/mudichachu/) or the [local preview](../README.md#try-the-redesigned-desk). Replace “tomorrow” with the intended calendar date before review.

@@ -2,6 +2,10 @@
 
 Turn a spoken or typed college request into a message you approve, catch changed instructions before a wasted trip, and keep the task open until you actually collect your certificate.
 
+**Private branch preview** · [Rehearsal and release checklist](docs/COMPETITION.md) · [Test results](docs/ACCEPTANCE.md#voice-first-release-checks--28-december-2026)
+
+On `redesign/finish-it`, choose **Use voice** or pick **Follow-up** and try Tamil, Tanglish or Hindi. Check the request date and the internship deadline side by side with the original. Edit the English draft and approve it before choosing whether to share it. The published links below open the earlier release.
+
 [**Try the desk**](https://sudharsan-m-16.github.io/mudichachu/) · [Watch the screen tour](https://sudharsan-m-16.github.io/mudichachu/#window-tour) · [Check a pasted notice](https://sudharsan-m-16.github.io/mudichachu/#noticeTools)
 
 [![Pickup on hold while the student checks a changed counter](docs/screens/hold.webp)](https://sudharsan-m-16.github.io/mudichachu/#pickup)
@@ -13,6 +17,8 @@ Turn a spoken or typed college request into a message you approve, catch changed
 ## Try it locally
 
 ### Try the redesigned desk
+
+For a private offline copy, [package the standalone desk and phone view](docs/COMPETITION.md#from-a-voice-note-to-a-follow-up). To serve the sample on loopback, use the following commands.
 
 ```sh
 python3 scripts/build_pages.py

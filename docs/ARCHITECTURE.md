@@ -1,5 +1,11 @@
 # How an approved message becomes a finished task
 
+## Voice, sharing and staff review
+
+[Capture](../site/capture.mjs) loads before the full desk. An installed local recognizer or [short recording](../site/voice.mjs) supplies editable words. A recording requires manual entry from playback. The [draft rules](../web/core/first-draft.mjs) recognize complete clauses, normalize supported numerals for comparison and keep the original for review. Uncertain dates revert to the manual editor. A reviewed message, approval and submission remain distinct transitions. The simulated office reads its ticket copy. Changing a private calendar date cannot alter that copy.
+
+The account app uses a separate [browser voice relay](../app/live_voice.py). Its grant binds one signed-in requester and reviewed task revision to a provider version. Browser cancellation cancels connection setup. [Staff handover](../app/handover.py) and [local read-only MCP](../app/office_mcp.py) project the same authorized shared tickets. The connector rechecks each revision and account generation before returning references. Staff cannot retrieve the private recording, checklist or a completed-by-student flag. See the [operating limits](COMPETITION.md).
+
 ## Early wording and handover
 
 The browser loads the same pure draft function during capture and editing. Preview has no transport or persistence. Explicit save delegates to the normal editor only if the input still matches. Review and approval remain separate. The staff projection uses the latest shared event, a strict whole-line promise parser and India dates. It does not query private student notes or infer collection. [Boundary tests and limitations](FINAL-ACCEPTANCE.md).

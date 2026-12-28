@@ -1,5 +1,7 @@
 # What Mudichachu can do
 
+The [28 December voice-first matrix](COMPETITION.md#what-the-evidence-supports) separates the private review, published sample, local account installation and provider results. The branch adds reviewed multilingual follow-ups and two-copy requests. Staff can export a scoped report. A local read-only connector was exercised with fictional data. Hosted Cowork connectivity and a genuine Voice Agents conversation remain unverified.
+
 [Public workspace](https://sudharsan-m-16.github.io/mudichachu/#experience) · [Pilot with timings and failures](../eval/integrated-pilot.md) · [Reproduction](../README.md#reproduce) · [Data handling](RUNBOOK.md)
 
 The browser sample has **zero AI calls**. Two controlled pilots on the local server exercised seven Sarvam services on 26 December. A [four-question comparison](../eval/source-search.md) exercised Token Factory on 27 December, bringing the total to eight. [The staff comparison](../eval/staff-reply.md) used the same synthetic clip on both speech services. This page distinguishes provider access, a usable result and human validation. For service availability in a specific session, see `/api/capabilities` on the local installation. A provider label does not guarantee available credit.
