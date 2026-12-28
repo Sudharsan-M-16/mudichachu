@@ -277,7 +277,7 @@ function mountTour(){
    const viewer=el(document.body,'dialog','',{className:'screen-viewer','aria-label':'Screen tour'})
    const top=el(viewer,'div')
    const zoom=el(top,'button','Zoom in',{type:'button',className:'light','aria-pressed':'false'})
-   const close=el(top,'button','Close',{type:'button',autofocus:true})
+   const close=el(top,'button','Close',{type:'button'})
    const area=el(viewer,'div','',{className:'screen-area',role:'group','aria-label':'Screen image'})
    const image=el(area,'img')
    const bottom=el(viewer,'div')
@@ -322,6 +322,7 @@ function mountTour(){
    }
    display(0)
    viewer.showModal()
+   close.focus()
  })
  document.addEventListener('desk-navigation',()=>{
    pause()

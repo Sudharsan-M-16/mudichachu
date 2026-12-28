@@ -267,3 +267,48 @@ test('code-mixed family pickup questions retrieve conditions without granting pe
     assert.notEqual(ask({...t,packing:null},q).state,'ready',q)
   }
 })
+
+test('proxy guidance keeps unconditional ID, letter type, condition, dates and permission separate',()=>{
+  const letter='If collecting for someone else, bring a signed authorization letter.'
+  const t=task(id,letter,slot)
+  for(const [q,lang,original,authorization,conditional,permission] of [
+    ['என் அக்கா வாங்கலாமா?','ta',/அசல்/,/அனுமதிக் கடித/,/என்றால்/,/அனுமதி/],
+    ['क्या मेरी बहन इसे ले सकती है?','hi',/मूल/,/प्राधिकरण पत्र/,/अगर/,/अनुमति/],
+  ]){
+    const result=ask(t,q,lang)
+    assert.equal(result.state,'proxy')
+    assert.ok(result.detail.includes(id)&&result.detail.includes(letter))
+    for(const word of [original,authorization,conditional,permission])assert.match(result.speech,word)
+    assert.doesNotMatch(result.speech,/பெருதல் சீட்டு|संग्रह पर्ची/)
+    assert.match(result.draft,permission)
+    assert.match(result.draft,/\?/)
+    const proxyBag={...t,packing:{...t.packing,person:'proxy'}}
+    const bag=ask(proxyBag,'What do I bring?',lang)
+    assert.match(bag.speech,conditional)
+    assert.match(bag.speech,authorization)
+    assert.ok(bag.detail.includes(letter))
+  }
+})
+test('withheld permission and negative travel questions never produce a partial packing answer',()=>{
+  const denial='Nobody else may collect it.'
+  const t=task(id,proxy,slot,denial)
+  const result=ask(t,'Can my sister collect it?')
+  assert.equal(result.state,'verify')
+  assert.ok(result.evidence.includes(denial))
+  assert.ok(!result.detail.includes(proxy))
+  for(const q of ['Can I go without my original ID?', 'Original ID illama pogalama?',
+    'அசல் ஆவணம் இல்லாமல் போகலாமா?', 'क्या मैं मूल दस्तावेज़ के बिना जा सकती हूँ?']){
+    assert.equal(topicFor(q),'CLARIFY',q)
+  }
+})
+
+test('invalid date or clock keeps a counter change unconfirmed in the browser',async()=>{
+  const {compareMove}=await import('../web/core/changes.mjs')
+  for(const line of [slot.replace('10 April','31 April'),slot.replace('10 AM','19 AM'),slot.replace('1 PM','9 AM')]){
+    const t=task(id,line)
+    t.changes=[{state:'pending',text:sampleMove}]
+    assert.equal(compareMove(t).to,undefined)
+    assert.equal(ask(t).state,'conflict')
+    assert.doesNotMatch(ask(t,'என்ன மாறியது?').speech,/3 .*5/)
+  }
+})

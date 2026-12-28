@@ -51,6 +51,7 @@ ASSETS = [
     ("web/core/visit.mjs", "core/visit.mjs"),
     ("web/core/visits.mjs", "core/visits.mjs"),
     ("web/core/counter-turns.mjs", "core/counter-turns.mjs"),
+    ("web/core/collection-window.mjs", "core/collection-window.mjs"),
     ("web/core/pickup.mjs", "core/pickup.mjs"),
     ("web/core/changes.mjs", "core/changes.mjs"),
     ("web/core/announcement-ui.mjs", "core/announcement-ui.mjs"),

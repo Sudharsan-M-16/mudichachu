@@ -81,3 +81,15 @@ test('a draft commitment requests evidence and never becomes a conflicting offic
   assert.ok(codes('We will respond in 10 working days.').includes('calendar'))
   assert.ok(!codes('Please provide the signed form.').includes('authority'))
 })
+
+test('a conditional authorization letter keeps its distinct meaning in both handouts',()=>{
+  const letter='If collecting for someone else, bring a signed authorization letter.'
+  const source=ready.replace('signed collection slip','signed authorization letter')
+  for(const [lang,test] of [['ta',/என்றால்.*கையொப்பமிட்ட அனுமதிக் கடித/],['hi',/अगर.*हस्ताक्षर.*प्राधिकरण पत्र/]]){
+    const guide=handout(source,lang)
+    assert.equal(guide.untouched,0)
+    assert.ok(guide.body.includes(letter))
+    assert.match(guide.guide,test)
+    assert.equal(handout(source.replace('bring','do not bring'),lang).adapted,0)
+  }
+})

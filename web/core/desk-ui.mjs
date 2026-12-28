@@ -459,7 +459,7 @@ export function mountUnifiedDesk({ runtime, getState, onPrepared, onLayout }) {
       return false
     }
     el(context,demo?'h2':'h3','Office inbox')
-    el(context,'span','Simulation · You play both roles. No real office is contacted.')
+    el(context,'span','Simulation · You’re playing the office. Return to My tasks to review the reply as the requester.')
     const queue = items.map((t,index)=>({t,index})).filter(({t})=>t.ticket)
       .sort((a,b)=>Number(active(b.t))-Number(active(a.t)) ||
         (deadline(a.t)||'9999').localeCompare(deadline(b.t)||'9999'))
@@ -471,6 +471,7 @@ export function mountUnifiedDesk({ runtime, getState, onPrepared, onLayout }) {
       const ticket = t.ticket
       const card = el(alt,'article','',{id:'office-item-'+index,className:'mc-office-entry',tabindex:-1})
       const meta = el(card,'div','',{className:'mc-meta-row'})
+      el(meta,'strong','Office simulation')
       badge(meta,ticket.status)
       el(meta,'small','Revision '+ticket.version + (deadline(t) ? ' · Due '+deadline(t) : ''))
       el(card,'h3',ticket.subject)
@@ -480,7 +481,7 @@ export function mountUnifiedDesk({ runtime, getState, onPrepared, onLayout }) {
         if (e.text) el(card,'p',e.text)
         if (e.caption) el(card,'p',e.caption,{lang:'ta'})
       }
-      if (!active(t)) el(card,'strong',t.stage)
+      if (!active(t)) el(card,'strong','This sample exchange is closed.')
       else if (ticket.status==='received') actionButton(card,'Mark as seen',()=>call('seen',{index}),'mc-office-next')
       else if (ticket.pending) actionButton(card,'Review reply in My Desk →',()=>showTask(index),'mc-office-next')
       else if (['seen','needs information'].includes(ticket.status)) {

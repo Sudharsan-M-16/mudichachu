@@ -270,3 +270,61 @@ test('a local follow-up retains last week and silence without adding a deadline'
     assert.doesNotMatch(result.body,/deadline|overdue|approved|rejected/i)
   }
 })
+
+const dated=[
+  'நான் 12 டிசம்பர் 2026 அன்று போனஃபைடு சான்றிதழ் கேட்டேன். இன்டர்ன்ஷிப் விண்ணப்பக் கடைசி தேதி 15 ஜனவரி 2027. இன்னும் பதில் வரவில்லை.',
+  'Naan 12 December 2026 bonafide certificate ketten. Internship application deadline 15 January 2027. Innum reply varala.',
+  'मैंने १२ दिसंबर २०२६ को बोनाफाइड प्रमाणपत्र के लिए आवेदन किया था। इंटर्नशिप के आवेदन की अंतिम तारीख १५ जनवरी २०२७ है। अभी तक जवाब नहीं आया।',
+  'I requested a bonafide certificate on 12 December 2026. My internship application closes on 15 January 2027. Still no reply.',
+]
+test('two exact date roles and silence survive four local follow-up notes',()=>{
+  for(const source of dated){
+    const d=firstDraft(source)
+    assert.equal(d.kind,'certificate',source)
+    assert.equal(d.followUp,true)
+    assert.match(d.body,/requested a bonafide certificate on 12 December 2026\./)
+    assert.match(d.body,/internship application (?:closes on|deadline is) 15 January 2027\./i)
+    assert.match(d.body,/not received a reply yet/)
+    assert.doesNotMatch(d.body,/rejected|approv|ready|office (?:has|will)|collect/i)
+    assert.equal(d.body.match(/20[0-9]{2}/g).length,2)
+  }
+})
+test('invalid or conflicting dates, questions and uncertain requests require manual review',()=>{
+  for(const source of [
+    dated[0].replace('12 டிசம்பர்','31 பிப்ரவரி'),
+    dated[1].replace('12 December','31 February'),dated[2].replace('१५','३२'),
+    dated[1].replace('15 January 2027','10 December 2026'),dated[2].replace('१५','1५'),
+    dated[0].replace('கேட்டேன்.','கேட்டேனா?'),dated[1].replace('ketten.','ketten?'),
+    dated[2].replace('आवेदन किया था','आवेदन नहीं किया था'),
+    dated[1]+' It may have changed.',dated[1].replace('15 January 2027','15 January 2027 or 17 January 2027'),
+    'I requested a bonafide on February 30, 2027. Still no reply.',
+  ]){
+    const d=firstDraft(source)
+    assert.equal(d.kind,'manual',source)
+    assert.ok(d.body.includes(source))
+  }
+})
+test('a dated sister question does not turn into permission or an unsupported document',()=>{
+  for(const [source,question] of [[dated[0],'என் அக்கா வாங்கலாமா?'],[dated[1],'En akka collect pannalama?'],[dated[2],'क्या मेरी बहन इसे ले सकती है?']]){
+    const note=source.replace(/(இன்னும்|Innum|अभी).+$/u,question)
+    const d=firstDraft(note)
+    assert.equal(d.kind,'certificate',note)
+    assert.match(d.body,/12 December 2026.*15 January 2027.*May my sister collect.*If so,/s)
+    assert.doesNotMatch(d.body,/signed|must|not received|granted|bring/i)
+  }
+})
+test('explicit copy counts travel with the request, separate from document type',()=>{
+  for(const note of ['எனக்கு போனஃபைடு சான்றிதழின் ௨ பிரதிகள் வேண்டும்.',
+    'Enakku bonafide certificate 2 copies venum.', 'मुझे बोनाफाइड प्रमाणपत्र की २ प्रतियाँ चाहिए।',
+    'I need 2 copies of my bonafide certificate.']){
+    const d=firstDraft(note)
+    assert.equal(d.followUp,false)
+    assert.equal(d.kind,'certificate')
+    assert.match(d.body,/2 copies of (?:my|a) bonafide certificate/)
+    assert.doesNotMatch(d.body,/original|signed|collect|urgent/i)
+  }
+  for(const note of ['I need 0 copies of my bonafide certificate.', 'I need 2 or 3 copies of my bonafide certificate.',
+    'Enakku bonafide certificate 2 copies venam.', 'मुझे बोनाफाइड प्रमाणपत्र की २ प्रतियाँ नहीं चाहिए।']){
+    assert.equal(firstDraft(note).kind,'manual',note)
+  }
+})

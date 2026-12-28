@@ -73,12 +73,17 @@
 <img id="firstFlight" alt="" width="1120" height="1120" fetchpriority="high" src="campus.webp" srcset="campus-small.webp 420w, campus-medium.webp 746w, campus.webp 1120w" sizes="(max-width: 720px) 45vw, (max-width: 940px) 41vw, (max-width: 1450px) 46vw, 656px">
 <svg class="trail" viewBox="0 0 140 100"><path d="M1 91C157 -72 104 83 42 43C20 29 32 1 52 32S88 73 139 68"/></svg>
 </div>
-<p id="captureHint" aria-live="polite">Turn a note into a request for college or work. Understand the reply and see what’s left.</p>
+<p id="captureHint" aria-live="polite">Speak or type a request for college or&nbsp;work. Check the reply and see what’s left.</p>
 <div class="notepad">
 <label class="visually-hidden" for="capture">What do you need to get done?</label>
 <textarea id="capture" rows="2" aria-describedby="captureHint privacy emptyTip" placeholder="I asked for my bonafide last week. Still no reply…" maxlength="1200"></textarea>
-<div id="noteExamples" role="group" aria-label="Try a certificate pickup note" inert>
-<span>Try a note in</span>
+<div id="noteExamples" role="group" aria-label="Try a fictional note" inert>
+<label for="exampleType">Try</label>
+<select id="exampleType" aria-label="Try an example">
+<option value="pickup">Pickup</option>
+<option value="follow">Follow-up</option>
+<option value="copies">Two copies</option>
+</select>
 <button type="button" lang="ta" data-note="என் சான்றிதழ் தயாராக உள்ளது. என்னால் வர முடியாது. என் அக்கா வாங்கலாமா?">தமிழ்</button>
 <button type="button" data-note="En certificate ready aayiduchu. Aana ennala poga mudiyadhu. En akka collect pannalama?">Tanglish</button>
 <button type="button" lang="hi" data-note="मेरा प्रमाणपत्र तैयार है। मैं नहीं आ सकती। क्या मेरी बहन इसे ले सकती है?">हिन्दी</button>
@@ -104,17 +109,19 @@
 <button id="deviceDictate" type="button" class="light">Dictate a task</button>
 <button id="dictationCancel" type="button" hidden>Stop dictation</button>
 <p id="dictationStatus" role="status">Uses an installed language pack. You can also type your task.</p>
-<div id="dictationReview" hidden>
-<label for="voiceDraft">Check the words before adding them</label>
-<textarea id="voiceDraft" rows="2" maxlength="1200"></textarea>
-<button id="useDraft" type="button">Add to text</button>
 </div>
-</div>
-<p>Or record a 20-second note to play back as you type. Closing this panel clears it.</p>
-<div><button type="button" data-voice="record">Start recording</button><button type="button" data-voice="stop" hidden>Stop</button>
-<button type="button" data-voice="discard" class="light">Discard</button></div>
+<p class="record-help">Or record a 20-second note and play it back as you type. Closing this panel clears it.</p>
+<div><button type="button" data-voice="record">Start recording</button><button type="button" data-voice="stop" hidden>Stop</button></div>
 <p role="status" data-voice="mic"></p>
 <audio controls hidden data-voice="preview" aria-label="Play your voice note"></audio>
+<div id="dictationReview" hidden>
+<label for="voiceDraft">Check names, dates and numbers</label>
+<textarea id="voiceDraft" rows="5" maxlength="1200" dir="auto" aria-describedby="voiceHint" placeholder="Type what you hear or correct the words here…"></textarea>
+<small id="voiceHint"></small>
+<button type="button" data-voice="discard" class="light">Discard</button>
+<button id="useDraft" class="light" type="button">Add to text</button>
+<button id="voiceCompose" type="button">Save and draft</button>
+</div>
 <input aria-label="Audio file" data-voice="file" type="file" hidden disabled><button data-voice="sendAudio" type="button" disabled hidden>Sharing disabled</button>
 </div>
 </details>
@@ -371,7 +378,7 @@ MUDICHACHU_MODE=offline uv run --offline uvicorn app.main:app --host 127.0.0.1 -
 </main>
 <footer class="wrap"><span>Mudichachu · <span lang="ta">முடிச்சாச்சு</span></span><a href="#how">How it works</a><a href="#evidence">Sarvam &amp; privacy</a><a href="#source">Run locally</a></footer>
 <dialog id="quickDraft" aria-labelledby="earlyTitle">
-<form method="dialog"><button class="light" autofocus>Back to note</button></form>
+<form method="dialog"><button class="light">Back to note</button></form>
 <h2 id="earlyTitle">Suggested wording</h2>
 <p id="earlyDate" hidden>Choose an exact date for “tomorrow” when you edit.</p>
 <blockquote dir="auto"></blockquote>

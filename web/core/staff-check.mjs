@@ -13,6 +13,7 @@ export const phrases=[
 // where a single sentence in a longer notice matches one of these strings.
 const originals=['Bring your original student ID.','Please bring the original student ID.']
 const pairs=new Map([
+  ['If collecting for someone else, bring a signed authorization letter.',['வேறொருவர் சார்பாகப் பெறுகிறீர்கள் என்றால், கையொப்பமிட்ட அனுமதிக் கடிதத்தைக் கொண்டு வாருங்கள்.','अगर आप किसी और की ओर से ले रहे हैं, तो हस्ताक्षर किया हुआ प्राधिकरण पत्र साथ लाएँ।']],
   ...originals.map(line=>[line,['உங்கள் அசல் மாணவர் அடையாள அட்டையைக் கொண்டு வாருங்கள்.','अपना मूल छात्र पहचान पत्र साथ लाएँ।']]),
   ['Bring a photocopy of your student ID.',['உங்கள் மாணவர் அடையாள அட்டையின் நகலைக் கொண்டு வாருங்கள்.','अपने छात्र पहचान पत्र की फोटोकॉपी साथ लाएँ।']],
   ['Bring the original receipt.',['அசல் ரசீதைக் கொண்டு வாருங்கள்.','मूल रसीद साथ लाएँ।']],

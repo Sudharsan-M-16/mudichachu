@@ -323,6 +323,15 @@ main{min-height:calc(100svh - 90px)}
 #noteExamples{display:flex;align-items:center;flex-wrap:wrap;gap:0 clamp(3px,1.2cqw,8px);padding:0 clamp(10px,3.3cqw,22px) 2px;color:var(--muted);font:590 .85rem/1.4 var(--sans)}
 #noteExamples button{background:transparent;color:var(--teal);font:720 .92rem/1.5 var(--sans);text-decoration:underline;text-underline-offset:.24em;text-decoration-thickness:1px;min-width:44px;min-height:44px;margin:0;padding:4px;border:0;border-radius:var(--radius-sm)}
 #noteExamples button:hover{color:var(--accent);background:var(--wash)}
+#noteExamples label{margin:0;font:inherit}
+#taskDesk #exampleType{width:auto;max-width:100%;margin:0;padding:5px 2px;min-height:44px;color:var(--ink);border:0;background:transparent;font:710 .88rem/1.4 var(--sans);cursor:pointer}
+#taskDesk #exampleType:hover{background:var(--wash)}
+@container (max-width:390px){
+ #noteExamples label{display:none}
+ #noteExamples{padding-inline:6px;justify-content:space-around;gap:0}
+ #taskDesk #exampleType{font-size:.83rem}
+ #noteExamples button{font-size:.85rem;padding-inline:2px}
+}
 .compose-actions{border-top:1px solid var(--line);display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:10px 16px 11px 12px}
 #taskDesk .compose-actions>:is(button,a),#voiceNote summary{display:inline-flex;align-items:center;gap:6px;text-decoration:none;color:var(--ink);background:transparent;border:1px solid transparent;margin:0;padding:6px 7px;font:680 clamp(.85rem,2.5cqw,.97rem)/1.35 var(--sans);min-height:44px;border-radius:var(--radius-sm);justify-content:center}
 #taskDesk .compose-actions>:is(a,button):hover,#voiceNote summary:hover{background:var(--wash);color:var(--accent)}
@@ -337,6 +346,8 @@ main{min-height:calc(100svh - 90px)}
 #voiceNote{margin:0;padding:0;border:0;background:none;min-width:0;scroll-margin:14px}
 #voiceNote[open]{flex:1 0 100%;max-width:100%;border-bottom:1px solid var(--line)}
 #voiceNote summary{list-style:none;cursor:pointer}
+#voiceNote:not([inert],[open]) summary{background:var(--teal);color:white;padding-inline:13px}
+#voiceNote:not([inert],[open]) summary:hover{background:var(--ink)}
 #voiceNote summary::-webkit-details-marker{display:none}
 #voiceNote summary:after,#voiceNote[open] .speak,#voiceNote:not([open]) .close-mic{display:none}
 #voiceNote[open] summary{color:var(--accent)}
@@ -352,7 +363,17 @@ main{min-height:calc(100svh - 90px)}
 #dictation{border-bottom:1px solid var(--line);padding-bottom:14px;gap:8px}
 #voiceNote #deviceLanguage{flex:1 1 144px;margin:0}
 #dictation>:is(label,p,div){width:100%;margin-bottom:0}
-#dictation #voiceDraft{resize:vertical}
+#dictationReview{margin-top:12px}
+#dictationReview :is(label,small){width:100%}
+#dictationReview label{font-weight:740}
+#dictationReview #voiceDraft{margin:0;width:100%;resize:vertical;font-size:1rem;line-height:1.55;field-sizing:content;min-height:7rem;max-height:46svh}
+#dictationReview button{margin:4px 0}
+#voiceCompose{flex:1 1 9rem}
+#taskDesk[aria-busy] #voiceCompose{display:none}
+#voiceNote:has(#dictationReview:not([hidden])) :is(.record-help,#dictation,button[data-voice=record]),
+#taskDesk #voiceNote[open]:has(#dictationReview:not([hidden]))~:is(a,button){display:none}
+#voiceNote:has(#dictationReview:not([hidden])){border-bottom:none}
+#voiceNote #dictationReview button.light{padding-inline:12px}
 #taskDesk button[data-voice=stop]{background:var(--red);color:white}
 .starters{margin:clamp(12px,2.5vh,36px) auto 0}
 .desk-tools{display:flex;justify-content:end}
@@ -690,7 +711,7 @@ footer.wrap a{font-size:inherit}
 /* A read-only letter while the full desk opens on slower links. */
 #earlyDraft{grid-column:1/-1;min-height:44px}
 #starting:has(#earlyDraft:not([hidden]))>span{display:none}
-#quickDraft{box-sizing:border-box;width:min(36rem,94vw);max-height:90dvh;padding:clamp(16px,4vw,32px);color:var(--ink);background:var(--paper);border:0;border-top:5px solid var(--accent);overscroll-behavior:contain}
+#quickDraft{box-sizing:border-box;width:min(36rem,94vw);max-height:90dvh;padding:clamp(16px,4vw,32px);color:var(--ink);background:var(--paper);border:1px solid var(--rule);border-radius:var(--radius-sm);overscroll-behavior:contain}
 #quickDraft::backdrop{background:rgb(15 24 56 / .55)}
 #quickDraft h2{font-size:clamp(1.6rem,5vw,2.1rem);margin:1rem 0}
 #quickDraft blockquote{white-space:pre-wrap;line-height:1.45;margin:1rem 0}

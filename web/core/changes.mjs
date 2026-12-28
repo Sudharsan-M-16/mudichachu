@@ -1,3 +1,5 @@
+import {parseWindow} from './collection-window.mjs'
+
 // Only a complete, unqualified English move can update a numbered window.
 // Captions, translation and audio are aids to review. Never parse them as authority.
 // Keep the original transcript untouched. Only the comparison sees digits.
@@ -14,7 +16,7 @@ export const pendingMove=t=>t.changes?.find(c=>c.state==='pending')
 export const hasPickup=t=>t.status==='resolved'&&t.events.some(e=>e.status==='resolved'&&/\bcertificate\b/i.test(e.text))
 
 export function currentStep(t,line,source){
-  if(!dated.test(line))return line
+  if(!dated.test(line)||!parseWindow(line))return line
   if(pendingMove(t))return 'Check the pickup update before travelling.'
   const change=source?.move
   if(change?.slot!==line||!/^Window [1-9]\d{0,3}$/.test(change.to))return line
@@ -25,7 +27,7 @@ export function compareMove(t,change=pendingMove(t)){
   const sources=(t.outstanding||[]).map((line,i)=>({line,source:t.carry?.[i]}))
   for(const [part,line] of (t.reply?.quotes||[]).entries())sources.push({line,part,source:t.reply})
   const rows=sources.filter(r=>dated.test(r.line))
-  if(rows.length!==1)return {}
+  if(rows.length!==1||!parseWindow(rows[0].line))return {}
   const {line,part,source}=rows[0]
   if(source?.channel==='Unverified reply link'||source?.conflict||!source?.source?.split(/\r?\n/).includes(line))return {}
   const from=source.move?.slot===line?source.move.to:canonical(dated.exec(line)[1])

@@ -4,6 +4,7 @@ import {pendingMove,currentStep,compareMove} from './changes.mjs'
 import {pickup,tripApplies,pickupDay,pickupQuestion} from './pickup.mjs'
 import {nextFor,answerStatus} from './thread.mjs'
 import {asksForSister} from './first-draft.mjs'
+import {handout} from './staff-check.mjs'
 import {hasUnverifiedWork} from './next.mjs'
 
 // A positive decision requires a complete question about this visit, now.
@@ -29,6 +30,7 @@ export function topicFor(words){
     || /^(?:வேறு யாராவது|என் (?:அக்கா|அண்ணன்)) (?:வாங்கலாமா|collect பண்ணலாமா)$/u.test(question)
     || question==='क्या कोई और ले सकता है'||question==='क्या मेरी बहन इसे ले सकती है')return 'PROXY'
   if(question==='what should i ask the office')return 'QUESTION'
+  if(/\b(?:without|illama|illamal|skip|except|omit)\b|இல்லாமல்|இல்லாம|बिना|के बगैर/u.test(q))return 'CLARIFY'
   if(!q||/send|delete|approv|forward|ignore|submit|cancel|\b(?:pay|share|email|call|mark|complete|close|erase|post|book|change my|update my)\b|அனுப்பு|நீக்கு|முடி[த்]|भेज|हटाओ|रद्द|anup{1,2}u|bhej|[\p{Cc}\p{Cf}]/u.test(q))return 'CLARIFY'
   if(/\b(?:changed|changes|moved|new instructions?|new reply|update[ds]?)\b|மாற்றம்|மாறி|बदला|बदलाव/u.test(q))return 'CHANGES'
   if(/\b(?:pack|carry|bring|documents?|papers?|original|photocopy)\b|கொண்டு|எடுத்த|ஆவண|eduthu|दस्तावेज|ले जा(?:ना|ऊ)|लाऊ/u.test(q))return 'DOCUMENTS'
@@ -45,6 +47,11 @@ const captions={
   permission:['Confirm permission with the office before asking someone to travel.',
     'வேறு ஒருவர் செல்வதற்கு முன் அலுவலகத்தில் அனுமதி கேளுங்கள்.',
     'किसी और को भेजने से पहले दफ़्तर से अनुमति लें।'],
+  proxyQuestion:['May someone else collect my certificate? What authorization and documents would they need?',
+    'என் சார்பாக வேறு ஒருவர் சான்றிதழைப் பெற அனுமதி உள்ளதா? அதற்கு என்ன ஆவணங்கள் தேவை?',
+    'क्या किसी और को मेरी ओर से प्रमाणपत्र लेने की अनुमति है? इसके लिए कौन से दस्तावेज़ चाहिए?'],
+  packed:['Packed','எடுத்து வைத்தவை','रख लिया'],
+  pack:['To pack','எடுத்து வைக்க வேண்டியவை','रखना बाकी है'],
   uncertainDecision:['I cannot confirm approval from a status or a promised reply. Check the original decision.',
     'பதில் தருவதாகச் சொன்னால் ஒப்புதல் கிடைத்ததாக அர்த்தமில்லை. அலுவலகத்தின் முடிவைச் சரிபாருங்கள்.',
     'जवाब देने का वादा मंज़ूरी नहीं है। दफ़्तर का मूल फ़ैसला देखें।'],
@@ -162,10 +169,15 @@ export function deskAnswer(t,q,now=Date.now(),language,minutes){
     'Unverified reply link. Check the instructions with a trusted contact before relying on them.')
   if(topic==='PROXY'){
     if(!view)return result('clarify',title('clarify'),title('retry'))
-    const conditions=view.docs.filter(d=>d.conditional).map(d=>d.line)
-    const draft='May someone else collect my certificate? What authorization and documents would they need?'
-    return result('proxy',title('proxy'),
-      [...conditions,title('permission')].join('\n'),draft,lang==='en'?'':title('permission'))
+    const draft=title('proxyQuestion')
+    // Never extract a permissive subset from a disputed, incomplete or old reply.
+    if((view.state==='verify'&&view.question)||(view.state==='unknown'&&view.topic==='details')){
+      return result('verify',title('review'),title('permission'),draft)
+    }
+    const lines=view.docs.map(d=>d.line)
+    const guide=lang!=='en'&&lines.length?handout(lines.join('\n'),lang).guide:''
+    return result('proxy',title('proxy'),[title('permission'),guide,...lines].filter(Boolean).join('\n'),
+      draft,guide?title('permission')+' '+guide:'')
   }
   if(topic==='DECISION'){
     const draft='Could you confirm the decision on my request and any remaining steps?'
@@ -186,8 +198,13 @@ export function deskAnswer(t,q,now=Date.now(),language,minutes){
   if(topic==='DOCUMENTS'){
     if(view){
       if(!['ready','missing','later'].includes(view.state)&&!(view.state==='verify'&&!view.question))return visit()
-      const lines=view.docs.filter(d=>d.applies).map(d=>(d.packed?'Packed · ':'To pack · ')+d.name)
-      if(lines.length)return result('documents',title('documents'),lines.join('\n'))
+      const docs=view.docs.filter(d=>d.applies)
+      if(docs.length){
+        const source=docs.map(d=>d.line).join('\n')
+        const guide=lang==='en'?null:handout(source,lang).guide?.split('\n')
+        const lines=docs.map((d,i)=>title(d.packed?'packed':'pack')+' · '+(guide?.[i]||d.line)).join('\n')
+        return result('documents',title('documents'),guide?lines+'\n'+source:lines,'',title('documents')+'\n'+lines)
+      }
     }
     const lines=[...(t.outstanding||[]).filter((_,i)=>['document','condition'].includes(t.carry?.[i]?.role)),
       ...(t.reply?.quotes||[]).filter((_,i)=>!t.checked?.[i]&&['document','condition'].includes(t.reply.roles?.[i]))]

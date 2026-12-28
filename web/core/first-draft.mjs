@@ -27,12 +27,53 @@ const status=new RegExp('^(?:(?:please )?(?:follow up on|check the status of|sta
 const readiness=/^(?:என் சான்றிதழ் தயாரா|என் certificate ready ஆ|en certificate ready aa?h?|क्या मेरा (?:प्रमाण ?पत्र|सर्टिफिकेट) तैयार है)$/iu
 
 // Keep supplied dates in their own roles, without resolving relative days.
-const date='(?:last (?:Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday|week)|yesterday|today|tomorrow|(?:January|February|March|April|May|June|July|August|September|October|November|December) [0-9]{1,2}(?:, [0-9]{4})?)'
+const monthNames=[
+  'January February March April May June July August September October November December',
+  'ஜனவரி பிப்ரவரி மார்ச் ஏப்ரல் மே ஜூன் ஜூலை ஆகஸ்ட் செப்டம்பர் அக்டோபர் நவம்பர் டிசம்பர்',
+  'जनवरी फ़रवरी मार्च अप्रैल मई जून जुलाई अगस्त सितंबर अक्टूबर नवंबर दिसंबर',
+  'जनवरी फरवरी मार्च अप्रैल मई जून जुलाई अगस्त सितम्बर अक्टूबर नवम्बर दिसम्बर',
+].map(names=>names.normalize('NFC').split(' '))
+const months=new Map(monthNames.flatMap(names=>names.map((n,i)=>[n.toLowerCase(),i])))
+const digitSets=[[/[0-9]/g,0x30],[/[௦-௯]/gu,0x0be6],[/[०-९]/gu,0x0966]]
+function numerals(value){
+  const sets=digitSets.filter(([set])=>value.match(set))
+  if(sets.length!==1)return
+  const [digits,zero]=sets[0]
+  return value.replace(digits,number=>number.charCodeAt(0)-zero)
+}
+const exactDate='[0-9௦-௯०-९]{1,2} [\\p{L}\\p{M}]+ [0-9௦-௯०-९]{4}'
+const date='(?:last (?:Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday|week)|yesterday|today|tomorrow|'+exactDate+'|(?:'+monthNames[0].join('|')+') [0-9]{1,2}(?:, [0-9]{4})?)'
+function checkedDate(raw){
+  if(!raw)return {}
+  if(!/[0-9௦-௯०-९]/u.test(raw))return {text:raw}
+  const numeric=numerals(raw)
+  if(!numeric)return
+  const dayFirst=/^\d/.test(numeric)
+  const [a,b,year]=numeric.replace(',','').split(' ')
+  const day=Number(dayFirst?a:b)
+  const name=(dayFirst?b:a).toLowerCase()
+  const month=months.get(name)
+  if(month===undefined||year&&!/^20\d{2}$/.test(year))return
+  // A month without a year may include leap day. Do not invent the year.
+  const stamp=Date.UTC(year||2000,month,day)
+  if(new Date(stamp).getUTCMonth()!==month)return
+  return {text:dayFirst?day+' '+monthNames[0][month]+' '+year:raw,on:true,stamp:year?stamp:undefined}
+}
 const requested=new RegExp('^i (?:asked for|requested|applied for) (?:my |a )?'+certificate+'(?: (?:on )?('+date+'))?$','iu')
 const tanglish=new RegExp('^(?:office[ -]la )?(?:naan )?(?:('+date+') )?'+certificate+' (?:ketten|கேட்டேன்)$','iu')
-const tamilHistory=new RegExp('^(?:நான் )?(கடந்த வாரம் )?'+certificate+' (?:கேட்டேன்|கோரி விண்ணப்பித்தேன்)$','iu')
-const hindiHistory=new RegExp('^मैंने (पिछले हफ्ते )?'+certificate+' के लिए आवेदन किया था$','iu')
-const deadline=new RegExp('^(?:my )?(internship(?: application)?) (closes|deadline(?: is)?) ('+date+')$','i')
+const tamilHistory=new RegExp('^(?:நான் )?(?:(கடந்த வாரம்) |('+exactDate+') அன்று )?'+certificate+' (?:கேட்டேன்|கோரி விண்ணப்பித்தேன்)$','iu')
+const hindiHistory=new RegExp('^मैंने (?:(पिछले हफ्ते) |('+exactDate+') को )?'+certificate+' के लिए आवेदन किया था$','iu')
+const deadline=new RegExp('^(?:my )?(internship(?: application)?) (closes(?: on)?|deadline(?: is)?) ('+date+')$','iu')
+const localDeadline=[
+  new RegExp('^இன்டர்ன்ஷிப் விண்ணப்பக் கடைசி தேதி ('+exactDate+')$','u'),
+  new RegExp('^इंटर्नशिप के आवेदन की अंतिम (?:तारीख|तिथि) ('+exactDate+') है$','u'),
+]
+const copyRequests=[
+  /^I need ([0-9]{1,2}) copies of (?:my|a) bonafide certificate$/i,
+  /^Enakku bonafide certificate ([0-9]{1,2}) copies venum$/i,
+  /^எனக்கு போனஃபைடு சான்றிதழின் ([0-9௦-௯]{1,2}) பிரதிகள் வேண்டும்$/u,
+  /^मुझे बोनाफाइड प्रमाणपत्र की ([0-9०-९]{1,2}) प्रतियाँ चाहिए$/u,
+]
 
 // A reported "ready" is a reason to ask for confirmation. It cannot establish
 // permission, the type of certificate, or any required document.
@@ -57,6 +98,16 @@ export function asksForSister(note){
 
 function certificateDraft(note){
   const confirmReady='Could you confirm whether my certificate is ready for collection?'
+  for(const pattern of copyRequests){
+    const match=pattern.exec(note)
+    if(!match)continue
+    const count=numerals(match[1])
+    if(!count||count.startsWith('0')||Number(count)<2)return
+    return draft('certificate',false,[
+      'Could you please issue '+count+' copies of my bonafide certificate?',
+      'Please let me know what I need to provide.'
+    ])
+  }
   if(readiness.test(note))return draft('certificate',true,[confirmReady],'Certificate collection status')
   const pickup=sisterPickup(note)
   if(pickup){
@@ -85,19 +136,23 @@ function certificateDraft(note){
   const history=tamilHistory.exec(parts[0])||hindiHistory.exec(parts[0])
   const request=requested.exec(parts[0])||tanglish.exec(parts[0])
   if(!request&&!history)return
-  const when=history?.[1]?'last week':request?.[1]
-  if(/^tomorrow$/i.test(when))return
-  const lines=['I requested a bonafide certificate'+(when?' '+(/^\w+ \d/.test(when)?'on ':'')+when:'')+'.']
+  const when=checkedDate(history?.[1]?'last week':history?.[2]||request?.[1])
+  if(!when||/^tomorrow$/i.test(when.text))return
+  const lines=['I requested a bonafide certificate'+(when.text?' '+(when.on?'on ':'')+when.text:'')+'.']
   parts.shift()
   const due=deadline.exec(parts[0])
-  if(due){
-    const timing=/^closes$/i.test(due[2])?' closes ':' deadline is '
-    lines.push('My '+due[1].toLowerCase()+timing+due[3]+'.')
+  const localDue=localDeadline.map(re=>re.exec(parts[0])).find(Boolean)
+  if(due||localDue){
+    const end=checkedDate(due?.[3]||localDue[1])
+    if(!end||end.stamp<when.stamp)return
+    const timing=/^closes/i.test(due?.[2])?(end.on?' closes on ':' closes '):' deadline is '
+    lines.push('My '+(due?due[1].toLowerCase():'internship application')+timing+end.text+'.')
     parts.shift()
   }
   if(parts.length>1)return
   const extra=parts[0]||''
-  if(/^(?:can|may|could) my sister (?:collect|pick up) (?:it|the certificate)(?: on my behalf)?$/i.test(extra)){
+  if(/^(?:can|may|could) my sister (?:collect|pick up) (?:it|the certificate)(?: on my behalf)?$/i.test(extra)
+    ||/^(?:என் அக்கா வாங்கலாமா|en akka collect pannalaa?ma|क्या मेरी बहन इसे ले सकती है)$/iu.test(extra)){
     lines.push('Could you please let me know whether it is ready for collection and, if not, when it might be ready?',
       'May my sister collect it on my behalf? If so, what documents or authorization, if any, would be required?')
   }else if(/^(?:still no reply|innum reply varala|இன்னும் பதில் வரவில்லை|अभी तक जवाब नहीं आया)$/iu.test(extra)){

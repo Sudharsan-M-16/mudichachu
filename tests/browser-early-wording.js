@@ -16,6 +16,7 @@ async page=>{
       await preview.press('Enter')
       const box=page.getByRole('dialog',{name:'Suggested wording'})
       await box.getByText(/tomorrow/).first().waitFor()
+      if(!await box.getByRole('button',{name:'Back to note'}).evaluate(b=>b===document.activeElement))throw Error('Missing dialog focus')
       const body=await box.locator('blockquote').textContent()
       if(!body.includes('tomorrow')||await box.evaluate(d=>d.scrollWidth>d.clientWidth))throw Error('Preview mismatch')
       if(await page.evaluate(()=>localStorage.length))throw Error('Unexpected save')

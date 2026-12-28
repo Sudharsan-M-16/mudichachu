@@ -32,11 +32,24 @@ const note=$('capture'),preview=$('quickDraft'),early=$('earlyDraft')
 const edit=$('earlyEdit'),copy=preview.querySelector('blockquote')
 const examples=$('noteExamples')
 const choices=[...examples.querySelectorAll('button[data-note]')]
-for(const choice of choices){
+const notes={
+  pickup:choices.map(button=>button.dataset.note),
+  follow:[
+    'நான் 12 டிசம்பர் 2026 அன்று போனஃபைடு சான்றிதழ் கேட்டேன். இன்டர்ன்ஷிப் விண்ணப்பக் கடைசி தேதி 15 ஜனவரி 2027. இன்னும் பதில் வரவில்லை.',
+    'Naan 12 December 2026 bonafide certificate ketten. Internship application deadline 15 January 2027. Innum reply varala.',
+    'मैंने १२ दिसंबर २०२६ को बोनाफाइड प्रमाणपत्र के लिए आवेदन किया था। इंटर्नशिप के आवेदन की अंतिम तारीख १५ जनवरी २०२७ है। अभी तक जवाब नहीं आया।',
+  ],
+  copies:[
+    'எனக்கு போனஃபைடு சான்றிதழின் ௨ பிரதிகள் வேண்டும்.',
+    'Enakku bonafide certificate 2 copies venum.',
+    'मुझे बोनाफाइड प्रमाणपत्र की २ प्रतियाँ चाहिए।',
+  ],
+}
+for(const [index,choice] of choices.entries()){
   choice.onclick=()=>{
-    const untouched=choices.some(button=>button.dataset.note===note.value)
+    const untouched=Object.values(notes).some(group=>group.includes(note.value))
     if(note.value.trim()&&!untouched&&!confirm('Replace your note with this example?'))return
-    note.value=choice.dataset.note
+    note.value=notes[$('exampleType').value][index]
     note.dispatchEvent(new Event('input',{bubbles:true}))
     note.focus()
   }

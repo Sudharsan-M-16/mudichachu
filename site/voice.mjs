@@ -11,6 +11,7 @@ export function mountVoice(root,capture){
   const stop=control('stop'),record=control('record'),preview=control('preview')
   const dictate=by('deviceDictate'),cancel=by('dictationCancel'),language=by('deviceLanguage')
   const status=by('dictationStatus'),review=by('dictationReview'),draft=by('voiceDraft')
+  const compose=by('voiceCompose'),editor=document.getElementById('taskDraft')
   const initial=status.textContent
   const unavailable='On-device dictation is unavailable for this language. Listen back and type the task.'
   let stopDictation
@@ -39,8 +40,21 @@ export function mountVoice(root,capture){
     if(dictate.disabled!==record.disabled)dictate.disabled=record.disabled
     if(!stop.hidden&&document.activeElement!==stop)stop.focus()
   }).observe(root,{subtree:true,attributes:true,attributeFilter:['disabled','hidden']})
-  preview.addEventListener('loadedmetadata',()=>{if(whileOpen()&&!preview.hidden)preview.focus()})
-  control('discard').addEventListener('click',reset)
+  function updateReview(){
+    // Never join separate notes into a saved task without a combined text review.
+    compose.hidden=!!capture.value.trim()
+    by('voiceHint').textContent=compose.hidden?'Add these words to your existing note, then check the full text.':'Only the text is saved in this browser. Nothing is sent.'
+    compose.disabled=by('useDraft').disabled=!draft.value.trim()||record.disabled||!cancel.hidden
+  }
+  capture.addEventListener('input',updateReview)
+  draft.addEventListener('input',updateReview)
+  preview.addEventListener('loadedmetadata',()=>{
+    if(!whileOpen()||preview.hidden)return
+    review.hidden=false
+    updateReview()
+    preview.focus()
+  })
+  control('discard').addEventListener('click',()=>{reset();dictate.focus()})
   root.addEventListener('toggle',()=>{if(!root.open)reset()})
   root.addEventListener('keydown',e=>{
     if(e.key==='Escape'){
@@ -50,7 +64,7 @@ export function mountVoice(root,capture){
   })
   window.addEventListener('pagehide',reset)
   document.addEventListener('visibilitychange',()=>{if(document.hidden&&!cancel.hidden)clear()})
-  language.onchange=reset
+  language.onchange=()=>{status.textContent=initial}
   cancel.onclick=()=>{finish('Stopped. You can type the task.');dictate.focus()}
   dictate.onclick=()=>{
     if(!whileOpen()||record.disabled||!cancel.hidden)return
@@ -75,15 +89,17 @@ export function mountVoice(root,capture){
           ok:'Check names, numbers and dates before you save.',
         }
         finish(messages[reason]||unavailable)
-        if(!words)return
+        if(!words){updateReview();return}
         draft.value=words
         review.hidden=false
+        updateReview()
         draft.focus()
       },
     })
   }
-  by('useDraft').onclick=()=>{
-    if(review.hidden||!whileOpen()||!cancel.hidden)return
+  function addWords(openDraft){
+    if(review.hidden||!whileOpen()||!cancel.hidden||record.disabled)return
+    if(openDraft&&(capture.value.trim()||editor.disabled||editor.closest('[inert],[aria-busy="true"]')))return
     const words=draft.value.trim()
     const joined=capture.value+(capture.value&&!/\s$/.test(capture.value)?' ':'')+words
     if(!words||joined.length>capture.maxLength){
@@ -94,7 +110,10 @@ export function mountVoice(root,capture){
     capture.value=joined
     capture.dispatchEvent(new Event('input',{bubbles:true}))
     clear()
-    capture.focus()
+    if(openDraft)editor.click()
+    else capture.focus()
   }
+  by('useDraft').onclick=()=>addWords(false)
+  compose.onclick=()=>addWords(true)
   return {clear}
 }
