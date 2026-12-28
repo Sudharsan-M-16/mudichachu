@@ -406,7 +406,6 @@ export function mountUnifiedDesk({ runtime, getState, onPrepared, onLayout }) {
   list.after(alt)
   const drafts = new Map()
   const note = t => active(t) && needsVerification(t)?'Verify notice':active(t) && t.external ? 'Unverified reply to review' : active(t) && t.ticket?.pending ? 'Review office reply' : t.stage
-  const deadline = t => t.deadline || t.facts?.find(f=>f.role==='application_deadline')?.value || ''
   const active = t => !['Completed','Cancelled'].includes(t.stage)
   const when = n => new Date(n * 1000).toLocaleString()
   function selectView(name) {
@@ -462,7 +461,7 @@ export function mountUnifiedDesk({ runtime, getState, onPrepared, onLayout }) {
     el(context,'span','Simulation · You’re playing the office. Return to My tasks to review the reply as the requester.')
     const queue = items.map((t,index)=>({t,index})).filter(({t})=>t.ticket)
       .sort((a,b)=>Number(active(b.t))-Number(active(a.t)) ||
-        (deadline(a.t)||'9999').localeCompare(deadline(b.t)||'9999'))
+        (a.t.ticket.deadline||'9999').localeCompare(b.t.ticket.deadline||'9999'))
     if (!queue.length) {
       el(alt,'p','Review a request, approve it and send the saved version to this simulated office.')
       actionButton(alt,'Back to My Desk',()=>selectView('My Desk'))
@@ -473,7 +472,7 @@ export function mountUnifiedDesk({ runtime, getState, onPrepared, onLayout }) {
       const meta = el(card,'div','',{className:'mc-meta-row'})
       el(meta,'strong','Office simulation')
       badge(meta,ticket.status)
-      el(meta,'small','Revision '+ticket.version + (deadline(t) ? ' · Due '+deadline(t) : ''))
+      el(meta,'small','Revision '+ticket.version + (ticket.deadline ? ' · Application deadline '+ticket.deadline : ''))
       el(card,'h3',ticket.subject)
       el(card,'blockquote',ticket.body)
       for (const e of ticket.events) {
@@ -492,10 +491,10 @@ export function mountUnifiedDesk({ runtime, getState, onPrepared, onLayout }) {
         field.value = drafts.get(key) || ''
         field.oninput = () => drafts.set(key,field.value)
         templates(card,field,decision)
-        checkWording(card,field,decision,deadline(t))
+        checkWording(card,field,decision,ticket.deadline||'')
         actionButton(card,'Use example',()=>{
           if(field.value.trim()&&!confirm('Replace the current reply with the example?'))return
-          field.value = t.text===cases.leave.subject ? cases.leave.reply : t.body.includes('₹') ? 'Bring the original receipt.\nInclude the signed claim form.' :
+          field.value = ticket.subject===cases.leave.subject ? cases.leave.reply : ticket.body.includes('₹') ? 'Bring the original receipt.\nInclude the signed claim form.' :
             'Bring your student ID.\nCollect the certificate at the academic office.'
           field.dispatchEvent(new Event('input',{bubbles:true}))
           field.focus()

@@ -1,6 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {createDemoAdapter} from '../web/core/demo-adapter.mjs'
+import {start,step} from '../web/core/demo-story.mjs'
 
 function desk(){
   let saved
@@ -9,6 +10,19 @@ function desk(){
 }
 const original='Follow up on ₹2,450 by 12 April 2032.'
 const message={index:0,subject:'Travel reimbursement',body:'Hello,\nCan you check my ₹2,450 claim?\nThank you.'}
+
+test('office deadlines come from the shared approval and never track personal calendar edits',async()=>{
+  const call=desk()()
+  const story=['inspect','confirm','approve'].reduce(step,start('certificate'))
+  const {items:[approved]}=await call('snapshot',{story})
+  await call('deadline',{index:0,text:'2032-04-21'})
+  const {items:[sent]}=await call('submit_ticket',{index:0,digest:approved.digest})
+  assert.match(sent.ticket.body,/9 April 2032/)
+  assert.equal(sent.ticket.deadline,'2032-04-09')
+  const {items:[updated]}=await call('deadline',{index:0,text:'2032-04-22'})
+  assert.equal(updated.deadline,'2032-04-22')
+  assert.deepEqual(updated.ticket,sent.ticket)
+})
 
 test('an editable request is bound to the reviewed task and exact simulated message',async()=>{
   const call=desk()()

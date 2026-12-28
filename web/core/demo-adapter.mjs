@@ -25,8 +25,11 @@ function ticketAction(t, op, data) {
   let ticket = t.ticket
   if (op === 'submit_ticket') {
     check(!ticket && t.digest && t.digest === data.digest && t.body)
+    // Only a reviewed line in the approved copy can supply a structured date.
+    // The student's calendar stays editable and private after handoff.
+    const deadline=t.facts?.find(f=>f.role==='application_deadline'&&t.body.split('\n').includes(f.line))
     ticket = t.ticket = {version:0, status:'received', pending:'', events:[],
-      subject:t.simulatedSubject||t.text, body:t.body, digest:t.digest}
+      subject:t.simulatedSubject||t.text, body:t.body, digest:t.digest,deadline:deadline?.value||''}
   } else {
     check(ticket && !ticket.pending)
     if (op === 'seen') {
