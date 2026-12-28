@@ -156,6 +156,7 @@ async(page,keys)=>{
     step='completion'
     await hit(card,'Complete task')
     await see(card,'Completed')
+    if((await card.innerText()).includes('before leaving'))throw Error('Stale preparation instruction after completion')
     await card.getByText('Pickup updates (1)').click()
     await see(card,update)
     if(errors.length)throw Error('browser')

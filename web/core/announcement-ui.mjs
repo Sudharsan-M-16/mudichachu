@@ -42,14 +42,14 @@ function modal(trigger,title,subtitle){
   return {panel,body,error,run,signal:life.signal}
 }
 
-function pair(parent,item){
+function pair(parent,item,playback=true){
   const original=el(parent,'div','',{className:'update-sources'})
   el(original,'small',item.origin+' · English')
   el(original,'blockquote',item.text,{lang:'en'})
   if(item.caption){
     el(original,'small','Tamil · staff reported a fluent review')
     el(original,'blockquote',item.caption,{lang:'ta'})
-    readOnDevice(original,item.caption,'ta','Read Tamil caption here')
+    if(playback)readOnDevice(original,item.caption,'ta','Read Tamil caption here')
   }
 }
 
@@ -63,16 +63,33 @@ function contrast(parent,{from,to}){
   }
 }
 
+// A read-only answer and the explicit decision screen must refer to the
+// same saved sources. Showing the comparison grants no write capability.
+function moveSources(parent,item,{line,from,to,source},playback){
+  if(to)contrast(parent,{from,to})
+  if(line){
+    el(parent,'small','Original instruction')
+    el(parent,'blockquote',line,{dir:'auto'})
+    if(source?.move?.slot===line&&from)el(parent,'small','Previously confirmed change to '+from+'.')
+  }
+  pair(parent,item,playback)
+}
+
+export function explainMove(parent,task){
+  const item=pendingMove(task)
+  if(!item)return
+  const move=compareMove(task,item)
+  if(!move.line||!move.to)return
+  const block=el(parent,'div','',{className:'ask-change'})
+  moveSources(block,item,move,false)
+}
+
 function decide(trigger,t,save,ask){
   const item=pendingMove(t)
-  const {line,from,to}=compareMove(t)
+  const move=compareMove(t)
+  const {line,from,to}=move
   const {body,panel,run,error}=modal(trigger,to?'Which window?':'Does this apply to you?','Before you leave')
-  if(to)contrast(body,{from,to})
-  if(line){
-    el(body,'small','Original instruction')
-    el(body,'blockquote',line)
-  }
-  pair(body,item)
+  moveSources(body,item,move,true)
   const controls=el(body,'div')
   const commit=(decision,text='')=>run(async()=>{
     const ok=await save('decide_update',{decision,text})

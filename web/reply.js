@@ -102,11 +102,16 @@ $('open').onclick=async()=>{
         detach()
         clip=file
         $('player').src=URL.createObjectURL(file)
+        say('problem','')
         clear()
         show('filed',true)
         show('device',false)
         $('remove').focus()
       },()=>Boolean(key&&permit),{forwarded:true})
+      $('discard').addEventListener('click',()=>{
+        say('problem','')
+        if($('record').hidden)$('file').focus()
+      })
     }
     document.querySelector('h1').focus()
   }catch(e){
@@ -118,7 +123,17 @@ $('review').onclick=()=>{
   if(!checkWindow()||busy)return
   const text=$('words').value.trim()
   if(!$('device').hidden&&(!$('preview').hidden||$('record').disabled)){
-    say('problem','Attach or discard the audio preview before reviewing.')
+    $('device').open=true
+    if(!$('sendAudio').hidden){
+      say('problem','Attach or discard the audio preview before reviewing.')
+      $('sendAudio').focus()
+    }else if(!$('stop').hidden){
+      say('problem','Stop recording or discard the recording before reviewing.')
+      $('stop').focus()
+    }else{
+      say('problem','Wait for the audio preview or discard it before reviewing.')
+      $('discard').focus()
+    }
     return
   }
   const room=transcriptSpace(text)

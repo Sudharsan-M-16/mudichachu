@@ -207,6 +207,18 @@ const activityLabels=new Map(Object.entries({
 }))
 const activityLabel=event=>activityLabels.get(event)||event
 
+// A requester action is the only source of this mark. A reply, an office
+// decision and an entirely checked list are all still in progress.
+export function postmark(parent, explanation){
+  const mark=el(parent,'div','',{className:'mc-postmark'})
+  const seal=el(mark,'span','',{className:'mc-seal','aria-hidden':true})
+  el(seal,'span','✓')
+  const message=el(mark,'div')
+  el(message,'strong','முடிச்சாச்சு!',{lang:'ta'})
+  el(message,'p',explanation)
+  return mark
+}
+
 // In the browser-only workspace a visitor can take their own fictional
 // request through both sides, with a separate preview and no network access.
 function composeLocal(card,t,index,drafts,call,edit){
@@ -353,7 +365,7 @@ export function mountUnifiedDesk({ runtime, getState, onPrepared, onLayout }) {
   const editor = get('deskEntry')
   const controls = get('deskSettings')
   const context = el(null,'div','',{className:'mc-context'})
-  const priority = el(null,'div','',{className:'mc-focus',hidden:true})
+  const priority = el(null,'div','',{hidden:true})
   const alt = el(null,'div','',{id:'deskPane'})
   editor.before(bar, context, priority)
   list.after(alt)
@@ -381,11 +393,15 @@ export function mountUnifiedDesk({ runtime, getState, onPrepared, onLayout }) {
     if(demo && onLayout)get('filters').textContent=searchQuery||activeFilter!=='all'?'Filtered':'Filter'
     controls.hidden = view !== 'Settings'
     priority.hidden=true
+    priority.classList.remove('mc-focus')
+    priority.replaceChildren()
     context.replaceChildren()
     alt.replaceChildren()
     const total = items.filter(active).length
     if (home) {
-      el(context,demo?'h2':'h3', total ? total + (total===1?' open task':' open tasks') : 'What’s on your mind?')
+      const headline=total ? total + (total===1?' open task':' open tasks')
+        : items.length?'No open tasks':'What’s on your mind?'
+      el(context,demo?'h2':'h3',headline)
       el(context,'span', demo ? 'Fictional data only · Saved in this browser' : account ? 'Saved to your account · Only submitted requests reach '+account.unit : 'Personal workspace · Saved on this computer')
       if(total)briefing(context,items,showTask,currentProposal?null:()=>freshDesk(items))
       return true
@@ -418,7 +434,7 @@ export function mountUnifiedDesk({ runtime, getState, onPrepared, onLayout }) {
     }
     for (const {t,index} of queue) {
       const ticket = t.ticket
-      const card = el(alt,'article')
+      const card = el(alt,'article','',{id:'office-item-'+index,className:'mc-office-entry',tabindex:-1})
       const meta = el(card,'div','',{className:'mc-meta-row'})
       badge(meta,ticket.status)
       el(meta,'small','Revision '+ticket.version + (deadline(t) ? ' · Due '+deadline(t) : ''))
@@ -430,10 +446,10 @@ export function mountUnifiedDesk({ runtime, getState, onPrepared, onLayout }) {
         if (e.caption) el(card,'p',e.caption,{lang:'ta'})
       }
       if (!active(t)) el(card,'strong',t.stage)
-      else if (ticket.status==='received') actionButton(card,'Mark as seen',()=>call('seen',{index}))
-      else if (ticket.pending) actionButton(card,'Review reply in My Desk →',()=>showTask(index))
+      else if (ticket.status==='received') actionButton(card,'Mark as seen',()=>call('seen',{index}),'mc-office-next')
+      else if (ticket.pending) actionButton(card,'Review reply in My Desk →',()=>showTask(index),'mc-office-next')
       else if (['seen','needs information'].includes(ticket.status)) {
-        const decision = el(el(card,'label','Office decision'),'select')
+        const decision = el(el(card,'label','Office decision'),'select','',{className:'mc-office-next'})
         for (const name of ['needs information','resolved','rejected']) el(decision,'option',name)
         const field = el(el(card,'label','Office reply · one item per line'),'textarea','',{rows:3,maxlength:1200})
         const key = 'office'+index
@@ -496,7 +512,6 @@ export function mountUnifiedDesk({ runtime, getState, onPrepared, onLayout }) {
       currentProposal = result.proposal
       if (op==='submit_ticket' && !account) {
         view = 'Office Desk'
-        if(demo && onLayout)savedCard=get('experience')
       }
       if (['snapshot','save','add','accept','ask','question','issue_link','pickup_example'].includes(op)) {
         view = 'My Desk'
@@ -506,6 +521,9 @@ export function mountUnifiedDesk({ runtime, getState, onPrepared, onLayout }) {
         get('taskCategoryFilter').value = 'all'
       }
       renderCards(lastItems)
+      if(view==='Office Desk'&&['submit_ticket','seen','respond'].includes(op)){
+        savedCard=get('office-item-'+data.index)
+      }
       if (['add','erase'].includes(op) || (op==='accept' && data.choices && capture.value===acceptedSource)) {
         capture.value = ''
         desk.dispatchEvent(new Event('saved-capture'))
@@ -513,17 +531,17 @@ export function mountUnifiedDesk({ runtime, getState, onPrepared, onLayout }) {
       const p = result.proposal
       if(op==='issue_link' && result.reply_token)savedCard=runtime.showLink?.(get('saved-'+data.index),result.reply_token)
       if(op==='revoke_link'||op==='reject_reply')savedCard=get('saved-'+data.index)
-      statusEl.textContent = demo && onLayout && view==='Office Desk' ? '' : p
+      statusEl.textContent = demo && onLayout && (view==='Office Desk'||op==='list') ? '' : p
         ? 'Check against the original before saving.'
         : demo && !lastItems.length && op==='list' ? '' : lastItems.length + ' saved' + (account ? ' · '+account.handle : ' · Nothing sent')
       if(p?.purpose==='request'){
         savedCard=requestPreview(preview,p,call)
       }else if(p?.purpose==='notice'){
-        savedCard=noticePreview(preview,p,lastItems[p.index],call)
+        savedCard=noticePreview(preview,p,lastItems[p.index],call,demo?'h2':'h3')
       }else if (p?.purpose==='question') {
-        savedCard=questionPreview(preview,p,lastItems[p.index],call)
+        savedCard=questionPreview(preview,p,lastItems[p.index],call,demo?'h2':'h3')
       } else if (p) {
-        const heading=el(preview, 'h3', p.kind==='fictional reply'?'Review the pickup instructions':p.kind || 'Proposed tasks',{tabindex:-1})
+        const heading=el(preview, demo?'h2':'h3', p.kind==='fictional reply'?'Review the pickup instructions':p.kind || 'Proposed tasks',{tabindex:-1})
         if(op==='pickup_example')savedCard=heading
         if(p.kind==='fictional reply')el(preview,'p','Fictional office reply · Check each line, then save this example to My Desk.')
         else if(p.channel)el(preview,'p',p.channel+(p.transcribed?' · Includes your manual transcript':'')+' · Verify independently. Saving discards any attached audio.')
@@ -602,9 +620,10 @@ export function mountUnifiedDesk({ runtime, getState, onPrepared, onLayout }) {
       // A busy (inert) desk cannot receive keyboard focus until it is unlocked.
       if (savedCard) {
         const subject=startDraft && savedCard.querySelector('.mc-compose input')
-        const target=subject||savedCard
+        const target=subject||savedCard.querySelector('.mc-office-next')||savedCard
         target.focus({preventScroll:true})
         savedCard.scrollIntoView({block:'start'})
+        if(target.classList.contains('mc-office-next'))target.scrollIntoView({block:'nearest'})
       }
     }
   }
@@ -657,9 +676,12 @@ export function mountUnifiedDesk({ runtime, getState, onPrepared, onLayout }) {
     const today=todayISO()
     const shown=new Set(visible.map(row=>row.index))
     const upcoming=brief(items,today).find(row=>shown.has(row.index))
-    if (upcoming && !currentProposal) {
+    // For one result the next step belongs on the task itself. A jump link
+    // only earns its space when there are other results to navigate past.
+    const single=visible.length===1
+    if (upcoming && !single && !currentProposal) {
       priority.hidden=false
-      priority.replaceChildren()
+      priority.classList.add('mc-focus')
       const {t,index}=upcoming
       const hint=nextAction(t,today)||upcoming.hint
       const text=el(priority,'div')
@@ -675,10 +697,10 @@ export function mountUnifiedDesk({ runtime, getState, onPrepared, onLayout }) {
         card?.scrollIntoView({block:'start'})
       })
     }
-    visible.forEach(({ t, index }) => renderCard(t, index))
+    visible.forEach(({ t, index }) => renderCard(t, index, single))
   }
 
-  function renderCard(t, index) {
+  function renderCard(t, index, single) {
     const attach=(container,field,purpose,label)=>runtime.note?.(container,field,{purpose,target:index,version},label)
     const a = el(list, 'article','',{id:'saved-'+index,tabindex:'-1'})
     const act = async (op, data = {}) => {
@@ -686,6 +708,7 @@ export function mountUnifiedDesk({ runtime, getState, onPrepared, onLayout }) {
       // Rendering replaces the old inputs. Keep keyboard users on the same step.
       if(['check','resolve','complete','reopen','priority','category','schedule','deadline'].includes(op)){
         const card=get('saved-'+index)
+        if(op==='complete')card?.querySelector('.mc-postmark')?.setAttribute('data-imprint','')
         const target=(op==='check' && card?.querySelectorAll('input[data-checklist-step]')[data.part]) || card
         if(target){
           target.focus({preventScroll:true})
@@ -705,11 +728,16 @@ export function mountUnifiedDesk({ runtime, getState, onPrepared, onLayout }) {
     }
 
     el(a, 'h3', t.text)
+    if(t.stage==='Completed'){
+      const stamp=postmark(a,'You marked this task complete.')
+      if(t.category==='academic')stamp.classList.add('mc-campus')
+    }
     if(!active(t))pickupUpdates(a,t,{})
     if(active(t)){
       const hint=nextAction(t,todayISO())
       const next=el(a,'div','',{className:'mc-next'})
       if(hint){
+        if(single&&!currentProposal)next.classList.add('mc-focus')
         el(next,'p',actionOwner(hint)+' · '+hint.text,{className:'mc-owner'})
       }
       if(!currentProposal){
@@ -910,7 +938,10 @@ export function mountUnifiedDesk({ runtime, getState, onPrepared, onLayout }) {
       renderSource(source,t.reply)
       if (t.reply.translation_failed) el(a,'small','Tamil summary withheld. Check the original reply.')
       const updated=Boolean(t.reply.move||pendingMove(t))
-      if(updated)el(a,'small','The pickup update affects this reply. Compare the originals before leaving.')
+      if(updated){
+        if(active(t))el(a,'small','The pickup update affects this reply. Compare the originals before leaving.')
+        else el(source,'small','This was the original reply. See Pickup updates for the change history.')
+      }
       if(!updated&&!unverified(t.reply))runtime.readIn?.(a,t.reply.source,'reply')
       if (t.reply.tamil && !t.reply.translation_failed&&!updated){
         if(t.reply.source_clock)el(a,'small','Fixed Tamil phrase · Time copied from the original.')
@@ -1184,7 +1215,7 @@ export function mountUnifiedDesk({ runtime, getState, onPrepared, onLayout }) {
     if(!demo||working)return
     if(currentProposal){
       preview.scrollIntoView({block:'center'})
-      preview.querySelector('h3')?.focus()
+      preview.querySelector('h2,h3')?.focus()
       return
     }
     if(!await call('list'))return

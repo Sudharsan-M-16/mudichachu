@@ -86,6 +86,13 @@ async (page,keys,attachWave)=>{
     step='attach'
     await guest.locator('#device summary').click()
     await attachWave(guest.locator('#file'))
+    step='pending-preview'
+    await guest.locator('#sendAudio').waitFor()
+    await hit(guest,'Review reply →')
+    await guest.locator('#problem').filter({hasText:'Attach or discard'}).waitFor()
+    if(!await guest.locator('#device[open] #sendAudio:focus').isVisible()||
+      await guest.locator('#reviewPane').isVisible())throw Error('preview action')
+    step='attach'
     await hit(guest,'Attach this clip')
     step='approve-clip'
     await guest.locator('#words').fill(Array(12).fill('Collect at noon.').join('\n'))

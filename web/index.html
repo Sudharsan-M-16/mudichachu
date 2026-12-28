@@ -14,17 +14,13 @@
 <noscript>Enable JavaScript to review a request and use your desk.</noscript>
 <main hidden>
 <h1 id="workspaceHeading" class="sr-only" hidden></h1>
-<nav aria-label="Progress"><span><i>1</i> Say it</span><span><i>2</i> Check it</span><span><i>3</i> Send it</span></nav>
-<div class="mc-shortcuts"><a href="#taskDesk" id="openDesk">My Desk ↗</a><a href="#noticeLab" id="openNotice">Check a notice ↗</a></div>
+<nav aria-label="Progress"><span><i>1</i> Start</span><span><i>2</i> Verify</span><span><i>3</i> Review</span></nav>
+<div class="mc-shortcuts"><a href="#taskDesk" id="openDesk">My tasks ↓</a><a href="#noticeLab" id="openNotice">Check a notice ↓</a></div>
 <p id="status" role="status"></p>
 <div id="desk" hidden>
 <section id="guide">
-<svg viewBox="0 0 214 76" width="214" height="76" aria-hidden="true" fill="none" stroke="currentColor" stroke-linejoin="round">
-<path stroke-dasharray="4 5" stroke-width="1.5" d="M2 59C46 79 114 6 75 10C51 12 69 93 144 40"/>
-<path stroke-width="2" fill="#ded8ff" d="M141 29 207 6 174 63 168 42Z"/>
-<path stroke-width="2" d="m168 42 39-36-51 31 1 19 11-14" fill="#fffdf8"/></svg>
-<h1>What have you been <em>putting off?</em></h1>
-<p>Speak or type in Tamil, Tanglish or English. Check the dates and amounts in your email, then review its meaning in Tamil.</p>
+<h1>Let’s get this <em>done.</em></h1>
+<p>Start with your own words. Check the dates, amounts and wording before you share.</p>
 <small id="privacy"></small></section>
 <section id="request">
 <div id="examples"><label for="example">Try a fictional example</label><select id="example"><option>Certificate follow-up</option><option>Reimbursement</option><option>Recommendation</option><option>HR · Planned leave</option></select></div>
@@ -50,7 +46,7 @@
 <small>Local comparison only. Use the format above.</small>
 <button id="compare">Compare dates</button></details>
 <div id="decision" role="status"><strong id="difference"></strong>
-<p id="sources"></p>
+<div id="sources"></div>
 <button id="useRequest">Use my date</button><button id="useNotice">Use notice date</button></div></div>
 <div id="items"></div><small id="selectionHint" role="status"></small>
 <button class="primary" id="confirm">Confirm &amp; draft →</button>
@@ -88,8 +84,8 @@
 <button id="prismBtn" hidden>Share draft and facts with Prism</button>
 <div id="advisoryOut" role="status"></div><div id="translationOut"></div>
 <div id="finish" hidden>
-<h2 lang="ta">முடிச்சாச்சு!</h2>
-<p>Approved. Choose a recipient and send it yourself. Opening a draft shares the text with that app and may leave it in browser history.</p>
+<h2 lang="ta">மின்னஞ்சல் தயார்</h2>
+<p>Email approved. Choose a recipient and send it yourself. Opening a draft shares the text with that app and may leave it in browser history.</p>
 <button class="primary" id="copy">Copy email</button>
 <button id="gmail">Open in Gmail</button>
 <button id="mail">Open mail app</button>
@@ -149,13 +145,13 @@
 <div id="noticeLabOut"></div>
 </details>
 <details id="workflowDrawer" hidden>
-<summary>Workflow templates · Academic &amp; Enterprise demo</summary>
-<p>Single-owner demonstration templates reusing the same confirmation, approval and audit steps. Selecting a template fills the request box without calling Sarvam.</p>
+<summary>College and work templates</summary>
+<p>Choose a fictional starting point. Selecting a template fills the request box without calling Sarvam.</p>
 <div id="workflowCatalog"></div>
 </details>
 <details id="capDrawer" hidden>
-<summary>Sarvam integrations &amp; runtime capabilities</summary>
-<p>Honest status reported by the active runtime. Unverified extensions never display as live.</p>
+<summary>Sarvam tools on this device</summary>
+<p>See which tools are available in this session and where they’re used.</p>
 <div id="capGrid"></div>
 </details>
 </main></body></html>

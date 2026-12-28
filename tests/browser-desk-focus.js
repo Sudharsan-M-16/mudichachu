@@ -23,8 +23,19 @@ async page=>{
   await page.keyboard.press('Tab')
   await page.keyboard.press('Space')
   await c.getByText('2 of 2 done',{exact:true}).waitFor({timeout:2400})
+  const stamp=c.locator('.mc-postmark')
+  if(await stamp.count())throw Error('Checklist alone was treated as complete')
   await press('Complete task')
   await c.getByText('Completed',{exact:true}).first().waitFor()
   if(!await c.evaluate(n=>n===document.activeElement))throw Error('Lost focus after completion')
-  return 'PASS keyboard checklist, progress and focus after completion'
+  if(!await stamp.isVisible()||(await stamp.locator('[lang=ta]').innerText())!=='முடிச்சாச்சு!')throw Error('No confirmed completion mark')
+  if(!await stamp.evaluate(n=>n.hasAttribute('data-imprint')))throw Error('Completion motion missing')
+  await page.reload()
+  await stamp.waitFor({timeout:2400})
+  if(await stamp.evaluate(n=>n.hasAttribute('data-imprint')))throw Error('Completion repeated on reload')
+  if((await page.locator('.mc-context h2').innerText())!=='No open tasks')throw Error('Closed tasks look like a new workspace')
+  await press('Reopen task')
+  await c.locator('.mc-meta-row').first().getByText('Open',{exact:true}).waitFor({timeout:2400})
+  if(await stamp.count())throw Error('Stale completion mark after reopening')
+  return 'PASS keyboard checklist, progress, completion, reload and reopening'
 }

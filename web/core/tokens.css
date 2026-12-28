@@ -14,28 +14,46 @@
 @font-face{font-family:Malayalam;src:url(../fonts/noto-sans-malayalam-malayalam-wght-normal.woff2) format("woff2");font-weight:100 900;font-display:swap;unicode-range:U+0D00-0D7F}
 
 :root{
-  --cream:#f8f9fe;
-  --wash:#eef0fa;
-  --paper:#ffffff;
-  --green:#5038dd;
-  --ink:#191b35;
-  --leaf:#503acc;
-  --muted:#585e78;
-  --mint:#eeecff;
-  --amber:#f5e8cc;
-  --amber-ink:#714712;
-  --line:#dfe1ef;
-  --red:#91391f;
-  --red-bg:#ffebe5;
-  --gold:#e4b55b;
-  --display:var(--sans);
+  color-scheme:light;
+  --cream:#fffaf0;
+  --wash:#f5efe3;
+  --paper:#fffefa;
+  --ink:#20221d;
+  --accent:#ba3619;
+  --green:var(--accent);
+  --leaf:#9f3219;
+  --muted:#625e54;
+  --mint:#f9eadb;
+  --teal:#17584e;
+  --success:#e1f1e6;
+  --amber:#fff0c8;
+  --amber-ink:#6d4507;
+  --line:#d9cfbe;
+  --rule:#9a9080;
+  --red:#9b2515;
+  --red-bg:#ffe6dc;
+  --gold:#ffc655;
+  --focus:#175ba3;
+  --display:Fraunces,Georgia,var(--sans);
   --sans:Manrope,Tamil,Devanagari,Bengali,Gurmukhi,Gujarati,Oriya,Telugu,Kannada,Malayalam,system-ui,"Nirmala UI","Noto Sans Tamil",sans-serif;
-  --radius-sm:10px;
-  --radius-md:14px;
-  --radius-lg:20px;
-  --shadow-soft:0 16px 54px #2624670d;
-  --shadow-card:0 14px 36px -22px #36317733,0 3px 6px -5px #36317729;
+  --radius-sm:5px;
+  --radius-md:8px;
+  --radius-lg:12px;
+  --shadow-soft:0 15px 40px -22px #58381035;
+  --shadow-card:0 9px 22px -13px #50301026;
+  --unfold:cubic-bezier(.18,.85,.24,1);
+  accent-color:var(--teal);
+  scrollbar-color:#afa18e var(--cream);
 }
+::selection{background:#ffe099;color:#201e18}
+:where(input,textarea){caret-color:var(--accent)}
+:where([lang=ta],[lang=hi],[lang=kn],[lang=te],[lang=ml],[lang=gu],[lang=pa],[lang=bn],[lang=or]){line-height:1.75;letter-spacing:normal}
+:where(a,summary){text-underline-offset:.22em}
+:where(a,button,summary,label,input,select,textarea){touch-action:manipulation}
+:where(a,button,summary,input,select,textarea,[tabindex]):focus-visible{outline:3px solid var(--focus);outline-offset:4px}
+:where(h1,h2,h3,h4,[tabindex]){scroll-margin-block:1rem}
+:where(button,summary,input,select,textarea){color-scheme:light}
+:where(p,li){text-wrap:pretty}
 
 .mc-mode-pill{
   display:inline-flex;
@@ -67,16 +85,16 @@
 .mc-badge{
   display:inline-flex;
   align-items:center;
-  font:700 .75rem/1.2 var(--sans);
-  padding:4px 9px;
-  border-radius:999px;
-  background:var(--mint);
-  color:var(--green);
-  border:1px solid #c7d9cb;
+  font:740 .82rem/1.4 var(--sans);
+  padding:3px 7px;
+  border-radius:3px;
+  color:var(--teal);
+  background:var(--success);
 }
-.mc-badge.is-warn{background:var(--amber);color:var(--amber-ink);border-color:#e0c690}
-.mc-badge.is-error{background:var(--red-bg);color:var(--red);border-color:#ecc2b7}
-.mc-badge.is-muted{background:var(--wash);color:var(--muted);border-color:var(--line)}
+.mc-badge.is-warn{background:var(--amber);color:var(--amber-ink)}
+.mc-badge.is-error{background:var(--red-bg);color:var(--red)}
+.mc-badge.is-muted{background:none;color:var(--muted);padding-inline:0}
+.mc-meta-row .mc-badge.is-muted+.mc-badge.is-muted::before{content:"";width:3px;height:3px;background:currentColor;border-radius:50%;margin-right:7px}
 
 .mc-cap-grid{
   display:grid;
@@ -116,8 +134,7 @@
 
 .mc-notice-result{
   background:var(--mint);
-  border-left:3px solid var(--green);
-  border-radius:8px;
+  border-radius:var(--radius-sm);
   padding:14px;
   margin:12px 0;
 }
@@ -129,7 +146,7 @@
 .mc-filter-bar{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
 .mc-filter-bar input,.mc-filter-bar select{flex:1 1 200px;min-width:0;margin:0}
 @media(max-width:540px){.mc-filter-bar input,.mc-filter-bar select{flex:1 1 100%}}
-.mc-outstanding{background:var(--amber);border-left:3px solid #b86a11;border-radius:8px;padding:12px;margin:10px 0}
+.mc-outstanding{background:var(--amber);border-radius:var(--radius-sm);padding:12px;margin:10px 0}
 .mc-outstanding strong{display:block;font:700 .9rem/1.3 var(--sans);color:var(--amber-ink);margin-bottom:6px}
 .mc-mode-banner{
   background:var(--wash);
@@ -157,30 +174,30 @@
 #taskDesk{container-type:inline-size;scroll-margin-top:16px;overflow-wrap:anywhere}
 #taskDesk :is(.mc-switch,.mc-meta-row){display:flex;flex-wrap:wrap;align-items:center}
 #taskDesk .mc-switch{gap:6px;border-bottom:1px solid var(--line);padding-bottom:14px}
-#taskDesk button{display:inline-flex;margin:4px 6px 4px 0;padding:10px 15px;min-height:44px;border-radius:10px;font:720 .93rem/1.45 var(--sans);justify-content:center;align-items:center;max-width:100%;cursor:pointer;background:var(--green);color:white;border:1px solid var(--green)}
-#taskDesk button:is(.light,#taskLines,#refreshTasks,#fromSource){background:transparent;color:var(--green);border:1px solid #adb3d2}
+#taskDesk button{display:inline-flex;margin:4px 6px 4px 0;padding:10px 15px;min-height:44px;border-radius:var(--radius-sm);font:720 .93rem/1.45 var(--sans);justify-content:center;align-items:center;max-width:100%;cursor:pointer;background:var(--green);color:white;border:1px solid var(--green)}
+#taskDesk button:is(.light,#taskLines,#refreshTasks,#fromSource){background:transparent;color:var(--ink);border:1px solid var(--rule)}
 #taskDesk .mc-switch button{margin:0;background:transparent;color:var(--ink);border-color:transparent}
 #taskDesk .mc-switch button[aria-pressed=true]{color:white;background:var(--ink)}
 #taskDesk .mc-simulator{margin:0 0 0 auto;border:none;padding:0}
 #taskDesk .mc-simulator summary{font:650 .9rem/1.4 var(--sans);min-height:44px;cursor:pointer}
-#taskDesk button:hover{box-shadow:0 0 0 2px #a39ae9}
+#taskDesk button:hover:enabled{background:var(--ink);border-color:var(--ink);color:var(--cream)}
 #taskDesk .mc-context{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin:24px 0 18px}
 #taskDesk .mc-context span,#taskDesk small,#taskStatus{color:var(--muted);font:600 .88rem/1.55 var(--sans)}
 #taskDesk h3{font:525 clamp(1.48rem,3.8cqw,2rem)/1.2 var(--display);color:var(--ink);letter-spacing:-.035em;margin:12px 0}
 #taskDesk .mc-context h3{margin:0}
 #deskEntry{display:grid;gap:16px;grid-template-columns:minmax(0,1fr)}
-#taskDesk :is(.mc-write,.mc-starters){min-width:0;padding:clamp(14px,2.4cqw,26px);background:var(--mint);border-radius:16px}
+#taskDesk :is(.mc-write,.mc-starters){min-width:0;padding:clamp(14px,2.4cqw,26px);background:var(--wash);border-radius:var(--radius-md)}
 #taskDesk .mc-starters{background:var(--ink);color:white}
-#taskDesk .mc-starters :is(button,a){display:flex;width:100%;align-items:center;justify-content:flex-start;background:none;color:white;border:0;border-top:1px solid #7973bb;margin:0;text-decoration:none;padding:9px 0;font:650 .96rem/1.5 var(--sans)}
+#taskDesk .mc-starters :is(button,a){display:flex;width:100%;align-items:center;justify-content:flex-start;background:none;color:white;border:0;border-top:1px solid #9b8a77;margin:0;text-decoration:none;padding:9px 0;font:650 .96rem/1.5 var(--sans)}
 #taskDesk .mc-starters strong{display:block;margin-bottom:14px;color:#f8dc98;font:500 1.5rem var(--display)}
 #taskDesk .mc-starters :focus-visible{outline-color:var(--gold)}
 #taskDesk :is(label,small){display:block;margin:10px 0}
 #taskDesk label{color:var(--ink);font:700 .95rem/1.5 var(--sans)}
 #taskDesk .mc-write label{margin-top:0}
-#taskDesk :is(textarea,select,input:not([type=checkbox])){display:block;width:100%;max-width:100%;min-width:0;border:1px solid #8e93ae;color:var(--ink);background:white;padding:11px 14px;border-radius:9px;font:500 1rem/1.45 var(--sans);margin:5px 0}
+#taskDesk :is(textarea,select,input:not([type=checkbox])){display:block;width:100%;max-width:100%;min-width:0;border:1px solid var(--rule);color:var(--ink);background:white;padding:11px 14px;border-radius:var(--radius-sm);font:500 1rem/1.45 var(--sans);margin:5px 0}
 #taskDesk input[type=checkbox]{width:20px;height:20px;accent-color:var(--green);vertical-align:middle}
 #taskDesk .mc-filter-bar{display:grid;grid-template-columns:1fr 1fr;gap:12px}
-#taskDesk :is(article,#proposal:not(:empty)){background:var(--paper);border:1px solid var(--line);border-radius:16px;padding:clamp(12px,3cqw,32px);margin-block:16px;scroll-margin:12px;min-width:0}
+#taskDesk :is(article,#proposal:not(:empty)){background:var(--paper);border:1px solid var(--line);border-radius:var(--radius-md);padding:clamp(12px,3cqw,32px);margin-block:16px;scroll-margin:12px;min-width:0}
 #taskDesk :is(article,#proposal) blockquote{padding:16px;border-left:3px solid var(--green);background:var(--mint);white-space:pre-line;margin:16px 0;font:500 1rem/1.6 var(--sans)}
 #taskDesk article p{white-space:pre-line}
 #taskDesk :is(.mc-remove,#eraseTasks){color:var(--red);background:transparent;border:0;text-decoration:underline}
@@ -202,8 +219,8 @@
 .mc-cap-grid,.mc-wf-grid{grid-template-columns:repeat(auto-fit,minmax(min(238px,100%),1fr))}
 
 /* Next action and private counter card. Only requested scripts load a font. */
-#taskDesk .mc-focus{display:flex;justify-content:space-between;align-items:center;gap:16px;padding:16px 20px;border-left:4px solid var(--leaf);background:var(--cream);margin-bottom:20px;border-radius:0 var(--radius-md) var(--radius-md) 0}
-#taskDesk .mc-focus small{color:var(--green);margin:0 0 4px;font-weight:750}
+#taskDesk .mc-focus{display:flex;justify-content:space-between;align-items:center;gap:16px;padding:16px 20px;border-left:3px solid var(--teal);background:var(--success);margin-bottom:20px}
+#taskDesk .mc-focus small{color:var(--teal);margin:0 0 4px;font-weight:750}
 .mc-focus b{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;font:520 1.2rem/1.35 var(--display)}
 .mc-focus button{flex:none}
 .mc-offer{display:flex;align-items:center;gap:12px;justify-content:space-between;padding:10px 14px;margin-top:14px;border-radius:12px;background:var(--mint);font:600 .94rem/1.55 var(--sans)}
@@ -213,8 +230,8 @@
 #taskDesk .mc-reason summary{font-size:.9rem;min-height:32px;padding:4px 0;color:var(--green);cursor:pointer}
 #taskDesk .mc-reason[open] summary{margin-bottom:4px}
 #taskDesk small:empty{display:none}
-#taskDesk :is(button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,summary:focus-visible){outline:3px solid #4835cd;outline-offset:3px}
-dialog.mc-visit{width:min(92vw,530px);max-height:90dvh;overscroll-behavior:contain;overflow-wrap:anywhere;margin:auto;border:1px solid var(--line);border-radius:22px;padding:clamp(16px,3vw,30px);color:var(--ink);background:var(--paper);box-shadow:0 24px 90px #0c302763;font:550 1rem/1.6 var(--sans)}
+#taskDesk :is(button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,summary:focus-visible){outline:3px solid var(--focus);outline-offset:3px}
+dialog.mc-visit{width:min(92vw,530px);max-height:90dvh;overscroll-behavior:contain;overflow-wrap:anywhere;margin:auto;border:1px solid var(--line);border-radius:var(--radius-md);padding:clamp(16px,3vw,30px);color:var(--ink);background:var(--paper);box-shadow:0 12px 44px #1d1b1626;font:550 1rem/1.6 var(--sans)}
 .mc-visit::backdrop{background:rgb(14 43 33 / .63)}
 .mc-visit summary{color:var(--green);background:transparent;min-height:44px;justify-content:flex-start;border-radius:6px}
 .mc-visit summary:hover{text-decoration:underline;text-underline-offset:4px}
@@ -269,7 +286,7 @@ dialog.mc-visit{width:min(92vw,530px);max-height:90dvh;overscroll-behavior:conta
 #taskDesk article .mc-step:focus-within{outline:2px solid var(--green);outline-offset:1px}
 
 /* Questions stay beside the request that prompted them. */
-#taskDesk .mc-brief{flex:1 0 100%;background:var(--mint);border:0;border-radius:var(--radius-md);padding:3px 18px;margin:6px 0 0;min-width:0;box-sizing:border-box}
+#taskDesk .mc-brief{flex:1 0 100%;background:none;border-block:1px solid var(--line);border-radius:0;padding:0;margin:6px 0 0;min-width:0;box-sizing:border-box}
 #taskDesk .mc-brief summary,.mc-presets summary{color:var(--green);cursor:pointer;font:740 1rem/1.4 var(--sans);padding:11px 0;min-height:44px;box-sizing:border-box}
 #taskDesk .mc-brief ol{padding:0;margin:6px 0 14px;list-style:none}
 #taskDesk .mc-brief li{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:center;gap:8px;border-top:1px solid var(--line);padding:8px 0}
@@ -300,7 +317,7 @@ dialog.mc-visit{width:min(92vw,530px);max-height:90dvh;overscroll-behavior:conta
 
 .mc-notice-choice{margin:16px 0;padding:16px;border-radius:var(--radius-md);background:var(--paper)}
 .mc-notice-choice select{display:block;width:100%;max-width:100%;min-height:46px;font:620 1rem var(--sans);color:var(--ink);border-radius:10px;padding-inline:10px;margin:6px 0 10px}
-#taskDesk #proposal .mc-outstanding{margin:12px 0;border-left:4px solid var(--amber-ink)}
+#taskDesk #proposal .mc-outstanding{margin:12px 0;color:var(--amber-ink)}
 #taskDesk #proposal select:disabled{opacity:1;color:var(--amber-ink);background:var(--amber)}
 #taskDesk .mc-outstanding>.mc-meta-row{padding-block:10px;align-items:center}
 #taskDesk .mc-outstanding>.mc-meta-row+.mc-meta-row{border-top:1px solid var(--amber-ink)}
@@ -313,9 +330,9 @@ dialog.mc-visit{width:min(92vw,530px);max-height:90dvh;overscroll-behavior:conta
 .mc-pack .primary:disabled{background:var(--wash);color:var(--muted);border-color:var(--line);cursor:default}
 
 #taskDesk article .mc-owner{font:700 .98rem/1.5 var(--sans);color:var(--green);margin:-2px 0 12px}
-#taskDesk .mc-trip{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;background:var(--mint);border-inline-start:4px solid var(--leaf);padding:14px 16px;border-radius:4px 14px 14px 4px;margin:12px 0}
+#taskDesk .mc-trip{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;background:var(--wash);padding:14px 16px;border-radius:var(--radius-sm);margin:12px 0}
 #taskDesk .mc-trip>div{flex:1 1 170px}
-#taskDesk .mc-trip small{display:block;margin:0 0 2px;color:var(--green);font-size:.84rem}
+#taskDesk .mc-trip small{display:block;margin:0 0 2px;color:var(--muted);font-size:.84rem}
 #taskDesk .mc-trip button{margin:0;background:var(--paper);min-height:44px}
 .mc-window{margin:2px 0 16px;border-block:1px solid var(--line);padding:6px 0}
 .mc-window>div{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(150px,100%),1fr));gap:6px 12px}
@@ -323,12 +340,12 @@ dialog.mc-visit{width:min(92vw,530px);max-height:90dvh;overscroll-behavior:conta
 .mc-window :is(input:not([type=checkbox]),select){width:100%;min-width:0;box-sizing:border-box;min-height:44px}
 .mc-window [role=status]{color:var(--red)}
 .mc-pack .bag-task{margin:2px 0 14px;color:var(--muted)}
-.mc-pack .bag-ticket{background:var(--green);border-radius:12px;color:white;display:flex;align-items:center;gap:10px 22px;padding:16px 20px;flex-wrap:wrap}
+.mc-pack .bag-ticket{background:var(--teal);border-radius:var(--radius-sm);color:white;display:flex;align-items:center;gap:10px 22px;padding:16px 20px;flex-wrap:wrap}
 .bag-ticket strong{font:550 1.65rem/1.15 var(--display);color:white}
 .bag-ticket div{border-inline-start:1px dashed #b5cfbf;padding-inline-start:18px}
 .bag-ticket span,.bag-message span{display:block}
 .bag-message{background:var(--amber);color:var(--amber-ink);margin:12px 0;border-radius:10px;padding:12px 16px}
-.bag-message.bag-good{background:var(--mint);color:var(--green)}
+.bag-message.bag-good{background:var(--success);color:var(--teal)}
 .mc-pack h3{font:600 1.35rem var(--display);margin:16px 0 6px}
 .mc-pack .bag-evidence{border-bottom:1px solid var(--line);margin:0 0 12px}
 .bag-evidence summary{padding:10px 0;cursor:pointer;font-weight:750;color:var(--green)}
@@ -377,7 +394,7 @@ dialog.mc-visit{width:min(92vw,530px);max-height:90dvh;overscroll-behavior:conta
 .mc-proof,.proof-result{overflow-wrap:anywhere}
 .mc-proof{padding-block:12px;outline-offset:3px}
 .mc-proof:focus-visible,.mc-notice-proof :focus-visible{outline:3px solid var(--amber-ink);outline-offset:2px}
-.proof-questions{padding:14px 16px;background:var(--amber);border-left:3px solid var(--amber-ink);border-radius:0 10px 10px 0;color:var(--amber-ink);margin-bottom:18px}
+.proof-questions{padding:14px 16px;background:var(--amber);border-radius:var(--radius-sm);color:var(--amber-ink);margin-bottom:18px}
 .proof-questions ul{margin:6px 0;padding-inline-start:18px;list-style:disc}
 .proof-questions li{margin-block:5px;font:550 .97rem/1.55 var(--sans)}
 .proof-row{display:grid;gap:1px;padding:11px 0;border-bottom:1px dashed var(--line);line-height:1.55}
@@ -398,7 +415,7 @@ dialog.mc-visit{width:min(92vw,530px);max-height:90dvh;overscroll-behavior:conta
 #taskDesk .mc-citation :is(blockquote,p),#taskDesk .mc-find blockquote{white-space:pre-wrap;overflow-wrap:anywhere;font:520 1rem/1.65 var(--sans);margin:9px 0}
 #taskDesk .mc-citation blockquote{padding:0;border:0;background:none}
 #taskDesk .mc-citation blockquote>:is(span,mark){display:block;padding:7px 10px;color:var(--ink)}
-#taskDesk .mc-citation mark{background:var(--paper);border-inline-start:4px solid var(--leaf);border-radius:3px 9px 9px 3px}
+#taskDesk .mc-citation mark{background:var(--paper);text-decoration:underline solid var(--gold) 2px;text-underline-offset:.16em}
 #taskDesk .mc-citation mark small{font-weight:800;color:var(--green);margin:0}
 /* Form corrections and the office handover use the original words. */
 #taskDesk .mc-recheck,.mc-shift{overflow-wrap:anywhere;min-width:0}
@@ -496,7 +513,12 @@ dialog.mc-bulletin:has(.update-columns>div+div){width:min(94vw,780px)}
 /* A single read-only shortcut beside the next action. */
 #taskDesk .mc-next,.mc-ask .ask-tools,.mc-ask .ask-options,.mc-ask form{display:flex;align-items:center;flex-wrap:wrap;gap:8px}
 #taskDesk .mc-next{margin:0 0 12px}
-#taskDesk .mc-next .mc-owner{margin:0;flex:1 1 230px}
+#taskDesk .mc-next .mc-owner{margin:0;flex:1 1 230px;color:var(--teal)}
+#taskDesk .mc-next.mc-focus{margin:18px 0;border:0;gap:12px;background:var(--wash);padding:12px 16px}
+#taskDesk .mc-next.mc-focus .mc-owner{flex-basis:auto;flex-grow:1}
+#taskDesk .mc-next.mc-focus .ask-desk{background:var(--paper);border:1px solid var(--rule);color:var(--ink)}
+#taskDesk .mc-next.mc-focus .ask-desk:hover{background:var(--teal);color:white}
+#taskDesk:has(.mc-compose:not([hidden]))>.mc-focus{display:none}
 #taskDesk .mc-next button.ask-desk{width:auto;display:inline-flex;align-items:center;gap:9px;font-size:.95rem;min-height:44px;margin:0}
 #taskDesk .ask-desk::before,.mc-ask .ask-mic::before{
  content:'';display:inline-block;width:18px;height:18px;vertical-align:middle;
@@ -506,11 +528,11 @@ dialog.mc-bulletin:has(.update-columns>div+div){width:min(94vw,780px)}
 .mc-ask .ask-tools select{flex:1 1 92px;min-width:0;width:auto;margin:0}
 .mc-ask .ask-controls button[aria-pressed=true]{background:var(--green);color:white}
 .mc-ask .ask-options{margin:14px 0 10px;gap:6px}
-.mc-ask .ask-options button{padding:6px 11px;font-size:.91rem;background:var(--mint);color:var(--green);border-color:transparent;border-radius:16px}
+.mc-ask .ask-options button{min-height:44px;padding:6px 10px;font-size:.95rem;background:var(--paper);color:var(--ink);border-color:var(--rule);border-radius:var(--radius-sm)}
 .mc-ask .ask-controls button:hover{border-color:var(--green)}
 .mc-ask form input,.mc-ask .ask-draft textarea{min-width:0;flex:1 1 100px;background:white;color:var(--ink);padding:10px 12px;min-height:46px;border-radius:10px;border:1px solid var(--leaf);font:500 1rem/1.45 var(--sans);box-sizing:border-box}
 .mc-ask form .primary{display:inline-block;min-width:64px;width:auto;margin:0}
-.mc-ask .ask-answer{background:var(--mint);padding:14px 16px;border-radius:14px;scroll-margin-block:4rem}
+.mc-ask .ask-answer{background:var(--wash);padding:14px 16px;border-radius:var(--radius-sm);scroll-margin-block:4rem}
 .mc-ask .ask-time{margin-block:14px}
 .mc-ask .ask-time form input{flex-basis:70px}
 .mc-ask .ask-time form button{max-width:100%;white-space:normal}
@@ -519,6 +541,19 @@ dialog.mc-bulletin:has(.update-columns>div+div){width:min(94vw,780px)}
 .mc-ask .ask-time small{display:block;margin:4px 0 8px;color:var(--green)}
 .mc-ask .ask-answer:is([data-state=conflict],[data-state=short],[data-state=closing]){background:#ffedcd}
 .mc-ask .ask-answer h3{margin:0;color:var(--green);line-height:1.22}
+.mc-ask .ask-answer[data-state=ready]{background:var(--success)}
+.mc-ask .ask-answer[data-state=ready] h3{color:var(--teal)}
+.mc-ask .ask-answer .ask-change small{color:var(--muted);font-weight:680}
+.mc-ask .ask-answer .ask-change blockquote{background:transparent}
+.mc-ask .ask-change{background:var(--paper);padding:12px 14px;margin-block:14px;border-radius:var(--radius-sm)}
+.mc-ask .ask-change .counter-diff{margin:0 0 12px;gap:6px}
+.mc-ask .ask-change .counter-diff b{font-size:clamp(.92rem,4.1vw,1.24rem);letter-spacing:-.03em}
+.mc-ask .ask-change blockquote{margin:3px 0 0;padding:0;border:0;color:var(--ink);font:590 .97rem/1.5 var(--sans);overflow-wrap:anywhere;white-space:pre-line}
+.mc-ask .ask-change .update-sources{background:none;padding:10px 0 0;margin:10px 0 0;border-top:1px dashed var(--rule);border-radius:0}
+@media(prefers-reduced-motion:no-preference){
+ .ask-change .counter-diff>div:last-child,.mc-bulletin .counter-diff>div:last-child{animation:compare-counter .24s var(--unfold)}
+ @keyframes compare-counter{from{transform:translateX(-6px);opacity:.35}}
+}
 .mc-ask .ask-answer p{white-space:pre-line;margin:6px 0 12px}
 .mc-ask .ask-tools .mc-read{margin:0}
 .mc-ask .ask-draft textarea{display:block;width:100%;margin-top:6px;resize:vertical}
@@ -529,3 +564,50 @@ dialog.mc-bulletin:has(.update-columns>div+div){width:min(94vw,780px)}
 
 .bag-permission summary{font-weight:740;padding-block:10px;cursor:pointer}
 .bag-slip{white-space:pre-wrap;overflow-wrap:anywhere}
+/* The one ink mark a task earns, only after explicit completion. */
+.mc-postmark{
+  display:flex;
+  align-items:center;
+  gap:clamp(14px,3vw,27px);
+  padding:clamp(14px,3vw,27px) 0;
+  margin-block:18px;
+  border-block:1px solid var(--line);
+  color:var(--teal);
+}
+.mc-postmark [lang=ta]{display:block;font:780 clamp(1.16rem,3.25vw,1.7rem)/1.65 Tamil,sans-serif}
+.mc-postmark p,#taskDesk article .mc-postmark p{color:var(--ink);font:600 1rem/1.5 var(--sans);margin:4px 0 0}
+.mc-postmark.mc-campus::after{
+  content:"";width:clamp(88px,19%,155px);flex:none;aspect-ratio:1;margin-left:auto;
+  background:url(../scenes.webp) 0 100%/200% 200% no-repeat;mix-blend-mode:multiply
+}
+@media(max-width:600px){
+ .mc-postmark.mc-campus .mc-seal{display:none}
+ .mc-postmark p,#taskDesk article .mc-postmark p{font-size:.9rem}
+}
+
+.mc-seal{
+  flex:none;
+  display:grid;
+  place-items:center;
+  color:var(--teal);
+  aspect-ratio:1;
+  width:1.7em;
+  font:800 clamp(2.1rem,6vw,3.2rem)/1 var(--sans);
+  background:var(--success);
+  border:5px double currentColor;
+  border-radius:50%;
+  transform:rotate(-9deg);
+}
+.mc-seal::before,.mc-seal::after{content:'';width:.7em;position:absolute;left:-.14em;border-top:2px solid currentColor}
+.mc-seal::before{top:.21em;transform:rotate(-14deg)}
+.mc-seal::after{top:.34em;left:-.2em;transform:rotate(-14deg)}
+@media(prefers-reduced-motion:no-preference){
+ .mc-postmark[data-imprint] .mc-seal{animation:seal-in .42s var(--unfold)}
+ .mc-postmark[data-imprint] [lang=ta]{animation:reveal-ink .28s .09s var(--unfold) backwards}
+ @keyframes seal-in{
+   0%{transform:translateY(-10px) scale(1.2) rotate(-19deg);opacity:.05}
+   42%{transform:scale(.92) rotate(-9deg);opacity:1}
+   100%{transform:rotate(-9deg)}
+ }
+ @keyframes reveal-ink{from{clip-path:inset(0 100% 0 0)}to{clip-path:inset(0)}}
+}

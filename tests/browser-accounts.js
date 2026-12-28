@@ -40,6 +40,10 @@ async (page, keys) => {
     await page.locator('#analyzeNoticeBtn').click()
     await tap(page,'Compare with my request')
     await see(page,'These deadlines differ')
+    if(await page.locator('#noticeLab').evaluate(n=>n.open)||!(await page.locator('#noticeDocText').inputValue()).includes('signed letter'))throw Error('Prior notice still competes with the decision or lost its source')
+    const quotations=page.locator('#sources q')
+    if(await quotations.count()!==2 || !(await quotations.first().innerText()).includes('10') ||
+      !(await quotations.last().innerText()).includes('19'))throw Error('Source dates no longer visible together')
     await page.locator('#useNotice').click()
     await page.locator('#confirm').click()
     await page.locator('#reviewed').check()
@@ -70,14 +74,24 @@ async (page, keys) => {
     await see(staff,'19 January 2027')
     if((await staff.locator('body').innerText()).includes('Private scholarship'))throw Error('Student-only text in office')
     step='staff'
-    await tap(staff,'Mark as seen')
+    const missed=[]
+    const detail=staff.locator('.office-detail')
+    await by(staff,'Mark as seen').press('Enter')
     const reply=staff.getByLabel('Office reply')
+    await reply.waitFor({timeout:3500})
+    if(!await detail.evaluate(el=>el===document.activeElement))missed.push('seen')
     await reply.fill('Bring the signed letter.\nCollect your certificate.')
     await staff.getByLabel('Decision').selectOption('resolved')
     await fit(staff,'staff-mobile')
-    await tap(staff,'Preview reply')
+    await by(staff,'Preview reply').press('Enter')
+    if(!await detail.locator('h3:focus').filter({hasText:'resolved'}).count())missed.push('preview')
     await tap(staff,'Share reply with student')
     await see(staff,'Awaiting student review')
+    if(!await detail.evaluate(el=>el===document.activeElement))missed.push('share')
+    if(missed.length){
+      step='focus-'+missed.join('-')
+      throw Error('Staff focus')
+    }
     await page.reload()
     await page.locator('#openDesk').click()
     step='review'

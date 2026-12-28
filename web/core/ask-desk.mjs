@@ -3,6 +3,7 @@ import {deskAnswer} from './desk-answer.mjs'
 import {listenHere} from './device-voice.mjs'
 import {cancelReading,readOnDevice} from './spoken.mjs'
 import {tripApplies} from './pickup.mjs'
+import {explainMove} from './announcement-ui.mjs'
 
 const prompts={
   VISIT:['Can I go today?','இன்று போகலாமா?','क्या मैं आज जा सकता हूँ?'],
@@ -170,8 +171,17 @@ function openQuestion(trigger,t,{fresh,edit,voice}){
       el(box,'small',slot,{lang:'en'})
       el(box,'p',summary.join('\n'),{lang:answer.lang,dir:'auto',id:'tripResult'})
       minutes.setAttribute('aria-describedby','tripHelp tripResult')
-    }else el(box,'p',answer.detail,{dir:'auto'})
+    }else{
+      const detail=el(box,'p','',{dir:'auto'})
+      // The explanation can change language while the original stays English.
+      for(const [i,line] of answer.detail.split('\n').entries()){
+        if(i)detail.append('\n')
+        const lang=/[\u0b80-\u0bff]/u.test(line)?'ta':/[\u0900-\u097f]/u.test(line)?'hi':'en'
+        el(detail,'span',line,{lang})
+      }
+    }
     if(answer.state==='ready')el(box,'small','Based on saved hours and your packing check. Confirm the office is open.')
+    if(answer.state==='conflict'&&answer.topic==='CHANGES')explainMove(box,task)
     const row=el(box,'div','',{className:'ask-tools'})
     if(answer.timePrompt)actionButton(row,answer.timePrompt,()=>{
       input.value=answer.timePrompt

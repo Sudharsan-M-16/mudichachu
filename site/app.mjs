@@ -1,9 +1,9 @@
-import {cases,stages,start,step,facts,draft,message,tamil,conflicts,restore,reminder} from './story.mjs'
+import {cases,stages,start,step,facts,draft,message,tamil,conflicts,restore,reminder} from './core/demo-story.mjs'
 import {youtubeURL} from './config.mjs'
 import {roleOf} from './core/thread.mjs'
 import {el} from './core/model.mjs'
 import {createRuntime} from './core/runtime.mjs'
-import {mountUnifiedDesk,renderCapabilities,renderNoticeAnalysis,renderWorkflowCatalog} from './core/desk-ui.mjs'
+import {mountUnifiedDesk,postmark,renderCapabilities,renderNoticeAnalysis,renderWorkflowCatalog} from './core/desk-ui.mjs'
 import {noticeBuilder} from './core/staff-ui.mjs'
 import {samplePickup} from './core/pickup.mjs'
 import {mountStudy} from './search-study.mjs'
@@ -94,10 +94,10 @@ function content(t){
  case 'conflict':return `
  <p class="date-gap"><strong>Three days apart.</strong> Whichever deadline you choose, the certificate request stays on <strong>18 March 2032</strong>.</p>
  <div class="date-sources">
-   <section><h4>You said</h4><strong>15 April 2032</strong>
+   <section><h3>You said</h3><strong><span>15</span> April 2032</strong>
      <q>Internship application deadline April 15, 2032.</q>
      ${btn('mine','Use 15 April',true)}</section>
-   <section><h4>Notice</h4><strong>12 April 2032</strong>
+   <section><h3>Notice</h3><strong><span>12</span> April 2032</strong>
      <q>Internship deadline: April 12, 2032</q>
      ${btn('notice','Use 12 April',true)}</section>
  </div>
@@ -108,22 +108,28 @@ function content(t){
  case 'approved':return '<p>Approved · No message sent</p>'+mail+row(btn('track','Save to My Desk →'),btn('copy','Copy approved email',true),correction,btn('wait','Simulate sending →',true))+'<details><summary>Preview Gmail or WhatsApp handoff</summary>Gmail uses the subject and body above. WhatsApp would open with this text. No external app opens here.<textarea readonly rows="7" aria-label="Approved message">'+message(t)+'</textarea></details>'+schedule+row(nudge)
  case 'waiting':return '<p>Simulated handoff to '+c.recipient+'. Waiting for a response.</p>'+row(btn('reply','Load sample reply →'),nudge)+schedule
  case 'reply':return '<blockquote>'+c.reply+'</blockquote><p lang="ta">'+c.translation+'</p><p>Next step · '+c.check+'</p>'+row(btn('check',t.checked?'✓ Undo checklist item':'Mark step done',true),t.checked?btn('complete','Complete task'):'',t.variant!=='response'?btn('respond','Draft a response',true):'')
- case 'completed':return '<div class="fact success"><strong>Mudichachu. <span lang="ta">முடிச்சாச்சு!</span></strong>It’s done. This fictional task is complete.</div>'
+ case 'completed':return '<div class="finished"></div>'
  case 'cancelled':return '<p>This example is cancelled. Reset it to begin again.</p>'
  }
 }
-function render(focus=true){
+function render(focus=true,imprint=false){
  list()
  const t=tasks.find(x=>x.id===active)
  const savedStage=tasks.find(sample=>sample.id==='notice').stage
  $('deadlineAction').textContent=['captured','conflict'].includes(savedStage)?'Compare the dates':'Return to the example'
  const ended=['completed','cancelled'].includes(t.stage)
  const title=t.stage==='conflict'?'Which internship deadline belongs in the email?':cases[active].title
+ $('panel').dataset.stage=t.stage
  $('panel').innerHTML=`<div class="toolbar">Offline example · Fictional data <span>${stages[t.stage]}</span></div>
- <h3 id="current" tabindex="-1">${title}</h3>
+ <h2 id="current" tabindex="-1">${title}</h2>
  ${content(t)}
  <div class="actions secondary">${ended?btn('archive',t.archived?'Unarchive':'Archive',true):btn('priority',t.priority?'Remove priority':'Set priority',true)+btn('cancel','Cancel task',true)}${btn('reset','Reset example',true)}</div>
  <details><summary>Task history · ${t.history.length}</summary>${cases[t.id].request}<ol>${t.history.map(op=>'<li>'+op.replace('due:','Reminder · ')+'</li>').join('')}</ol></details>`
+ if(t.stage==='completed'){
+   const mark=postmark($('panel').querySelector('.finished'),'You finished this fictional example.')
+   if(cases[active].category==='Student')mark.classList.add('mc-campus')
+   if(imprint)mark.setAttribute('data-imprint','')
+ }
  if(focus){say('');$('current').focus({preventScroll:true});$('panel').scrollIntoView({block:'nearest'})}
 }
 render(false)
@@ -159,7 +165,7 @@ $('panel').onclick=async e=>{
  }
  try{tasks[i]=op==='reset'?start(active):step(t,op)}
  catch{say('Action unavailable. Reset the example to start again.');return}
- render();persist()
+ render(true,op==='complete');persist()
 }
 $('export').onclick=()=>download(JSON.stringify(tasks),'mudichachu.json','application/json')
 $('import').onchange=async e=>{
@@ -238,7 +244,7 @@ function mountTour(){
    index=(next+steps.length)%steps.length
    const [asset,title,copy]=steps[index]
    link.href=shot.src='screens/'+asset+(steps===request?'.png':'.webp')
-   shot.alt='Open full screen · '+title
+   shot.alt='Enlarge screen · '+title
    const heading=document.createElement('strong')
    heading.textContent=(index+1)+' / '+steps.length+'   ·   '+title
    $('tourDescription').replaceChildren(heading,document.createTextNode(copy))
@@ -261,7 +267,62 @@ function mountTour(){
      if(index===steps.length-1)pause()
    },80)
  }
- link.addEventListener('click',pause)
+ // Keep the visitor's draft, place in the tour and keyboard focus when
+ // they inspect a screenshot. The link still opens the image without JS.
+ link.setAttribute('aria-haspopup','dialog')
+ link.addEventListener('click',event=>{
+   pause()
+   if(event.ctrlKey||event.metaKey||event.altKey||event.shiftKey||event.button!==0)return
+   event.preventDefault()
+   const viewer=el(document.body,'dialog','',{className:'screen-viewer','aria-label':'Screen tour'})
+   const top=el(viewer,'div')
+   const zoom=el(top,'button','Zoom in',{type:'button',className:'light','aria-pressed':'false'})
+   const close=el(top,'button','Close',{type:'button',autofocus:true})
+   const area=el(viewer,'div','',{className:'screen-area',role:'group','aria-label':'Screen image'})
+   const image=el(area,'img')
+   const bottom=el(viewer,'div')
+   const back=el(bottom,'button','←',{className:'light','aria-label':'Previous screen'})
+   const name=el(bottom,'strong','',{role:'status'})
+   const next=el(bottom,'button','→',{className:'light','aria-label':'Next screen'})
+   const dismiss=()=>viewer.close()
+   const resize=expanded=>{
+     area.classList.toggle('expanded',expanded)
+     area.tabIndex=expanded?0:-1
+     zoom.textContent=expanded?'Fit screen':'Zoom in'
+     zoom.setAttribute('aria-pressed',String(expanded))
+     if(expanded){
+       area.focus()
+       area.scrollTo(Math.max(0,(area.scrollWidth-area.clientWidth)/2),0)
+     }else area.scrollTo(0,0)
+   }
+   const display=offset=>{
+     if(offset)show(index+offset)
+     image.src=shot.src
+     image.alt=steps[index][2]
+     name.textContent=(index+1)+' / '+steps.length+' · '+steps[index][1]
+     resize(false)
+   }
+   zoom.onclick=()=>resize(!area.classList.contains('expanded'))
+   image.onclick=zoom.onclick
+   back.onclick=()=>display(-1)
+   next.onclick=()=>display(1)
+   close.onclick=dismiss
+   viewer.onkeydown=e=>{
+     if(e.altKey||e.ctrlKey||e.metaKey||e.shiftKey||area.classList.contains('expanded'))return
+     if(e.key==='ArrowLeft'||e.key==='ArrowRight'){
+       e.preventDefault()
+       display(e.key==='ArrowRight'?1:-1)
+     }
+   }
+   document.addEventListener('desk-navigation',dismiss)
+   viewer.onclose=()=>{
+     document.removeEventListener('desk-navigation',dismiss)
+     viewer.remove()
+     if(link.getClientRects().length)link.focus({preventScroll:true})
+   }
+   display(0)
+   viewer.showModal()
+ })
  document.addEventListener('desk-navigation',()=>{
    pause()
    const pickup=location.hash==='#window-tour'
@@ -316,8 +377,9 @@ function arrangeDesk({home,view,count,reviewing}){
  $('taskCount').textContent=count
  $('taskCount').hidden=!hasTasks
  const desk=$('taskDesk'), entry=$('deskEntry')
+ desk.toggleAttribute('data-office',view==='Office Desk')
  desk.toggleAttribute('data-has-tasks',hasTasks)
- $('viewTitle').hidden=home&&!reviewing&&location.hash!=='#pickup'
+ $('viewTitle').hidden=home&&!hasTasks&&!reviewing&&location.hash!=='#pickup'
  $('backToTasks').hidden=home
  $('viewTitle').textContent=home&&reviewing?'Review':view
  if(!home || reviewing){
@@ -361,13 +423,28 @@ $('newVoice').onclick=()=>{
 mountStudy($('paperwork'),el)
 const staffCheck=noticeBuilder($('staff'),true)
 let pickupText
+// A sample may be read while drafting. Starting it cannot replace pending work.
+function pendingWork(){
+ if($('taskDesk').hasAttribute('data-review'))return 'review'
+ if($('deskTasks').querySelector('.mc-compose:not([hidden])'))return 'draft'
+ return ''
+}
 function refreshPickup(){
+ const pending=pendingWork()
+ $('pickupTry').firstElementChild.textContent=pending?'Return to my '+pending:'Check what to bring'
  pickupText=samplePickup()
  $('pickupSource').replaceChildren()
  for(const line of pickupText.split('\n'))el($('pickupSource'),'p',line)
 }
 refreshPickup()
 $('pickupTry').onclick=()=>{
+ if(pendingWork()){
+   history.replaceState(null,'','#experience')
+   showView('experience')
+   const target=$('proposal').querySelector('h2,button') || $('deskTasks').querySelector('.mc-compose:not([hidden]) input')
+   target?.focus()
+   return
+ }
  if(pickupText!==samplePickup()){
    refreshPickup()
    $('taskStatus').textContent='The sample hours changed. Check the updated date and try again.'
@@ -376,6 +453,9 @@ $('pickupTry').onclick=()=>{
  }
  workspace.pickupExample(pickupText)
 }
+// Keep the original beside the same fictional translation used in the guided example.
+$('letterReading').querySelector('p[lang=en]').textContent=cases.certificate.reply
+$('letterReading').querySelector('p[lang=ta]').textContent=cases.certificate.translation
 const voice=mountVoice($('voiceNote'),$('capture'))
 // Mirror the level of a local recording. No waveform data is stored.
 const waves=document.querySelectorAll('#voiceNote .wave')
@@ -409,6 +489,10 @@ $('useSuggestion').onclick=()=>{
 }
 $('capture').addEventListener('input',syncEditor)
 syncEditor()
+const firstHint=$('captureHint').textContent
+$('capture').addEventListener('input',()=>{
+ if($('captureHint').textContent!==firstHint)$('captureHint').textContent=firstHint
+})
 const entry=$('deskEntry')
 new MutationObserver(()=>{
  if(entry.hidden)voice.clear()
@@ -463,7 +547,12 @@ function showView(id){
  if(id==='pickup'){
    $('viewTitle').textContent='Certificate pickup'
    $('viewTitle').hidden=false
- }else if(!$('deskEntry').hidden && !$('taskDesk').hasAttribute('data-review'))$('viewTitle').hidden=true
+ }else if($('taskDesk').hasAttribute('data-review')){
+   $('viewTitle').textContent='Review'
+ }else if(!$('deskEntry').hidden){
+   $('viewTitle').hidden=!$('taskDesk').hasAttribute('data-has-tasks')
+   $('viewTitle').textContent='My tasks'
+ }
  $('noticeTools').hidden=id!=='noticeTools'
  if(id==='pickup'||id==='noticeTools')voice.clear()
  document.title=(tool?.querySelector('h1')?.textContent || 'My Desk')+' · Mudichachu'
@@ -477,14 +566,12 @@ function openLocation(){
  document.dispatchEvent(new Event('desk-navigation'))
  const id=location.hash.slice(1)
  const story=id==='deadlines'||id==='leave'
+ if(['pickup','experience','top','noticeTools',''].includes(id)&&entry.hidden)workspace.selectView('My Desk')
  const tool=showView(story?'examples':id==='window-tour'?'demo':id)
  if(id==='staff')staffCheck.open=true
  if(id==='noticeTools')$('noticeTools').open=true
  if(id==='deadlines')return showExample('notice',true)
  if(id==='leave')return showExample('leave')
- if(['pickup','experience','top','noticeTools',''].includes(id)){
-   if(entry.hidden)workspace.selectView('My Desk')
- }
  if(id==='pickup')refreshPickup()
  const target=tool||(['pickup','experience','noticeTools'].includes(id)?$(id):null)
  if(!target)return
@@ -510,6 +597,10 @@ document.addEventListener('click',e=>{
    e.preventDefault()
    if(link.hash!==location.hash)history.pushState(null,'',link.hash)
    openLocation()
+   if(link.id==='myDesk' && $('taskCount').hidden && !$('taskDesk').hasAttribute('data-review')){
+     if(!$('capture').value.trim())$('captureHint').textContent='No saved tasks yet. Type a request or use voice to start one.'
+     $('capture').focus()
+   }
  }
 })
 openLocation()

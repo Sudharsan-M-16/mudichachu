@@ -90,8 +90,8 @@ export function pickTask(parent,entries,review){
   field.focus()
   field.scrollIntoView({block:'nearest'})
 }
-export function noticePreview(box,p,t,call){
-  const heading=el(box,'h3','Review notice steps',{tabindex:'-1'})
+export function noticePreview(box,p,t,call,titleTag='h3'){
+  const heading=el(box,titleTag,'Review notice steps',{tabindex:'-1'})
   el(box,'strong','For '+t.text)
   el(box,'small',p.channel+' · Read the full wording before selecting a step. The complete excerpt stays in your private desk.')
   el(box,'blockquote',p.source,{dir:'auto'})

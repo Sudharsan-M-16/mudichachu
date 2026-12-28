@@ -106,7 +106,7 @@ export async function accountEntry(getState) {
   const heading=el(workspace,'div','',{className:'office-heading'})
   const title=el(heading,'h1','Office ')
   el(title,'em','inbox')
-  actionButton(heading,'Refresh inbox',()=>command('list'))
+  const refresh=actionButton(heading,'Refresh inbox',()=>command('list'))
   noticeBuilder(workspace)
   const filters=el(workspace,'div','',{className:'office-filters',hidden:true})
   const search=el(el(filters,'label','Search this office'),'input','',{type:'search',autocomplete:'off',maxlength:100,placeholder:'Student or subject'})
@@ -169,7 +169,7 @@ export async function accountEntry(getState) {
         if(!reply.value.trim()){reply.focus();return}
         const data={text:reply.value.trim(),decision:decision.value}
         preview.replaceChildren()
-        el(preview,'strong',data.decision+' · '+t.student)
+        const previewHeading=el(preview,'h3',data.decision+' · '+t.student,{tabindex:'-1'})
         el(preview,'p',data.text,{dir:'auto'})
         const checks=el(preview,'details')
         el(checks,'summary','Check how it reads')
@@ -181,7 +181,7 @@ export async function accountEntry(getState) {
         compose.hidden=true
         send.disabled=blocked
         if(blocked)region.focus()
-        else send.focus()
+        else previewHeading.focus()
       },'primary')
     }else el(detail,'p','The office marked this request '+t.status+'. The student controls their own checklist.')
     if(last.status==='pickup update'){
@@ -227,6 +227,7 @@ export async function accountEntry(getState) {
   search.oninput=stateFilter.onchange=renderQueue
   async function command(op,t,extra={}){
     if(busy)return
+    const previous=workspace.contains(document.activeElement)?document.activeElement:null
     busy=true
     workspace.inert=true
     count.textContent=op==='list'?'Loading requests…':'Saving the decision…'
@@ -240,7 +241,16 @@ export async function accountEntry(getState) {
       message.textContent=''
       return true
     }catch(err){message.textContent=err.message;count.textContent='Your previous view is unchanged. Refresh to check the current decision.'}
-    finally{workspace.inert=false;busy=false}
+    finally{
+      workspace.inert=false
+      busy=false
+      if(previous && document.activeElement===document.body){
+        if(previous.isConnected)previous.focus()
+        else if(!queue.hidden)detail.focus()
+        else if(!filters.hidden)stateFilter.focus()
+        else refresh.focus()
+      }
+    }
   }
   await command('list')
   return true

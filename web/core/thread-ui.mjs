@@ -42,8 +42,8 @@ export function askPanel(parent,t,act,drafts,index,attach){
   attach(form,field,'question','Speak a question')
   actionButton(form,offer?'Preview follow-up':'Preview question',()=>field.value.trim()?act('question',{text:field.value.trim()}):field.focus())
 }
-export function questionPreview(preview,proposal,item,call){
-  el(preview,'h3',proposal.offer?'Review your follow-up':'Review your question')
+export function questionPreview(preview,proposal,item,call,titleTag='h3'){
+  el(preview,titleTag,proposal.offer?'Review your follow-up':'Review your question',{tabindex:-1})
   if(proposal.clears_due)el(preview,'small','Sharing clears the due reminder here. Check any copy you added to your calendar.')
   el(preview,'small',(item.ticket.unit?'Office · '+item.ticket.unit:'Office simulation')+' · '+item.ticket.subject)
   el(preview,'blockquote',proposal.source,{dir:'auto'})

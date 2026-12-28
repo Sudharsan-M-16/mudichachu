@@ -18,6 +18,11 @@ ASSETS = [
         for name in ("packed", "clip", "hold", "ask", "compare", "collected")
     ],
     ("site/style.css", "style.css"),
+    ("site/campus.webp", "campus.webp"),
+    ("site/campus-small.webp", "campus-small.webp"),
+    ("site/campus-medium.webp", "campus-medium.webp"),
+    ("site/examples.webp", "examples.webp"),
+    ("web/scenes.webp", "scenes.webp"),
     ("site/config.mjs", "config.mjs"),
     ("site/search-study.mjs", "search-study.mjs"),
     ("site/app.mjs", "app.mjs"),

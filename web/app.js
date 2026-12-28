@@ -63,6 +63,9 @@ async function act(action,data={},next=render){
        (action==='nudge' && result.revision!==s.revision+1)||
        (action!=='nudge' && data.digest && (result.digest!==data.digest||result.revision!==s.revision))))throw Error('Version changed. Reload to review.')
     s=result
+    // Keep the imported source available, but remove the earlier analysis
+    // from the reading order while the user resolves the comparison.
+    if(action==='attach'&&s.comparison)$('noticeLab').open=false
     say(s.caption?'':s.notice||'')
     lock(false)
     await next(ticket)
@@ -168,7 +171,12 @@ function render(){
     $('useNotice').textContent=amount?'Use notice amount':'Use notice date'
     $('difference').textContent=amount?(s.conflict?'These amounts differ. Which applies to the claim?':s.decision==='match'?'Both amounts match.':s.decision==='notice'?'Using the notice amount.':'Using your amount.'):s.conflict?'These deadlines differ. Which should I use?':
       s.decision==='match'?'Both dates match.':s.decision==='notice'?'Using the notice date.':'Using your date.'
-    $('sources').textContent='Your request · “'+request.quote+'”\nNotice · “'+(s.comparison.line||notice.quote)+'”'
+    for(const [name,value] of [['Your request',request.quote],['Notice',s.comparison.line||notice.quote]]){
+      const line=node('div','')
+      line.append(node('b',name),node('q',value))
+      $('sources').append(line)
+    }
+    $('decision').toggleAttribute('data-conflict',Boolean(s.conflict))
   }
   $('items').replaceChildren()
   const corrected=s.items.some(i=>i.role&&s.sources.some(src=>src.id===i.source_id&&['spoken','manual','notice'].includes(src.kind)))
@@ -282,7 +290,8 @@ function render(){
   const focus=$(start?'request':final?'review':'evidence')
   focus.tabIndex=-1
   focus.focus({preventScroll:true})
-  if(focus.getBoundingClientRect().top<0)focus.scrollIntoView({block:'start'})
+  const focusTop=focus.getBoundingClientRect().top
+  if(focusTop<0||focusTop>innerHeight-44)focus.scrollIntoView({block:'start'})
   if(final&&s.approved)$('copy').focus()
   if(pending)$('accept').focus()
   if(s.question)$('source').focus()
@@ -468,7 +477,9 @@ async function init(){
     $('fromSource').hidden=true
     $('workflowDrawer').hidden=false
     $('capDrawer').hidden=false
-    $('privacy').textContent='Demo mode · Isolated browser-local storage · No backend writes or Sarvam calls.'
+    document.querySelector('nav[aria-label=Progress]').hidden=true
+    $('privacy').textContent='Fictional details only. Saved in this browser. No backend writes or Sarvam calls.'
+    $('taskDesk').before($('privacy'))
     renderCapabilities($('capGrid'),await activeRuntime.capabilities())
     const wf=await activeRuntime.workflows()
     renderWorkflowCatalog($('workflowCatalog'),wf.workflows,tpl=>{
@@ -564,7 +575,7 @@ async function init(){
     $('extract').textContent='Share & check details →'
     $('privacy').before(Object.assign(node('p','தமிழில் பேசலாம் அல்லது எழுதலாம்.'),{lang:'ta'}))
   }
-  if(location.protocol==='https:')$('privacy').append(' Use fictional details. Your session ends after 30 minutes or a server restart.')
+  if(location.protocol==='https:')$('privacy').append((offline?'':' Use fictional details.')+' Your session ends after 30 minutes or a server restart.')
   $('reset').disabled=$('extract').disabled=false
   $('source').value=s.sources.findLast(x=>x.kind==='typed'||x.kind==='transcript')?.text??s.captured??(offline?s.example:'')
   workspace.hidden=false
