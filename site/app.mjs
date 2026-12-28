@@ -7,7 +7,7 @@ import {mountUnifiedDesk,postmark,renderCapabilities,renderNoticeAnalysis,render
 import {noticeBuilder} from './core/staff-ui.mjs'
 import {samplePickup} from './core/pickup.mjs'
 import {mountStudy} from './search-study.mjs'
-import {voice} from './capture.mjs'
+import {voice,editorReady} from './capture.mjs'
 const $=id=>document.getElementById(id)
 function menu(open){
  $('nav').hidden=!open
@@ -400,7 +400,10 @@ function arrangeDesk({home,view,count,reviewing}){
 }
 const workspace=mountUnifiedDesk({runtime:demoRuntime,onLayout:arrangeDesk})
 workspace.ready.finally(()=>{
+ const earlyFocused=document.activeElement===$('earlyDraft')
  $('starting').remove()
+ editorReady()
+ if(earlyFocused)$('taskDraft').focus()
  for(const node of document.querySelectorAll('[data-on-load]')){
    node.inert=false
    node.removeAttribute('data-on-load')

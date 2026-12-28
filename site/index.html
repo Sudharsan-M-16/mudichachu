@@ -23,6 +23,8 @@
 <link rel="stylesheet" href="style.css">
 <link rel="preload" as="image" imagesrcset="campus-small.webp 420w, campus-medium.webp 746w, campus.webp 1120w" imagesizes="(max-width: 720px) 45vw, (max-width: 940px) 41vw, (max-width: 1450px) 46vw, 656px" fetchpriority="high">
 <link rel="preload" href="fonts/manrope-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="modulepreload" href="core/recorder.mjs">
+<link rel="modulepreload" href="core/device-voice.mjs">
 <script type="module" src="capture.mjs"></script>
 <script type="module" src="app.mjs"></script>
 </head>
@@ -111,6 +113,7 @@
 </div>
 </details>
 <div id="starting">
+<button hidden type="button" id="earlyDraft" aria-haspopup="dialog">Preview wording</button>
 <span role="status">Opening drafts…</span>
 <details><summary>Taking a while?</summary><p>Copy your note before reloading. If the tools don’t open, check your connection and reload when you’re back online.</p></details>
 </div>
@@ -361,4 +364,12 @@ MUDICHACHU_MODE=offline uv run --offline uvicorn app.main:app --host 127.0.0.1 -
 </div>
 </main>
 <footer class="wrap"><span>Mudichachu · <span lang="ta">முடிச்சாச்சு</span></span><a href="#how">How it works</a><a href="#evidence">Sarvam &amp; privacy</a><a href="#source">Run locally</a></footer>
+<dialog id="quickDraft" aria-labelledby="earlyTitle">
+<form method="dialog"><button class="light" autofocus>Back to note</button></form>
+<h2 id="earlyTitle">Suggested wording</h2>
+<p id="earlyDate" hidden>Choose an exact date for “tomorrow” when you edit.</p>
+<blockquote dir="auto"></blockquote>
+<p role="status">Opening the editor… Nothing saved.</p>
+<button hidden type="button" id="earlyEdit">Save and edit draft</button>
+</dialog>
 </body></html>

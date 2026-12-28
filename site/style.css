@@ -683,3 +683,13 @@ footer.wrap a{font-size:inherit}
 @media(prefers-reduced-motion:reduce){
  .mast .brand img,.samples i,#taskDesk #taskDraft svg,.wave{transition:none;transform:none!important}
 }
+
+/* A read-only letter while the full desk opens on slower links. */
+#earlyDraft{grid-column:1/-1;min-height:44px}
+#starting:has(#earlyDraft:not([hidden]))>span{display:none}
+#quickDraft{box-sizing:border-box;width:min(36rem,94vw);max-height:90dvh;padding:clamp(16px,4vw,32px);color:var(--ink);background:var(--paper);border:0;border-top:5px solid var(--accent);overscroll-behavior:contain}
+#quickDraft::backdrop{background:rgb(15 24 56 / .55)}
+#quickDraft h2{font-size:clamp(1.6rem,5vw,2.1rem);margin:1rem 0}
+#quickDraft blockquote{white-space:pre-wrap;line-height:1.45;margin:1rem 0}
+#quickDraft p{font-size:.95rem;color:var(--muted)}
+#quickDraft #earlyDate{padding-left:12px;border-left:3px solid var(--accent);color:var(--ink)}

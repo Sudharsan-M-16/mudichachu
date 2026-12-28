@@ -1,6 +1,7 @@
 // The note and on-device voice tools can work while the rest of the desk
 // loads. Mount once, so the desk never resets a recording or a correction.
 import {mountVoice} from './voice.mjs'
+import {firstDraft,hasTomorrow} from './core/first-draft.mjs'
 const $=id=>document.getElementById(id)
 export const voice=mountVoice($('voiceNote'),$('capture'))
 $('voiceNote').inert=false
@@ -24,3 +25,40 @@ for(const [side,wave] of waves.entries()){
 $('voiceNote').addEventListener('mic-level',({detail})=>{
  for(const wave of waves)wave.style.transform='scaleY('+Math.min(1.55,1+detail*8)+')'
 })
+
+// Offer the same local wording while the rest of the desk is in flight.
+// No storage or queued actions. Only the normal editor can create a task.
+const note=$('capture'),preview=$('quickDraft'),early=$('earlyDraft')
+const edit=$('earlyEdit'),copy=preview.querySelector('blockquote')
+let original
+function refresh(){
+  if(preview.open&&original!==note.value)preview.close()
+  early.hidden=firstDraft(note.value).kind==='manual'
+}
+note.addEventListener('input',refresh)
+refresh()
+early.onclick=()=>{
+  const draft=firstDraft(note.value)
+  if(draft.kind==='manual')return
+  original=note.value
+  copy.textContent=draft.body
+  $('earlyDate').hidden=!hasTomorrow(draft.body)
+  preview.showModal()
+}
+preview.onclose=()=>{
+  original=undefined
+  copy.textContent=''
+  if(!early.isConnected&&document.activeElement===document.body)note.focus()
+}
+export function editorReady(){
+  note.removeEventListener('input',refresh)
+  if(!preview.open)return
+  preview.querySelector('p[role=status]').textContent='Editor ready. Nothing saved.'
+  edit.hidden=false
+  edit.onclick=()=>{
+    const matches=original===note.value
+    preview.close()
+    if(matches)$('taskDraft').click()
+    else note.focus()
+  }
+}
