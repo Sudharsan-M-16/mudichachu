@@ -165,3 +165,36 @@ test('a question after a completed sentence leaves submission intact',()=>{
   assert.equal(d.followUp,true)
   assert.match(d.body,/status.*₹3,681\.75/i)
 })
+
+test('a spoken pickup problem becomes a question, preserving who cannot go',()=>{
+  for(const source of [
+    'என் certificate ready ஆயிடுச்சு. ஆனா என்னால போக முடியாது. என் அக்கா collect பண்ணலாமா?',
+    'En certificate ready aayiduchu aana ennala poga mudiyadhu en akka collect pannalama',
+    'My certificate is ready. I cannot go. Can my sister collect it?',
+    'என் சான்றிதழ் தயாராக உள்ளது. என்னால் வர முடியாது. என் அக்கா வாங்கலாமா?',
+  ]){
+    const result=firstDraft(source)
+    assert.equal(result.kind,'certificate',source)
+    assert.ok(result.followUp)
+    assert.match(result.subject,/certificate collection/i)
+    assert.match(result.body,/confirm whether my certificate is ready/i)
+    assert.match(result.body,/unable to come in person/)
+    assert.match(result.body,/May my sister collect it on my behalf\?/)
+    assert.match(result.body,/If so, what documents or authorization/)
+    assert.doesNotMatch(result.body,/bonafide|approved|will collect|original|must|letter|Window|\d/i)
+  }
+})
+test('a change in permission or uncertainty is never swallowed by the pickup wording',()=>{
+  for(const source of [
+    'En certificate ready illa. En akka collect pannalama?',
+    'என் அக்கா collect பண்ணலாமா?',
+    'My certificate is ready. I cannot go. Can my sister collect it without ID?',
+    'I think my certificate is ready. I cannot go. Can my sister collect it?',
+    'என் certificate ready ஆயிடுச்சு. ஆனா என்னால போக முடியாது. என் அக்கா collect பண்ணலாமா? Only on Friday.',
+    'My certificate is ready. I cannot go. My sister will collect it.',
+  ]){
+    const result=firstDraft(source)
+    assert.equal(result.kind,'manual')
+    assert.ok(result.body.includes(source))
+  }
+})

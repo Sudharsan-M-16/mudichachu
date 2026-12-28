@@ -61,6 +61,12 @@ export function preflight(text,{decision,deadline,now=Date.now()}={}){
     if(slots.some(s=>s.day<pickupDay(now))||view.state==='past')add('past','This window has passed. Check the next available time.')
     if(deadline&&slots.some(s=>s.day>deadline))add('late','Pickup comes after the request deadline of '+deadline+'. Is there an earlier slot?')
   }
+  // An outgoing draft cannot resolve its own authority or change an existing date.
+  if(roles.includes('promise')||/\b(?:we (?:have )?extended|(?:has been|is) (?:approved|extended)|will (?:be )?(?:dispatch|courier|ship|send)|we (?:guarantee|promise))\b/iu.test(text)
+    ||/\bwill be (?:couriered|sent|shipped|dispatched)\b/iu.test(text))
+    add('authority','Check the authorizing record for this request, action and exact date before sharing a promise or decision.')
+  if(/\b(?:business|working) days?\b/iu.test(text))
+    add('calendar','Check the start day and office holiday calendar before treating this as a fixed deadline.')
   if(decision==='resolved'&&roles.some(r=>['promise','estimate'].includes(r)))
     add('unresolved','Is this resolved, or are you promising a later update?')
   if(decision==='rejected'&&!/\b(because|missing|reason|incomplete|incorrect|resubmit|appeal)\b|காரண|कारण/iu.test(text))

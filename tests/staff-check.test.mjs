@@ -66,3 +66,18 @@ test('the returned claim explains the reason before it requests the corrections'
   assert.equal(preflight('If the form was returned, reapply.').rows[0].role,'condition')
   assert.equal(preflight('Your claim was not returned.').rows[0].role,'clarify')
 })
+
+test('a draft commitment requests evidence and never becomes a conflicting official date',()=>{
+  for(const text of [
+    'We have extended your payment deadline to 31 January 2027.',
+    'Your transcript is ready and will be couriered by 12 January.',
+    'We will reply on 4 May 2031.',
+    'Your extension has been approved.',
+  ]){
+    const result=check(text,{decision:'needs information',deadline:'2027-01-14'})
+    assert.ok(result.issues.some(x=>x.code==='authority'&&x.note.includes('this request')),text)
+    assert.ok(!result.issues.some(x=>x.code==='conflict'))
+  }
+  assert.ok(codes('We will respond in 10 working days.').includes('calendar'))
+  assert.ok(!codes('Please provide the signed form.').includes('authority'))
+})

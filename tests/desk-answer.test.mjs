@@ -242,3 +242,22 @@ test('localized decision and proxy replies keep the English source and ask for p
   }
   assert.equal(ask({stage:'Open',text:'Reimbursement'},'Can someone else collect it?').state,'clarify')
 })
+
+test('code-mixed family pickup questions retrieve conditions without granting permission',()=>{
+  const t=task(id,proxy,slot)
+  for(const question of ['என் அக்கா collect பண்ணலாமா?', 'En akka collect pannalama?',
+    'என் certificate ready ஆயிடுச்சு. ஆனா என்னால போக முடியாது. என் அக்கா collect பண்ணலாமா?',
+    'Can my sister pick up my certificate on my behalf?', 'என் அண்ணன் வாங்கலாமா?']){
+    const result=ask(t,question)
+    assert.equal(result.state,'proxy',question)
+    assert.ok(result.detail.includes(proxy))
+    assert.match(result.draft,/\?/)
+    assert.equal(ask({...t,external:{pending:true}},question).state,'pending')
+  }
+  for(const question of ['En akka ID illama collect pannalama?', 'Can my sister collect it without ID?',
+    'Approve my sister for pickup.','Can I leave for college next week?']){
+    assert.equal(ask(t,question).state,'clarify',question)
+  }
+  assert.equal(ask(t,'Can I leave for the college now?').state,'ready')
+  assert.notEqual(ask({...t,packing:null},'Can I leave for the college now?').state,'ready')
+})

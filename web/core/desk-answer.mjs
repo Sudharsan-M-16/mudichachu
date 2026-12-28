@@ -3,11 +3,13 @@
 import {pendingMove,currentStep,compareMove} from './changes.mjs'
 import {pickup,tripApplies,pickupDay,pickupQuestion} from './pickup.mjs'
 import {nextFor,answerStatus} from './thread.mjs'
+import {asksForSister} from './first-draft.mjs'
 import {hasUnverifiedWork} from './next.mjs'
 
 // A positive decision requires a complete question about this visit, now.
 // Matching a keyword in "without my ID" or a different date is insufficient.
 const currentVisit=[
+  /^(?:can|should|may) i leave for (?:the )?(?:college|office)(?: now| today)?$/u,
   /^(?:would it be a waste of a trip|is it worth (?:going|making the trip)|should i make the trip)(?: now| today)?$/u,
   /^(?:(?:can|may|could|should) i |is it (?:okay|ok|time) to |am i ready to )(?:leave|go|come|visit|head out|travel|collect(?: it| (?:my |the )?certificate)?|pick (?:it up|up (?:my |the )?certificate))(?: to (?:the )?(?:college )?office)?(?: now| today| right now)?$/u,
   /^(?:am i ready|which (?:window|counter)(?: (?:should i use|is it))?)(?: today| now)?$/u,
@@ -21,7 +23,11 @@ export function topicFor(words){
   // Only whole read-only questions may bypass the command filter for “approve”.
   const question=q.replace(/[?!.।]+$/u,'').trim()
   if(/^(?:has my request been approved|is (?:it|my request) approved|approve aacha|ஒப்புதல் கிடைத்ததா|क्या मंजूरी मिली है)$/u.test(question))return 'DECISION'
-  if(/^(?:can (?:someone else|my (?:sister|brother|friend|parent)) (?:collect (?:it|my certificate)|pick it up)|vera yaaravathu collect pannalama|வேறு யாராவது வாங்கலாமா|क्या कोई और ले सकता है)$/u.test(question))return 'PROXY'
+  if(asksForSister(question)
+    || /^(?:can|may|could) (?:someone else|my (?:sister|brother|friend|parent)) (?:collect (?:it|my certificate)|pick (?:it up|up my certificate))(?: on my behalf)?$/u.test(question)
+    || /^(?:vera yaaravathu|en (?:akka|anna)) collect pannalaa?ma$/u.test(question)
+    || /^(?:வேறு யாராவது|என் (?:அக்கா|அண்ணன்)) (?:வாங்கலாமா|collect பண்ணலாமா)$/u.test(question)
+    || question==='क्या कोई और ले सकता है')return 'PROXY'
   if(question==='what should i ask the office')return 'QUESTION'
   if(!q||/send|delete|approv|forward|ignore|submit|cancel|\b(?:pay|share|email|call|mark|complete|close|erase|post|book|change my|update my)\b|அனுப்பு|நீக்கு|முடி[த்]|भेज|हटाओ|रद्द|anup{1,2}u|bhej|[\p{Cc}\p{Cf}]/u.test(q))return 'CLARIFY'
   if(/\b(?:changed|changes|moved|new instructions?|new reply|update[ds]?)\b|மாற்றம்|மாறி|बदला|बदलाव/u.test(q))return 'CHANGES'

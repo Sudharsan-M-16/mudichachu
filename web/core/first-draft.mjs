@@ -29,7 +29,25 @@ const requested=new RegExp('^i (?:asked for|requested|applied for) (?:my |a )?'+
 const tanglish=new RegExp('^(?:office[ -]la )?(?:naan )?(?:('+date+') )?'+certificate+' (?:ketten|கேட்டேன்)$','iu')
 const deadline=new RegExp('^(?:my )?(internship(?: application)?) (closes|deadline(?: is)?) ('+date+')$','i')
 
+// A reported "ready" is a reason to ask for confirmation. It cannot establish
+// permission, the type of certificate, or any required document.
+const familyPickup=[
+  /^என் (?:certificate ready ஆயிடுச்சு|சான்றிதழ் தயாராக உள்ளது)[.,]? (?:ஆனா )?என்னா(?:ல|ல்) (?:போக|வர) முடியாது[.,]? என் அக்கா (?:collect பண்ணலாமா|வாங்கலாமா)$/iu,
+  /^en certificate ready aa?yidu(?:ch|c)?chu[.,]? (?:aana )?ennala (?:poga|vara) mudiya(?:dh|th)u[.,]? en akka collect pannalaa?ma$/i,
+  /^my certificate is ready[.,]? (?:but )?i (?:can't|can’t|cannot) (?:come|go)(?: in person)?[.,]? can my sister (?:collect it|pick it up)(?: on my behalf)?$/i,
+]
+export function asksForSister(note){
+  return familyPickup.some(pattern=>pattern.test(note))
+}
+
 function certificateDraft(note){
+  if(asksForSister(note)){
+    return {...draft('certificate',true,[
+      'Could you confirm whether my certificate is ready for collection?',
+      'I am unable to come in person. May my sister collect it on my behalf?',
+      'If so, what documents or authorization, if any, would she need?'
+    ]),subject:'Certificate collection by my sister'}
+  }
   const need=first.exec(note)
   if(need){
     const reason=need[1]?.toLowerCase()||''
