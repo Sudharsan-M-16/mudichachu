@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'none'; media-src 'self' blob:; frame-src https://www.youtube-nocookie.com; object-src 'none'; base-uri 'none'; form-action 'none'">
 <title>Mudichachu — Say it your way. Get it done.</title>
-<meta name="description" content="Turn a Tamil or Tanglish request into an English message you can check. Track the reply and finish the task. Try a fictional office in your browser.">
+<meta name="description" content="Turn a Tamil, Tanglish or Hindi certificate note into an English draft you can edit. Track the reply and finish the task. Try a fictional office in your browser.">
 <meta property="og:title" content="Mudichachu — Say it your way. Get it done.">
 <meta property="og:description" content="You remember the 15th. The notice says the 12th. Check a Tanglish request, approve the English and follow the reply through pickup.">
 <meta property="og:image" content="https://sudharsan-m-16.github.io/mudichachu/social.png">
@@ -77,6 +77,12 @@
 <div class="notepad">
 <label class="visually-hidden" for="capture">What do you need to get done?</label>
 <textarea id="capture" rows="2" aria-describedby="captureHint privacy emptyTip" placeholder="I asked for my bonafide last week. Still no reply…" maxlength="1200"></textarea>
+<div id="noteExamples" role="group" aria-label="Try a certificate pickup note" inert>
+<span>Try a note in</span>
+<button type="button" lang="ta" data-note="என் சான்றிதழ் தயாராக உள்ளது. என்னால் வர முடியாது. என் அக்கா வாங்கலாமா?">தமிழ்</button>
+<button type="button" data-note="En certificate ready aayiduchu. Aana ennala poga mudiyadhu. En akka collect pannalama?">Tanglish</button>
+<button type="button" lang="hi" data-note="मेरा प्रमाणपत्र तैयार है। मैं नहीं आ सकती। क्या मेरी बहन इसे ले सकती है?">हिन्दी</button>
+</div>
 <div id="emptyTip" role="status" hidden>Type a few words first or <button class="light" id="useSuggestion" type="button">use the example above</button></div>
 <div class="compose-actions">
 <details id="voiceNote" inert>
@@ -213,7 +219,7 @@
 <details id="noticeTools" hidden><summary><h1>Check a notice</h1></summary>
 <a href="#experience" class="notice-return">← Back to my tasks</a>
 <p>Find dates, fees and documents in an English notice. You choose which lines to save.</p>
-<small>Offline text check. It can miss conditions. For a PDF, paste the relevant lines.</small><label for="siteNoticeText">Paste a fictional notice</label><textarea id="siteNoticeText" rows="3" maxlength="8000" placeholder="Internship deadline: 12 January 2027&#10;Bring original student ID."></textarea><button type="button" id="siteNoticeBtn">Analyze notice</button><div id="siteNoticeOut"></div><div id="sharedWorkflows"></div></details>
+<small>Offline text check. It can miss conditions. For a PDF, paste the relevant lines.</small><label for="siteNoticeText">Paste a fictional notice</label><textarea id="siteNoticeText" rows="3" maxlength="8000" placeholder="Internship deadline: 12 January 2027&#10;Bring original student ID."></textarea><button type="button" id="siteNoticeBtn">Analyze notice</button><div id="siteNoticeOut"></div></details>
 </section>
 <div id="more" hidden>
 <div class="wrap tool-head"><a href="#experience">← Back to desk</a></div>

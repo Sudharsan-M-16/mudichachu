@@ -318,8 +318,11 @@ main{min-height:calc(100svh - 90px)}
 .notepad{grid-area:note;align-self:start;isolation:isolate;container-type:inline-size;position:relative;background:var(--paper);border:1.5px solid #5e594f;border-radius:8px 8px 0 8px;box-shadow:2px 3px 0 #593b1712}
 .notepad::after{content:"";position:absolute;bottom:-1px;right:-1px;width:15px;height:15px;pointer-events:none;background:linear-gradient(135deg,var(--wash) 45%,#5e594f 47% 51%,var(--cream) 54%);border:solid #5e594f;border-width:1px 0 0 1px}
 .notepad:has(#capture:focus){border-color:var(--focus);box-shadow:0 0 0 3px #175ba328}
-#taskDesk #capture{display:block;margin:0;padding:clamp(12px,3.3cqw,22px);resize:vertical;min-height:clamp(95px,15svh,175px);max-height:46svh;border:none;border-radius:8px 8px 0 0;box-shadow:none;outline:0;font:500 clamp(1rem,3.35cqw,1.24rem)/1.55 var(--sans);background:none}
+#taskDesk #capture{display:block;margin:0;padding:clamp(12px,3.3cqw,22px);resize:vertical;min-height:clamp(95px,12svh,160px);max-height:46svh;border:none;border-radius:8px 8px 0 0;box-shadow:none;outline:0;font:500 clamp(1rem,3.35cqw,1.24rem)/1.55 var(--sans);background:none}
 #capture::placeholder{color:#686358;opacity:1}
+#noteExamples{display:flex;align-items:center;flex-wrap:wrap;gap:0 clamp(3px,1.2cqw,8px);padding:0 clamp(10px,3.3cqw,22px) 2px;color:var(--muted);font:590 .85rem/1.4 var(--sans)}
+#noteExamples button{background:transparent;color:var(--teal);font:720 .92rem/1.5 var(--sans);text-decoration:underline;text-underline-offset:.24em;text-decoration-thickness:1px;min-width:44px;min-height:44px;margin:0;padding:4px;border:0;border-radius:var(--radius-sm)}
+#noteExamples button:hover{color:var(--accent);background:var(--wash)}
 .compose-actions{border-top:1px solid var(--line);display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:10px 16px 11px 12px}
 #taskDesk .compose-actions>:is(button,a),#voiceNote summary{display:inline-flex;align-items:center;gap:6px;text-decoration:none;color:var(--ink);background:transparent;border:1px solid transparent;margin:0;padding:6px 7px;font:680 clamp(.85rem,2.5cqw,.97rem)/1.35 var(--sans);min-height:44px;border-radius:var(--radius-sm);justify-content:center}
 #taskDesk .compose-actions>:is(a,button):hover,#voiceNote summary:hover{background:var(--wash);color:var(--accent)}

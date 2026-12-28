@@ -30,6 +30,18 @@ $('voiceNote').addEventListener('mic-level',({detail})=>{
 // No storage or queued actions. Only the normal editor can create a task.
 const note=$('capture'),preview=$('quickDraft'),early=$('earlyDraft')
 const edit=$('earlyEdit'),copy=preview.querySelector('blockquote')
+const examples=$('noteExamples')
+const choices=[...examples.querySelectorAll('button[data-note]')]
+for(const choice of choices){
+  choice.onclick=()=>{
+    const untouched=choices.some(button=>button.dataset.note===note.value)
+    if(note.value.trim()&&!untouched&&!confirm('Replace your note with this example?'))return
+    note.value=choice.dataset.note
+    note.dispatchEvent(new Event('input',{bubbles:true}))
+    note.focus()
+  }
+}
+examples.inert=false
 let original
 function refresh(){
   if(preview.open&&original!==note.value)preview.close()

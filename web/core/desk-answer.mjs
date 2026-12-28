@@ -15,7 +15,7 @@ const currentVisit=[
   /^(?:am i ready|which (?:window|counter)(?: (?:should i use|is it))?)(?: today| now)?$/u,
   /^(?:(?:naan|na|ippo|ippove|inikku|college|office|officeku|officekku|ku|kku) ){0,6}(?:po(?:ga|ka)?|vara)laa?ma$/u,
   /^(?:(?:நான்|இன்று|இப்போ|இப்போது|ஆபீஸ்|அலுவலகம்|அலுவலகத்திற்கு|கல்லூரிக்கு|சான்றிதழ்|வாங்க) ){0,6}(?:போகலாமா|வரலாமா|செல்லலாமா)$/u,
-  /^(?:क्या )?(?:मैं )?(?:आज |अभी )?(?:दफ़्तर |ऑफिस |प्रमाणपत्र )?(?:लेने )?(?:जा सकत[ाी] हू[ँं]?|आऊँ|जाऊँ)$/u,
+  /^(?:क्या )?(?:मैं )?(?:आज |अभी )?(?:दफ़्तर |ऑफिस |कॉलेज |प्रमाणपत्र )?(?:लेने )?(?:जा सकत[ाी] हू[ँं]?|आऊँ|जाऊँ)$/u,
 ]
 export function topicFor(words){
   if(typeof words!=='string'||words.length>200)return 'CLARIFY'
@@ -27,7 +27,7 @@ export function topicFor(words){
     || /^(?:can|may|could) (?:someone else|my (?:sister|brother|friend|parent)) (?:collect (?:it|my certificate)|pick (?:it up|up my certificate))(?: on my behalf)?$/u.test(question)
     || /^(?:vera yaaravathu|en (?:akka|anna)) collect pannalaa?ma$/u.test(question)
     || /^(?:வேறு யாராவது|என் (?:அக்கா|அண்ணன்)) (?:வாங்கலாமா|collect பண்ணலாமா)$/u.test(question)
-    || question==='क्या कोई और ले सकता है')return 'PROXY'
+    || question==='क्या कोई और ले सकता है'||question==='क्या मेरी बहन इसे ले सकती है')return 'PROXY'
   if(question==='what should i ask the office')return 'QUESTION'
   if(!q||/send|delete|approv|forward|ignore|submit|cancel|\b(?:pay|share|email|call|mark|complete|close|erase|post|book|change my|update my)\b|அனுப்பு|நீக்கு|முடி[த்]|भेज|हटाओ|रद्द|anup{1,2}u|bhej|[\p{Cc}\p{Cf}]/u.test(q))return 'CLARIFY'
   if(/\b(?:changed|changes|moved|new instructions?|new reply|update[ds]?)\b|மாற்றம்|மாறி|बदला|बदलाव/u.test(q))return 'CHANGES'
@@ -36,6 +36,7 @@ export function topicFor(words){
   if(/^(?:will i make it|can i make it(?: in time)?|can i get there in time|do i have enough time|how much time (?:do i have|is left)|is there enough time|நேரம் போதுமா|neram po[dt]huma|क्या इतना समय काफी है)$/u.test(plain))return 'TIME_LEFT'
   if(currentVisit.some(pattern=>pattern.test(plain)))return 'VISIT'
   if(/\b(?:when|deadline|date|dates|reminders?|due|hours|what time)\b|எப்போது|தேதி|நேரம்|eppo|कब|तारीख|समय/u.test(q))return 'DATES'
+  if(/\bnext (?:week|month|year|monday|tuesday|wednesday|thursday|friday|saturday|sunday)\b/u.test(plain))return 'CLARIFY'
   if(/\b(?:next|left|remaining|status|pending|still to do|what should i do)\b|அடுத்தது|நிலை|மீதி|aduthu|बाकी|स्थिति|आगे/u.test(q))return 'NEXT'
   return 'CLARIFY'
 }

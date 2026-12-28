@@ -247,6 +247,9 @@ test('code-mixed family pickup questions retrieve conditions without granting pe
   const t=task(id,proxy,slot)
   for(const question of ['என் அக்கா collect பண்ணலாமா?', 'En akka collect pannalama?',
     'என் certificate ready ஆயிடுச்சு. ஆனா என்னால போக முடியாது. என் அக்கா collect பண்ணலாமா?',
+    'என் அக்கா என் சான்றிதழை வாங்கலாமா?', 'En akka en certificate collect pannalama?',
+    'मेरा प्रमाणपत्र तैयार है। मैं नहीं आ सकती। क्या मेरी बहन इसे ले सकती है?',
+    'क्या मेरी बहन मेरा प्रमाणपत्र ले सकती है?', 'क्या मेरी बहन इसे ले सकती है?',
     'Can my sister pick up my certificate on my behalf?', 'என் அண்ணன் வாங்கலாமா?']){
     const result=ask(t,question)
     assert.equal(result.state,'proxy',question)
@@ -255,9 +258,12 @@ test('code-mixed family pickup questions retrieve conditions without granting pe
     assert.equal(ask({...t,external:{pending:true}},question).state,'pending')
   }
   for(const question of ['En akka ID illama collect pannalama?', 'Can my sister collect it without ID?',
-    'Approve my sister for pickup.','Can I leave for college next week?']){
+    'Approve my sister for pickup.','Can I leave for college next week?', 'क्या मैं कल कॉलेज जा सकती हूँ?']){
     assert.equal(ask(t,question).state,'clarify',question)
   }
-  assert.equal(ask(t,'Can I leave for the college now?').state,'ready')
-  assert.notEqual(ask({...t,packing:null},'Can I leave for the college now?').state,'ready')
+  for(const q of ['Can I leave for the college now?', 'क्या मैं अभी कॉलेज जा सकती हूँ?',
+    'நான் இப்போது கல்லூரிக்கு போகலாமா?', 'Naan ippo college ku polama?']){
+    assert.equal(ask(t,q).state,'ready',q)
+    assert.notEqual(ask({...t,packing:null},q).state,'ready',q)
+  }
 })

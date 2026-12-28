@@ -172,6 +172,8 @@ test('a spoken pickup problem becomes a question, preserving who cannot go',()=>
     'En certificate ready aayiduchu aana ennala poga mudiyadhu en akka collect pannalama',
     'My certificate is ready. I cannot go. Can my sister collect it?',
     'என் சான்றிதழ் தயாராக உள்ளது. என்னால் வர முடியாது. என் அக்கா வாங்கலாமா?',
+    'मेरा प्रमाणपत्र तैयार है। मैं नहीं आ सकती। क्या मेरी बहन इसे ले सकती है?',
+    'मेरा सर्टिफिकेट तैयार है। मैं नहीं जा सकता। क्या मेरी बहन इसे ले सकती है?',
   ]){
     const result=firstDraft(source)
     assert.equal(result.kind,'certificate',source)
@@ -192,9 +194,79 @@ test('a change in permission or uncertainty is never swallowed by the pickup wor
     'I think my certificate is ready. I cannot go. Can my sister collect it?',
     'என் certificate ready ஆயிடுச்சு. ஆனா என்னால போக முடியாது. என் அக்கா collect பண்ணலாமா? Only on Friday.',
     'My certificate is ready. I cannot go. My sister will collect it.',
+    'मेरा प्रमाणपत्र तैयार नहीं है। मैं नहीं आ सकती। क्या मेरी बहन इसे ले सकती है?',
+    'क्या मेरी बहन बिना पहचान पत्र के मेरा प्रमाणपत्र ले सकती है?',
+    'எனக்கு போனஃபைடு சான்றிதழ் வேண்டாம்.',
+    'Enakku internship-ku bonafide certificate venum only if selected',
   ]){
     const result=firstDraft(source)
     assert.equal(result.kind,'manual')
     assert.ok(result.body.includes(source))
+  }
+})
+
+test('local first requests preserve the internship purpose and the type of certificate',()=>{
+  for(const note of [
+    'எனக்கு இன்டர்ன்ஷிப்புக்கு போனஃபைடு சான்றிதழ் வேண்டும்.',
+    'எனக்கு இன்டர்ன்ஷிப்புக்காக போனபைட் சர்டிபிகேட் வேணும்.',
+    'எனக்கு இன்டர்ன்ஷிப்புக்கு ஒரு போனஃபைடு சான்றிதழ் வேண்டும்.'.normalize('NFD'),
+    'எனக்கு internshipக்கு bonafide certificate வேணும்.',
+    'Enakku internship-ku bonafide certificate venum.',
+    'मुझे इंटर्नशिप के लिए बोनाफाइड प्रमाण पत्र चाहिए।'
+  ]){
+    const result=firstDraft(note)
+    assert.equal(result.kind,'certificate',note)
+    assert.equal(result.followUp,false)
+    assert.match(result.body,/^Hello,\n\n.*issue a bonafide certificate for my internship\?.*provide\.\n\nThank you\.$/s)
+  }
+  for(const note of ['எனக்கு சான்றிதழ் வேண்டும்', 'Enakku certificate venum', 'मुझे प्रमाणपत्र चाहिए।']){
+    const result=firstDraft(note)
+    assert.equal(result.kind,'certificate',note)
+    assert.match(result.body,/certificate/i)
+    assert.doesNotMatch(result.subject+result.body,/bonafide|internship|status|collect/i)
+  }
+})
+
+test('readiness questions remain questions, including mixed Tamil and English',()=>{
+  for(const source of ['என் சான்றிதழ் தயாரா?', 'En certificate ready ah?', 'क्या मेरा प्रमाणपत्र तैयार है?']){
+    const result=firstDraft(source)
+    assert.equal(result.kind,'certificate',source)
+    assert.match(result.body,/confirm whether my certificate is ready for collection\?/i)
+    assert.doesNotMatch(result.body,/sister|bonafide|will collect|must/)
+  }
+  for(const source of ['நான் போனஃபைடு சான்றிதழ் கேட்டேன்?', 'मैंने बोनाफाइड प्रमाणपत्र के लिए आवेदन किया था?',
+    'क्या मेरा प्रमाणपत्र तैयार है? ओटीपी 88233']){
+    const result=firstDraft(source)
+    assert.equal(result.kind,'manual')
+    assert.equal(result.followUp,false)
+    assert.doesNotMatch(result.body,/88233|I requested/)
+  }
+})
+
+test('a certificate pickup question alone never adds absence or readiness',()=>{
+  for(const note of [
+    'என் அக்கா என் சான்றிதழை வாங்கலாமா?',
+    'En akka en certificate collect pannalama?',
+    'क्या मेरी बहन मेरा प्रमाणपत्र ले सकती है?'
+  ]){
+    const result=firstDraft(note)
+    assert.equal(result.kind,'certificate',note)
+    assert.match(result.body,/May my sister collect/)
+    assert.match(result.body,/If so, what documents/)
+    assert.doesNotMatch(result.body,/ready|unable|approved|will collect|must/)
+  }
+})
+
+test('a local follow-up retains last week and silence without adding a deadline',()=>{
+  for(const note of [
+    'நான் கடந்த வாரம் போனஃபைடு சான்றிதழ் கேட்டேன். இன்னும் பதில் வரவில்லை.',
+    'Naan last week bonafide certificate ketten. Innum reply varala.',
+    'मैंने पिछले हफ्ते बोनाफाइड प्रमाणपत्र के लिए आवेदन किया था। अभी तक जवाब नहीं आया।'
+  ]){
+    const result=firstDraft(note)
+    assert.equal(result.kind,'certificate',note)
+    assert.equal(result.followUp,true)
+    assert.match(result.body,/requested.*last week.*not received a reply.*status.*Thank you\./is)
+    assert.doesNotMatch(result.body,/deadline|overdue|approved|rejected/i)
   }
 })

@@ -3,7 +3,7 @@ import {youtubeURL} from './config.mjs'
 import {roleOf} from './core/thread.mjs'
 import {el} from './core/model.mjs'
 import {createRuntime} from './core/runtime.mjs'
-import {mountUnifiedDesk,postmark,renderCapabilities,renderNoticeAnalysis,renderWorkflowCatalog} from './core/desk-ui.mjs'
+import {mountUnifiedDesk,postmark,renderCapabilities,renderNoticeAnalysis} from './core/desk-ui.mjs'
 import {noticeBuilder} from './core/staff-ui.mjs'
 import {samplePickup} from './core/pickup.mjs'
 import {mountStudy} from './search-study.mjs'
@@ -362,10 +362,6 @@ $('plan').onclick=()=>{
 // Mount canonical shared modules in Demo mode (zero backend or network calls).
 const demoRuntime=createRuntime({mode:'demo'})
 demoRuntime.capabilities().then(data=>renderCapabilities($('sharedCaps'),data))
-demoRuntime.workflows().then(data=>renderWorkflowCatalog($('sharedWorkflows'),data.workflows,tpl=>{
- $('siteNoticeText').value=tpl.sample_notice||tpl.sample_request
- $('siteNoticeText').focus()
-}))
 $('siteNoticeText').oninput=()=>$('siteNoticeOut').replaceChildren()
 $('siteNoticeBtn').onclick=async()=>{
  renderNoticeAnalysis($('siteNoticeOut'),await demoRuntime.analyzeNotice($('siteNoticeText').value),workspace)
