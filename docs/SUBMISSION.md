@@ -10,6 +10,12 @@ Say or type the fictional certificate note. Show **Friday** beside **tomorrow**,
 
 Call this an offline demonstration. Describe any installed dictation separately from the recorded Sarvam pilot. Avoid claims about participant success, live institutional delivery or an accepted signature.
 
+### Private demonstration of a change
+
+Ask the viewer which queue they would join. Show the Window 3 checklist and a checked English announcement for Window 5. Open **Compare update** to show the hold. Try the fixed Tamil question **என்ன மாறியது?** and review a follow-up. Leave the change unresolved until the student has checked with the office. In the fictional case, show the separate student confirmation, packing check and collection. [Reviewer steps](SIGNATURE.md#the-changed-window)
+
+Label the public sample as a simulation. If showing the private account workflow, identify the two local profiles and manual transcript. Keep provider evidence separate. Publish only after approval.
+
 ### Stable build
 
 [Open the product](https://sudharsan-m-16.github.io/mudichachu/) · [Compare the dates](https://sudharsan-m-16.github.io/mudichachu/#deadlines) · [Try the workspace](https://sudharsan-m-16.github.io/mudichachu/#experience) · [Window 3 or 5?](https://sudharsan-m-16.github.io/mudichachu/#window-tour) · [Request tour](https://sudharsan-m-16.github.io/mudichachu/#demo) · [Source](https://github.com/Sudharsan-M-16/mudichachu)

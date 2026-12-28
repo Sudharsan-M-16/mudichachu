@@ -10,6 +10,12 @@
 
 ![An open question about the changed pickup. The answer says to wait and offers a draft.](screens/ask-hold.png)
 
+## From an answer to the next check
+
+In the [private preview](SIGNATURE.md#the-changed-window), **Compare update** takes you to the two instructions on the same task. A packing question can open **Check pickup**. Opening a check never records a decision. A draft in progress keeps its place. If the task changes, open it again before acting.
+
+When a question is unclear, correct the words or choose one of the suggested questions. For example, “Would it be a waste of a trip?” was withheld in the [transfer check](../eval/desk.md). Ask **Can I go today?** for a supported reading.
+
 ## Will I make it?
 
 1. Save the packing check for an applicable visit. In **Ask my desk**, choose **Can I go today? → Will I make it?** Or type **நேரம் போதுமா?** or **क्या इतना समय काफी है?**

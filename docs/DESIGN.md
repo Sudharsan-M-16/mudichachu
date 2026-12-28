@@ -1,4 +1,8 @@
-# Writing desk · browser review
+# Design review
+
+[Signature](SIGNATURE.md) explains the current branch, the three approaches considered, the illustrated desk and the decisions to test. See the [desktop](screens/signature-desktop.webp), [phone](screens/signature-phone.webp) and [measured behavior](ACCEPTANCE.md#signature-review--28-december-utc).
+
+## Earlier writing desk review
 
 For the latest release, see the [browser observations](../eval/office-release.md#browser-and-interaction-evidence) and [screen tour](https://sudharsan-m-16.github.io/mudichachu/#demo). The checks below refer to the earlier writing desk.
 

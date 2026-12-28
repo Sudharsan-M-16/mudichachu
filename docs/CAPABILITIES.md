@@ -6,11 +6,15 @@ The browser sample has **zero AI calls**. Two controlled pilots on the local ser
 
 ## Preview branch
 
-| User action | Available on `redesign/finish-it` | Boundary |
+Use the [local sample](SIGNATURE.md). The sample can accept a note and start local voice setup while the full workspace loads. The private account app keeps new text editable while loading the list. Saving waits until the list is ready.
+
+| User action | Available on `redesign/signature` | Boundary |
 |---|---|---|
 | Speak or type a short note | Installed speech recognition with a correction step where supported, or local recording with a level indicator and playback | The recorder alone produces no transcript. Closing the panel discards the recording. |
 | Make a draft | Local patterns for selected certificate and travel requests and follow-ups. Review the entire message against the note. | Manual text may repeat the input. Some sensitive patterns leave the message blank. No comprehensive redaction or free-form translation. |
 | Find the next task | My tasks shows pending work before examples. Menu opens a separate office simulation. | In the sample, both sides share one browser. Real account boundaries are enforced by the local server. |
+| Check changed instructions | A conflicting pickup counter puts both sources beside **Compare update**. Review the update and check the bag again. | The video sample has a fixed transcript. The user must establish what applies and whether the rest is unchanged. |
+| Ask my desk | Selected English, Tamil and Hindi questions can lead to the relevant review or editable wording. Unsupported questions stay editable. | The local answer cannot approve a message, mark an item packed or clear a conflict. Speech support depends on the device. |
 | Prepare a slip | The collection check can offer a blank text file for a reviewed, applicable signed-slip requirement. | Neither authorization nor proof of possession. A change of location requires a new check. |
 
 ## What runs where

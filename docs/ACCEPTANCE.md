@@ -1,5 +1,45 @@
 # Acceptance ledger
 
+## Signature review · 28 December UTC
+
+[Review the design](SIGNATURE.md) on `redesign/signature`. Application `c38e24c` follows `f5cece9`. This entry covers offline fixtures, simulated speech and isolated local installations. The private branch has no public deployment or new live model results.
+
+### What changed on the screen
+
+- [First use](../tests/browser-signature.js) covered 320, 360, 390, 430, 768, 1024, 1440, 1871 and 2240 px. The reported 1871 × 782 window was also checked separately. The pickup ticket stays out of the opening view. The editor, microphone and primary actions were in reach without horizontal scrolling. [Navigation](../tests/browser-signature-navigation.js) and both zoomable tours were exercised with keyboard controls.
+- [Early input](../tests/browser-first-paint.js) reproduced lost typing and unavailable voice controls while the full entry module was delayed. The revised editor keeps typed text and a reviewed Tamil correction using a speech double. A [separate account test](../tests/browser-desk-load.js) delayed the list and returned a 503. Text survived, writes stayed locked and an explicit refresh recovered the workspace.
+- [Pickup review](../tests/browser-pickup-focus.js) put the collector choice 295, 119 and 7 CSS pixels below the visible dialog at 320, 360 and 390 px. The choice now fits on opening at all eight tested widths. At 390 px the save button’s bottom moved from y=881 to y=767. A second edit initially reused a stale record. An in-dialog correction now sees its own save while an external edit still blocks stale changes.
+- The changed-counter ticket brought **Compare update** ahead of the packing actions. Measured from the task’s top at 390 px, the button moved from 351 to 222 px and the first checkbox from 968 to 752 px. At 320 px these moved from 427 to 247 and 1077 to 811. These positions say nothing about human completion times. The former small-text contrast was 4.33 to 1. The [updated test](../tests/browser-update.js) requires at least 4.5 to 1.
+- [Question recovery](../tests/browser-ask-recovery.js) caught a late dialog close stealing focus, a lost draft and a visit-time control error during development. At 320, 390 and 1440 px review links now preserve focus, private edits and the original checklist. No answer approves an update or completes a task.
+
+### Browser and integration evidence
+
+Across integration runs, 33 distinct public browser scripts completed, including the performance probe. Two earlier grouped runs timed out on the first request and source screens. Both passed separately and in later groups. The cause of those timeouts remains uncertain. The independently reproduced input failures above have dedicated regressions.
+
+Post-fix axe checks on the sample returned zero reported violations across 110 state scans (24 + 32 + 36 + 18, including overlapping states and widths). These scans and keyboard and reduced-motion checks cover specific pages. Physical-device, assistive technology and fluent language reviews are separate.
+
+Six isolated [local HTTPS journeys](../scripts/browser_accounts.py) covered account separation, the reply link, a two-way thread, pickup, a changed announcement and HR leave. A separate HTTP voice-question run used simulated transport. No hosted backend, institutional delivery, public link exposure or paid requests were tested here.
+
+A clean local clone with locked, cached dependencies passed Ruff, JavaScript syntax checks, 124 Node tests, 374 Python tests, the additional optional voice-socket test and Pages and history screening. Branch-aware coverage of `app` reported 94%. Starlette warned about its TestClient use of httpx. These are local results. Hosted CI has not run for this private checkpoint.
+
+### Cold mobile load
+
+[Chromium probe](../tests/browser-performance.js), three fresh 390 × 844 profiles per build, DPR 2, cache off, 4× CPU throttle, 150 ms latency, 200,000 bytes/s down over uncompressed local HTTP. Each time is the median in milliseconds. The probe sees when the controls accept input, without starting the microphone.
+
+| Revision | Type | Voice control | Make a draft | Largest paint | Layout shift | Transferred bytes |
+|---|---:|---:|---:|---:|---:|---:|
+| `f5cece9` | 3154 | 3154 | 3154 | 1360 | 0 | 547459 |
+| Signature with refreshed tour | 1511 | 1514 | 4186 | 1544 | 0.000069 | 727860 |
+
+A student can begin the note earlier. The full controls took 1032 ms longer and the sample loaded 180401 more bytes. Preload experiments gave little gain or slowed capture. The standalone private file embeds assets, so these network observations do not describe opening that file or the public host.
+
+### Decision checks
+
+- [Readiness](../eval/pickup.mjs) produced 0 incorrect ready decisions in 12 cases, compared with 9 for the document-mention baseline. [Additional cases](../eval/pickup_acceptance.mjs) matched 22/22 with no false ready decision.
+- [Desk prompts](../eval/desk_questions.mjs) matched 24/24. The [transfer set](../eval/desk_transfer.mjs) still answered only 6/7 eligible questions and gave 0/18 unsupported positive answers. “Would it be a waste of a trip?” was withheld. The new recovery lets the person rephrase it. [Travel estimates](../eval/visit_time.mjs) matched 20/20 with 0/15 unsupported positives.
+- [Workflow checks](../eval/workflow_eval.py) matched 11/11 evidence and 3/3 notice fixtures. The naïve comparison allowed eight false accepts and the verbatim check zero. [Reply scope](../eval/reply_scope.py) matched 16/16. [Source lookup](../eval/source_lookup.mjs) replayed the previously recorded four-question comparison. It made no new provider calls.
+
+
 ## Voice-first branch · 28 December UTC
 
 Application `407ef9c` on `redesign/finish-it`. These observations are local. The public site and cumulative Sarvam accounting are unchanged.

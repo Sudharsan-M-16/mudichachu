@@ -10,11 +10,13 @@ Mudichachu keeps the request, the evidence and the work left to do together. Spe
 
 *முடிச்சாச்சு means “It’s done.” You decide when that’s true.*
 
-![The preview opens on a microphone, one note and a Make a draft button.](docs/screens/finish-it.png)
+![A student rides a paper plane over campus beside a note with voice, typing and draft controls.](docs/screens/signature-desktop.webp)
+
+[Phone view](docs/screens/signature-phone.webp) · [Reviewer guide](docs/SIGNATURE.md) · [Checks](docs/ACCEPTANCE.md#signature-review--28-december-utc)
 
 ### Try the redesigned desk
 
-The links above open the stable public version. To run this branch’s browser preview, use Python 3 from the repository root.
+The GitHub Pages links at the top open the earlier public version. The screenshots show the private `redesign/signature` branch. To try it locally, run these commands from the repository root with Python 3.
 
 ```sh
 python3 scripts/build_pages.py
@@ -33,6 +35,8 @@ Try **“I asked for my bonafide last Friday. Internship closes tomorrow. Can my
 4. **My tasks** brings you back to your next action. To try the other side, open **Menu → Try the office inbox**.
 
 Choose **Check a pickup** for the separate visit example. If a reviewed instruction requires a signed collection slip for someone else, you can download a blank draft. Check the office’s own requirements before using it. You still have to confirm what you packed.
+
+**Would you get on the bus?** In the pickup example, save the steps, then choose **Check an office video**. The old checklist says Window 3. The bulletin says Window 5. Check the transcript and compare both sources. Ask **என்ன மாறியது?** in Tamil and review a follow-up. The desk waits for your decision about the change. [Try the full sequence](docs/SIGNATURE.md#the-changed-window).
 
 **Use voice** opens controls for dictation or up to 20 seconds of local recording and playback. On supported devices you can also dictate with an installed language pack, correct the words and add them to the task. Typing always works. For consented Saaras transcription and the staff Dictate comparison, see [the local pilot](eval/staff-reply.md).
 

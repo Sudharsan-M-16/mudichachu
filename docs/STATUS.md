@@ -1,5 +1,15 @@
 # Mudichachu · 28 December 2026
 
+## Signature · private review
+
+[Open the review](SIGNATURE.md) · [Local setup](../README.md#try-the-redesigned-desk) · [Checks and limitations](ACCEPTANCE.md#signature-review--28-december-utc)
+
+Application `c38e24c8f993157b3345f19cc4423e21696776d9` on `redesign/signature` follows `f5cece9`. This checkpoint refreshes the tour and documentation for that implementation. The public site still uses the earlier design. No merge, upload or new Sarvam operations.
+
+Start with a note or voice. The requester can review a follow-up, open a conflicting pickup from a desk answer and correct a packing check. Staff simulation is under Menu. Real roles and exact-message authority stay on the server. The offline checks passed. Allow time for the full draft controls on a slow connection. Before a release, check unaided first use, a physical phone microphone, a fluent reading and the owner’s decision.
+
+## Earlier voice-first branch
+
 **Design preview on `redesign/finish-it`** · [Run locally](../README.md#try-the-redesigned-desk) · [Checks](ACCEPTANCE.md#voice-first-branch--28-december-utc)
 
 Application `407ef9c` starts with voice or text. A visitor can prepare a follow-up, compare the original and approve the wording before choosing a simulated handoff. The office inbox is under the menu. A pickup opens on demand, with a blank collection slip only where the reviewed instructions support it. The public links below still point to the earlier release. No provider allowance changed. Physical microphone, fluent reading and unaided first use need human checks.

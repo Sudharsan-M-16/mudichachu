@@ -106,3 +106,11 @@ The [word matcher](../web/core/source-find.mjs) groups a small number of terms a
 - **Storage** — local personal desks use a separate opaque persistent cookie. Account desks use a server-chosen private owner ID. Only a digest of each random sign-in credential is in the account database. SQLite data is plaintext at rest. Protect the filesystem and snapshots. Never use real student records in a public sample.
 - **Inference** — uploaded notices, model text and replies can contain false or unsafe instructions. [Page normalization](../app/pages.py) verifies one limited PNG, strips ancillary metadata and bounds inflation. Source checks reduce risk but can't establish the truth of a document, the intent of a sender or translation equivalence. The user must review all claims.
 - **Deployment** — the [runbook](RUNBOOK.md) covers recovery, service limits and the separate approval required for external hosting.
+
+## Starting a note while the desk loads
+
+On the [Signature branch](SIGNATURE.md), the public editor is ordinary HTML. [capture.mjs](../site/capture.mjs) mounts the on-device voice controls once, independently of the task graph. The full [sample entry](../site/app.mjs) keeps the same editor and controller. No microphone starts automatically. The public page blocks network data requests with its content security policy.
+
+On the account side, a pending or failed task list leaves note text editable. Writes wait for an authoritative list. [The delayed-load regression](../tests/browser-desk-load.js) covers the failed lookup and recovery. The signed-in server still determines role, office, visible rows and the exact approved text.
+
+Desk answers can open the existing review for a saved task. They cannot commit a counter change or mark the task complete. The pickup editor advances its own revision after saving. A change in another tab invalidates the open review. [Review and focus checks](../tests/browser-ask-recovery.js) cover stale answers, draft preservation and a delayed dialog close.
