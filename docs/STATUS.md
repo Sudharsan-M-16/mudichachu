@@ -1,4 +1,10 @@
-# Mudichachu · 27 December 2026
+# Mudichachu · 28 December 2026
+
+**Design preview on `redesign/finish-it`** · [Run locally](../README.md#try-the-redesigned-desk) · [Checks](ACCEPTANCE.md#voice-first-branch--28-december-utc)
+
+Application `407ef9c` starts with voice or text. A visitor can prepare a follow-up, compare the original and approve the wording before choosing a simulated handoff. The office inbox is under the menu. A pickup opens on demand, with a blank collection slip only where the reviewed instructions support it. The public links below still point to the earlier release. No provider allowance changed. Physical microphone, fluent reading and unaided first use need human checks.
+
+## Previous checkpoint · 27 December 2026
 
 [Compare two deadlines](https://sudharsan-m-16.github.io/mudichachu/#deadlines) · [Read a reply](https://sudharsan-m-16.github.io/mudichachu/#reply) · [Open My Desk](https://sudharsan-m-16.github.io/mudichachu/#experience) · [Release evidence](../eval/visit.md) · [Acceptance](ACCEPTANCE.md)
 

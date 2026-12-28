@@ -10,13 +10,31 @@ Mudichachu keeps the request, the evidence and the work left to do together. Spe
 
 *முடிச்சாச்சு means “It’s done.” You decide when that’s true.*
 
-[![The desk opens on a task editor, a microphone and a sample reply from Window 3.](docs/screens/first-desk.png)](https://sudharsan-m-16.github.io/mudichachu/)
+![The preview opens on a microphone, one note and a Make a draft button.](docs/screens/finish-it.png)
+
+### Try the redesigned desk
+
+The links above open the stable public version. To run this branch’s browser preview, use Python 3 from the repository root.
+
+```sh
+python3 scripts/build_pages.py
+python3 -m http.server 8080 --bind 127.0.0.1 --directory dist
+```
+
+Open [the local preview](http://127.0.0.1:8080/mudichachu/). Use only fictional details. Your notes are saved in this browser. No key or account is required.
 
 ### Start with your own words
 
-Try **“I need a certificate for my internship.”** Keep it fictional. Choose **Save task → Write first request**. Edit the subject and message, review the full copy and approve it. Your private task title stays on your side. Submitting to the simulated office takes a separate click. Editing reopens review.
+Try **“I asked for my bonafide last Friday. Internship closes tomorrow. Can my sister collect it?”**
 
-[**Use voice**](docs/screens/voice-desk.png) records up to 20 seconds for playback in the browser. On supported devices you can also dictate with an installed language pack, correct the words and add them to the task. Typing always works. For consented Saaras transcription and the staff Dictate comparison, see [the local pilot](eval/staff-reply.md).
+1. Choose **Make a draft**. The follow-up keeps Friday as the day you asked. Permission for your sister stays a question.
+2. Edit the text, choose **Review message** and expand **Compare with my private note**. Read the whole draft. Unfamiliar wording can carry through to the editor.
+3. **Approve message** saves the wording. **Submit to simulated office** starts a fictional exchange. Editing requires fresh review.
+4. **My tasks** brings you back to your next action. To try the other side, open **Menu → Try the office inbox**.
+
+Choose **Check a pickup** for the separate visit example. If a reviewed instruction requires a signed collection slip for someone else, you can download a blank draft. Check the office’s own requirements before using it. You still have to confirm what you packed.
+
+**Use voice** opens controls for dictation or up to 20 seconds of local recording and playback. On supported devices you can also dictate with an installed language pack, correct the words and add them to the task. Typing always works. For consented Saaras transcription and the staff Dictate comparison, see [the local pilot](eval/staff-reply.md).
 
 ## Try the office loop
 

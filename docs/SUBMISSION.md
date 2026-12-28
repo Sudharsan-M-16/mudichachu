@@ -2,6 +2,16 @@
 
 **Stop Procrastinating** · Solo project by Srisudharsan Mukundan
 
+### Branch rehearsal
+
+Use the [local branch preview](../README.md#try-the-redesigned-desk) for the new opening. The public links below show the earlier build. Keep the rehearsal private.
+
+Say or type the fictional certificate note. Show **Friday** beside **tomorrow**, then the request to let a sister collect it. Open the full message and show that approving leaves the office inbox empty. Hand it to the simulator separately. Return a reply with an original ID requirement and a signed slip only for proxy pickup. Confirm the conditional label, show the unchecked items and leave the task open. A reply alone cannot prove collection.
+
+Call this an offline demonstration. Describe any installed dictation separately from the recorded Sarvam pilot. Avoid claims about participant success, live institutional delivery or an accepted signature.
+
+### Stable build
+
 [Open the product](https://sudharsan-m-16.github.io/mudichachu/) · [Compare the dates](https://sudharsan-m-16.github.io/mudichachu/#deadlines) · [Try the workspace](https://sudharsan-m-16.github.io/mudichachu/#experience) · [Window 3 or 5?](https://sudharsan-m-16.github.io/mudichachu/#window-tour) · [Request tour](https://sudharsan-m-16.github.io/mudichachu/#demo) · [Source](https://github.com/Sudharsan-M-16/mudichachu)
 
 ## The problem

@@ -4,6 +4,15 @@
 
 The browser sample has **zero AI calls**. Two controlled pilots on the local server exercised seven Sarvam services on 26 December. A [four-question comparison](../eval/source-search.md) exercised Token Factory on 27 December, bringing the total to eight. [The staff comparison](../eval/staff-reply.md) used the same synthetic clip on both speech services. This page distinguishes provider access, a usable result and human validation. For service availability in a specific session, see `/api/capabilities` on the local installation. A provider label does not guarantee available credit.
 
+## Preview branch
+
+| User action | Available on `redesign/finish-it` | Boundary |
+|---|---|---|
+| Speak or type a short note | Installed speech recognition with a correction step where supported, or local recording with a level indicator and playback | The recorder alone produces no transcript. Closing the panel discards the recording. |
+| Make a draft | Local patterns for selected certificate and travel requests and follow-ups. Review the entire message against the note. | Manual text may repeat the input. Some sensitive patterns leave the message blank. No comprehensive redaction or free-form translation. |
+| Find the next task | My tasks shows pending work before examples. Menu opens a separate office simulation. | In the sample, both sides share one browser. Real account boundaries are enforced by the local server. |
+| Prepare a slip | The collection check can offer a blank text file for a reviewed, applicable signed-slip requirement. | Neither authorization nor proof of possession. A change of location requires a new check. |
+
 ## What runs where
 
 | Capability | GitHub Pages | Local offline | Authorized local pilot |
