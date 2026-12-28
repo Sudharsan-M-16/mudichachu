@@ -292,14 +292,16 @@ export function officeUpdates(parent,ticket,options){
     actionButton(parent,'Add a pickup video',e=>editUpdate(e.currentTarget,{...options,staff:true}),'light')
 }
 
-export function pickupUpdates(parent,t,{save,ask,simulated}){
+export function pickupUpdates(parent,t,{save,ask,simulated,attention:hold}){
   const pending=pendingMove(t)
   const active=save&&!t.external&&!t.ticket?.pending
   let compare
   if(pending&&active){
-    const hold=el(parent,'div','',{className:'change-alert'})
+    // Keep the two sources and the first decision in the same reading order.
+    hold.classList.add('change-alert')
     const {from,to}=compareMove(t)
-    el(hold,'strong',to?'Pickup changed · check before leaving':'New instructions · check before leaving')
+    const label=hold.querySelector('.mc-owner')||el(hold,'p','',{className:'mc-owner'})
+    label.textContent=to?'Pickup on hold · Confirm the window with the office.':'Pickup on hold · Check if this notice applies to you.'
     if(to)contrast(hold,{from,to})
     else el(hold,'p',pending.text,{lang:'en'})
     const trigger=actionButton(hold,'Compare update',()=>compare(),'primary')

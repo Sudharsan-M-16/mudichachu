@@ -85,6 +85,21 @@ async page=>{
     await hit('Compare with my checklist')
     const alert=card.locator('.change-alert')
     await alert.getByText('Window 5',{exact:true}).waitFor()
+    const next=card.locator('.mc-next')
+    if(await next.getByRole('button').first().innerText()!=='Compare update')
+      throw Error('The first action bypassed a new office instruction')
+    for(const name of ['Compare update','Ask my desk','Check pickup']){
+      if(await next.getByRole('button',{name,exact:true}).count()!==1)throw Error('Missing or duplicated hold action '+name)
+    }
+    const holdButtons=next.getByRole('button')
+    const sizes=await holdButtons.evaluateAll(nodes=>nodes.map(n=>{
+      const {width,height}=n.getBoundingClientRect()
+      return {width,height,overflow:n.scrollWidth>n.clientWidth+1}
+    }))
+    if(sizes.some(s=>s.height<44||s.width<44||s.overflow))throw Error('Change action is small or clipped')
+    if(!await next.getByText(/on hold/i).isVisible()||await card.locator('.mc-trip').count())
+      throw Error('A separate preparation prompt competes with the change')
+    if(await alert.locator('.counter-diff').count()!==1)throw Error('Missing window evidence')
     await alert.evaluate(e=>e.scrollIntoView({block:'center'}))
     await check('difference',width)
     await hit('Check pickup')

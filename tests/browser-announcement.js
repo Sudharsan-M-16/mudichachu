@@ -15,6 +15,8 @@ async(page,keys)=>{
     await page.locator('#openDesk').click()
   }
   const pack=async place=>{
+    step='before-packing'
+    if(await card.getByRole('button').first().innerText()!=='Check pickup')throw Error('preparation buried')
     await hit(page,'Check pickup')
     await see(dialog,place)
     if(await dialog.getByLabel('original student ID').isChecked())throw Error('old packing')
@@ -23,6 +25,9 @@ async(page,keys)=>{
     await hit(page,'Save pickup check')
     await see(dialog,'Ready for pickup')
     await hit(dialog,'Close')
+    step='after-packing'
+    if(!await card.locator('.mc-next').getByRole('button',{name:'Check pickup',exact:true}).isVisible())
+      throw Error('recheck separated from saved window')
   }
   try{
     await office.goto(page.url())

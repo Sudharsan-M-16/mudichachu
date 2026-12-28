@@ -80,9 +80,12 @@ export function pickupCard(parent,t,save,showQuestion,canAsk,nextAction){
   const view=pickup(t)
   // Put the decision before secondary tools. A conflict, incoming reply or
   // follow-up must keep its own priority until the requester reviews it.
-  const primary=nextAction && view.conditional && ['condition','missing','verify','ready','later'].includes(view.state)
+  const primary=nextAction && ['condition','missing','verify','ready','later'].includes(view.state)
   let start
-  if(primary){
+  if(nextAction?.classList.contains('change-alert')){
+    // Allow a read-only look at the blocked visit without a second call to prepare.
+    start=actionButton(nextAction,'Check pickup',e=>open(e.currentTarget),'light')
+  }else if(primary){
     nextAction.classList.add('mc-trip','mc-prepare')
     const owner=nextAction.querySelector('.mc-owner')
     if(view.state==='condition')owner.textContent='You · Confirm who’s collecting'

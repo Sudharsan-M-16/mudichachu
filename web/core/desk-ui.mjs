@@ -792,7 +792,7 @@ export function mountUnifiedDesk({ runtime, getState, onPrepared, onLayout }) {
           const items=await freshDesk(lastItems)
           if(a.isConnected&&items)return items[index]
         }
-        const compareUpdate=pickupUpdates(a,t,{ask:canAsk?editQuestion:null,simulated:demo,save:async(op,data)=>{
+        const compareUpdate=pickupUpdates(a,t,{attention:next,ask:canAsk?editQuestion:null,simulated:demo,save:async(op,data)=>{
           if(lastItems[index]!==t||currentProposal||!a.isConnected)return false
           const ok=await call(op,{index,...data})
           if(ok)requestAnimationFrame(()=>{
@@ -813,7 +813,7 @@ export function mountUnifiedDesk({ runtime, getState, onPrepared, onLayout }) {
           const ok=await call('packing',{index,packing})
           if(ok)packingTask=lastItems[index]
           return {ok,task:lastItems[index],error:statusEl.textContent,trigger:get('saved-'+index)?.querySelector('.mc-trip button')}
-        },editQuestion,canAsk,hint?.kind==='steps'?next:null)
+        },editQuestion,canAsk,(compareUpdate||hint?.kind==='steps')?next:null)
         askDesk(next,t,{fresh,checkPickup,compareUpdate,edit:canAsk||t.follow_up?.offer?editQuestion:null,
           voice:runtime.voiceQuestion?.({index,version})})
         const command=!demo&&getState?.()?.search_available?async(op,params)=>{

@@ -462,7 +462,6 @@ dialog.mc-visit{width:min(92vw,530px);max-height:90dvh;overscroll-behavior:conta
 .mc-visit .mc-practice div[tabindex]:focus-visible{outline:2px solid var(--leaf);outline-offset:3px}
 /* Pickup announcements. The signed-off text stays legible beside a local dub. */
 #taskDesk .change-alert,.mc-bulletin .draft-quote{border:1px solid #dcc18f;border-radius:16px;background:#fff7e5;padding:16px;margin-block:12px;color:var(--amber-ink)}
-#taskDesk .change-alert>strong{display:block;color:var(--amber-ink);font-weight:750}
 #taskDesk .change-alert p,.update-sources blockquote{white-space:pre-line;overflow-wrap:anywhere}
 #taskDesk .change-alert>button{margin:0}
 .counter-diff{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:12px;align-items:center;margin:14px 0;max-width:460px}
@@ -531,6 +530,21 @@ dialog.mc-bulletin:has(.update-columns>div+div){width:min(94vw,780px)}
   #taskDesk .mc-next.mc-prepare button.ask-desk{width:100%;justify-content:center}
 }
 #taskDesk .mc-next button.ask-desk{width:auto;display:inline-flex;align-items:center;gap:9px;font-size:.95rem;min-height:44px;margin:0}
+/* Put the conflicting evidence before every action, including at phone widths. */
+#taskDesk .mc-next.change-alert{
+  display:grid;grid-template-columns:auto auto minmax(0,1fr);justify-items:start;gap:12px;padding:16px;
+  background:#fff7e5;border:0;border-inline-start:4px solid #b97219;border-radius:0 var(--radius-sm) var(--radius-sm) 0
+}
+#taskDesk .mc-next.change-alert .mc-owner{color:var(--amber-ink);font-weight:750}
+#taskDesk .mc-next.change-alert :is(.counter-diff,p){grid-column:1/-1;margin:0;min-width:0}
+#taskDesk .mc-next.change-alert .counter-diff{gap:clamp(10px,4cqw,30px)}
+#taskDesk .mc-next.change-alert>button{min-height:44px;justify-content:center}
+@container (max-width:640px){
+  #taskDesk .mc-next.change-alert{grid-template-columns:minmax(0,1fr) minmax(0,1.12fr);padding:12px;gap:10px 6px}
+  #taskDesk .mc-next.change-alert .counter-diff{width:100%;justify-self:center;gap:6px}
+  #taskDesk .mc-next.change-alert>button.primary{grid-column:1/-1;width:100%}
+  #taskDesk .mc-next.change-alert>button.light{width:100%;min-width:0;gap:5px;padding-inline:4px;font-size:.9rem}
+}
 #taskDesk .ask-desk::before,.mc-ask .ask-mic::before{
  content:'';display:inline-block;width:18px;height:18px;vertical-align:middle;
  background:linear-gradient(currentColor 0 0) 0 50%/2px 6px,linear-gradient(currentColor 0 0) 25% 50%/2px 12px,linear-gradient(currentColor 0 0) 50% 50%/2px 18px,linear-gradient(currentColor 0 0) 75% 50%/2px 10px,linear-gradient(currentColor 0 0) 100% 50%/2px 5px;background-repeat:no-repeat
