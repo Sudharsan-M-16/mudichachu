@@ -206,3 +206,39 @@ test('trip questions select readiness only for an unqualified current visit',()=
   for(const q of ['Is it worth going tomorrow?', 'Should I make the trip without ID?', 'Would it be a waste of a trip if I leave late?'])
     assert.equal(topicFor(q),'CLARIFY')
 })
+
+test('proxy questions never inherit readiness or imply permission',()=>{
+  const t=task(id,proxy,slot)
+  const before=structuredClone(t)
+  for(const q of ['Can someone else collect it?', 'Can my sister pick it up?', 'Vera yaaravathu collect pannalama?', 'வேறு யாராவது வாங்கலாமா?']){
+    const a=ask(t,q)
+    assert.equal(a.state,'proxy')
+    assert.ok(a.evidence.includes(proxy))
+    assert.match(a.detail,/signed collection slip/)
+    assert.ok(a.draft)
+  }
+  assert.deepEqual(t,before)
+  assert.equal(ask({...t,ticket:{pending:true}},'Can someone else collect it?').state,'pending')
+  assert.equal(ask(t,'Can someone else collect it without ID?').state,'clarify')
+})
+test('an update promise and office completion never assert approval',()=>{
+  for(const q of ['Has my request been approved?', 'Is it approved?', 'Approve aacha?']){
+    const a=ask(task('We will respond by 12 April 2032.'),q)
+    assert.equal(a.state,'decision')
+    assert.match(a.detail,/cannot confirm approval/)
+    assert.ok(a.draft)
+  }
+  assert.equal(ask(task(slot),'Approve my request').state,'clarify')
+  assert.match(ask(task(id,slot.split(' from ')[0]+'.'),'What should I ask the office?').draft,/hours/)
+})
+test('localized decision and proxy replies keep the English source and ask for permission',()=>{
+  const t=task(id,proxy,slot)
+  for(const [phrase,lang,script] of [['வேறு யாராவது வாங்கலாமா?','ta',/அனுமதி/],['क्या कोई और ले सकता है?','hi',/अनुमति/]]){
+    const answer=ask(t,phrase,lang)
+    assert.match(answer.detail,script)
+    assert.ok(answer.detail.includes(proxy))
+    assert.match(answer.speech,script)
+    assert.equal(ask(task('We will reply by 11 April 2032.'),'Is it approved?',lang).state,'decision')
+  }
+  assert.equal(ask({stage:'Open',text:'Reimbursement'},'Can someone else collect it?').state,'clarify')
+})

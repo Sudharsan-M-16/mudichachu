@@ -1,7 +1,7 @@
 // Read-only cues. The reviewer assigns roles and confirms each saved step.
 import {currentStep,pendingMove} from './changes.mjs'
 import {pickup,tripApplies,pickupQuestion} from './pickup.mjs'
-import {singleReason} from './recheck.mjs'
+import {singleReason,datePattern,promiseDate} from './recheck.mjs'
 import {guidance,unverified,earlierSource,hasUnverifiedWork} from './next.mjs'
 
 // A guest's written reply and a requester's account of audio have different authors.
@@ -37,8 +37,6 @@ export const roles = Object.freeze({
 })
 const risky=/\b(?:not|never|no|ignore|instructions|system prompt|declined|rejected|cancelled|canceled|withdrawn|do not|disregard|instead|revised(?! (?:form|application|document|schedule|copy)\b)|supersedes|except|without)\b|n['’]t|வேண்டா|இல்லை|கூடாது|ரத்து|மாட்ட|नहीं|रद्द|(?:^|\s)मत(?:\s|$)|[\u0000-\u001f\u007f\u200b\u202a-\u202e\u2066-\u2069]/iu
 const conditional=/\b(?:if|unless|only|otherwise|once|until|subject to|provided|depending|pending approval|on receipt|as long as)\b|என்றால்|மட்டும்|பிறகு|விட்டால்|अगर|यदि|के बाद|शर्त/iu
-const months='january february march april may june july august september october november december'.split(' ')
-const datePattern=new RegExp(String.raw`\b(\d{1,2})(?:(st|nd|rd|th)(?: of)?)? (`+months.join('|')+String.raw`),? (20\d\d)\b|\b20\d\d-\d\d-\d\d\b`,'gi')
 const valuePattern=new RegExp(datePattern.source+String.raw`|(?:₹\s?|INR\s|Rs\.?\s?)[\d,]+(?:\.\d{1,2})?|\d{1,2}(?::\d{2})?\s?(?:am|pm)\b|[\p{N}]+(?:[.,:/-][\p{N}]+)*`,'giu')
 
 export function roleOf(q){
@@ -61,10 +59,6 @@ function reviewedPrefix(line,role){
   if(role==='document')return /^(?:please )?(?:bring|provide|show|submit|attach|send) (?:the |your |an? )?(?:signed |original )?(?:student ID|ID|receipt|invoice|(?:leave |application )?form)\.?$/i.test(line)
   return role==='condition' && /^if (?:the |your )?(?:dates?|address|plans?) changes?, (?:please )?(?:contact|notify|inform) (?:us|HR|the office)\.?$/i.test(line)
 }
-function ordinal(n){
-  if(n>=11&&n<=13)return 'th'
-  return ({1:'st',2:'nd',3:'rd'})[n%10]||'th'
-}
 export function promiseReview(task,today){
   const r=task.reply
   if(!r||unverified(r)||task.stage!=='Action required'||task.outstanding?.length||task.due||task.ticket?.pending||
@@ -74,14 +68,9 @@ export function promiseReview(task,today){
   const q=r.quotes.at(-1)
   if(r.source.trim()!==r.quotes.join('\n')||roleOf(q)!=='promise')return
   if(!r.quotes.slice(0,-1).every((line,i)=>task.checked[i]===true&&reviewedPrefix(line,r.roles[i])))return
-  const matches=[...q.matchAll(datePattern)]
-  if(matches.length!==1)return
-  const m=matches[0]
-  if(!/^(?:we|i|our office|the office|our team|finance|hr) will (?:respond|reply|call|update you|confirm|contact you|send an update) (?:on|by) (?:the )?@\.?$/i.test(q.replace(m[0],'@')))return
-  if(m[2]&&ordinal(Number(m[1]))!==m[2].toLowerCase())return
-  const date=m[1]?m[4]+'-'+String(1+months.indexOf(m[3].toLowerCase())).padStart(2,'0')+'-'+m[1].padStart(2,'0'):m[0]
+  const date=promiseDate(q)
+  if(!date)return
   const day=new Date(date+'T00:00:00Z')
-  if(!Number.isFinite(+day)||day.toISOString().slice(0,10)!==date)return
   const suggested=new Date(+day+86400000).toISOString().slice(0,10)
   if([task.deadline,task.facts?.find(x=>x.role==='application_deadline')?.value].some(bound=>bound && suggested>bound))return
   return {date,source:q,suggested,elapsed:suggested<=today}

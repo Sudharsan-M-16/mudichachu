@@ -106,6 +106,12 @@ async(page,keys)=>{
     await clip.waitFor({state:'hidden'})
     step='office-record'
     await see(office,update)
+    step='handover'
+    const shift=office.locator('.mc-shift')
+    await shift.locator('summary').click()
+    await see(shift,'Check revised pickup instructions')
+    await see(shift,update)
+    await shift.locator('summary').click()
     step='outdated'
     await page.bringToFront()
     if(!await dialog.isVisible())await hit(card,'Ask my desk')

@@ -123,3 +123,25 @@ test('form discrepancies outrank personal selections, and a fee is a different r
   assert.match(reviewState(view,ready,'Claim amount: ₹5',245000).question,/amount/)
   assert.equal(reviewState(view,ready,'Processing fee: ₹40',245000).amount,'absent')
 })
+
+test('handover distinguishes an overdue promise, a changed counter and a requester decision',()=>{
+  const item=(id,text,status='resolved')=>({id,status:'resolved',events:[{text,status}],version:4})
+  const promise='We will respond by 3 April 2032.'
+  const changed='Certificate pickup has moved from Window 3 to Window 5.'
+  const items=[item('past',promise),item('conditional','If eligible, '+promise),
+    item('changed',changed,'pickup update'),item('invalid','We will reply by 31 April 2032.'),
+    item('today','We will reply by 5 April 2032.')]
+  const before=structuredClone(items)
+  const rows=handover(items,'2032-04-05')
+  const find=id=>rows.find(r=>r.id===id)
+  assert.equal(rows[0].who,'Office')
+  assert.equal(find('past').evidence,promise)
+  assert.match(find('past').next,/past/)
+  assert.equal(find('today').who,'Office')
+  assert.equal(find('today').promise,'2032-04-05')
+  assert.equal(find('invalid').who,'Decided')
+  assert.equal(find('conditional').who,'Decided')
+  assert.equal(find('changed').evidence,changed)
+  assert.equal(find('changed').who,'Requester')
+  assert.deepEqual(items,before)
+})

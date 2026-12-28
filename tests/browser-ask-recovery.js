@@ -41,6 +41,15 @@ async page=>{
     const lang=dialog.getByLabel('Question language')
     const words=dialog.getByLabel('Your question',{exact:true})
     const answer=dialog.locator('.ask-answer')
+    for(const [question,state] of [['Can my sister pick it up?','proxy'],['Has my request been approved?','decision']]){
+      await words.fill(question)
+      await words.press('Enter')
+      await dialog.locator('.ask-answer[data-state="'+state+'"]').waitFor()
+      await answer.getByText('Draft the question').waitFor()
+      if(state==='proxy'&&!await answer.getByText(/signed collection slip/).count())throw Error('Missing proxy condition')
+      await inspect(state,width)
+      if(await stored()!==saved)throw Error('Question changed the task')
+    }
     await lang.selectOption('ta')
     await act('இன்று போகலாமா?')
     await answer.locator('h3[lang=ta]').waitFor()

@@ -118,9 +118,12 @@ export function shiftPanel(parent,open){
   function draw(){
     list.replaceChildren()
     if(!box.open||!tickets.length)return
-    const queue=handover(tickets,pickupDay())
+    const today=pickupDay()
+    const queue=handover(tickets,today)
     const count=queue.filter(r=>r.who==='Office').length
-    el(list,'p',count+' for the office · '+queue.length+' in this view. Dates use India time. Refresh the inbox for changes.')
+    const overdue=queue.filter(r=>r.promise&&r.promise<today).length
+    el(list,'p',count+' for the office · '+queue.length+' in this view. '+
+      (overdue?overdue+' past the promised reply date. ':'')+'Dates use India time. Refresh the inbox for changes.')
     const byId=new Map(tickets.map(t=>[t.id,t]))
     for(const item of queue){
       const t=byId.get(item.id)

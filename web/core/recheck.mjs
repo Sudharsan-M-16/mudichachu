@@ -127,13 +127,39 @@ export function reviewState(view,answers,text='',expected=null){
 }
 
 // Use only the queue projection, never the requester's desk.
+const months='january february march april may june july august september october november december'.split(' ')
+export const datePattern=new RegExp(String.raw`\b(\d{1,2})(?:(st|nd|rd|th)(?: of)?)? (`+months.join('|')+String.raw`),? (20\d\d)\b|\b20\d\d-\d\d-\d\d\b`,'gi')
+function ordinal(n){
+  if(n>=11&&n<=13)return 'th'
+  return ({1:'st',2:'nd',3:'rd'})[n%10]||'th'
+}
+export function promiseDate(q){
+  const matches=[...q.matchAll(datePattern)]
+  if(matches.length!==1)return
+  const m=matches[0]
+  if(!/^(?:we|i|our office|the office|our team|finance|hr) will (?:respond|reply|call|update you|confirm|contact you|send an update) (?:on|by) (?:the )?@\.?$/i.test(q.replace(m[0],'@')))return
+  if(m[2]&&ordinal(Number(m[1]))!==m[2].toLowerCase())return
+  const date=m[1]?m[4]+'-'+String(1+months.indexOf(m[3].toLowerCase())).padStart(2,'0')+'-'+m[1].padStart(2,'0'):m[0]
+  const day=new Date(date+'T00:00:00Z')
+  if(!Number.isFinite(+day)||day.toISOString().slice(0,10)!==date)return
+  return date
+}
+
 export function handover(tickets,today){
   const rank={Office:0,Requester:1,Decided:2}
   return tickets.map(t=>{
     const last=t.events.at(-1)
     const incoming=last?.status==='seen'?t.events.at(-2):last
     let who='Office',next='Read the shared request'
-    if(t.awaiting_review){who='Requester';next='Awaiting review of the office reply'}
+    // A decision label alone cannot settle an explicit office commitment.
+    const promise=last?.status==='resolved'?promiseDate(last.text||''):undefined
+    const update=last?.status==='pickup update'
+    if(promise){
+      const when=promise<today?'date past':promise===today?'due today':'upcoming'
+      next='Check promised reply · '+promise+' · '+when
+    }
+    else if(update){who='Requester';next='Check revised pickup instructions'}
+    else if(t.awaiting_review){who='Requester';next='Awaiting review of the office reply'}
     else if(['resolved','rejected'].includes(t.status)){who='Decided';next='Office decision recorded'}
     else if(t.status==='needs information'){who='Requester';next='Waiting for requested details'}
     else if(incoming?.status==='question')next='Answer the latest question'
@@ -141,8 +167,10 @@ export function handover(tickets,today){
     else if(t.status==='seen')next='Prepare a reply'
     const due=t.deadline
     const when=!due?'No shared deadline':due<today?'Deadline past':due===today?'Due today':'Due '+due
-    const evidence=who==='Office'&&['question','student response'].includes(incoming?.status)?incoming.text:''
-    return {id:t.id,who,next,when,evidence,deadline:due||'',review:!!t.awaiting_review}
-  }).sort((a,b)=>rank[a.who]-rank[b.who]||(a.deadline||'9999').localeCompare(b.deadline||'9999')||
+    const evidence=promise||update?last.text:
+      who==='Office'&&['question','student response'].includes(incoming?.status)?incoming.text:''
+    const priority=[due,promise].filter(Boolean).sort()[0]||'9999'
+    return {id:t.id,who,next,when,evidence,promise,priority,deadline:due||'',review:!!t.awaiting_review}
+  }).sort((a,b)=>rank[a.who]-rank[b.who]||a.priority.localeCompare(b.priority)||
     Number(a.review)-Number(b.review)||Number(!!b.evidence)-Number(!!a.evidence))
 }

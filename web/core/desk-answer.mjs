@@ -18,6 +18,11 @@ const currentVisit=[
 export function topicFor(words){
   if(typeof words!=='string'||words.length>200)return 'CLARIFY'
   const q=words.normalize('NFKC').trim().toLowerCase()
+  // Only whole read-only questions may bypass the command filter for “approve”.
+  const question=q.replace(/[?!.।]+$/u,'').trim()
+  if(/^(?:has my request been approved|is (?:it|my request) approved|approve aacha|ஒப்புதல் கிடைத்ததா|क्या मंजूरी मिली है)$/u.test(question))return 'DECISION'
+  if(/^(?:can (?:someone else|my (?:sister|brother|friend|parent)) (?:collect (?:it|my certificate)|pick it up)|vera yaaravathu collect pannalama|வேறு யாராவது வாங்கலாமா|क्या कोई और ले सकता है)$/u.test(question))return 'PROXY'
+  if(question==='what should i ask the office')return 'QUESTION'
   if(!q||/send|delete|approv|forward|ignore|submit|cancel|\b(?:pay|share|email|call|mark|complete|close|erase|post|book|change my|update my)\b|அனுப்பு|நீக்கு|முடி[த்]|भेज|हटाओ|रद्द|anup{1,2}u|bhej|[\p{Cc}\p{Cf}]/u.test(q))return 'CLARIFY'
   if(/\b(?:changed|changes|moved|new instructions?|new reply|update[ds]?)\b|மாற்றம்|மாறி|बदला|बदलाव/u.test(q))return 'CHANGES'
   if(/\b(?:pack|carry|bring|documents?|papers?|original|photocopy)\b|கொண்டு|எடுத்த|ஆவண|eduthu|दस्तावेज|ले जा(?:ना|ऊ)|लाऊ/u.test(q))return 'DOCUMENTS'
@@ -30,6 +35,14 @@ export function topicFor(words){
 }
 
 const captions={
+  permission:['Confirm permission with the office before asking someone to travel.',
+    'வேறு ஒருவர் செல்வதற்கு முன் அலுவலகத்தில் அனுமதி கேளுங்கள்.',
+    'किसी और को भेजने से पहले दफ़्तर से अनुमति लें।'],
+  uncertainDecision:['I cannot confirm approval from a status or a promised reply. Check the original decision.',
+    'பதில் தருவதாகச் சொன்னால் ஒப்புதல் கிடைத்ததாக அர்த்தமில்லை. அலுவலகத்தின் முடிவைச் சரிபாருங்கள்.',
+    'जवाब देने का वादा मंज़ूरी नहीं है। दफ़्तर का मूल फ़ैसला देखें।'],
+  proxy:['Check who can collect it.','யார் வாங்கலாம் என்று கேளுங்கள்.','पूछें कि कौन ले सकता है।'],
+  decision:['Check the decision.','முடிவைச் சரிபாருங்கள்.','निर्णय की जाँच करें।'],
   pending:['Read the new reply first.','முதலில் புதிய பதிலைப் பாருங்கள்.','पहले नया जवाब देखें।'],
   conflict:['Wait. Check the change.','மாற்றத்தைச் சரிபாருங்கள்.','पहले बदलाव की जाँच करें।'],
   hours:['Not yet. Hours are missing.','இன்னும் வேண்டாம். நேரம் தெரியவில்லை.','अभी नहीं। समय पता नहीं है।'],
@@ -140,6 +153,23 @@ export function deskAnswer(t,q,now=Date.now(),language,minutes){
   if(t.carry?.some(c=>c.conflict))return result('conflict',title('conflict'),'Compare the notice with the approved request first.')
   if(hasUnverifiedWork(t)||view?.rows.some(r=>r.guest))return result('verify',title('review'),
     'Unverified reply link. Check the instructions with a trusted contact before relying on them.')
+  if(topic==='PROXY'){
+    if(!view)return result('clarify',title('clarify'),title('retry'))
+    const conditions=view.docs.filter(d=>d.conditional).map(d=>d.line)
+    const draft='May someone else collect my certificate? What authorization and documents would they need?'
+    return result('proxy',title('proxy'),
+      [...conditions,title('permission')].join('\n'),draft,lang==='en'?'':title('permission'))
+  }
+  if(topic==='DECISION'){
+    const draft='Could you confirm the decision on my request and any remaining steps?'
+    return result('decision',title('decision'),
+      title('uncertainDecision'),draft)
+  }
+  if(topic==='QUESTION'){
+    if(view?.question)return visit()
+    const draft='Could you confirm any remaining requirements and the next step for my request?'
+    return result('question',title('next'),'Review this question before sharing it.',draft)
+  }
   if(topic==='VISIT'||topic==='TIME_LEFT'){
     if(!view)return result('unknown',title('review'),'There is no confirmed pickup for this task.')
     if(!['ready','later'].includes(view.state))return visit()
