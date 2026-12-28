@@ -1,5 +1,26 @@
 # Mudichachu · 28 December 2026
 
+## Public certificate drafts · 28 December 2026
+
+[Open My Desk](https://sudharsan-m-16.github.io/mudichachu/) · [Check a notice](https://sudharsan-m-16.github.io/mudichachu/#noticeTools) · [Application commit](https://github.com/Sudharsan-M-16/mudichachu/commit/6a15c7df61e517a8a9b9463e8f0a90bcd9069c41)
+
+Choose **தமிழ்**, **Tanglish** or **हिन्दी** to fill a fictional note about collection by a sister. Select **Make a draft**, edit the English message and compare it with the original. Approval saves the wording locally. Submitting to the simulated office is a separate choice. The example asks for permission and any required documents. It grants no permission.
+
+The offline rules cover specific certificate requests, status questions and follow-ups. They keep the internship purpose, distinguish silence from rejection and ask for missing information. Unrecognized wording needs a manual edit. The public notice tool keeps the source review and omits the internal business templates.
+
+### Release checks
+
+- A clean checkout at `6a15c7d` passed 140 JavaScript tests, 443 Python tests and one optional loopback socket test. Python coverage with branches was 94%. One Starlette test-client deprecation warning remains. Lint, six JavaScript evaluations, the offline Python evaluations and the release scan passed. [Branch checks](https://github.com/Sudharsan-M-16/mudichachu/actions/runs/52330963328) and [main checks](https://github.com/Sudharsan-M-16/mudichachu/actions/runs/52331199511) passed.
+- [Language browser check](../tests/browser-languages.js) ran in disposable Chromium profiles. At 320, 390 and 1440 px each example preserved its source, accepted edits and required a separate approval. Independently typed internship requests also produced English drafts. Local layout and keyboard checks covered nine widths. Twelve local axe scans covered the first screen, editor, review and notice at the three language-test widths with no violations reported. Physical devices and independent fluent-reader checks remain open.
+- After [Pages published the release](https://github.com/Sudharsan-M-16/mudichachu/actions/runs/52331199531), all 85 files matched the tested build byte for byte. Signed-out Chromium on the public URL passed nine example reviews and nine typed drafts across the same widths. Direct navigation to `#noticeTools` opened a working notice checker without office templates. No app API or socket requests were observed.
+- The source design scan flagged a pre-existing border on the early preview and could not resolve the shared stylesheet in the source directory. The signed-out check verified that the published stylesheet loaded.
+
+### Integration boundaries
+
+- The existing Office Copilot is owner-confirmed. Its 7/8 and revised 10/10 are Cowork self-evaluations on reused fictional substitutes. The intended attachments never arrived and the Word report was unavailable for inspection. Earlier downloaded fictional v2 checks reproduced 30/30 locally. A separate check found the example allowed reusing approval for a changed date or ticket. That engine is excluded. The staff review prompts people to check the authority for the specific ticket, action and date, and the holiday calendar for working-day estimates. The eight read-only MCP tools in `1e3751e` were exercised locally on selected shared tickets. No hosted Cowork connection is claimed.
+- The browser voice pilot in `2377ce5` was exercised with synthetic audio and a simulated provider. At the last read-only inspection V4 was committed and V5 remained a draft. Promotional coverage was unverified. No live conversation or usage is claimed.
+- The English-to-Tamil dashboard job remained in progress at the last owner check, with no confirmed job ID or download. The earlier rejected API attempt is tracked separately. No replacement job or new provider call was made for this release. Private recordings, provider screenshots and credentials remain outside Pages.
+
 ## Delivery review · 28 December
 
 Base `3189283`. Dubbing checks and voice interruption handling `c05a21d`, desk questions and handover `d555944`, early wording `6e4e748`. [Acceptance guide and eleven-product record](FINAL-ACCEPTANCE.md). Provider grants closed. Keep the browser sample keyless and recordings private.
