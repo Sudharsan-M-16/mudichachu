@@ -1,7 +1,7 @@
 // Canonical unified Pending Desk, Capabilities, Workflows and Notice UI components.
 // Safe DOM creation only (textContent / attributes). Never interprets untrusted text as HTML.
 import {needsVerification,noticePreview,pickTask} from './notice-review.mjs'
-import {firstDraft} from './first-draft.mjs'
+import {firstDraft, hasTomorrow, insertExactDate} from './first-draft.mjs'
 import {cases} from './demo-story.mjs'
 import {checklist,earlierSource,unverified} from './next.mjs'
 import {brief,nextFor as guidance,roles,sourceLabel,actionOwner} from './thread.mjs'
@@ -235,8 +235,43 @@ function composeLocal(card,t,index,drafts,call,edit){
   const body=el(el(panel,'label','Message'),'textarea','',{rows:8,maxlength:1200})
   body.value=saved?.body??suggestion.body
   const retain=()=>drafts.set(key,{subject:subject.value,body:body.value})
-  subject.oninput=body.oninput=retain
+  const dateCheck = el(panel, 'div', '', {className: 'exact-date'})
+  const prompt = el(dateCheck, 'label', 'Which date did you mean by “tomorrow”?')
+  const date = el(prompt, 'input', '', {type: 'date', required: true, max: '9999-12-31'})
+  const help = el(dateCheck, 'small', '')
+  const target = () => [subject, body].find(field => hasTomorrow(field.value))
+  function refreshDate() {
+    const field = target()
+    dateCheck.hidden = !field
+    date.value = ''
+    date.setCustomValidity('')
+    help.textContent = field === subject
+      ? 'Apply to the first “tomorrow” in the subject, or edit it above.'
+      : 'Apply to the first “tomorrow” in the message, or edit it above.'
+  }
+  actionButton(dateCheck, 'Use this date', () => {
+    const field = target()
+    if (!field || !date.reportValidity()) return
+    const updated = insertExactDate(field.value, date.value)
+    if (!updated || updated.length > field.maxLength) {
+      date.setCustomValidity('Check the date and leave room for it in the text above.')
+      date.reportValidity()
+      return
+    }
+    field.value = updated
+    retain()
+    refreshDate()
+    field.focus()
+  }, 'light')
+  date.oninput = () => date.setCustomValidity('')
+  subject.oninput = body.oninput = () => { retain(); refreshDate() }
+  refreshDate()
   actionButton(panel,'Review message',()=>{
+    if (target()) {
+      date.focus()
+      date.reportValidity()
+      return
+    }
     if(!card.isConnected)return
     retain()
     call('review_request',{index,...drafts.get(key)})

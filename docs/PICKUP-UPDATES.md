@@ -1,5 +1,9 @@
 # The office moved the counter
 
+## Recorded pilot · 28 December 2026
+
+A five-second fictional English bulletin returned “Certificate pickup has moved from window 3 to window 5.” Saaras v4 took 417 ms in this one test. The separate Tamil dubbing pilot stopped at job creation. The local gateway returned 422. The upstream reason and billing are unknown. One creation attempt, zero uploads, starts, polls, exports or downloads. No retry and no Tamil output.
+
 A student saved Window 3. A later bulletin says Window 5. The useful answer is a pause, both sources and one question to resolve before travelling.
 
 ## Try it without a key

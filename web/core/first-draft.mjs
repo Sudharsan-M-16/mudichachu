@@ -95,3 +95,21 @@ export function firstDraft(text){
   const note=normalized.replace(/[.?!।]$/u,'')
   return certificateDraft(note)||travelDraft(note)||manual(text,followUp)
 }
+
+// Resolve one occurrence at a time. The source note may predate this session.
+export function hasTomorrow(text) {
+  return /\btomorrow\b/i.test(text)
+}
+
+export function insertExactDate(text, iso) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(iso)) return null
+  const day = new Date(iso + 'T00:00:00Z')
+  if (!Number.isFinite(day.getTime()) || day.toISOString().slice(0, 10) !== iso) return null
+  const date = day.toLocaleDateString('en-GB', {
+    day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC'
+  })
+  return text.replace(/\btomorrow\b/i, (word, offset) => {
+    const before = text.slice(0, offset)
+    return /\b(?:closes|ends|expires|due)\s+$/i.test(before) ? 'on ' + date : date
+  })
+}

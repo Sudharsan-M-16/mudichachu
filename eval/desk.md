@@ -2,6 +2,10 @@
 
 A person asking whether to leave needs an answer and a reason. At `ab70537` the status reader displayed the question to ask the office when the hours were missing. The new dialog says **Not yet. Hours are missing.** The exact date and counter stay in the editable question.
 
+## 28 December follow-up
+
+After seeing the missed trip question, we added a small set of whole-question patterns. Repeating the same 25 cases answered 7/7 eligible questions, up from 6/7. Unsupported ready decisions stayed at 0/18. This is regression evidence. Fresh phrasing still needs independent evaluation.
+
 ## Failure record
 
 These are fictional, author-written inputs. Each run compares text and task state. None measures speech recognition, independent comprehension or the quality of a deployed agent.

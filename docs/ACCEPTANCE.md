@@ -1,5 +1,13 @@
 # Acceptance ledger
 
+## Signature follow-up · 28 December 2026
+
+GitHub [CI](https://github.com/Sudharsan-M-16/mudichachu/actions/runs/52278353359) and [Pages](https://github.com/Sudharsan-M-16/mudichachu/actions/runs/52278353356) passed for the initial Signature release at `0d3ac8d`.
+
+The next local build passed 126 JavaScript tests and 38 targeted backend tests for announcements, dubbing and pilot restrictions. Chromium exercised navigation, follow-up editing, saved source text, explicit date replacement, approval and separate handoff, bulletin conflict, desk recovery and notice selection. The follow-up flow passed at 320, 390 and 1440 px. No participant or fluent-language result is inferred.
+
+A five-second fictional English bulletin returned “Certificate pickup has moved from window 3 to window 5.” Saaras v4 took 417 ms in this one test. The separate Tamil dubbing pilot stopped at job creation. The local gateway returned 422. The upstream reason and billing are unknown. One creation attempt, zero uploads, starts, polls, exports or downloads. No retry and no Tamil output.
+
 ## Signature review · 28 December UTC
 
 [Review the design](SIGNATURE.md) on `redesign/signature`. Application `c38e24c` follows `f5cece9`. This entry covers offline fixtures, simulated speech and isolated local installations. The private branch has no public deployment or new live model results.

@@ -8,6 +8,7 @@ import {hasUnverifiedWork} from './next.mjs'
 // A positive decision requires a complete question about this visit, now.
 // Matching a keyword in "without my ID" or a different date is insufficient.
 const currentVisit=[
+  /^(?:would it be a waste of a trip|is it worth (?:going|making the trip)|should i make the trip)(?: now| today)?$/u,
   /^(?:(?:can|may|could|should) i |is it (?:okay|ok|time) to |am i ready to )(?:leave|go|come|visit|head out|travel|collect(?: it| (?:my |the )?certificate)?|pick (?:it up|up (?:my |the )?certificate))(?: to (?:the )?(?:college )?office)?(?: now| today| right now)?$/u,
   /^(?:am i ready|which (?:window|counter)(?: (?:should i use|is it))?)(?: today| now)?$/u,
   /^(?:(?:naan|na|ippo|ippove|inikku|college|office|officeku|officekku|ku|kku) ){0,6}(?:po(?:ga|ka)?|vara)laa?ma$/u,

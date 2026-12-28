@@ -4,7 +4,7 @@
 
 **The office says the certificate is ready. Is it worth making the trip?** The student still has to check the counter, bring the right documents and collect the certificate. Mudichachu keeps those decisions with the original request.
 
-This review applies to `redesign/signature`. Use a clean browser profile, fictional details and the locally built site. The links to GitHub Pages elsewhere in the repository still describe the earlier public release.
+This review applies to `redesign/signature`. Use a clean browser profile, fictional details and the locally built site. You can also use the [published sample](https://sudharsan-m-16.github.io/mudichachu/).
 
 ## Try it without instructions
 

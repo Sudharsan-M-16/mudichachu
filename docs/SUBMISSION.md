@@ -4,7 +4,7 @@
 
 ### Branch rehearsal
 
-Use the [local branch preview](../README.md#try-the-redesigned-desk) for the new opening. The public links below show the earlier build. Keep the rehearsal private.
+Use the [public sample](https://sudharsan-m-16.github.io/mudichachu/) or the [local preview](../README.md#try-the-redesigned-desk). Replace “tomorrow” with the intended calendar date before review.
 
 Say or type the fictional certificate note. Show **Friday** beside **tomorrow**, then the request to let a sister collect it. Open the full message and show that approving leaves the office inbox empty. Hand it to the simulator separately. Return a reply with an original ID requirement and a signed slip only for proxy pickup. Confirm the conditional label, show the unchecked items and leave the task open. A reply alone cannot prove collection.
 

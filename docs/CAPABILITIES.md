@@ -4,7 +4,7 @@
 
 The browser sample has **zero AI calls**. Two controlled pilots on the local server exercised seven Sarvam services on 26 December. A [four-question comparison](../eval/source-search.md) exercised Token Factory on 27 December, bringing the total to eight. [The staff comparison](../eval/staff-reply.md) used the same synthetic clip on both speech services. This page distinguishes provider access, a usable result and human validation. For service availability in a specific session, see `/api/capabilities` on the local installation. A provider label does not guarantee available credit.
 
-## Preview branch
+## Published sample
 
 Use the [local sample](SIGNATURE.md). The sample can accept a note and start local voice setup while the full workspace loads. The private account app keeps new text editable while loading the list. Saving waits until the list is ready.
 
@@ -34,7 +34,7 @@ Use the [local sample](SIGNATURE.md). The sample can accept a note and start loc
 | Private reply link | Unavailable | One approved copy, one unverified answer. Written words and manual audio notes stay distinct. Dates need manual review | Same private installation. Guests have zero inference permissions |
 | Reading aid | Written example, counter phrases | Written fixtures and vocabulary, private mic playback on loopback | Tamil readback, selected English text to Mayura, original evidence visible |
 | Approval | Demonstrates a local state change | Server checks exact message and revision | Same server check with optional claim advice |
-| [Pickup update](PICKUP-UPDATES.md) | Sample bulletin with optional device speech or a personal transcript, local video preview, compare and repack | Staff share checked English and optional reviewed Tamil text with the student | Content Studio upload, preset Tamil dub and SRT review exercised with mock HTTP only |
+| [Pickup update](PICKUP-UPDATES.md) | Sample bulletin with optional device speech or a personal transcript, local video preview, compare and repack | Staff share checked English and optional reviewed Tamil text with the student | Content Studio creation attempted once. Upload, preset Tamil dub and SRT review exercised with mock HTTP only |
 | Office | One visitor simulates both roles | Personal simulation or operator-issued student and staff identities | Signed-in ticket loop tested locally |
 | Storage | Per-browser sample history | SQLite for saved tasks, memory for current editor | Same as local offline |
 

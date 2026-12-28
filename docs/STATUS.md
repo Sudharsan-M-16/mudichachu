@@ -1,6 +1,10 @@
 # Mudichachu · 28 December 2026
 
-## Signature · private review
+## Public Signature release
+
+Signature reached Pages at `0d3ac8d`. The next revision adds an explicit date check to English “tomorrow” in sample request drafts and expands current-trip questions. The public desk stays offline. Provider-backed public judging remains disabled pending isolated access and enforceable spending limits. See [verification](ACCEPTANCE.md) for the separate bulletin pilot.
+
+## Earlier Signature review · before publication
 
 [Open the review](SIGNATURE.md) · [Local setup](../README.md#try-the-redesigned-desk) · [Checks and limitations](ACCEPTANCE.md#signature-review--28-december-utc)
 

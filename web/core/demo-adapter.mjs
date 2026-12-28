@@ -7,6 +7,7 @@ import {pendingMove,recordMove,decideMove} from './changes.mjs'
 import {samplePickup} from './pickup.mjs'
 import {retainNotice,noticeProposal,applyNotice,needsVerification} from './notice-review.mjs'
 import {roles} from './thread.mjs'
+import {hasTomorrow} from './first-draft.mjs'
 import {restore, message, draft, facts, validateDay} from './demo-story.mjs'
 
 const closed = t => ['Completed','Cancelled'].includes(t.stage)
@@ -258,6 +259,7 @@ export function createDemoAdapter({ storage } = {}) {
         check(typeof subject==='string'&&subject.length<=120&&!subject.includes('\n')&&
           !preflight(subject).blocked&&!preflight(body).blocked,
           'Check the subject and message. Remove private codes and hidden formatting. Use up to 12 lines.')
+        check(!hasTomorrow(subject) && !hasTomorrow(body), 'Replace “tomorrow” with the exact date before review.')
         if(op==='review_request'){
           proposal={purpose:'request',index:data.index,subject,body,source:t.text,version,preview:crypto.randomUUID()}
           return reply()

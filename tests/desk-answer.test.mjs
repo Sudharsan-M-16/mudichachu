@@ -199,3 +199,10 @@ test('a question about the collector keeps the original instruction beside local
     assert.ok(answer.speech.length>answer.title.length)
   }
 })
+
+test('trip questions select readiness only for an unqualified current visit',()=>{
+  for(const q of ['Would it be a waste of a trip?', 'Is it worth going today?', 'Should I make the trip now?'])
+    assert.equal(topicFor(q),'VISIT')
+  for(const q of ['Is it worth going tomorrow?', 'Should I make the trip without ID?', 'Would it be a waste of a trip if I leave late?'])
+    assert.equal(topicFor(q),'CLARIFY')
+})

@@ -65,3 +65,15 @@ test('edits require a new preview and an explicit approval, then invalidate the 
   await assert.rejects(call('submit_ticket',{index:0,digest:before.digest}))
   assert.equal(after.body,'When can I visit?')
 })
+
+test('tomorrow requires clarification before simulated review or approval',async()=>{
+  const call=desk()()
+  await call('add',{text:'My internship closes tomorrow.'})
+  for(const change of [{body:'My internship closes tomorrow.'},{subject:'Due TOMORROW'}]){
+    await assert.rejects(call('review_request',{...message,...change}),/exact date/)
+  }
+  const corrected={...message,body:'My internship closes on 12 April 2032.'}
+  const {proposal}=await call('review_request',corrected)
+  assert.equal(proposal.body,corrected.body)
+  assert.equal(proposal.source,'My internship closes tomorrow.')
+})
