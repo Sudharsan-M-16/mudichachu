@@ -1,5 +1,9 @@
 # How an approved message becomes a finished task
 
+## Early wording and handover
+
+The browser loads the same pure draft function during capture and editing. Preview has no transport or persistence. Explicit save delegates to the normal editor only if the input still matches. Review and approval remain separate. The staff projection uses the latest shared event, a strict whole-line promise parser and India dates. It does not query private student notes or infer collection. [Boundary tests and limitations](FINAL-ACCEPTANCE.md).
+
 [Walk through both roles](https://sudharsan-m-16.github.io/mudichachu/#demo) · [Service contracts and language evidence](CAPABILITIES.md) · [Operations](RUNBOOK.md)
 
 ```mermaid

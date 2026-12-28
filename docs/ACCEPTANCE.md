@@ -1,5 +1,13 @@
 # Acceptance ledger
 
+## Delivery checks · 28 December
+
+380 Python tests passed with one Starlette deprecation warning. One optional loopback socket test and 130 JS tests passed. Local TLS isolated-profile browser scenarios passed for pickup, Reply Link, announcement and leave. The announcement scenario also checked the revised source in Shift handover. The voice-question browser used an isolated local double. No new live calls. Six new dubbing failure cases and an interrupt regression failed before repair and passed afterwards.
+
+Three Chromium cold visits per version at 390 × 844, DPR 2, CPU slowdown 4, 150 ms latency, 200,000 bytes/s down. The [in-page timing probe](../tests/browser-draft-timing.js) pastes the same fictional certificate note and selects the first available wording action. At `3189283`, editable wording appeared in 4281, 4270 and 4269 ms. At `6e4e748`, read-only wording appeared in 1576, 1581 and 1577 ms. The desk finished at 4280, 4291 and 4292 ms. This measures earlier visibility only. A separate no-input probe measured median voice availability at 1549 → 1550 ms and full controls at 4167 → 4307 ms. The latter remains a regression to watch. An earlier locator-based timing run waited for navigation and missed the preview. The new probe measures from inside the page on both builds.
+
+Chromium at 320, 390 and 1440 px checked Escape, hidden sensitive examples, unchanged editable copy, date review, no auto-save, proxy questions, decision uncertainty and stale-answer recovery. The preview dialog had zero axe violations in those three scans. These are scripted checks. Physical hardware and human language assessment remain open.
+
 ## Signature follow-up · 28 December 2026
 
 GitHub [CI](https://github.com/Sudharsan-M-16/mudichachu/actions/runs/52278353359) and [Pages](https://github.com/Sudharsan-M-16/mudichachu/actions/runs/52278353356) passed for the initial Signature release at `0d3ac8d`.

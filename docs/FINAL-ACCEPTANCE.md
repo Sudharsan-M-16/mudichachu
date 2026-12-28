@@ -1,0 +1,48 @@
+# Before the second bus ride
+
+A fictional student has packed an ID for Window 3. A bulletin says Window 5. A useful assistant shows the conflict, helps ask a precise question and waits for the student to confirm the change. An office decision alone never proves collection.
+
+## What a judge can reproduce
+
+The [published desk](https://sudharsan-m-16.github.io/mudichachu/) runs locally in the browser. Every provider operation below is private. Public examples, on-device speech and local rules use **zero** Sarvam calls. “Returned” means a controlled run produced a response, without implying a successful human trial or organizer credit. The first eight have offline contracts and live evidence of varying scope. See [contracts, model names and failures](CAPABILITIES.md) and [integrated evaluation](../eval/integrated-pilot.md).
+
+| Service and code | Role and strongest evidence | Limitation or recovery |
+|---|---|---|
+| [Saaras](../app/provider.py) | Speech to editable notes. Five-second fictional bulletin retained the 3 → 5 direction, 417 ms | Check the transcript. Earlier Tanglish corrections needed repair |
+| [105B](../app/prompts.py) | Drafts and plans from reviewed sources. Two planning examples passed | Unsupported explanations can fail. Keep the exact source and manual draft |
+| [Document AI](../app/pages.py) | One fictional notice produced five fields including distinct amount roles | Inspect original. No authenticity check |
+| [Bulbul](../app/provider.py) | Reviewed Tamil readback. [Test G](../eval/report.md) used v3, Ishita | No preview-model claim. Keep text on screen |
+| [Mayura](../app/translation.py) | Hindi notice and reply passed structural checks | Tamil preservation failure. Original stays available |
+| [Dictate](../app/dictation.py) | [Staff composition](../eval/staff-reply.md) separated three instructions from one synthetic clip | One English trial. Compare before sharing |
+| [Prism](../app/verification.py) | Two advisory claim checks agreed with local rules | No measured gain or approval authority |
+| [Token Factory](../app/source_search.py) | [Task source search](../eval/source-search.md) ranked expected evidence first on 4/4 versus 1/4 for local matching | Small frozen set. Use the complete original offline |
+| [Content Studio](../app/dubbing.py) | Creation attempted once. Local gateway 422, upstream cause unknown. Mocked job, status, downloads and review path | Zero uploads and zero live dubs. English comparison works independently |
+| [Voice Agents](../app/voice_agent.py) | Browser, account and single-turn transport checked with doubles and isolated local socket | No provider conversation. Use typed or on-device questions |
+| [Cowork](https://docs.sarvam.ai/managed-agents/cli/commands) | No integration claimed. [Shift handover](../web/core/recheck.mjs) is a deterministic baseline | Access, applicable pricing and eligibility unresolved |
+
+The [organizer](https://www.sarvam.ai/year-end-hackathon) lists products and reviews updates separately. Individual scoring is not independently verified. The owner reported Token Factory credit. No new product credit is claimed. The public timeline says December 30 and directs builders to Discord for final submission details. Verify the cutoff and final form there.
+
+## Acceptance script
+
+Use fictional records and separate browser profiles. Never use a real institution's credentials. Stop if a sample asks for external processing, a private detail appears in the wrong profile, or a change bypasses review.
+
+1. In a fresh public tab type “I asked for my bonafide last Friday. Internship closes tomorrow. Can my sister collect it?” On a slower connection **Preview wording** may appear first. Escape should return to the note without saving. **Make a draft** opens the editable request. Choose an exact date, review and approve. No automatic handoff.
+2. For physical audio, open the microphone panel and permit recording only when ready. Say “Bonafide certificate venum. En akka collect pannalama?” Play it back and check the last question. If local dictation is unavailable, type the corrected text. Keep the note private. This tests the device. A genuine provider trial requires another grant.
+3. Open the [pickup example](https://sudharsan-m-16.github.io/mudichachu/#pickup). **Check what to bring → Confirm and save → Ask my desk**. Ask “Can my sister pick it up?” Look for the conditional signed slip. Open **Draft the question**. Check that no permission or packed item was inferred. Ask “Is it approved?” Expect a request to check the decision.
+4. Use [two local accounts](RUNBOOK.md#two-local-accounts) in offline mode with a fresh database. Follow steps 1–3. In the office refresh the inbox, mark the approved copy seen, select resolved and preview then share these two lines. Substitute today's full local date when performing a physical trial in India.
+
+   > Bring your original student ID.
+   > Collect your certificate at Window 3 on 7 January 2027 from 10 AM to 1 PM.
+
+5. Refresh the student desk. Review and save the checklist. Inspect each original source. Only mark the fictional ID packed when simulating possession. Outside the confirmed window, keep the timing warning. In the office, [review a pickup update](PICKUP-UPDATES.md) with “Certificate pickup has moved from Window 3 to Window 5.” Share the reviewed English. In **Shift handover** verify the revised text. The private packing state remains private.
+6. In the student profile refresh and ask “What changed?” Compare both sources. A stale view should prompt refresh. Confirm the change only after the fictional office confirms applicability. Recheck the bag. Complete only after simulated collection. Reopen history to verify both windows. For a separate handover trial, use a fresh ticket with “We will reply by 3 April 2032.” as the entire office response. Check that the promise has its own date. No inferred approval.
+7. For source retrieval use the [four frozen cases](../eval/source-search.md) to compare the original lines and local ranking. Embeddings, hosted voice and dubbed audio are unavailable in the public sample. Do not run another paid job for a recording.
+8. Ask a fluent reviewer to read both versions without hints. Record old window, new window, deadline, condition and actor independently. Record any wrong direction, missing condition or false permission as a failure. Use [the field trial](FIELD-TRIAL.md) for consent, unaided completion, time, assistance, and negative feedback. Participant and physical audio results remain pending.
+
+## Fixed next checks before any live run
+
+- **Dub** — one fictional 5 s English bulletin, 3 → 5. Require playable Tamil, both numbers in order, correct direction, intelligible words, aligned cues, fluent check, retained original and hold until confirmation. Compare to a manual transcript. Reject changed numbers, wrong language, missing tracks, overlapping cues and expired access. An accepted job alone scores no completion.
+- **Voice** — “Can I collect my certificate today?” on a fictional task with missing hours. Require one reviewed transcript, a grounded question about hours and no ready verdict. Compare typed input. Separately test a moved counter and a complete time window with confirmed packing offline. Reject interruptions, stale revisions and extra actions.
+- **Handover** — use [the fictional queue](../tests/recheck.test.mjs) with a past promise, conditional promise, invalid date, revised pickup and today's promise. Preserve all five sources and exact actor counts. A future agent must never expand the authorized queue or send a draft. Do not launch a Managed Agent as a proxy for Cowork.
+
+For each case log the first result, latency, user actions, source mismatches, manual repair, abstention or failure, and consumed operations separately. No retries. An office thread cannot certify a private collection.

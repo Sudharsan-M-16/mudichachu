@@ -34,4 +34,4 @@ node --test tests/*.test.mjs
 node eval/desk_transfer.mjs
 ```
 
-[Walkthrough](docs/SIGNATURE.md) · [Pilot results and failures](eval/integrated-pilot.md) · [Acceptance ledger](docs/ACCEPTANCE.md) · [Security and operations](docs/RUNBOOK.md)
+[Eleven-product evidence and acceptance guide](docs/FINAL-ACCEPTANCE.md) · [Walkthrough](docs/SIGNATURE.md) · [Pilot results and failures](eval/integrated-pilot.md) · [Acceptance ledger](docs/ACCEPTANCE.md) · [Security and operations](docs/RUNBOOK.md)

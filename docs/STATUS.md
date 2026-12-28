@@ -1,5 +1,9 @@
 # Mudichachu · 28 December 2026
 
+## Delivery review · 28 December
+
+Base `3189283`. Dubbing checks and voice interruption handling `c05a21d`, desk questions and handover `d555944`, early wording `6e4e748`. [Acceptance guide and eleven-product record](FINAL-ACCEPTANCE.md). Provider grants closed. Keep the browser sample keyless and recordings private.
+
 ## Public Signature release
 
 Signature reached Pages at `0d3ac8d`. The next revision adds an explicit date check to English “tomorrow” in sample request drafts and expands current-trip questions. The public desk stays offline. Provider-backed public judging remains disabled pending isolated access and enforceable spending limits. See [verification](ACCEPTANCE.md) for the separate bulletin pilot.
