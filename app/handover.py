@@ -18,6 +18,10 @@ ACTIONS = {
         "bring_signed_slip",
         "if_collecting_for_another",
     ),
+    "if collecting for someone else, bring a signed authorization letter": (
+        "bring_signed_authorization_letter",
+        "if_collecting_for_another",
+    ),
     "please provide a signed copy of the application": ("provide_signed_copy", None),
     "please send the signed leave form": ("send_signed_leave_form", None),
     "if your dates have changed, please attach the updated schedule": (
@@ -69,13 +73,25 @@ def _reply(text, ref):
             value = explicit_value(match[1].lower().replace(" of ", " "))
             promises.append({"date": value, "source": source})
         elif slot := announcements.SLOT.fullmatch(line):
-            slots.append((int(slot[1].split()[1]), source))
+            slots.append({**announcements.pickup_details(slot), "source": source})
         elif key not in {
             "your certificate is ready",
             "your claim was returned because the receipt is missing",
         }:
             raise ValueError("Review the complete reply")
     return duties, promises, slots
+
+
+def distinct_requirements(lines):
+    # Repeated wording is additional evidence, not a second physical item.
+    unique = {}
+    for item in lines:
+        key = (item["owner"], item["action"], item["condition"])
+        if key in unique:
+            unique[key].setdefault("also_at", []).append(item["source"])
+        else:
+            unique[key] = item.copy()
+    return list(unique.values())
 
 
 def project(ticket, ref):
@@ -97,31 +113,40 @@ def project(ticket, ref):
             duties, promises, slots = _reply(event["text"], source)
         except ValueError:
             review = True
-    changes = []
-    for i, change in enumerate(events[latest + 1 :], latest + 2):
-        move = announcements.MOVE.fullmatch(announcements._numbered(change["text"]))
-        if move and move[1].lower() != move[2].lower():
-            changes.append(
-                {
-                    "from": int(move[1].split()[1]),
-                    "to": int(move[2].split()[1]),
-                    "source": f"{ref}/E{i}",
-                }
-            )
-        else:
-            review = True
-    revised = latest != len(events) - 1
+    duties = distinct_requirements(duties)
     dates = sorted({p["date"] for p in promises})
     conflicts = ["office_response"] if len(dates) > 1 else []
-    if len({w for w, _ in slots}) > 1:
+    if len({s["window"] for s in slots}) > 1:
         conflicts.append("pickup_window")
+    if len({s["day"] for s in slots}) > 1:
+        conflicts.append("pickup_date")
+    if len({(s["opens_ist"], s["closes_ist"]) for s in slots if "opens_ist" in s}) > 1:
+        conflicts.append("pickup_hours")
+    changes = []
+    window = slots[0]["window"] if len(slots) == 1 else None
+    for i, change in enumerate(events[latest + 1 :], latest + 2):
+        move = announcements.MOVE.fullmatch(announcements._numbered(change["text"]))
+        if (
+            not move
+            or move[1].lower() != f"window {window}"
+            or move[1].lower() == move[2].lower()
+        ):
+            review = True
+            changes.clear()
+            break
+        target = int(move[2].split()[1])
+        changes.append({"from": window, "to": target, "source": f"{ref}/E{i}"})
+        window = target
+    revised = bool(changes)
     pickup = {
         "state": "review_change" if revised else "preparation_not_shared",
         "changes": changes,
+        "instructions": slots,
     }
     if len(slots) == 1:
-        pickup.update(original_window=slots[0][0], source=slots[0][1])
+        pickup.update(original_window=slots[0]["window"], source=slots[0]["source"])
     if review or conflicts:
+        pickup["state"] = "review_source"
         owner, action = "office", "review_source"
     elif revised:
         owner, action = "requester", "review_pickup_update"
@@ -157,10 +182,20 @@ def report(tickets, today=None):
     """One request per ticket. Counts cover explicit instructions in the current shared turn."""
     day = today or today_ist()
     rows = [project(t, f"R{i}") for i, t in enumerate(tickets, 1)]
+    requirements = [item for row in rows for item in row["requirements"]]
+    conditional = sum(item["condition"] is not None for item in requirements)
     return {
         "as_of": day,
         "request_count": len(rows),
-        "requirement_count": sum(len(x["requirements"]) for x in rows),
+        "requirement_count": len(requirements),
+        "unconditional_count": len(requirements) - conditional,
+        "conditional_count": conditional,
+        "outstanding_count": None,
+        "office_review": [
+            r["ref"]
+            for r in rows
+            if r["owner"] == "office" and r["next_action"] != "decision_recorded"
+        ],
         "due_today": [x["ref"] for x in rows if x["application_deadline"] == day],
         "past_promises": [
             x["ref"]
@@ -169,6 +204,6 @@ def report(tickets, today=None):
         ],
         "revised": [x["ref"] for x in rows if x["pickup"]["state"] == "review_change"],
         "requests": rows,
-        "scope": "Selected shared tickets, latest office turn only. Check older obligations in the inbox. A past promise needs review. Fulfilment and student completion are unknown.",
+        "scope": "Selected requests and their latest shared instructions. Conditional duties may not apply. Exact outstanding work is unknown because student completion is private. Check older obligations and past promises in the inbox.",
         "execution": "Read only. No task changed, message sent or work scheduled.",
     }

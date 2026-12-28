@@ -120,3 +120,97 @@ def test_no_partial_inference(line):
     item = report(ticket(("resolved", line)))["requests"][0]
     assert not item["promise_dates"] and not item["requirements"]
     assert item["next_action"] == "review_source"
+
+
+def test_same_window_other_day_or_hours_requires_reconciliation():
+    def slot(day, hours):
+        return (
+            f"Collect your certificate at Window 3 on {day} January 2027 from {hours}."
+        )
+
+    base = slot(12, "10 AM to 1 PM")
+    for other, issue in (
+        (slot(13, "10 AM to 1 PM"), "pickup_date"),
+        (slot(12, "10 AM to 2 PM"), "pickup_hours"),
+    ):
+        case = report(ticket(("resolved", base + "\n" + other)))["requests"][0]
+        assert case["conflicts"] == [issue]
+        assert case["next_action"] == "review_source"
+        assert case["pickup"]["instructions"][1]["source"] == "R1/E1/L2"
+    same = report(
+        ticket(("resolved", base + "\n" + slot(12, "10:00 am to 01:00 pm IST")))
+    )
+    assert same["requests"][0]["conflicts"] == []
+
+
+@pytest.mark.parametrize(
+    "detail",
+    [
+        "31 February 2027 from 9 AM to 3 PM",
+        "7 January 2027 from 11 AM to 9 AM",
+        "7 January 2027 from 11:64 AM to 4 PM",
+    ],
+)
+def test_invalid_slot_withholds_derived_instructions(detail):
+    case = report(
+        ticket(
+            (
+                "resolved",
+                (
+                    "Bring your original student ID.\n"
+                    f"Collect your certificate at Window 3 on {detail}."
+                ),
+            )
+        )
+    )["requests"][0]
+    assert case["next_action"] == "review_source"
+    assert not case["requirements"]
+    assert "original_window" not in case["pickup"]
+
+
+def test_report_distinguishes_unique_duties_conditions_and_owner_checks():
+    data = report(
+        ticket(
+            (
+                "resolved",
+                (
+                    "Bring your original student ID.\nPlease bring the original student ID.\n"
+                    "If collecting for someone else, bring a signed authorization letter."
+                ),
+            )
+        ),
+        ticket(
+            (
+                "needs information",
+                "Please attach the original receipt.\nWe will reply by 8 January 2027.",
+            )
+        ),
+    )
+    assert data["request_count"] == 2
+    assert data["requirement_count"] == 3
+    assert data["unconditional_count"] == 2
+    assert data["conditional_count"] == 1
+    assert data["office_review"] == ["R2"]
+    assert data["requests"][0]["requirements"][0]["also_at"] == ["R1/E1/L2"]
+    assert data["requests"][0]["requirements"][1] == {
+        "owner": "requester",
+        "condition": "if_collecting_for_another",
+        "action": "bring_signed_authorization_letter",
+        "source": "R1/E1/L3",
+    }
+    assert data["outstanding_count"] is None
+
+
+def test_mismatched_window_does_not_invent_an_applicable_revision():
+    d = report(
+        ticket(
+            ("resolved", "Collect your certificate at Window 8 on 7 January 2027."),
+            (
+                "pickup update",
+                "Certificate pickup has moved from Window 3 to Window 5.",
+            ),
+        )
+    )
+    assert d["requests"][0]["next_action"] == "review_source"
+    assert d["requests"][0]["pickup"]["changes"] == []
+    assert d["revised"] == []

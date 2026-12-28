@@ -114,7 +114,11 @@ async(page,keys)=>{
     step='handover-review'
     await hit(shift,'Review handover file')
     await see(shift,'Window 3 → Window 5 · review required')
+    await see(shift,'1 unconditional · 0 conditional')
+    await shift.getByText(/Original · Window 3 on 2027-01-07 10:00 to 13:00 IST · R1\/E\d+\/L2/).waitFor()
+    await shift.getByText(/number still outstanding is unknown/).waitFor()
     const brief=JSON.parse(await shift.getByLabel('Handover JSON').inputValue())
+    if(brief.outstanding_count!==null||brief.conditional_count!==0||brief.unconditional_count!==1)throw Error('obligations')
     if(brief.request_count!==1||brief.requirement_count!==1||brief.requests[0].student_completion!=='not_shared')throw Error('projection')
     if(/student07|office03|Bring your original|Certificate pickup/.test(JSON.stringify(brief)))throw Error('private data')
     for(const width of [1280,390,320]){

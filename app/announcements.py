@@ -2,8 +2,9 @@
 
 import re
 import time
+from datetime import datetime
 
-from .domain import require
+from .domain import explicit_value, require
 
 # Compare a narrow set of spoken counter labels without rewriting the source.
 _NUMBERS = {
@@ -43,10 +44,26 @@ MOVE = re.compile(
 SLOT = re.compile(
     r"(?:Please )?(?:Collect|Pick up) (?:your |the )?(?:bonafide |bonafide student )?"
     r"certificate (?:at|from) (?:the )?(Window [1-9][0-9]{0,3}) on "
-    r"(?:[0-9]{1,2} [a-z]+ 20[0-9]{2}|20[0-9]{2}-[0-9]{2}-[0-9]{2})"
-    r"(?: from [0-9]{1,2}(?::[0-9]{2})? ?[ap]m to [0-9]{1,2}(?::[0-9]{2})? ?[ap]m(?: IST)?)?\.?",
+    r"([0-9]{1,2} [a-z]+ 20[0-9]{2}|20[0-9]{2}-[0-9]{2}-[0-9]{2})"
+    r"(?: from ([0-9]{1,2}(?::[0-9]{2})? ?[ap]m) to ([0-9]{1,2}(?::[0-9]{2})? ?[ap]m)(?: IST)?)?\.?",
     re.IGNORECASE | re.ASCII,
 )
+
+
+def pickup_details(slot):
+    """One dated, same-day window. Missing hours stay unknown."""
+    require(slot)
+    details = {"window": int(slot[1].split()[1]), "day": explicit_value(slot[2])}
+    if slot[3]:
+
+        def clock(value):
+            fmt = "%I:%M%p" if ":" in value else "%I%p"
+            return datetime.strptime(value.replace(" ", ""), fmt).strftime("%H:%M")
+
+        start, end = clock(slot[3]), clock(slot[4])
+        require(start < end)
+        details.update(opens_ist=start, closes_ist=end)
+    return details
 
 
 def pending(task):
@@ -133,8 +150,10 @@ def decide(task, command):
         and not source.get("conflict")
         and line in source["source"].splitlines()
     )
+    slot = SLOT.fullmatch(line)
+    pickup_details(slot)
     previous = source.get("move", {})
-    old = previous["to"] if previous.get("slot") == line else SLOT.fullmatch(line)[1]
+    old = previous["to"] if previous.get("slot") == line else slot[1]
     require(old.lower() == move[1].lower())
     place = move[2].title()
     source["move"] = {"slot": line, "to": place}

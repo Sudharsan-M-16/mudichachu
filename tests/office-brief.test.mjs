@@ -25,3 +25,17 @@ test('fail closed on formula, separators, extra lines and non-ASCII cells',()=>{
     assert.throws(()=>registerCSV(sample))
   }
 })
+
+test('register keeps pickup timing, conditional evidence and separate revisions',()=>{
+  const sample=data()
+  const row=sample.requests[0]
+  row.requirements[0].also_at=['R1/E2/L3']
+  row.pickup.instructions=[{window:3,day:'2027-01-14',opens_ist:'10:30',closes_ist:'13:00',source:'R1/E2/L2'}]
+  row.promise_sources=[{date:'2027-01-13',source:'R1/E2/L4'}]
+  const csv=registerCSV(sample)
+  assert.match(csv,/Window 3 on 2027-01-14 10:30 to 13:00 IST R1\/E2\/L2/)
+  assert.match(csv,/R1\/E2\/L1 R1\/E2\/L3/)
+  assert.match(csv,/2027-01-13 R1\/E2\/L4/)
+  row.pickup.instructions[0].opens_ist='=2+3'
+  assert.throws(()=>registerCSV(sample))
+})

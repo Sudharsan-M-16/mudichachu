@@ -12,7 +12,6 @@ import sqlite3
 import time
 from contextlib import suppress
 from dataclasses import dataclass
-from datetime import datetime
 
 import httpx
 from fastapi import Request, WebSocket, WebSocketDisconnect
@@ -54,24 +53,8 @@ class Snapshot:
 
 def _slot(line, move):
     slot = announcements.SLOT.fullmatch(line)
-    require(slot)
-    when = line[slot.end(1) + 4 :].rstrip(".")
-    parts = re.split(" from ", when, flags=re.IGNORECASE)
-    day = explicit_value(parts[0])
-    hours = ""
-    if len(parts) == 2:
-        hours = parts[1]
-        times = re.split(
-            " to ", re.sub(" IST$", "", hours, flags=re.IGNORECASE), flags=re.IGNORECASE
-        )
-        clocks = [
-            datetime.strptime(
-                t.replace(" ", ""), "%I:%M%p" if ":" in t else "%I%p"
-            ).time()
-            for t in times
-        ]
-        require(len(clocks) == 2 and clocks[0] < clocks[1])
-        hours = " from " + hours
+    day = announcements.pickup_details(slot)["day"]
+    hours = line[slot.end(2) :].rstrip(".")
     place = slot[1]
     if move:
         require(
