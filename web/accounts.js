@@ -43,7 +43,12 @@ export async function accountEntry(getState) {
       method:'POST',headers:{'X-Nonce':getState().nonce},body:data,signal:AbortSignal.timeout(110000)
     })
     if(response.status===401)goHome()
-    if(!response.ok)throw Error()
+    if(!response.ok){
+      const issue=response.status===422?await response.json():{}
+      const failure=new Error('Dubbing stopped')
+      if(issue.step==='create'&&[401,402,403].includes(issue.upstream_status))failure.checkAccess=true
+      throw failure
+    }
     const result=await response.json()
     const bytes=Uint8Array.from(atob(result.video),s=>s.charCodeAt(0))
     return {video:new Blob([bytes],{type:'video/mp4'}),caption:result.caption}

@@ -12,7 +12,17 @@ from test_tasks import post
 from app import dubbing
 from app.main import create
 
-MP4 = b"\x00\x00\x00\x18ftypisom" + b"0" * 92
+
+def box(tag, payload):
+    return (8 + len(payload)).to_bytes(4, "big") + tag + payload
+
+
+def track(kind):
+    return box(b"trak", box(b"mdia", box(b"hdlr", bytes(8) + kind)))
+
+
+MP4 = (box(b"ftyp", b"isom") + box(b"moov", track(b"soun") + track(b"vide"))
+       + box(b"mdat", b"sample"))
 SRT = "1\n00:00:00,000 --> 00:00:04,900\n" + TA + "\n"
 ROOT = "https://api.sarvam.ai/dubbing/"
 JOB = "dub_fictional"
@@ -107,10 +117,20 @@ def setup(tmp_path, monkeypatch, flaw=None):
                     ROOT + "exports/dub_other/ta-IN/video?sig=fake"
                 )
         elif calls[-1] == "video":
+            if flaw == "header":
+                return httpx.Response(200, content=MP4[:32])
             return httpx.Response(
                 200, content=b"x" * 2_000_001 if flaw == "large" else MP4
             )
         elif calls[-1] == "srt":
+            if flaw == "overlap":
+                return httpx.Response(200, text=SRT + "\n2\n00:00:04,000 --> 00:00:04,999\n" + TA)
+            if flaw == "wrong":
+                return httpx.Response(200, text=SRT.replace(TA, MOVE))
+            if flaw == "reversed":
+                return httpx.Response(200, text=SRT.replace("3", "6"))
+            if flaw == "late":
+                return httpx.Response(200, text=SRT.replace("04,900", "54,900"))
             return httpx.Response(
                 200, text=SRT if flaw != "invalid" else "<script>invalid</script>"
             )
@@ -223,6 +243,11 @@ def test_staff_one_dub_with_fixed_preset_exact_file_current_authority_and_no_aut
         ("pending", 6),
         ("large", 6),
         ("invalid", 7),
+        ("header", 6),
+        ("overlap", 7),
+        ("wrong", 7),
+        ("reversed", 7),
+        ("late", 7),
         ("partial", 4),
         ("stalled", 7),
     ],
@@ -234,6 +259,8 @@ def test_stops_on_first_problem_no_leaked_urls_no_automatic_retry(
     c = login(app, codes[2])
     result = submit(c, form)
     assert result.status_code in (409, 422, 503)
+    if flaw == "fail":
+        assert "create" in result.text and "402" in result.text
     assert all(
         s not in result.text
         for s in ["api.sarvam", MOVE, "internal provider", JOB, "sig="]

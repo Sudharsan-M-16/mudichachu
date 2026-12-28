@@ -244,8 +244,11 @@ export function editUpdate(trigger,{staff=false,simulated=false,example=false,sa
           caption.value=result.caption
           invalidate()
           progress.textContent='Compare the dub with the English. Both need human review.'
-        }catch{
-          progress.textContent='Dubbing stopped. Use the English original or add a checked translation manually.'
+        }catch(failure){
+          if(signal.aborted||!panel.open||blob!==video||english.value.trim()!==words)return false
+          progress.textContent=failure?.checkAccess?
+            'Dubbing stopped before upload. Ask the operator to check access and credits. You can still use the English original.':
+            'Dubbing stopped. Use the English original or add a checked translation manually.'
         }
         return false
       }))

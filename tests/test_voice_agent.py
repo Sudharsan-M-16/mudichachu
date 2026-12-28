@@ -113,6 +113,8 @@ def fixture(tmp_path, monkeypatch, error=None):
                 },
             ]
         )
+        if error == "interrupted":
+            frames.insert(-1, {"type": "server.event.user_interrupt"})
         if error == "tool":
             frames.insert(2, {"type": "server.event.tool_call", "name": "send"})
         if error == "repeated":
@@ -206,6 +208,7 @@ def test_one_question_without_shared_desk_or_execution(tmp_path, monkeypatch):
         "reference",
         "output",
         "tool",
+        "interrupted",
         "before",
         "direction",
         "oversize",

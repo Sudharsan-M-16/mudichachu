@@ -238,7 +238,6 @@ async def exchange(socket, reference, pcm, current):
                     "server.media.audio_chunk",
                     "server.event.user_speech_start",
                     "server.event.user_speech_end",
-                    "server.event.user_interrupt",
                 }
             )
     raise ValueError("Frame limit")

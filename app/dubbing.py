@@ -18,7 +18,7 @@ import httpx
 from fastapi import Request
 from fastapi.responses import JSONResponse
 
-from . import accounts, provider, tasks
+from . import accounts, announcements, provider, tasks
 from .domain import require
 from .visitors import require_current
 
@@ -115,7 +115,44 @@ def signed(url, path):
     return parsed
 
 
-def captions(data):
+class UpstreamFailure(Exception):
+    """Keep only the local operation and HTTP status, never a provider body."""
+
+    def __init__(self, step, status):
+        self.step, self.status = step, status
+
+
+def boxes(data):
+    # Bounded ISO BMFF subset. Never run an external decoder on a remote file.
+    offset = 0
+    for _ in range(256):
+        if offset == len(data):
+            return
+        require(len(data) - offset >= 8)
+        size = int.from_bytes(data[offset:offset + 4], "big")
+        require(8 <= size <= len(data) - offset)
+        yield data[offset + 4:offset + 8], memoryview(data)[offset + 8:offset + size]
+        offset += size
+    raise ValueError("Too many boxes")
+
+
+def check_export(video):
+    require(32 <= len(video) <= 2_000_000 and video[4:8] == b"ftyp")
+    top = list(boxes(video))
+    require(any(tag == b"mdat" and payload for tag, payload in top))
+    movie, = [payload for tag, payload in top if tag == b"moov"]
+    handlers = []
+    for tag, track in boxes(movie):
+        if tag != b"trak":
+            continue
+        media, = [payload for key, payload in boxes(track) if key == b"mdia"]
+        handler, = [payload for key, payload in boxes(media) if key == b"hdlr"]
+        handlers.append(bytes(handler[8:12]))
+    require(sorted(handlers) == [b"soun", b"vide"])
+
+
+def captions(data, original, duration):
+    previous = 0.0
     srt = data.decode("utf-8-sig").strip().replace("\r\n", "\n")
     lines = []
     for i, cue in enumerate(re.split(r"\n{2,}", srt), start=1):
@@ -125,9 +162,14 @@ def captions(data):
         require(
             times[:12] < times[-12:] and text.strip() and not re.search("[<>]", text)
         )
+        start, end = (float(t[6:].replace(",", ".")) for t in times.split(" --> "))
+        require(previous <= start < end <= duration + 0.5)
+        previous = end
         lines.append(text.strip())
     result = "\n".join(lines)
     require(0 < len(result) <= 640 and not tasks.RESTRICTED_REPLY.search(result))
+    require(re.search(r"[\u0b80-\u0bff]", result))
+    require(re.findall(r"\d+", announcements._numbered(original)) == re.findall(r"\d+", result))
     return result
 
 
@@ -197,7 +239,7 @@ class Pilot:
             counts[step] += 1
             provider._write_counter(self.side, entry)
 
-    async def render(self, digest, source, current):
+    async def render(self, digest, source, current, text):
         async with httpx.AsyncClient(
             transport=self._transport,
             timeout=12,
@@ -220,9 +262,10 @@ class Pilot:
                 async with client.stream(
                     method, location, headers=headers, **kwargs
                 ) as response:
+                    if not response.is_success:
+                        raise UpstreamFailure(step, response.status_code)
                     require(
-                        response.is_success
-                        and response.headers.get("content-encoding", "identity")
+                        response.headers.get("content-encoding", "identity")
                         == "identity"
                     )
                     raw = bytearray()
@@ -265,8 +308,11 @@ class Pilot:
                 urls = exports(data, job)
                 if urls:
                     video = await exchange("video", "GET", urls["video"], 2_000_000)
-                    require(len(video) >= 32 and video[4:8] == b"ftyp")
-                    words = captions(await exchange("srt", "GET", urls["srt"], 8_192))
+                    check_export(video)
+                    words = captions(
+                        await exchange("srt", "GET", urls["srt"], 8_192),
+                        text, self.grant()["duration"],
+                    )
                     current()
                     return {"video": b64encode(video).decode("ascii"), "caption": words}
             raise ValueError("Export unavailable")
@@ -333,7 +379,13 @@ def register(app, pilot, path):
 
             current()
             async with asyncio.timeout(100):
-                return await pilot.render(digest, source, current)
+                return await pilot.render(digest, source, current, text)
+        except UpstreamFailure as failure:
+            return JSONResponse(
+                {"error": "Dubbing stopped. Keep the English original.",
+                 "step": failure.step, "upstream_status": failure.status},
+                422,
+            )
         except tasks.Conflict:
             return JSONResponse(
                 {"error": "The request changed. Refresh the office inbox."}, 409
