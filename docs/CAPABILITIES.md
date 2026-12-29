@@ -1,5 +1,7 @@
 # What Mudichachu can do
 
+**Persistent account desks.** In the [Neon trial](ACCEPTANCE.md#neon-storage-trial), the local application used a restricted remote login and verified the saved result in a new process. Simulated spending limits and key invalidation survived recovery. GitHub Pages and the closed practice service stay separate from the database.
+
 **Checking an instruction.** The [receipt guide](https://sudharsan-m-16.github.io/mudichachu/#staff) keeps a second payment prohibition, the amount and the receipt instruction together. [Notice review](ARCHITECTURE.md#source-comparison-and-pickup) preserves separate instructions about one item. The revised Tamil caption check accepts only supported moves in the original direction. [74 fictional cases](../eval/report.md#office-instructions) exercise local checks. No live or human result is inferred from them.
 
 The [temporary account service](RENDER.md) is closed. The [hosted trial](ACCEPTANCE.md#hosted-practice-desk) exercised separate student and staff identities with fictional data and inference disabled. The owner confirmed the initial role views on Android and Windows. Two automated profiles performed the full exchange. Physical completion across devices, durable hosting and managed-agent connectivity remain open. [Support reconciled the stalled dashboard project](PICKUP-UPDATES.md#dashboard-reconciliation). The original produced no Tamil output. One owner-started replacement produced a playable Tamil dub. The owner confirmed the move from Window 3 to Window 5. The separate API route is blocked.

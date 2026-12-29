@@ -20,7 +20,9 @@ The [optional rehearsal image](../Dockerfile.office) exposes only the MCP transp
 
 In the [pickup update](PICKUP-UPDATES.md#try-it-with-two-local-accounts), the office browser creates temporary playback URLs for local media. File changes invalidate the previous review. The checked transcript and, optionally, a human-reviewed Tamil caption cross the existing authenticated ticket boundary. The WAVs stay on the staff device. The student retains the earlier source and resolves an applicability question before packing again. A resolved office request still needs student confirmation of collection.
 
-The [proposed PostgreSQL pilot](DATABASE.md) would keep the same authority checks. Today the persistent account installation uses SQLite. The locked Render practice service and the isolated connector remain separate.
+The [PostgreSQL adapter](DATABASE.md) is optional for the offline account application. SQLite remains the default. One FastAPI worker owns up to four direct connections, with no minimum. PostgreSQL checks TLS, role privileges and row security on connection. Each transaction sets local actor, credential generation and reply scope. A schema-specific transaction lock serializes writes. Repeatable reads keep handover data consistent. Request-driven cleanup removes expired desks, clips and reply permits without an idle polling job. The locked Render service and connector remain separate.
+
+The trusted server mediates access. PostgreSQL row policies narrow desk access by identity and unit. The office API projects only explicitly shared ticket fields from the desk. A database login is never a student or staff credential. Protect it independently because an actor setting belongs to the server and the database stores whole desks. A guest can deliver a permitted clip. Capacity checks return counts, and playback requires the active student and current desk version.
 
 ## Voice, sharing and staff review
 
@@ -94,7 +96,7 @@ On initial submission the server checks the signed-in user, unit, revision and a
 | Resolved or rejected | Student requests another review | Received, original snapshot retained |
 | Final decision and no open steps | Student marks complete | Private task completed |
 
-The [task API](../app/tasks.py) uses a desk version for optimistic concurrency. A preview also requires the same account, version and random preview token. [Staff commands](../app/accounts.py) run under a SQLite write transaction with a ticket version and unit predicate. They increment the private desk version so that a stale student tab cannot overwrite a response. A student never supplies their own role or target unit. Stale writes return 409. Refresh and review the new data before deciding again.
+The [task API](../app/tasks.py) uses a desk version for optimistic concurrency. A preview also requires the same account, version and random preview token. [Staff commands](../app/accounts.py) run under a serialized write transaction with a ticket version and unit predicate. They increment the private desk version so that a stale student tab cannot overwrite a response. A student never supplies their own role or target unit. Stale writes return 409. Refresh and review the new data before deciding again.
 
 ## Why this architecture
 
@@ -151,7 +153,7 @@ The [word matcher](../web/core/source-find.mjs) groups a small number of terms a
 
 ## Trust boundaries
 
-**Optional spend limits.** The request context returns the server-validated account. The [allowance](../app/allowance.py) uses the account's internal ID, office, role and credential generation. An immediate SQLite transaction checks active membership, expiry, revocation, per-person attempts and the pool ceiling before incrementing. This serializes concurrent reservations against the same database. A separate operator ledger still has to authorize the exact operation before transport. The two stores do not commit together. A denial at the second gate can leave a conservative reservation without a billable call. [Recovery and reconciliation](RUNBOOK.md#account-spending-controls).
+**Optional spend limits.** The request context returns the server-validated account. The [allowance](../app/allowance.py) uses the account's internal ID, office, role and credential generation. A serialized transaction checks active membership, expiry, revocation, per-person attempts and the pool ceiling before incrementing. SQLite uses an immediate write transaction. PostgreSQL also guards the increment with a trigger that rejects reductions, inactive grants, stale generations and exceeded limits. A separate operator ledger still has to authorize the exact operation before transport. The two stores do not commit together. A denial at the second gate can leave a conservative reservation without a billable call. [Recovery and reconciliation](RUNBOOK.md#account-spending-controls).
 
 - **Device** — raw speech preview and selected images are sensitive. The UI uses text nodes, explicit controls and a restricted CSP. Clipboard, downloads, chosen handoff URLs, history and backups are outside the app's deletion controls.
 - **Session** — exact origin and host, HTTP-only SameSite cookies, secure cookie on HTTPS, per-session nonces, request length and content-type checks. Sign-in and sign-out rotate session identity. Server checks role generation before guarded operations and again after long work. Browser sign-out also clears peer tabs when BroadcastChannel is available.

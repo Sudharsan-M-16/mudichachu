@@ -2,7 +2,7 @@
 
 ## Review candidate after v1.0.5
 
-[Public release](https://github.com/Sudharsan-M-16/mudichachu/releases/tag/v1.0.5) · [Branch verification](ACCEPTANCE.md#office-submission-and-reading-review) · [Remaining work](STATUS.md#office-submission-and-reading-review)
+[Public release](https://github.com/Sudharsan-M-16/mudichachu/releases/tag/v1.0.5) · [Branch verification](ACCEPTANCE.md#office-submission-and-reading-review) · [PostgreSQL evidence](ACCEPTANCE.md#neon-storage-trial) · [Remaining work](STATUS.md#postgresql-checkpoint)
 
 The signed-in student now saves privately before reviewing the office copy. Staff see the approved subject, message, requester and applicable deadline only after submission. New checks flag a change from one document **or** another to a demand for both. The owner heard the replacement dashboard dub and verified Window 3 moving to Window 5. The local staff workflow played the original and the dub without sharing either file. A local safeguard blocks duplicate API attempts. These changes belong to the review branch. The published sample and locked Render image have separate release histories.
 

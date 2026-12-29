@@ -1,5 +1,26 @@
 # Acceptance ledger
 
+## Neon storage trial
+
+29 December 2026 UTC · [Application code](https://github.com/Sudharsan-M-16/mudichachu/commit/bb8d528aa3243043376dc573559f1251dce0a1b0) · [Setup and recovery](DATABASE.md) · [Local database suite](../tests/optional_postgres.py)
+
+The owner confirmed Free during setup. A read-only SQL probe matched the requested project and endpoint in Oregon on PostgreSQL 18. The client verified the hostname and certificate chain. A separate handshake negotiated TLS 1.3. The backend view reported no TLS on its own connection, so the transport evidence covers the client to the Neon endpoint only. The application used a restricted runtime role. The database was live, FastAPI listened on loopback, and inference stayed off.
+
+| Check | Observed result |
+|---|---|
+| Migration | A fresh fictional SQLite fixture supplied four accounts and a private desk. Its source digest stayed unchanged. Old keys failed. The existing user installation was excluded. |
+| Exchange | Isolated 390 px student and 1440 px staff Chromium profiles completed the flow in 102.196 seconds. Approval alone left the inbox empty. Only an explicit submission delivered the copy. The office received no private scholarship note. The student reviewed the reply, checked both steps and confirmed collection before reload and sign-out. |
+| New server process | Fresh sign-in recovered two student items including the completed Window 5 task. The other office saw an empty queue. Each role was denied the other route with HTTP 403. |
+| Limits | A one-request bucket still rejected a second request after the pool reopened. Five concurrent simulated reservations took three slots at three units apiece under a ten-unit limit. No model transport ran. |
+| Restore | A private snapshot restored four accounts, two desks and three debits to a disposable local PostgreSQL instance. Old logins stayed disabled. A new login recovered the completed task and could not reopen the closed spending pool. |
+| Cleanup | A fresh check found zero accounts, desks, reply permits, clips, spending pools, participant grants and active rate buckets. The schema and restricted role remain for a future authorized exercise. |
+
+**Measurements.** A single-query read transaction had a median warm time of 1,832 ms before batching and 1,099 ms after, with three observations each. The browser run had 38 successful API responses with a median of 2,441 ms and a nearest-rank 95th percentile of 4,852 ms. This is one network path from a laptop to Oregon. The multi-second delay is a limitation. It is not a production capacity estimate.
+
+**Failures retained.** Initial browser authorization expired. The owner supplied the direct profile through a hidden local prompt. The driver's default certificate directory caused a verification failure. Using the distribution CA bundle resolved it without relaxing TLS. Neon rejected a pre-hashed role password at commit. A read-only check showed both schema and role absent before the corrected setup. Earlier local tests exposed expired clip visibility, overbroad access during the quota check, a resettable counter, profile substitution, inherited connection overrides and accidental use of a database URL as a file path. The regression suite covers these cases.
+
+This was automated browser and database evidence. Physical Android-to-Windows completion, a continuously hosted account application, independent human trials and hosted inference remain open. The earlier supervised Render trial used a separate temporary store.
+
 ## Office submission and reading review
 
 29 December 2026 · [Branch after v1.0.5](https://github.com/Sudharsan-M-16/mudichachu/tree/redesign/finish-it) · [Cases and misses](../eval/report.md#document-choices-and-responsibility) · [Provider evidence](FINAL-ACCEPTANCE.md)

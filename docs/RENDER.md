@@ -67,17 +67,11 @@ Keep durable records on a [private installation](RUNBOOK.md#storage-and-recovery
 
 Follow [Cowork review](COWORK.md). The connector uses its own Dockerfile, one worker, no desk data, no provider keys and no shared environment. It has no browser frontend. Its only accepted path is an authenticated POST to `/mcp`. A registration is already blocked. Wait for provider remediation and owner authorization before hosting, changing registration, issuing a data grant or starting a managed-agent turn. A restart changes the connector challenge and invalidates its old key.
 
-## Storage decision for a future pilot
+## Storage and the locked practice service
 
-See the [database comparison and owner setup](DATABASE.md) before considering durable hosting. It requires a separate decision. Do not add a connection string to the closed practice desk.
+Keep the existing service closed and leave `DESK_WINDOW` absent. The [Neon storage trial](ACCEPTANCE.md#neon-storage-trial) used a loopback application with remote PostgreSQL. The practice image still runs independently and loses its temporary SQLite data on restart. [Render Free Postgres](https://render.com/docs/free) expires after 30 days.
 
-The temporary desk stays closed. [Render Free](https://render.com/docs/free) cannot keep SQLite files across restarts. Its free Postgres offering expires after 30 days. Neither can anchor a continuing pilot with persistent spending records.
-
-[Neon Free](https://neon.com/pricing) is a candidate for a separate fictional pilot. Its [plan comparison](https://neon.com/docs/introduction/plans) lists 100 compute hours in CU-hours per month, 1 GB of database storage and 5 GB of egress per project. Restore history covers at most six hours or 1 GB of changes. Confirm eligibility, region and quotas in the actual account before any provisioning. Stop on a payment prompt or automatic upgrade. No account, database, secret, hosting change or live inference is required for this release.
-
-Before any approved trial, port SQLite transactions, revision checks and the file-based usage controls together. Use an application role with limited privileges, [verified TLS](https://neon.com/docs/connect/connect-securely) and a small bounded connection pool. The [pooler's client limit](https://neon.com/docs/connect/connection-pooling) of 10,000 is not a safe concurrent query target. Keep the database private to the server. Staff credentials must remain separate from student credentials. The connector must have no path to this database.
-
-Prove that two workers cannot both consume the same final allowance, that a failed operation stays reserved across restart and that revocation takes effect before the next dispatch. Use a separate direct connection for encrypted backups and test restoration on fictional data. Apply the [retention rules](RUNBOOK.md#storage-and-recovery), invalidate sessions, close restored grants and compare reservations before reopening. Until these checks and an explicit deployment decision, use only the local persistent installation.
+A future hosted application needs separate approval, a dedicated runtime identity, restricted secret delivery, an exact HTTPS origin and verification of account isolation and restoration. Follow the [database guide](DATABASE.md) for storage, costs and recovery. Do not attach a database profile to the current practice service or to Cowork. Keep inference off.
 
 ## Reproduce locally
 

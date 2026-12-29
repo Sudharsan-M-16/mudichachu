@@ -85,6 +85,8 @@ Run `uv run --offline pytest -q tests/test_allowance.py tests/test_budget.py tes
 
 ## Storage and recovery
 
+For the optional database, use the [PostgreSQL operator guide](DATABASE.md) and its separate private profiles. Only the offline account service supports this adapter. Keep the default SQLite setup intact.
+
 Keep the original provider counters, grant records and dashboard attempt record together in the private operator directory. Back them up separately from the account database. After restoration keep all live features disabled until the latest reservations and provider usage have been reconciled. The [dashboard route](PICKUP-UPDATES.md#dashboard-reconciliation) blocks the API for this replacement even if there is no usable result. A clean checkout, restored account or missing ledger confers no new allowance. Never include these records, keys or microphone files in a portable demo.
 
 - Working sessions last 30 minutes or until a restart. Save to My Desk before leaving. Saved desks expire 30 days after the last desk write. Cleanup is opportunistic on desk operations. Account rows and operator-managed backups have separate lifetimes. In a personal workspace, losing the browser cookie loses the normal access path.
@@ -121,7 +123,7 @@ This drill uses two disposable volumes, no externally exposed service, separate 
 
 ## Hosted pilot decision · 29 December 2026
 
-Keep inference and the connector local. The free web instance considered for the pilot [loses filesystem changes and cannot attach a persistent disk](https://render.com/docs/free). A restart there could lose the account database or consumption counters. This rules out that configuration for the current SQLite implementation. No zero-personal-cost persistent host or external connector has been approved. Do not publish a tunnel or rely on a balance displayed for an unrelated service.
+Keep inference and the connector local. The free web instance considered for the pilot [loses filesystem changes and cannot attach a persistent disk](https://render.com/docs/free). A restart there could lose the account database or consumption counters. This rules out that configuration for the current SQLite implementation. The isolated Neon exercise covered storage. A persistent hosted web application and external connector still require separate approval. Do not publish a tunnel or rely on a balance displayed for an unrelated service.
 
 Before a hosted pilot, verify an explicit cost ceiling, durable private storage for the database and ledgers, restoration with replaced keys, revocation, exact HTTPS origin and secure cookies, isolated test accounts, server-only credentials and provider limits through a restart. Test login failures, denial across offices, stale writes and a complete fictional handoff on two separately authenticated devices. Keep GitHub Pages available independently.
 

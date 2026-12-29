@@ -1,5 +1,11 @@
 # Mudichachu · 29 December 2026
 
+## PostgreSQL checkpoint
+
+- **Verified on the branch.** The local account application and [Neon PostgreSQL](ACCEPTANCE.md#neon-storage-trial) completed a fictional exchange with fresh authenticated sessions, role checks, an actual server restart, rate limits, concurrent reservations and a deauthorized restore. Temporary records were removed. The existing SQLite installation remains in place.
+- **Deployment.** The [signed-out sample](https://sudharsan-m-16.github.io/mudichachu/) remains v1.0.5. The independent Render v1.0.4 service returned offline and closed. See [operator setup](DATABASE.md). Keep both the operator and application profiles outside the repository.
+- **Open.** Physical two-device completion, a separately approved hosted application and independent reader checks remain outstanding. The [provider record](FINAL-ACCEPTANCE.md) still counts eight API pilots and the accepted dashboard dub. Cowork registration is blocked. V5 still needs destination and billing evidence before the single session.
+
 ## Office submission and reading review
 
 29 December 2026 · [Review evidence](ACCEPTANCE.md#office-submission-and-reading-review) · [Eleven products](FINAL-ACCEPTANCE.md) · [Deployment boundaries](RENDER.md) · [Published v1.0.5](https://github.com/Sudharsan-M-16/mudichachu/releases/tag/v1.0.5)
@@ -9,7 +15,7 @@
 | Public sample | Signed-out v1.0.5 at `f8f0182`. Its 86 files matched a clean build. The restored illustration, voice review, editable follow-ups and simulated office are available. | Keep this checkpoint distinct from the account app in this branch. |
 | Local branch | Student approval, private saving, keyboard focus and the submission preview passed in separate browser profiles. [Tamil and Hindi comparisons](../eval/report.md#document-choices-and-responsibility) used supplied text. | No new provider translation or independent reader trial. |
 | Physical checks | Owner confirmed playback and discard in Chrome on Windows and Android and signed into the correct roles on two devices. | The full 44-second hosted exchange was automated. Physical completion and installed speech recognition remain open. |
-| Hosted service | v1.0.4 is locked with inference disabled. Temporary storage disappears on restart. | [Neon Free is proposed](DATABASE.md) for a fictional pilot. Database creation, restricted hosted inference and new access require separate approval. |
+| Hosted service | v1.0.4 is locked with inference disabled. Its temporary storage disappears on restart. | The [separate database pilot](DATABASE.md) has no public account endpoint. Hosted access and inference need approval. |
 | Providers | Eight products returned API responses. [Content Studio](PICKUP-UPDATES.md#dashboard-reconciliation) produced the ninth result. The owner heard the change to Window 5. Both files played locally and only reviewed text crossed accounts. | No more dubbing operations. The [V5 destination and eligibility](PILOT.md#one-browser-conversation) still need confirmation. The one session is unused. Cowork registration remains blocked. |
 
 The following entries describe earlier checkpoints. Their failures and test counts remain part of the record.

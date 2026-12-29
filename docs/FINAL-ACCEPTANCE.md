@@ -6,6 +6,8 @@ A fictional student has packed an ID for Window 3. A bulletin says Window 5. A u
 
 ## What a judge can reproduce
 
+The [database trial](ACCEPTANCE.md#neon-storage-trial) paired a local account server with real Neon storage. Its isolated [reproduction steps](DATABASE.md#reproduce-without-a-cloud-account) need no cloud credentials. Public visitors use the fictional browser sample.
+
 Choose **Follow-up**, then **Tanglish** and **Make a draft**. Edit the message, choose **Review message** and **Approve message**. Only **Submit to simulated office** shares the approved copy. The public example runs in one browser.
 
 On [Find a line](https://sudharsan-m-16.github.io/mudichachu/#paperwork), choose **Travel refund** for the Tamil question. Reveal the recorded ranking and compare it with local search. Read all three original lines. The [separate transfer exercise](../eval/report.md#search-and-reading-decisions) checked eleven expected matches and nine questions where the desk should withhold a highlight.

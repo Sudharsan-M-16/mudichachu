@@ -34,6 +34,8 @@ Try typing “Naan 20 August 2032 bonafide certificate ketten. Innum reply varal
 
 This branch also checks [which documents are alternatives and who must act](eval/report.md#document-choices-and-responsibility) in Tamil and Hindi suggestions. The owner confirmed private recording, playback and discard in Windows and Android Chrome. [See what each language supports](docs/CAPABILITIES.md#language-evidence).
 
+**Persistent accounts.** The [Neon storage trial](docs/ACCEPTANCE.md#neon-storage-trial) paired local FastAPI with a remote database. Two automated Chromium profiles exchanged a fictional request, kept a private note out of the office inbox and verified completion after a restart. [Run the checks locally](docs/DATABASE.md#reproduce-without-a-cloud-account) with a disposable PostgreSQL instance. The installed SQLite desk remains the default.
+
 ## Try it locally
 
 ### Try the redesigned desk
