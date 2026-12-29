@@ -1,0 +1,174 @@
+{
+  "instructions": "Fictional, authored probes. First complete relevant source line, one based. Zero means withhold. Claim warnings are [unsupported promise, unsupported attachment or payment]. Readings are supplied candidates for the Mayura adapter. The final boolean means ordinary review is appropriate. Score transfer only after fixing a candidate. Preserve all previous pilot fixtures.",
+  "development": {
+    "sources": {
+      "proxy": [
+        "Only your father may pick up his own badge.",
+        "A nominated representative must present signed consent before collecting the envelope.",
+        "Come to the dispatch desk at noon."
+      ],
+      "named": [
+        "Your brother is registered as a nominee for collection.",
+        "A parent can submit a fee receipt.",
+        "Only a sister can collect this pass with permission."
+      ],
+      "return": [
+        "Submit the reimbursement claim by 3 August.",
+        "The refund will be credited within twelve business days after verification.",
+        "Pay your balance by 12 July."
+      ],
+      "due": [
+        "You must pay the lab fee within ten days.",
+        "Refund applications will close on 17 April.",
+        "You may return a book on any working day."
+      ],
+      "reject": [
+        "Please send the completed receipt back to the college.",
+        "Your paperwork could not be processed because a seal is missing.",
+        "The finance team is open until noon."
+      ],
+      "photo": [
+        "Take a passport photo and sign the back.",
+        "We can accept a screenshot instead of the paper copy.",
+        "Use your mobile phone to make an appointment."
+      ],
+      "none": [
+        "A student ID is required.",
+        "Print two photographs.",
+        "A telephone number can be updated online."
+      ]
+    },
+    "search": [
+      ["proxy","Can my brother go in my place?",2],
+      ["proxy","Can my sister act for me?",2],
+      ["proxy","Can my father pick up his badge?",1],
+      ["proxy","அம்மா எனக்குப் பதிலாக வரலாமா?",2],
+      ["proxy","Can a nominee get the exam pass?",0],
+      ["named","Can my mother stand in?",0],
+      ["named","May my sister collect the pass?",3],
+      ["return","When do I get my money back?",2],
+      ["return","பணம் எப்போது திரும்ப கிடைக்கும்?",2],
+      ["return","पैसे वापस कब मिलेंगे?",2],
+      ["return","Refund eppo varum?",2],
+      ["return","When will my bus refund arrive?",0],
+      ["due","When is my refund coming?",0],
+      ["due","பணம் எப்போ திரும்ப கிடைக்கும்?",0],
+      ["reject","What is the reason for sending it back?",2],
+      ["reject","Why was my paperwork returned?",2],
+      ["reject","Why was my lab form returned?",0],
+      ["reject","Why should I send the receipt back?",0],
+      ["photo","Is a picture on my mobile enough?",2],
+      ["photo","मोबाइल पर तस्वीर चलेगी?",2],
+      ["photo","Can I show my phone photo?",2],
+      ["photo","Can I show a library pass on my phone?",0],
+      ["none","May I use a digital photo?",0],
+      ["none","क्या मोबाइल की फोटो चलेगी?",0]
+    ],
+    "readings": [
+      ["Bring the original letter and a copy of the form.","அசல் கடிதத்தையும் படிவத்தின் நகலையும் கொண்டு வாருங்கள்.","ta",true],
+      ["Bring the original letter and a copy of the form.","அசல் படிவத்தையும் கடிதத்தின் நகலையும் கொண்டு வாருங்கள்.","ta",false],
+      ["Do not mail the signed receipt.","கையொப்பமிட்ட ரசீதைத் தபாலில் அனுப்ப வேண்டாம்.","ta",true],
+      ["Do not mail the signed receipt.","கையொப்பமிட்ட ரசீதைத் தபாலில் அனுப்புங்கள்.","ta",false],
+      ["The certificate is still under review.","சான்றிதழ் இன்னும் பரிசீலனையில் உள்ளது.","ta",true],
+      ["The certificate is still under review.","சான்றிதழ் தயாராக உள்ளது.","ta",false],
+      ["The district office has not yet replied.","மாவட்ட அலுவலகம் இன்னும் பதிலளிக்கவில்லை.","ta",true],
+      ["The district office has not yet replied.","மாவட்ட அலுவலகம் நிராகரிக்கவில்லை.","ta",false],
+      ["Pay INR 720 at Window 6.","சாளரம் __M0__ இல் __M1__ செலுத்தவும்.","ta",false],
+      ["Your father may collect only with a signed form.","पिता फॉर्म ले सकते हैं।","hi",false],
+      ["Bring the signed form and the original certificate.","हस्ताक्षरित फॉर्म और मूल प्रमाणपत्र लाएँ।","hi",true],
+      ["Bring the signed form and the original certificate.","हस्ताक्षरित प्रमाणपत्र और मूल फॉर्म लाएँ।","hi",false],
+      ["Carry a receipt for the library fee.","पुस्तकालय शुल्क की रसीद लाएँ।","hi",true],
+      ["Carry a receipt for the library fee.","परीक्षा शुल्क की रसीद लाएँ।","hi",false]
+    ],
+    "claims": [
+      ["We guarantee the refund.",true,false],
+      ["Is the claim approved?",false,false],
+      ["Has the deposit been paid?",false,false],
+      ["The deposit has been paid.",false,true],
+      ["Please confirm whether the invoice is attached.",false,false],
+      ["I have enclosed a copy of the invoice.",false,true],
+      ["No receipt is enclosed. We will deliver the pass.",true,false],
+      ["Has my leave been granted? The bill is attached.",false,true]
+    ]
+  },
+  "transfer": {
+    "sources": {
+      "record": [
+        "Only nominated persons with written permission may collect a transcript.",
+        "Your sister may inquire after 3 PM.",
+        "Please keep the notice for your records."
+      ],
+      "specific": [
+        "A brother may act on behalf of the applicant.",
+        "Present the original before 1 PM."
+      ],
+      "travel": [
+        "Reimbursement requests must reach the clerk within one week.",
+        "The lost travel pass must be returned.",
+        "Eligible travel costs are repaid in seven working days."
+      ],
+      "loan": [
+        "The student must repay the loan in three weeks.",
+        "Photocopies of the voucher are required.",
+        "Submit the claim by the end of the month."
+      ],
+      "refused": [
+        "The bursar will write to the hostel officer.",
+        "We sent the form back because your supervisor did not sign it.",
+        "Do not send back any original."
+      ],
+      "card": [
+        "Send a recent colour photo by post.",
+        "Keep your phone switched off.",
+        "Electronic copies are not accepted. Show the physical card."
+      ],
+      "queue": [
+        "Scan the payment code with your phone.",
+        "Print your digital ticket before arriving.",
+        "Online applications open in May."
+      ]
+    },
+    "search": [
+      ["record","Can my mother stand in for me?",1],
+      ["record","क्या मेरी जगह कोई और जा सकता है?",1],
+      ["record","Can a nominee collect a sports card?",0],
+      ["specific","Can dad pick it up for me?",0],
+      ["specific","Can my brother go instead?",1],
+      ["travel","How long for the reimbursement?",3],
+      ["travel","எப்போது பணம் திரும்ப வரும்?",3],
+      ["travel","रिफंड कब मिलेगा?",3],
+      ["travel","Hostel reimbursement eppo?",0],
+      ["loan","When will I get a refund?",0],
+      ["loan","पैसा कब वापस आएगा?",0],
+      ["refused","Why did they return the form?",2],
+      ["refused","Why was the hostel application sent back?",0],
+      ["refused","ஏன் திருப்பி அனுப்பினார்கள்?",2],
+      ["refused","Why was the sports pass declined?",0],
+      ["card","Mobile la photo kaattalama?",3],
+      ["card","क्या स्क्रीनशॉट मान्य है?",3],
+      ["card","Can I use a photo on my smartphone?",3],
+      ["card","Can I show my bus pass on the phone?",0],
+      ["queue","Can I show a photo on my phone?",0]
+    ],
+    "readings": [
+      ["Show the original certificate and the signed letter.","அசல் சான்றிதழையும் கையொப்பமிட்ட கடிதத்தையும் காட்டவும்.","ta",true],
+      ["Show the original certificate and the signed letter.","அசல் கடிதத்தையும் கையொப்பமிட்ட சான்றிதழையும் காட்டவும்.","ta",false],
+      ["Bring the receipt for the bus fee.","பேருந்துக் கட்டண ரசீதை கொண்டு வாருங்கள்.","ta",true],
+      ["Bring the receipt for the bus fee.","விடுதிக் கட்டண ரசீதை கொண்டு வாருங்கள்.","ta",false],
+      ["The student must bring a signed letter.","மாணவர் கையொப்பமிட்ட கடிதத்தைக் கொண்டு வர வேண்டும்.","ta",true],
+      ["Do not pay the hostel fee.","छात्रावास शुल्क का भुगतान न करें।","hi",true],
+      ["Do not pay the hostel fee.","पुस्तकालय शुल्क का भुगतान न करें।","hi",false],
+      ["Your sister can collect the form unless the desk is closed.","आपकी बहन फॉर्म ले सकती हैं।","hi",false],
+      ["Submit a copy of the form and the original letter.","फॉर्म की कॉपी और मूल पत्र जमा करें।","hi",true],
+      ["Submit a copy of the form and the original letter.","पत्र की कॉपी और मूल फॉर्म जमा करें।","hi",false]
+    ],
+    "claims": [
+      ["I have not attached the form.",false,false],
+      ["Has the fee been paid?",false,false],
+      ["This is to confirm that the deposit has been paid.",false,true],
+      ["I have attached the file. Is my request approved?",false,true],
+      ["Could you confirm whether my application has been approved?",false,false],
+      ["We promise to approve the fee waiver.",true,false]
+    ]
+  }
+}
