@@ -195,6 +195,45 @@ def test_signature_does_not_move_from_letter_to_receipt_when_join_changes():
         assert review_terms(source, changed, "hi-IN")
 
 
+def test_named_duty_and_request_cannot_turn_into_the_opposite_handoff():
+    from app.translation import review_terms
+
+    for source, changed, language in (
+        ("The office must send the letter.", "कार्यालय से पत्र माँगें।", "hi-IN"),
+        ("The student must bring a receipt.", "மாணவரிடமிருந்து ரசீதைப் பெறவும்.", "ta-IN"),
+        ("The office should collect the bill.", "அலுவலகத்திலிருந்து விலைப்பட்டியலைப் பெறவும்.", "ta-IN"),
+        ("Ask your office for an invoice.", "अपने कार्यालय को बिल दें।", "hi-IN"),
+        ("The student must bring a letter.", "छात्र को पत्र दें।", "hi-IN"),
+    ):
+        assert "Student or office" in review_terms(source, changed, language)
+
+
+def test_single_party_phrasings_can_keep_the_original_direction():
+    from app.translation import review_terms
+
+    for source, reading, language in (
+        ("The student must bring a letter.", "छात्र को पत्र लाना होगा।", "hi-IN"),
+        ("Ask the office for a receipt.", "कार्यालय से रसीद माँगें।", "hi-IN"),
+        ("Ask the office for a receipt.", "அலுவலகத்திடம் ரசீது கேட்கவும்.", "ta-IN"),
+        ("Collect the letter from a student.", "மாணவரிடமிருந்து கடிதத்தைப் பெறவும்.", "ta-IN"),
+        ("Give the certificate to the student.", "छात्र को प्रमाण पत्र दें।", "hi-IN"),
+    ):
+        assert not review_terms(source, reading, language)
+
+
+def test_hindi_choice_applies_the_modifier_to_each_document():
+    from app.translation import review_terms
+
+    source = "Bring an original receipt or a signed form."
+    assert not review_terms(source, "मूल रसीद अथवा हस्ताक्षरित फॉर्म लाएँ।", "hi-IN")
+    assert review_terms(source, "हस्ताक्षरित रसीद अथवा मूल फॉर्म लाएँ।", "hi-IN")
+    assert not review_terms(
+        "Show the original certificate or the signed letter.",
+        "मूल प्रमाण पत्र अथवा हस्ताक्षरित पत्र दिखाएँ।",
+        "hi-IN",
+    )
+
+
 @pytest.mark.parametrize("split", ["development", "transfer"])
 def test_preserve_document_alternatives_and_delivery_direction(split):
     import asyncio

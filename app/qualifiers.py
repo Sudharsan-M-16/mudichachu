@@ -55,6 +55,14 @@ _FROM_ACTOR = re.compile(
 _TO_ACTOR = re.compile(
     r"ருக்கு|த்துக்கு|த்திற்கு|ிக்கு|ரிடம்|த்திடம்|ியிடம்|(?:ों)?\s*को(?=\s|$)"
 )
+_DUTY = re.compile(
+    r"\s+(?:must|shall|should|needs? to|ha(?:s|ve) to|(?:is|are) required to)\b",
+    re.IGNORECASE,
+)
+_DATIVE_DUTY = re.compile(
+    r"(?:ना|नी|ने)\s+(?:है|हैं|होग[ाीे]|होंग[ेी]|चाहिए|पड़ेग[ाीे])|வேண்டும்"
+)
+_ASK_PARTY = re.compile(r"\bask\s+(?:(?:the|your|a)\s+)?$", re.IGNORECASE)
 
 
 def _participants(text):
@@ -79,11 +87,23 @@ def _participants(text):
 
 def _same_participants(source, reading):
     original, proposed = _participants(source), _participants(reading)
-    # Hindi को can also mark the person obliged to act. For a single named
-    # party without a source direction, compare the actor alone.
-    if len(original) == len(proposed) == 1 and not original[0][1]:
-        return original[0][0] == proposed[0][0]
-    return original == proposed
+    if original == proposed:
+        return True
+    if len(original) != 1 or len(proposed) != 1 or original[0][1]:
+        return False
+    if original[0][0] != proposed[0][0]:
+        return False
+    actor = _ACTORS.search(source)
+    direction = proposed[0][1]
+    if _DUTY.match(source, actor.end()):
+        # Hindi को can mark either a recipient or the person obliged to act.
+        return direction == "to" and bool(_DATIVE_DUTY.search(reading))
+    if _ASK_PARTY.search(source[:actor.start()]) and re.match(
+        r"\s+for\b", source[actor.end():], re.IGNORECASE
+    ):
+        # In Tamil a request addressed to the office can use அலுவலகத்திடம்.
+        return direction == "from" or bool(re.search(r"கேட்க|கோர|पूछ|मा[ँं]ग", reading))
+    return True
 
 
 _AUTHORIZATION = re.compile(
@@ -124,11 +144,12 @@ _PAPER = re.compile(
     r"|(?P<invoice>\b(?:bills?|invoices?)\b|விலைப்பட்டிய|பில்|बिल|चालान)",
     re.IGNORECASE,
 )
+_OR = r"(?:or|या|अथवा|அல்லது)"
 _JOIN = re.compile(
-    r"\s+(?:and|or|और|व|या|மற்றும்|அல்லது)\s+|(?<=யும்)\s+|[,;&\n]",
+    rf"\s+(?:and|और|व|மற்றும்|{_OR})\s+|(?<=யும்)\s+|[,;&\n]",
     re.IGNORECASE,
 )
-_ALTERNATIVE = re.compile(r"(?<!\S)(?:or|या|अथवा|அல்லது)(?=\s)", re.IGNORECASE)
+_ALTERNATIVE = re.compile(rf"(?<!\S){_OR}(?=\s)", re.IGNORECASE)
 
 
 def _sequence(pattern, text):
