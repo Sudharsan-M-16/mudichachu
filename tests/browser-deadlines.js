@@ -70,6 +70,7 @@ async page=>{
   await at('#saved-0').waitFor()
   requireThat(await at('#saved-0').evaluate(x=>x===document.activeElement),'Focus must follow the approved copy to My Desk')
   requireThat(page.url().endsWith('#experience'),'Refresh would return to the editor instead of the desk')
+  requireThat(!await at('#firstFlight').isVisible(),'Tracking a reviewed request must open the task list')
   await page.reload()
   await at('#saved-0').waitFor()
   requireThat(await at('#deskTasks article').count()===1,'Unexpected duplicate')

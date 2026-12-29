@@ -56,7 +56,9 @@ async page=>{
   await at('#voiceNote [data-voice=record]').waitFor()
   await at('#menu').click()
   await at('button[data-view="Office Desk"]').click()
-  await at('#myDesk').and(page.getByRole('link',{name:'My tasks 1',exact:true})).click()
+  check(!await at('#taskCount').isVisible(),'Student task count exposed in the office')
+  await at('#myDesk').and(page.getByRole('link',{name:'My tasks',exact:true})).click()
+  check(await at('#taskCount').isVisible()&&await at('#taskCount').innerText()==='1','Missing count back on the student desk')
   check(!await at('#voiceNote [data-voice=record]').isVisible(),'Recorder remained open')
   check(!faults.length,faults.join())
   return 'PASS first use at nine widths, playable tour, no requests to a service, save and resume'

@@ -145,7 +145,7 @@ $('panel').onclick=async e=>{
  if(!op)return
  const i=ids.indexOf(active),t=tasks[i]
  if(op==='track'){
-   showView()
+   showView('experience')
    const saved=await workspace.snapshot(t)
    if(!saved){
      showView('examples')
@@ -374,18 +374,33 @@ function updateTaskCount(){
    desk.hasAttribute('data-office')||location.hash==='#staff'
 }
 
-// Keep saved work and review steps ahead of the starter examples on return visits.
+// Keep the illustrated home independent of storage. My tasks and ongoing work
+// open on the list. Reuse the same editor so an unfinished note survives.
+let welcome=!location.hash||location.hash==='#top'
+function placeEntry(){
+ const desk=$('taskDesk'), entry=$('deskEntry')
+ const review=desk.hasAttribute('data-review')
+ const compact=desk.hasAttribute('data-has-tasks')&&(!welcome||review)
+ desk.toggleAttribute('data-compact',compact)
+ $('viewTitle').hidden=!compact&&!review&&location.hash!=='#pickup'
+ // Reparenting a focused textarea dismisses the phone keyboard on a slow load.
+ if(desk.hasAttribute('aria-busy') && (entry.contains(document.activeElement) || $('capture').value || $('voiceNote').open))return
+ if(compact||review){
+   if(entry.previousElementSibling!==$('deskTasks'))$('deskTasks').after(entry)
+ }else if(entry.nextElementSibling!==$('resume'))$('resume').before(entry)
+}
 function arrangeDesk({home,view,count,reviewing}){
  const hasTasks=count>0
  $('taskCount').textContent=count
- const desk=$('taskDesk'), entry=$('deskEntry')
+ const desk=$('taskDesk')
  desk.toggleAttribute('data-office',view==='Office Desk')
  desk.toggleAttribute('data-has-tasks',hasTasks)
  updateTaskCount()
- $('viewTitle').hidden=home&&!hasTasks&&!reviewing&&location.hash!=='#pickup'
+ $('viewTitle').hidden=false
  $('backToTasks').hidden=home
  $('viewTitle').textContent=home&&reviewing?'Review':view
  if(!home || reviewing){
+   welcome=false
    if(['#pickup','#noticeTools'].includes(location.hash))history.replaceState(null,'','#experience')
    $('pickup').hidden=true
    $('noticeTools').hidden=true
@@ -393,13 +408,7 @@ function arrangeDesk({home,view,count,reviewing}){
  $('resume').hidden=!home||!hasTasks||reviewing
  if(!hasTasks)$('filters').setAttribute('aria-expanded','false')
  desk.toggleAttribute('data-review',reviewing&&home)
- if(!home)return
- // Moving a focused textarea in the DOM dismisses the phone keyboard.
- // If the visitor started a note before storage opened, let them finish it.
- if(desk.hasAttribute('aria-busy') && (entry.contains(document.activeElement) || $('capture').value || $('voiceNote').open))return
- if(hasTasks||reviewing){
-   if(entry.previousElementSibling!==$('deskTasks'))$('deskTasks').after(entry)
- }else if(entry.nextElementSibling!==$('taskStatus'))$('taskStatus').before(entry)
+ if(home)placeEntry()
 }
 const workspace=mountUnifiedDesk({runtime:demoRuntime,onLayout:arrangeDesk})
 workspace.ready.finally(()=>{
@@ -420,10 +429,8 @@ $('filters').onclick=()=>{
  if(!expanded)$('taskSearch').focus()
 }
 function prepareEditor(){
- if(!$('pickup').hidden||!$('noticeTools').hidden){
-   history.replaceState(null,'','#experience')
-   openLocation()
- }
+ if(location.hash!=='#top')history.pushState(null,'','#top')
+ openLocation()
 }
 $('newTask').onclick=()=>{
  prepareEditor()
@@ -492,6 +499,8 @@ new MutationObserver(()=>{
  if(entry.hidden)voice.clear()
 }).observe(entry,{attributes:true,attributeFilter:['hidden']})
 $('taskDesk').addEventListener('saved-capture',()=>{
+ welcome=false
+ if(!entry.hidden)placeEntry()
  voice.clear()
  syncEditor()
 })
@@ -537,6 +546,7 @@ for(const [index,source] of cases.leave.reply.split('\n').entries()){
 const sections=[...$('more').querySelectorAll(':scope > section')]
 function showView(id){
  const tool=sections.find(s=>s.id===id)
+ welcome=(!id||id==='top')&&!pendingWork()
  updateTaskCount()
  $('pickup').hidden=id!=='pickup'
  if(id==='pickup'){
@@ -545,7 +555,7 @@ function showView(id){
  }else if($('taskDesk').hasAttribute('data-review')){
    $('viewTitle').textContent='Review'
  }else if(!$('deskEntry').hidden){
-   $('viewTitle').hidden=!$('taskDesk').hasAttribute('data-has-tasks')
+   placeEntry()
    $('viewTitle').textContent='My tasks'
  }
  $('noticeTools').hidden=id!=='noticeTools'
@@ -568,11 +578,13 @@ function openLocation(){
  if(id==='deadlines')return showExample('notice',true)
  if(id==='leave')return showExample('leave')
  if(id==='pickup')refreshPickup()
- const target=tool||(['pickup','experience','noticeTools'].includes(id)?$(id):null)
+ const target=tool||(['top','','experience'].includes(id)?$('experience'):null)
+   ||(['pickup','noticeTools'].includes(id)?$(id):null)
+ if(!id&&$('taskDesk').hasAttribute('aria-busy'))return
  if(!target)return
  const focus=id==='noticeTools'?$('siteNoticeText'):target
  focus.focus({preventScroll:true})
- if(tool||id==='experience')window.scrollTo(0,0)
+ if(tool||target===$('experience'))window.scrollTo(0,0)
  else target.scrollIntoView({block:'start'})
 }
 for(const option of document.querySelectorAll('#nav [data-view]')){

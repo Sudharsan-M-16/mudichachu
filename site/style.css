@@ -292,8 +292,9 @@ main{min-height:calc(100svh - 90px)}
 .mast #nav :is(a,button):is(:hover,:focus-visible){background:var(--mint)}
 .mast #nav span{padding:12px 14px 2px;color:var(--muted);font-size:.82rem;border-top:1px solid var(--line);margin-top:6px}
 #taskDesk,.compose,#noticeTools{width:100%;max-width:900px;margin-inline:auto;min-width:0}
-#taskDesk:not([data-has-tasks],[data-review]):has(#deskEntry:not([hidden]) #pickup[hidden]),
+#taskDesk:not([data-compact],[data-review]):has(#deskEntry:not([hidden]) #pickup[hidden]),
 #taskDesk .compose{max-width:none}
+#taskDesk:not([data-compact])>:is(#resume,.mc-context,.mc-focus,#taskFilterBar,#taskStatus,#deskTasks){max-width:900px;margin-inline:auto}
 #taskDesk .mc-context h2{font:600 2.4rem/1.18 var(--display);margin:0}
 #taskDesk:not([data-has-tasks]):has(#deskEntry:not([hidden])) .mc-context,#taskStatus:empty,#deskTasks:empty{display:none}
 #taskDesk #deskEntry{display:block;margin-block:clamp(18px,2.2vh,38px) 46px}
@@ -407,12 +408,12 @@ main{min-height:calc(100svh - 90px)}
 .correspondence{position:relative;border:1px solid var(--line);background:var(--paper);padding:clamp(18px,3.3cqw,44px);box-shadow:6px 6px 0 var(--wash)}
 .correspondence strong{font:630 1.5rem var(--display);letter-spacing:-.04em}
 .correspondence::before{content:"";position:absolute;top:14px;right:18px;width:44px;aspect-ratio:1;background:url(icon.svg) center/contain no-repeat}
-#taskDesk[data-has-tasks] #deskEntry{border-top:1px solid var(--line);padding-top:26px}
-#taskDesk[data-has-tasks] .opening{display:block}
-#taskDesk:not([data-has-tasks]) .returning,
-#taskDesk[data-has-tasks] :is(.first-flight,#letterReading,.opening h1){display:none}
+#taskDesk[data-compact] #deskEntry{border-top:1px solid var(--line);padding-top:26px}
+#taskDesk[data-compact] .opening{display:block}
+#taskDesk:not([data-compact]) .returning,
+#taskDesk[data-compact] :is(.first-flight,#letterReading,.opening h1){display:none}
 .opening .returning{font:590 1.7rem/1.14 var(--display);letter-spacing:-.04em;margin:0}
-#taskDesk[data-has-tasks] #captureHint{font-size:1rem;margin:10px 0 16px;max-width:none}
+#taskDesk[data-compact] #captureHint{font-size:1rem;margin:10px 0 16px;max-width:none}
 @media(prefers-reduced-motion:no-preference){
  .opening h1 em svg{animation:ink .48s .1s var(--unfold) backwards}
  .trail{animation:ink .7s .05s var(--unfold) backwards}

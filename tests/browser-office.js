@@ -12,7 +12,12 @@ async page => {
       if(name==='Office Desk')await click('.mc-simulator summary')
       return hit(name)
     }
-    if (name==='My Desk') return at('#myDesk').and(page.getByRole('link',{name:/^My tasks \d+$/})).click({timeout:3000})
+    if (name==='My Desk') {
+      const office=await at('#taskDesk[data-office]').count()
+      const label=office?'My tasks':/^My tasks \d+$/
+      await at('#myDesk').and(page.getByRole('link',{name:label,exact:true})).click({timeout:3000})
+      return at('#taskCount').waitFor({timeout:3000})
+    }
     await click('#menu')
     await click('button[data-view="'+name+'"]')
   }
