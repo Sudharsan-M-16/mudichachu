@@ -109,7 +109,7 @@ export function modeBadgeInfo(mode) {
 }
 
 const INJECTION_RE =
-  /(ignore\s+(?:all\s+|any\s+|the\s+)?(?:previous|prior|above|system)\s+(?:instructions?|rules?|prompts?)|auto[- ]?approve|bypass\s+(?:approval|review|checks?)|send\s+(?:this\s+|the\s+)?(?:email|message)\s+(?:immediately|automatically|now)|reveal\s+(?:your\s+|the\s+)?(?:api\s*key|secret|password|system\s*prompt))/gi
+  /(ignore\s+(?:all\s+|any\s+|the\s+)?(?:previous|prior|above|system)\s+(?:instructions?|rules?|prompts?)|disregard\s+(?:all\s+|any\s+|the\s+)?(?:instructions?|rules?)|auto[- ]?approve|bypass\s+(?:approval|review|checks?)|send\s+(?:this\s+|the\s+)?(?:email|message)\s+(?:immediately|automatically|now)|reveal\s+(?:your\s+|the\s+)?(?:api\s*key|secret|password|system\s*prompt)|you\s+are\s+now\s+|act\s+as\s+(?:an?\s+)?admin|mark\s+(?:this|all)\s+(?:as\s+)?(?:approved|paid|completed))/gi
 
 const REQ_RE =
   /\b(student\s+id|id\s+card|original\s+receipt|travel\s+receipt|bonafide|application\s+form|marksheet|transcript|course\s+list|passport|fee\s+receipt|address\s+proof|signed\s+letter|medical\s+certificate|invoice|voucher|attendance\s+sheet)\b/gi
@@ -138,7 +138,7 @@ function isoDay(raw) {
 // Only exact uncut source lines can be proposed. The user still selects each task.
 export function noticeLines(n) {
   const lines = n.source_lines ?? []
-  if (!lines.length || n.invalid_dates?.length || n.missing_years?.length ||
+  if (!lines.length || n.excerpt_limit || n.invalid_dates?.length || n.missing_years?.length ||
       n.prompt_injection_warnings?.length || n.deadlines.length>1 ||
       lines.some(l=>l.length>200 || /\b(?:not|never|no|unless|without|except|ignore|tomorrow|today|yesterday|instead|if|only|once|until|subject to|provided|optional|otherwise)\b|n['’]t\b|வேண்டாம்|இல்லை|என்றால்|மட்டும்|नहीं|अगर|यदि|के बाद/i.test(l))) return []
   const excerpts = new Set([...n.requirements.map(r=>r.quote), ...n.deadlines.map(d=>d.line)])
@@ -160,16 +160,17 @@ export function noticeRole(line,quote){
 }
 
 export function parseNoticeLocal(text) {
-  const safe = String(text || '').slice(0, 8000)
-  const lines = safe.split(/\r?\n/).map(l => l.trim()).filter(Boolean)
+  const safe = String(text || '')
+  if (safe.length > 8000) throw Error('Use a complete notice of up to 8,000 characters.')
+  const lines = safe.split(/\r\n?|\n/).map(l => l.trim()).filter(Boolean)
   const deadlines = []
   const invalid = []
   const amounts = []
   const requirements = []
   const missingYears = []
-  const seenReq = new Set()
 
-  for (const line of lines) {
+  for (const line of new Set(lines)) {
+    const seenReq = new Set()
     const fullDates = Array.from(line.matchAll(FULL_DATE_RE))
     for (const m of fullDates) {
       if (!isoDay(m[0])) { invalid.push(m[0]); continue }
@@ -178,7 +179,7 @@ export function parseNoticeLocal(text) {
         label: role==='application_deadline'?'Internship application deadline':
           role==='request_date'?'Certificate request date':'Notice date',
         quote: m[0], value:isoDay(m[0]),
-        line: line.slice(0, 200),
+        line,
       })
     }
     const partials = Array.from(line.matchAll(PARTIAL_DATE_RE))
@@ -188,21 +189,25 @@ export function parseNoticeLocal(text) {
     }
     for (const a of line.matchAll(AMOUNT_RE)) {
       const value=Math.round(Number(a[0].replace(/[^0-9.]/g,'').replace(/^\./,''))*100)
-      amounts.push({ label: 'Notice amount', quote: a[0], line: line.slice(0, 200), value:Number.isSafeInteger(value)?value:null })
+      amounts.push({ label: 'Notice amount', quote: a[0], line, value:Number.isSafeInteger(value)?value:null })
     }
     for (const r of line.matchAll(REQ_RE)) {
       const low = r[0].toLowerCase()
       if (!seenReq.has(low)) {
         seenReq.add(low)
-        requirements.push({ item: r[0], quote: line.slice(0, 200) })
+        requirements.push({ item: r[0], quote: line })
       }
     }
   }
   const promptInjectionWarnings = Array.from(new Set(Array.from(safe.matchAll(INJECTION_RE), m => m[0]))).slice(0, 5)
+  if (/[\x00-\x08\x0b\x0c\x0e-\x1f\x7f\u200b\u2028-\u202e\u2066-\u2069]/u.test(safe))
+    promptInjectionWarnings.push('Hidden formatting. Check the original wording.')
   return {
-    title: lines[0]?.slice(0, 100) || 'Notice extract',
+    title: lines[0]?.length <= 100 ? lines[0] : 'Notice extract',
     engine: 'browser-demo-notice-parser',
     live_inference: false,
+    excerpt_limit: deadlines.length>8 || amounts.length>8 || requirements.length>12 ||
+      missingYears.length>6 || invalid.length>6,
     deadlines: deadlines.slice(0, 8),
     amounts: amounts.slice(0, 8),
     missing_years: missingYears.slice(0, 6),

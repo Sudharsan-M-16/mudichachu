@@ -13,6 +13,21 @@ def analyze(c, text=SOURCE):
     return r.json()
 
 
+def test_late_conflict_beyond_preview_still_requires_explicit_review(tmp_path):
+    c = connect(tmp_path / "desk")
+    state = c.get("/api/state").json()
+    chosen = c.post(
+        "/api/interpret", json={"revision": state["revision"], "text": state["example"]}
+    ).json()
+    assert chosen["stage"] == "ready"
+    lines = [f"Induction: {i} May 2035" for i in range(1, 9)]
+    lines.append("Internship deadline: 21 May 2035")
+    result = analyze(c, "\n".join(lines))
+    assert result["comparison"]["requires_user_choice"] and "link" not in result
+    assert result["notice_review"]["line"] == lines[-1]
+    assert not result["notice_review"]["comparable"]
+
+
 def test_task_comparison_bound_to_approved_request_and_current_source(tmp_path):
     path = tmp_path / "desk"
     c = connect(path)

@@ -148,6 +148,10 @@ def test_only_normalized_notice_reaches_service_and_annotations_are_scoped(
         "wrong_job",
         "partial",
         "missing_boxes",
+        "missing_usage",
+        "unprocessed",
+        "invalid_failed_count",
+        "hidden_separator",
         "bad_field",
         "markup",
         "timeout",
@@ -168,6 +172,14 @@ def test_uncertain_document_preserves_state(tmp_path, monkeypatch, bad):
             x["status"] = "partially_completed"
         if bad == "missing_boxes":
             x["annotations"]["deadlines"]["sources"] = []
+        if bad == "missing_usage":
+            x.pop("usage")
+        if bad == "unprocessed":
+            x["usage"] = {"pages_total": 1}
+        if bad == "invalid_failed_count":
+            x["usage"]["pages_failed"] = False
+        if bad == "hidden_separator":
+            x["result"]["requirements"] = "Do n\u200bot mail the original receipt."
         if bad == "bad_field":
             x["result"]["deadlines"] = ["not text"]
         if bad == "markup":

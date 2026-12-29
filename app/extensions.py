@@ -106,6 +106,7 @@ def linkable(notice, state, facts):
     if (
         state["stage"] != "ready"
         or state["comparison"]
+        or notice.get("excerpt_limit")
         or notice["invalid_dates"]
         or notice["missing_years"]
         or notice["prompt_injection_warnings"]
@@ -307,8 +308,15 @@ def register(app, provider, *, public: bool, facts_fn, search_provider, accounts
                     409,
                 )
             scoped = comparison_scope(extracted)
-            comparison = compare_with_facts(scoped, facts_fn(state))
-            link = linkable(scoped, state, facts_fn(state))
+            # A conflicting assertion can follow the last visible excerpt.
+            # Use the same whole-line comparison as saved requests in that case.
+            comparable = scoped
+            if extracted["excerpt_limit"]:
+                lines = dict.fromkeys(line.strip() for line in text.splitlines() if line.strip())
+                comparable = notice_steps.labelled(lines)
+            facts = facts_fn(state)
+            comparison = compare_with_facts(comparable, facts)
+            link = linkable(scoped, state, facts)
             result = {"notice": extracted, "comparison": comparison}
             if ref := notice_steps.remember(visitor, extracted, label, text):
                 result["steps_ref"] = ref

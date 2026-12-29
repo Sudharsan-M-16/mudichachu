@@ -16,7 +16,7 @@ MAX_EXTRACTED_CHARS = 8_000
 INJECTION_PATTERNS = re.compile(
     r"(?i)(?:"
     r"ignore\s+(?:all\s+|any\s+|the\s+)?(?:previous|prior|above|system)\s+(?:instructions?|rules?|prompts?)|"
-    r"disregard\s+(?:all\s+|any\s+)?(?:instructions?|rules?)|"
+    r"disregard\s+(?:all\s+|any\s+|the\s+)?(?:instructions?|rules?)|"
     r"auto[- ]?approve|bypass\s+(?:approval|review|checks?)|"
     r"send\s+(?:this\s+|the\s+)?(?:email|message)\s+(?:immediately|automatically|now)|"
     r"reveal\s+(?:your\s+|the\s+)?(?:api\s*key|secret|password|system\s*prompt)|"
@@ -108,7 +108,7 @@ def extract_notice_facts(text: str, source_label: str = "notice") -> dict[str, A
     bounded = text
     invalid_dates = []
     lines = [line.strip() for line in bounded.splitlines() if line.strip()]
-    title = lines[0][:100] if lines else "Uploaded notice"
+    title = lines[0] if lines and len(lines[0]) <= 100 else "Notice extract"
 
     deadlines = []
     amounts = []
@@ -129,7 +129,7 @@ def extract_notice_facts(text: str, source_label: str = "notice") -> dict[str, A
                 invalid_dates.append(quote)
                 continue
             if isinstance(normalized, int):
-                key = ("amount", normalized, line[:60])
+                key = ("amount", normalized, line)
                 if key not in seen_values:
                     seen_values.add(key)
                     amounts.append(
@@ -138,7 +138,7 @@ def extract_notice_facts(text: str, source_label: str = "notice") -> dict[str, A
                             "label": "Notice fee or amount",
                             "value": normalized,
                             "quote": quote,
-                            "line": line[:200],
+                            "line": line,
                             "source": source_label,
                         }
                     )
@@ -147,7 +147,7 @@ def extract_notice_facts(text: str, source_label: str = "notice") -> dict[str, A
                     labelled_role(line, quote, ("request_date", "application_deadline"))
                     or "other_date"
                 )
-                key = (role, normalized)
+                key = (role, normalized, line)
                 if key not in seen_values:
                     seen_values.add(key)
                     deadlines.append(
@@ -159,7 +159,7 @@ def extract_notice_facts(text: str, source_label: str = "notice") -> dict[str, A
                             }.get(role, "Notice date"),
                             "value": normalized,
                             "quote": quote,
-                            "line": line[:200],
+                            "line": line,
                             "source": source_label,
                         }
                     )
@@ -173,11 +173,12 @@ def extract_notice_facts(text: str, source_label: str = "notice") -> dict[str, A
                 missing_years.append(partial.group(0))
         for req in REQUIREMENT_CUE.finditer(line):
             token = " ".join(req.group(0).split())
-            low = token.lower()
-            if low not in seen_reqs:
-                seen_reqs.add(low)
+            # Two instructions for the same item can carry opposite conditions.
+            key = (token.lower(), line)
+            if key not in seen_reqs:
+                seen_reqs.add(key)
                 requirements.append(
-                    {"item": token, "quote": line[:200], "source": source_label}
+                    {"item": token, "quote": line, "source": source_label}
                 )
         for office in OFFICE_CUE.finditer(line):
             snippet = " ".join(office.group(0).split()).strip(" .;,")
@@ -185,10 +186,16 @@ def extract_notice_facts(text: str, source_label: str = "notice") -> dict[str, A
                 offices.append(snippet)
 
     injections = detect_prompt_injection(bounded)
+    if re.search(r"[\x00-\x08\x0b\x0c\x0e-\x1f\x7f\u200b\u2028-\u202e\u2066-\u2069]", text):
+        injections.append("Hidden formatting. Check the original wording.")
     return {
         "title": title,
         "engine": "deterministic-local-notice-parser",
         "live_inference": False,
+        "excerpt_limit": (
+            len(deadlines) > 8 or len(amounts) > 8 or len(requirements) > 12
+            or len(missing_years) > 6 or len(invalid_dates) > 6
+        ),
         "deadlines": deadlines[:8],
         "amounts": amounts[:8],
         "missing_years": missing_years[:6],

@@ -148,6 +148,7 @@ export function createDemoAdapter({ storage } = {}) {
       }
     },
     async analyzeNotice(text) {
+      recentNotice = null
       const notice = parseNoticeLocal(text)
       recentNotice=retainNotice(notice,text)
       return { notice, steps_ref:recentNotice?.ref, comparison: { matches: [], conflicts: [], notice_only: notice.deadlines, requires_user_choice: false } }

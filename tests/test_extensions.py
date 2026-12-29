@@ -44,6 +44,32 @@ def test_upload_magic_bytes_and_rejections():
             validate_upload(bad, name)
 
 
+def test_each_distinct_instruction_retains_its_conditions_and_full_source():
+    bring = "Show the original receipt for a meal claim."
+    negative = "Do not post the original receipt."
+    tail = " before travelling" * 11 + " unless the desk closes early."
+    date = "Show the original receipt on 3 March 2033" + tail
+    fee = "A fee of INR 325 applies" + tail
+    n = extract_notice_facts(f"{bring}\n{negative}\n{bring}\n{date}\n{fee}")
+    assert [item["quote"] for item in n["requirements"]] == [bring, negative, date]
+    assert n["deadlines"][0]["line"] == date
+    assert n["amounts"][0]["line"] == fee
+
+
+def test_extra_date_cannot_be_hidden_behind_a_link_to_the_first_deadline():
+    from app.extensions import linkable
+
+    lines = ["Internship deadline: 2 March 2033"]
+    lines.extend(f"Induction day: {i} March 2033" for i in range(3, 10))
+    lines.append("Internship deadline: 11 March 2033")
+    n = extract_notice_facts("\n".join(lines))
+    assert (
+        linkable(n, {"stage": "ready", "comparison": None}, [{"role": "application_deadline"}])
+        is None
+    )
+    assert n["excerpt_limit"]
+
+
 def test_notice_extraction_conflict_and_prompt_injection():
     text = (
         "Academic Circular\n"

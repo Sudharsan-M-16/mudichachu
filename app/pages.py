@@ -91,10 +91,13 @@ def cited_lines(payload):
     """Source annotations support visual inspection. They cannot establish OCR accuracy."""
     require(payload["status"] == "completed" and payload.get("type") == "extract")
     usage = payload["usage"]
-    for key in ("pages_total", "pages_processed", "pages_succeeded"):
+    # Require the single submitted page to be accounted for. Some responses
+    # omit success/failure subtotals. Reject inconsistent or boolean counts.
+    for key in ("pages_total", "pages_processed"):
+        require(type(usage.get(key)) is int and usage[key] == 1)
+    for key, expected in (("pages_succeeded", 1), ("pages_failed", 0)):
         if key in usage:
-            require(type(usage[key]) is int and usage[key] == 1)
-    require(not usage.get("pages_failed"))
+            require(type(usage[key]) is int and usage[key] == expected)
     fields = payload["result"]
     require(fields.keys() <= FIELDS.keys())
     citations = []
@@ -106,7 +109,7 @@ def cited_lines(payload):
         require(isinstance(value, str) and len(value) <= 1500 and value.strip())
         require(
             not re.search(
-                r"[\x00-\x09\x0b-\x1f\x7f\u202a-\u202e\u2066-\u2069]|<\s*(?:script|iframe|svg|html)\b",
+                r"[\x00-\x09\x0b-\x1f\x7f\u200b\u2028-\u202e\u2066-\u2069]|<\s*(?:script|iframe|svg|html)\b",
                 value,
                 re.IGNORECASE,
             )

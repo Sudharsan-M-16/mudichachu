@@ -105,6 +105,9 @@ export function renderNoticeAnalysis(container, payload, desk) {
   const head = el(box, 'div', '', { className: 'mc-meta-row' })
   el(head, 'strong', notice.title || 'Notice analysis')
   badge(head, notice.live_inference ? 'Document AI · Check the original' : 'Local text check', notice.live_inference ? '' : 'muted')
+  if (notice.excerpt_limit) {
+    el(box, 'p', 'Only some details fit here. Check the full notice for further dates, amounts and instructions before choosing a step.', {role:'alert'})
+  }
   if (hasInjection) {
     el(
       box,
