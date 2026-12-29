@@ -55,11 +55,19 @@ async(page,keys,attach)=>{
     if(await input.inputValue()!=='Can I go today?'||await dialog.locator('.ask-answer').count())throw Error()
     await button(dialog,'Ask').click()
     step='answer'
-    await dialog.getByText('There is no confirmed pickup for this task.').waitFor()
+    const answer=dialog.locator('.ask-answer')
+    await answer.getByText('There is no confirmed pickup for this task.',{exact:true}).waitFor()
+    if(await answer.getAttribute('data-state')!=='unknown'||posts!==1)throw Error()
     await button(dialog,'Close').click()
+    step='reload'
     await page.reload()
+    await key.waitFor({state:'hidden'})
+    step='reopen'
     await page.locator('#openDesk').click()
     await button(card,'Ask my desk').click()
+    await dialog.waitFor()
+    step='spent'
+    if(await dialog.locator('.ask-answer,.ask-route').count())throw Error()
     if(await dialog.locator('input[type=file]').count()||posts!==1||errors.length)throw Error()
     return 'PASS issued seats, single simulated question, playback, consent reset, review, local answer, no repeat'
   }catch(e){throw Error('account-stage='+step+(e.name==='TimeoutError'?'-timeout':'-check'))}
