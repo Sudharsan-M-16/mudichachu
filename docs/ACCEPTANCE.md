@@ -1,5 +1,30 @@
 # Acceptance ledger
 
+## Release freeze
+
+29 December 2026 · [Implementation 869b814](https://github.com/Sudharsan-M-16/mudichachu/commit/869b814) · [Evaluation and misses](../eval/report.md#search-and-reading-decisions) · [Previous release](https://github.com/Sudharsan-M-16/mudichachu/releases/tag/v1.0.4)
+
+| Check | Observation |
+|---|---|
+| Clean checkout | Locked offline dependencies, 626 Python tests, an additional optional WebSocket test, 187 JavaScript tests and 11 offline evaluation programs passed. Combined Python statement and branch coverage was 94%. There was one Starlette TestClient deprecation warning. The dependency audit reported no known vulnerabilities in 27 packages. |
+| Focused checks | 162 Python and 50 JavaScript tests passed. These overlap the full suite. The [account limit checks](../tests/test_allowance.py) exercised concurrent reservations, blocked access after a preview, wrong role and office, expiry, rotation, restart, failed dispatch and restoration with closed grants. All provider transports were simulated. |
+| Corrections | A visitor document job initially returned 503 during polling. The [regression](../tests/test_budget.py) verifies one visitor charge and separate operator counters for submission, status and results. A Hindi conjunction also allowed a signature to change documents. [Tests](../tests/test_reading_fidelity.py) exercise the repair and preserve the existing missing-term warnings after an intermediate duplicate warning. |
+| Public sample | [Search](../tests/browser-study.js) verified both rankings at 320, 390, 768 and 1440 px. Additional browser checks covered nine typed and nine example drafts, local voice correction, denial, explicit submission, replies, changed pickup instructions, completion and reopening. Moving between the v1.0.4 and candidate builds retained the stored task bytes through handoff and completion. Only the source matcher changed among the 86 published asset paths. |
+| Accessibility | 27 general axe scans, 15 targeted search, notice and receipt scans and nine account scans reported no violations. The first combined run expected a translated receipt with the guide still on English. After explicitly choosing Tamil or Hindi all checks completed. These automated scans cannot measure fluent comprehension or assistive technology usability. |
+| Private browser checks | Isolated profiles exercised accounts, threads, reply links, leave, pickup, announcements, voice questions and both conversation layouts on loopback. Speech and agent transport were simulated. The portable desktop and 390 px preview loaded all 12 tour images, opened the voice panel, exercised approval and resumed a saved task with zero remote requests. |
+| Local containers | At 0.1 CPU and 512 MiB, the locked desk, two simulated TLS profile layouts and the separate connector discovery and fictional handover checks started in 7.68–8.53 s. Peak memory across the five runs was 45.6 MiB. A separate volume drill passed restart, invalidation of prior sessions and backup recovery with replacement keys. These are local measurements. |
+| Data boundaries | The release checks covered 425 tracked files, 1,581 reachable blobs at implementation time and 86 public assets. All five operator ledger digests remained unchanged. No signing call, inference, new dubbing attempt, managed-agent execution or account provisioning on a hosted system was part of this freeze. |
+
+## Hosted practice desk
+
+On 29 December the owner ran the restricted v1.0.4 image on Render Free with inference disabled. The HTML matched the reviewed build. Anonymous list requests returned 401. Both accounts could read their own lists, and each received 403 for the other role. The owner confirmed the expected Android and Windows role views and an empty inbox.
+
+With owner approval, two isolated Chromium profiles (390 px student and 1440 px office) performed the fictional exchange over HTTPS in 44.209 seconds. The office saw neither the private note nor the approved draft before submission. After submission it saw exactly one ticket with the approved subject and body. Office resolution left the student's task open. A Window 3 to Window 5 bulletin paused readiness. The clarification stayed unsent. Both sources remained available. The student selected the revised instructions, checked the ID again and explicitly recorded completion.
+
+A reload and a fresh authenticated read confirmed two student records, one shared ticket, two checked steps and the completion record. One recognized handover requirement is a separate count from the number of tickets. It does not establish how many documents a person still lacks. Both automated clients signed out.
+
+The owner removed `DESK_WINDOW` and redeployed the existing build. Signed-out HTTPS checks at 12:39 and 16:31 UTC bracketed the original 13:36 UTC expiry. Both found `/health` 200 with offline mode and a closed window, `/ready` 503, and `/` and `/api/state` 403. Responses were non-cacheable, with no session cookie, redirect or cross-origin allowance. Early closure was observed. Expiry itself is covered by [local tests](../tests/test_render_desk.py). The full hosted exchange was automated. No independent physical end-to-end trial, durable hosted storage or real administrative delivery is claimed.
+
 ## Reviewing office instructions
 
 29 December 2026 · [Application revision](https://github.com/Sudharsan-M-16/mudichachu/commit/a517814) · [Public release checks](https://github.com/Sudharsan-M-16/mudichachu/releases/tag/v1.0.4) · [Operator guide](RENDER.md)

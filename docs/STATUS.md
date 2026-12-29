@@ -1,5 +1,15 @@
 # Mudichachu · 29 December 2026
 
+## Release freeze
+
+[Acceptance and recovery](ACCEPTANCE.md#release-freeze) · [Evaluation](../eval/report.md#search-and-reading-decisions) · [Judge's guide](FINAL-ACCEPTANCE.md) · [Fallback v1.0.4](https://github.com/Sudharsan-M-16/mudichachu/releases/tag/v1.0.4)
+
+- **Search and reading** — The four historical paraphrases now return the intended lines locally. Source text stays visible. Tamil and Hindi checks compare service names, document modifiers and pending replies. A corrected Hindi false alarm remains in the evaluation record.
+- **Access** — Account limits are optional, tested offline and disabled by default. The [temporary Render exercise](ACCEPTANCE.md#hosted-practice-desk) finished on v1.0.4. The operator removed access. Independent checks found the desk closed both before and after the original expiry.
+- **Open work** — Eight products have prior live evidence of varying scope. Keep V5 unused pending verified destination, billing eligibility and participation. The Cowork registration is blocked. No Tamil dub exists. The separate failed API creation still requires accounting. Full physical two-device completion and independent language review remain open.
+
+Earlier entries describe their own revisions and observations.
+
 ## Reviewing office instructions
 
 [Release receipt](https://github.com/Sudharsan-M-16/mudichachu/releases/tag/v1.0.4) · [Checks](ACCEPTANCE.md#reviewing-office-instructions) · [Evaluation](../eval/report.md#office-instructions) · [Eleven product statuses](FINAL-ACCEPTANCE.md) · [Prior release](https://github.com/Sudharsan-M-16/mudichachu/releases/tag/v1.0.3)

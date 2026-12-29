@@ -72,6 +72,17 @@ uv run --offline python -m scripts.browser_accounts --https --scenario link --ch
 
 The harness issues temporary accounts and pins an ephemeral test certificate in an isolated browser. The test hostname resolves only in that browser to a loopback listener. It gives no other device access and does not modify system trust. Keep real records and API keys out of this exercise. See [release checks](../eval/visit.md) for the remaining physical and hosting gates.
 
+## Account spending controls
+
+The [account allowance](../app/allowance.py) is an optional server-side restriction tested with synthetic accounts and mock transports. It has no public setup route, price defaults, automatic replenishment or active deployment. The normal operator grant, consent checks and cumulative attempt limits remain mandatory. Keep inference disabled on the temporary desk.
+
+- One pool covers one office and one service. Student pools can cover search, translation or Prism. Staff pools can cover Dictate. Each pool has a fixed roster, absolute expiry, per-person attempt limit, ceiling and maximum cost per request in the same positive integer subunits. Use only a verified upper bound. Never infer one from a displayed balance.
+- The server charges a reservation before dispatch. Concurrent attempts share one ceiling. Rejection by the separate operator ledger, timeouts and failed calls do not refund reservations. Compare aggregate reservations with operator counts and provider receipts before any future grant. The reservation is an upper bound, not a bill.
+- Withdrawal or rotation prevents a fresh reservation, including one from a previous preview. Already dispatched requests cannot be withdrawn. Closing a pool preserves the counters. The backup script closes copied pools. Keep prior operator ledgers in place across rollback or recovery.
+- The legacy visitor budget charges a document once at submission. Status and result reads keep their separate operator limits. An account search allowance cannot poll a document job.
+
+Run `uv run --offline pytest -q tests/test_allowance.py tests/test_budget.py tests/test_metering.py` for the isolated checks.
+
 ## Storage and recovery
 
 - Working sessions last 30 minutes or until a restart. Save to My Desk before leaving. Saved desks expire 30 days after the last desk write. Cleanup is opportunistic on desk operations. Account rows and operator-managed backups have separate lifetimes. In a personal workspace, losing the browser cookie loses the normal access path.

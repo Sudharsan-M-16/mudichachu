@@ -1,5 +1,29 @@
 # Evaluation and evidence index
 
+## Search and reading decisions
+
+29 December 2026 · [Cases](desk-language.json) · [Scorer](desk_language.py) · [Four earlier questions](source-search.md#current-replay) · [Release checks](../docs/ACCEPTANCE.md#release-freeze)
+
+Can the desk point to a relevant line, withhold a misleading translation and flag an unsupported claim? The developer wrote and froze 82 fictional examples in `2a98ffb` before the changes. Source search scores the first complete line or an explicit decision to show none. The translation check uses supplied English, Tamil and Hindi text and scores whether a suggestion can be shown normally or needs extra review. Draft checks compare the exact promise and attachment or payment categories.
+
+| Decision | Development before | Development after | Transfer before | First transfer after changes | Final replay |
+|---|---:|---:|---:|---:|---:|
+| Source line or abstention | 11/24 | 24/24 | 9/20 | 20/20 | 20/20 |
+| Supplied reading | 10/14 | 14/14 | 5/10 | 9/10 | 10/10 |
+| Draft warning categories | 6/8 | 8/8 | 4/6 | 6/6 | 6/6 |
+
+The first transfer run (`3322255`) found the expected line on 11 questions and withheld all nine unsupported matches. Before the change, two unsupported questions highlighted a line. All five unsafe readings were held, up from one. A valid Hindi reading also went to review because the word for hostel, `छात्रावास`, was mistaken for a student. After correcting the actor check in `3771415`, the same ten cases passed. The final column reuses those cases. The browser, supplied reading and draft labels are developer regressions. No independent participant or new model run contributed to these counts.
+
+The earlier [two Prism comparisons](integrated-pilot.md) showed no additional warnings and no lost warnings against the local checks. The new draft cases run locally only. Neither the replay nor the small pilot establishes a general improvement from Prism. The [Tamil marker failure](integrated-pilot.md) remains a live failure. Passing a wording check cannot certify a translation.
+
+Run from the repository root with Node and the locked Python environment. The evaluator checks the fixture digest and disjoint question or source wording across splits.
+
+```sh
+uv run --offline python -m eval.desk_language development
+uv run --offline python -m eval.desk_language transfer
+node eval/source_lookup.mjs
+```
+
 ## Office instructions
 
 The [74 fictional checks](office-precision.json) were committed in `f2e1b9e` before the [first rule change](https://github.com/Sudharsan-M-16/mudichachu/commit/35d6afd). Each row has an expected decision or first line, with zero meaning abstain. [The scorer](office_precision.py) verifies the input digest. The same developer wrote the cases and the code. The 28 transfer results were first inspected after the initial fix. These sets are now regression tests. They measure local behavior, with no speech, provider evaluation or independent readers.

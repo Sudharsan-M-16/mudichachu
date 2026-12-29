@@ -24,7 +24,9 @@ Try typing “Naan 20 August 2032 bonafide certificate ketten. Innum reply varal
 
 [Architecture](docs/ARCHITECTURE.md) · [Release notes](docs/COMPETITION.md) · [Capabilities](docs/CAPABILITIES.md) · [Submission walkthrough](docs/SUBMISSION.md)
 
-**Two devices.** The [Render Free rehearsal](docs/RENDER.md) starts locked. An approved temporary session can connect a fictional student and office on the same HTTPS service. The [local container check](docs/ACCEPTANCE.md#isolated-service-rehearsal) exercised two isolated browser profiles. Free hosting cannot preserve these records across restarts. Keep real requests on a private installation.
+**Which line answers my question?** [Compare the two rankings](https://sudharsan-m-16.github.io/mudichachu/#paperwork). Local search now finds the intended line for all four previously missed paraphrases. The [evaluation](eval/report.md#search-and-reading-decisions) separates those known examples from questions that should receive no highlight.
+
+**Two roles.** During a [temporary hosted exercise](docs/ACCEPTANCE.md#hosted-practice-desk), the office received one approved ticket. The student's private note stayed private. Separate automated profiles verified the changed window and student completion. The owner checked the two roles on Android and Windows. The service is closed. Use the public simulation or [local accounts](docs/RUNBOOK.md#two-local-accounts).
 
 ## Try it locally
 
@@ -54,6 +56,8 @@ uv run --offline python -m eval.release_checks
 uv run --offline python -m eval.finish_checks
 uv run --offline python -m eval.office_precision development
 uv run --offline python -m eval.office_precision transfer
+uv run --offline python -m eval.desk_language development
+uv run --offline python -m eval.desk_language transfer
 node eval/source_lookup.mjs
 uv run --offline pytest -q tests/test_office_preview.py tests/test_connector_tls.py
 ```

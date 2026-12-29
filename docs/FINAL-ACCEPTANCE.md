@@ -1,10 +1,16 @@
 # Before the second bus ride
 
-[Try the voice-first desk](https://sudharsan-m-16.github.io/mudichachu/) · [Review the release](COMPETITION.md) · [Reproduce the tests](ACCEPTANCE.md#returning-to-the-desk) · [Watch the changed-counter story](https://sudharsan-m-16.github.io/mudichachu/#window-tour)
+[Try the voice-first desk](https://sudharsan-m-16.github.io/mudichachu/) · [Review the release](COMPETITION.md) · [Reproduce the tests](ACCEPTANCE.md#release-freeze) · [Watch the changed-counter story](https://sudharsan-m-16.github.io/mudichachu/#window-tour)
 
 A fictional student has packed an ID for Window 3. A bulletin says Window 5. A useful assistant shows the conflict, helps ask a precise question and waits for the student to confirm the change. An office decision alone never proves collection.
 
 ## What a judge can reproduce
+
+Choose **Follow-up**, then **Tanglish** and **Make a draft**. Edit the message, choose **Review message** and **Approve message**. Only **Submit to simulated office** shares the approved copy. The public example runs in one browser.
+
+On [Find a line](https://sudharsan-m-16.github.io/mudichachu/#paperwork), choose **Travel refund** for the Tamil question. Reveal the recorded ranking and compare it with local search. Read all three original lines. The [separate transfer exercise](../eval/report.md#search-and-reading-decisions) checked eleven expected matches and nine questions where the desk should withhold a highlight.
+
+The [hosted practice desk](ACCEPTANCE.md#hosted-practice-desk) is closed. Two automated profiles completed an approved fictional exchange over HTTPS. Physical sign-in was checked separately. No login or provider key is needed for the public demonstration.
 
 Try [the receipt example](https://sudharsan-m-16.github.io/mudichachu/#staff) in both languages. Compare the exact amount and who must bring what. Add an exception and check that the earlier reading disappears. The [74-case replay](../eval/report.md#office-instructions) covers narrow local checks. The earlier provider failure and the need for fluent-reader testing remain.
 
@@ -21,7 +27,7 @@ The [published desk](https://sudharsan-m-16.github.io/mudichachu/) runs locally 
 | [Mayura](../app/translation.py) | Hindi notice and reply passed structural checks | Tamil preservation failure. Original stays available |
 | [Dictate](../app/dictation.py) | [Staff composition](../eval/staff-reply.md) separated three instructions from one synthetic clip | One English trial. Compare before sharing |
 | [Prism](../app/verification.py) | Two advisory claim checks agreed with local rules | No measured gain or approval authority |
-| [Token Factory](../app/source_search.py) | [Task source search](../eval/source-search.md) ranked expected evidence first on 4/4. Original local matching found 1/4 | [Current replay](../eval/source-search.md#current-replay) abstains on all four. Keep the full original |
+| [Token Factory](../app/source_search.py) | [Recorded pilot](../eval/source-search.md) found 4/4. Local results went from 1/4 in the pilot to 0/4 in v1.0.4 and 4/4 on the [current replay](../eval/source-search.md#current-replay) | Four known examples. No fresh embedding call or proof of general accuracy |
 | [Content Studio](PICKUP-UPDATES.md#dashboard-reconciliation) | One API creation stopped at a local 422. Support confirmed the dashboard job never started, with zero credits consumed. The English workflow ran locally | No Tamil output or new job. API eligibility and separate authorization pending |
 | [Voice Agents](../app/live_voice.py) | V5 committed and capped at 60 seconds. SDK audio, signed-in task context, revised Window 5 and cancellation rehearsed against a simulated provider | [Endpoint confirmation](PILOT.md#one-browser-conversation) outstanding. No live conversation or billing result |
 | [Cowork](COWORK.md) | Owner-confirmed managed agent. A local TLS reader matched the staff handover. An independent HTTPS client discovered eight tools. The Render image ran offline | Registration blocked. The agent has never been observed reading application records. Builder scores were self-graded |
@@ -30,7 +36,7 @@ An earlier [organizer](https://www.sarvam.ai/year-end-hackathon) snapshot showed
 
 ## Acceptance script
 
-The owner reported clear playback and discard of a natural Tanglish recording on v1.0.1 in Windows Chrome. This covers local recording only. Installed speech recognition, real Android use, independent readers and a live agent conversation still need separate observations.
+The owner reported clear playback and discard of a natural Tanglish recording on v1.0.1 in Windows Chrome. Physical Android evidence covers sign-in and the initial role view. Android audio, installed speech recognition, an entire physical two-device exchange, independent readers and a live agent conversation still need separate observations.
 
 Use fictional records and separate browser profiles. Never use a real institution's credentials. Stop if a sample asks for external processing, a private detail appears in the wrong profile, or a change bypasses review.
 

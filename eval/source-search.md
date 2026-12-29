@@ -35,7 +35,16 @@ The [server](../app/source_search.py) received each question through the real Fa
 
 ### Current replay
 
-On 29 December the [running local matcher](../web/core/source-find.mjs) recovered 17/17 relevant lines and withheld all four unrelated development questions. It returned **no suggestion on each of the four frozen paraphrases** above, down from one correct first line. Requiring the named person or an explicit general proxy condition removed the earlier incidental match. We kept those four cases unchanged. The saved provider ranking remains 4/4. No new embedding calls were made.
+The [local matcher](../web/core/source-find.mjs) still finds the expected line on 17/17 development questions and withholds all four unrelated ones. Here is the full history of the separate four paraphrases.
+
+| Measurement | Expected line first | What changed |
+|---|---:|---|
+| Original word search | 1/4 | One shared word produced an incidental match |
+| Recorded Token Factory pilot | 4/4 | Four live requests, 290 input tokens |
+| Local v1.0.4 | 0/4 | Tighter actor checks removed the incidental match. All four questions produced no suggestion |
+| Current local regression | 4/4 | Rules recognize proxy pickup, refund timing, reasons for a return and electronic images while checking named relatives, documents and services |
+
+These four examples were visible during the repair. The final result measures regression on known examples. It cannot establish parity with semantic retrieval. The [separate developer transfer set](report.md#search-and-reading-decisions) includes nine questions that should have no highlight. No new embeddings were requested.
 
 [Reveal a recorded match](https://sudharsan-m-16.github.io/mudichachu/#paperwork) to run local matching on the same three lines. All three remain readable. A blank result says nothing about whether the office allows a collection or owes money. [Additional checks](report.md#office-instructions) cover responsibility, service and deadline scope.
 

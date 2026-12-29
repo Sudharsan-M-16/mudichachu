@@ -1,12 +1,18 @@
 # Mudichachu · Competition release
 
+## Find the relevant instruction
+
+Try [Travel refund](https://sudharsan-m-16.github.io/mudichachu/#paperwork). The question is in Tamil. The English line says that the estimate starts **after approval**. Compare the recorded ranking with the result computed on this device. Both locate the source. Neither confirms that this student has been approved.
+
+This update improves local search, identifies more changes in Tamil and Hindi instructions, and tests optional account spending limits with fictional users. [Release checks](ACCEPTANCE.md#release-freeze) · [First results and later corrections](../eval/report.md#search-and-reading-decisions) · [All eleven product statuses](FINAL-ACCEPTANCE.md) · [Fallback v1.0.4](https://github.com/Sudharsan-M-16/mudichachu/releases/tag/v1.0.4)
+
 ## Review the evidence before acting
 
 Open [the office example](https://sudharsan-m-16.github.io/mudichachu/#staff) and review the payment receipt in Tamil or Hindi. Add a condition and inspect what the desk withholds. Then [compare four recorded matches](https://sudharsan-m-16.github.io/mudichachu/#paperwork) with the current offline reader. Both examples run without an account. The [release checks](ACCEPTANCE.md#reviewing-office-instructions) include an unsuccessful earlier replay and the [latest evaluation](../eval/report.md#office-instructions) separates software tests from reader evidence.
 
 ## Temporary account rehearsal
 
-A [Render configuration](RENDER.md) and a separate MCP image are available for operator review. Two local browser profiles exercised real account submission, staff response and student completion in both phone and desktop layouts. No claim of remote hosting, physical phone acceptance or new live provider execution follows. [Check the evidence](ACCEPTANCE.md#isolated-service-rehearsal).
+The [temporary Render desk](RENDER.md) is closed. The owner checked Android and Windows sign-in. Two automated browser profiles then exercised an authenticated exchange over HTTPS. The office received one approved copy while a second note stayed private. The student checked a revised pickup instruction before recording completion. [Hosted evidence and limitations](ACCEPTANCE.md#hosted-practice-desk).
 
 [Open the desk](https://sudharsan-m-16.github.io/mudichachu/) · [See the user journey](https://sudharsan-m-16.github.io/mudichachu/#window-tour) · [Check all eleven integrations](FINAL-ACCEPTANCE.md) · [Test evidence](ACCEPTANCE.md#returning-to-the-desk) · [Release and deployment receipt](https://github.com/Sudharsan-M-16/mudichachu/releases/tag/v1.0.2)
 
@@ -45,6 +51,7 @@ For the portable version, build the site first and run `python3 scripts/private_
 | Public release | The release has 86 allowlisted files. Chromium exercised nine example reviews, nine typed cases, voice correction, notice checks and both tours. | Public accounts, real delivery and inference are unavailable. See the release receipt for signed-out deployment checks. |
 | Voice-first sample | Owner-reported natural Tanglish recording, playback and discard in Windows Chrome on v1.0.1. Automated checks covered corrections, refusal, cancellation and late results. | Android microphone, real installed recognizers and uncoached readers. Editable drafts cover defined language patterns. |
 | Local accounts | Separate requester and staff profiles exercised reviewed sharing, a revised bulletin, a held trip, a new packing check and requester completion. The local staff preview exported the selected report. | The sample inbox is a simulation. A local office decision cannot prove possession. |
+| Temporary hosting | The v1.0.4 Render desk returned the expected role restrictions during the approved exercise and closed responses after removal of the access window. | Full physical exchange, durable storage and hosted inference remain unverified. |
 | Office Copilot | Owner-confirmed managed agent. A TLS client exercised eight local tools against fictional records. An independent HTTPS client discovered eight read-only tools via a temporary tunnel. | The registration is blocked. No managed-agent handover from Mudichachu records. The Render rehearsal ran locally. |
 | Mudichachu Live | One authorized V5 commit followed by official management readback. Tamil first, English supported, Nila, 60-second provider cap. Browser audio from SDK 0.0.42 ran against a simulated provider at phone and desktop widths. | No call, deployment, signing, provider conversation, measured live latency or billing receipt. V6 is a draft. |
 | Content Studio | Support confirmed the dashboard job never started and used zero credits. The separate API creation stopped at a local 422. The English announcement workflow passed locally. | No Tamil output. A replacement requires new permission and confirmed API coverage. |

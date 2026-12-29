@@ -33,6 +33,8 @@ Never set `/ready` as Render's check. An intentionally closed desk must be healt
 
 ## Two separate devices
 
+The [completed hosted exercise](ACCEPTANCE.md#hosted-practice-desk) used v1.0.4 and is closed. Do not reuse its temporary invitations. On this service **Restart** retained the old configuration. The owner applied the saved setting with **Save and deploy** on the existing reviewed build. Use the same procedure to remove the variable. Check the deployment and the four signed-out responses before considering the desk locked.
+
 Proceed only after checking the locked origin and receiving explicit access approval. This step starts an absolute 90-minute window, including deployment time. Use a private Linux directory outside any checkout. Run once from the matching clean release, with no live environment loaded.
 
 ```sh

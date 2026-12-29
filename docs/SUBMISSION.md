@@ -85,7 +85,7 @@ One transaction associates a reviewed message with the correct student's desk an
 ## Evidence and limits
 
 - [Live pilot](../eval/integrated-pilot.md) covers six services across one scripted completion and separate probes. No external mail was delivered. Two reply probes failed. Independent review is pending.
-- [Find an exact line](https://sudharsan-m-16.github.io/mudichachu/#paperwork) replays four fictional questions. The [Token Factory test](../eval/source-search.md) exercised an eighth service. Local words found one expected line first. EmbeddingGemma 2 found all four. No live operation runs on Pages.
+- [Find an exact line](https://sudharsan-m-16.github.io/mudichachu/#paperwork) replays four fictional questions. In the [original pilot](../eval/source-search.md), word search found one expected line first and EmbeddingGemma 2 found all four. After repair, local search finds all four known lines. The public page sends no question to a provider.
 - [Staff dictation](../eval/staff-reply.md) adds the seventh locally exercised service. The same synthetic voice clip was used twice. Three exact passages survived a failed Tamil number check. No external call is made in the Pages demo.
 - [Original comparison](../eval/report.md) retains the 3/6 assisted result. The [release checks](../eval/closed-loop.md) test implementation invariants.
 - [Capabilities](CAPABILITIES.md) separates fixed phrases, live translation attempts, supported inputs and human language validation. Do not count ten phrase cards as ten complete speech workflows.

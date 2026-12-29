@@ -133,9 +133,13 @@ The [staff checker](../web/core/staff-check.mjs) uses the same slot parser. It t
 
 ## Following the source
 
+The browser recognizes a few ways of asking about a substitute collector, a refund, a returned document or a digital image. It checks the requested service, document and named person before ranking the original lines. A general nominee rule can appear below a specific match. A rule naming only a different relative must not be treated as the requested person's rule. No match leaves the source in place. [Replay and limitations](../eval/source-search.md#current-replay).
+
 The [word matcher](../web/core/source-find.mjs) groups a small number of terms across scripts and preserves each original source and line order. Prior replies are explicitly labelled. A [second path](../app/source_search.py) is available only with its own allowance. The server reads one eligible source by task, owner and version, checks the source digest and gives the user the exact question and lines for review. The 90-second preview is single-use. The server checks for changed state after provider return. Only a position in the original source can return to the client. Questions and vectors are excluded from SQLite and provider metrics.
 
 ## Trust boundaries
+
+**Optional spend limits.** The request context returns the server-validated account. The [allowance](../app/allowance.py) uses the account's internal ID, office, role and credential generation. An immediate SQLite transaction checks active membership, expiry, revocation, per-person attempts and the pool ceiling before incrementing. This serializes concurrent reservations against the same database. A separate operator ledger still has to authorize the exact operation before transport. The two stores do not commit together. A denial at the second gate can leave a conservative reservation without a billable call. [Recovery and reconciliation](RUNBOOK.md#account-spending-controls).
 
 - **Device** — raw speech preview and selected images are sensitive. The UI uses text nodes, explicit controls and a restricted CSP. Clipboard, downloads, chosen handoff URLs, history and backups are outside the app's deletion controls.
 - **Session** — exact origin and host, HTTP-only SameSite cookies, secure cookie on HTTPS, per-session nonces, request length and content-type checks. Sign-in and sign-out rotate session identity. Server checks role generation before guarded operations and again after long work. Browser sign-out also clears peer tabs when BroadcastChannel is available.
