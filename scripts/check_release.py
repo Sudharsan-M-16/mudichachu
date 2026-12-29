@@ -12,6 +12,7 @@ from pathlib import Path, PurePosixPath
 
 credential = re.compile(
     rb"(?i)(?:-----BEGIN (?:RSA |EC |OPENSSH )?PRIVATE KEY-----|"
+    rb'"seed"\s*:\s*"[a-z0-9_-]{43}"|'
     rb"(?:AKIA|ASIA)[0-9A-Z]{16}|sk-[a-zA-Z0-9_-]{32,}|gh[pousr]_[a-z0-9]{30,}|github_pat_[a-z0-9_]{40,}|"
     rb"(?:sarvam_api_key|api-subscription-key|authorization|access[_-]?key)[\"']?\s*[:=]\s*[\"']?(?:bearer )?[a-z0-9_./+~-]{16,})"
 )
@@ -26,7 +27,9 @@ def restricted(name):
     path = PurePosixPath(name.lower())
     return bool(
         path.name.startswith((".env", "build.md", "build (", "calls."))
-        or path.name in {"mudichachu-final-plan.md", "mudichachu-win-plan.md"}
+        or path.name in {
+            "mudichachu-final-plan.md", "mudichachu-win-plan.md", "office.json", "shared-key"
+        }
         or set(path.parts) & {".local", ".playwright-cli", "private", "invitations"}
         or PRIVATE_TYPES.search(path.name)
     )

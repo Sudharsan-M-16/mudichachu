@@ -14,3 +14,5 @@
 !web/fonts/*.woff2
 !web/fonts/*.txt
 !scripts/backup_tasks.py
+!scripts/fictional_office.py
+!scripts/render_office.py

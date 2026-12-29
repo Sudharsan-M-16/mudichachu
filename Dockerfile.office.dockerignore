@@ -1,0 +1,6 @@
+**
+!pyproject.toml
+!uv.lock
+!app/*.py
+!scripts/fictional_office.py
+!scripts/render_office.py

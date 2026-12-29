@@ -25,6 +25,8 @@ dist/
 *.sqlite3
 *.sqlite3-*
 calls.*json
+office.json
+shared-key
 invitations/
 *.ndjson
 *.pem

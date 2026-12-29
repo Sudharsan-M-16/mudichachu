@@ -79,6 +79,13 @@ def fingerprint(rows):
 
 def issue(path, actor, selection, *, reviewed=None):
     token = secrets.token_urlsafe(32)
+    _issue(path, actor, selection, tasks.identity(token), reviewed)
+    return token
+
+
+def _issue(path, actor, selection, digest, reviewed, *, expires=None):
+    """The local operator and the isolated demo share selection and accounting."""
+    require(re.fullmatch(r"[0-9a-f]{64}", digest))
     with accounts.database(path, write=True) as db:
         rows = select(db, actor, selection)
         if reviewed is not None:
@@ -92,26 +99,33 @@ def issue(path, actor, selection, *, reviewed=None):
             grant_id TEXT, at REAL, operation TEXT, status INTEGER)""")
         db.execute("DELETE FROM connector_grants WHERE expires<=?", (time.time(),))
         db.execute("DELETE FROM connector_audit WHERE at<?", (time.time() - 7 * 86400,))
+        deadline = time.time() + 900
+        if expires is not None:
+            require(time.time() < expires)
+            deadline = min(deadline, expires)
         db.execute(
             "INSERT INTO connector_grants VALUES (?,?,?,?,?,?,?,?,0)",
             (
-                tasks.identity(token),
+                digest,
                 secrets.token_hex(12),
                 actor.owner,
                 actor.unit,
                 actor.generation,
                 json.dumps(selection),
                 fingerprint(rows),
-                time.time() + 900,
+                deadline,
             ),
         )
-    return token
 
 
 def revoke(path, token):
+    revoke_digest(path, tasks.identity(token))
+
+
+def revoke_digest(path, digest):
     with accounts.database(path, write=True) as db:
         db.execute(
-            "DELETE FROM connector_grants WHERE digest=?", (tasks.identity(token),)
+            "DELETE FROM connector_grants WHERE digest=?", (digest,)
         )
 
 
@@ -207,7 +221,7 @@ def rpc(message, report):
     return JSONResponse({**envelope, "result": result}), method
 
 
-def dispatch(path, digest, message):
+def dispatch(path, digest, message, reviewed_report=None):
     # Serialize revocation, grant consumption and snapshot reads with ticket edits.
     with accounts.database(path, write=True) as db:
         row = db.execute(
@@ -216,16 +230,21 @@ def dispatch(path, digest, message):
             (digest, time.time()),
         ).fetchone()
         if not row:
-            return Response(status_code=401)
+            return Response(status_code=401), "unavailable"
         grant, owner, unit, generation, scope, snapshot, uses = row
         if uses >= LIMIT:
-            return Response(status_code=429)
+            return Response(status_code=429), "limit"
         db.execute("UPDATE connector_grants SET uses=uses+1 WHERE digest=?", (digest,))
         try:
             actor = accounts.Account(owner, "", "staff", unit, generation)
             rows = select(db, actor, provider.strict(scope))
             require(fingerprint(rows) == snapshot)
-            response, operation = rpc(message, handover.report([t for _, t in rows]))
+            report = handover.report([t for _, t in rows])
+            # A date change can move a promise into a different bucket even
+            # when no ticket has changed since the operator reviewed it.
+            if reviewed_report is not None:
+                require(fingerprint(report) == reviewed_report)
+            response, operation = rpc(message, report)
         except (TypeError, ValueError, KeyError, IndexError):
             db.execute("DELETE FROM connector_grants WHERE digest=?", (digest,))
             response, operation = Response(status_code=401), "stale"
@@ -233,7 +252,7 @@ def dispatch(path, digest, message):
             "INSERT INTO connector_audit VALUES (?,?,?,?)",
             (grant, time.time(), operation, response.status_code),
         )
-        return response
+        return response, operation
 
 
 class Preview:
@@ -244,8 +263,10 @@ class Preview:
     There is no remote control route or implicit activation on a tool call.
     """
 
+    hostname = re.compile(r"[a-z0-9][a-z0-9-]{0,61}[a-z0-9]\.trycloudflare\.com")
+
     def __init__(self, host, discovery_digest, *, clock=time.monotonic):
-        require(re.fullmatch(r"[a-z0-9][a-z0-9-]{0,61}[a-z0-9]\.trycloudflare\.com", host))
+        require(self.hostname.fullmatch(host))
         require(re.fullmatch(r"[0-9a-f]{64}", discovery_digest))
         self.host = host
         self.clock = clock
@@ -266,8 +287,7 @@ class Preview:
         self.discovery = self.grant = None
 
     def matches(self, request):
-        # The origin also speaks TLS. Forwarding headers can only *reject*
-        # a request, never supply a hostname or upgrade an insecure request.
+        # No forwarded hostname. The default origin also requires local TLS.
         headers = request.headers
         return (
             request.scope.get("raw_path") == b"/mcp"
@@ -276,6 +296,9 @@ class Preview:
             and "x-forwarded-host" not in headers
         )
 
+    def secure_transport(self, request):
+        return request.scope["scheme"] == "https"
+
     def authorize(self, digest):
         key = self.discovery or self.grant
         return bool(key and self.clock() < self.until and secrets.compare_digest(key, digest))
@@ -283,19 +306,19 @@ class Preview:
     def inspect(self, message):
         # Runs on the one event loop with no suspension between check and debit.
         if self.remaining <= 0:
-            return Response(status_code=429)
+            return Response(status_code=429), "limit"
         self.remaining -= 1
         if message.get("method") not in (
             "initialize", "notifications/initialized", "tools/list", "ping"
         ):
             self.counts["denied"] += 1
-            return Response(status_code=403)
+            return Response(status_code=403), "denied"
         response, operation = rpc(message, None)
         self.counts[operation] += 1
-        return response
+        return response, operation
 
 
-def application(path, *, preview=None):
+def application(path, *, preview=None, reviewed_report=None, audit=None):
     app = FastAPI(
         docs_url=None, redoc_url=None, openapi_url=None, redirect_slashes=False
     )
@@ -308,8 +331,12 @@ def application(path, *, preview=None):
             window.popleft()
         headers = request.headers
         host = preview.host if preview else HOST
+        secure = (
+            preview.secure_transport(request)
+            if preview else request.scope["scheme"] == "https"
+        )
         if (
-            request.scope["scheme"] != "https"
+            not secure
             or headers.getlist("host") != [host]
             or headers.getlist("origin") not in ([], ["https://" + host])
             or "cookie" in headers
@@ -326,6 +353,8 @@ def application(path, *, preview=None):
         response.headers["x-content-type-options"] = "nosniff"
         if response.status_code == 401:
             response.headers["www-authenticate"] = "Bearer"
+        if audit:
+            audit(response.status_code, getattr(request.state, "operation", "rejected"))
         return response
 
     @app.post("/mcp")
@@ -356,12 +385,16 @@ def application(path, *, preview=None):
                         return Response(status_code=413)
                     raw.extend(chunk)
             message = provider.strict(raw.decode("utf-8"))
-            if preview:
-                if not preview.authorize(digest):
-                    return Response(status_code=401)
-                if preview.discovery:
-                    return preview.inspect(message)
-            return await run_in_threadpool(dispatch, path, digest, message)
+            if preview and not preview.authorize(digest):
+                return Response(status_code=401)
+            if preview and preview.discovery:
+                response, operation = preview.inspect(message)
+            else:
+                response, operation = await run_in_threadpool(
+                    dispatch, path, digest, message, reviewed_report
+                )
+            request.state.operation = operation
+            return response
         except (ValueError, TypeError, TimeoutError, RecursionError):
             return Response(status_code=400)
         except (sqlite3.Error, OSError):
