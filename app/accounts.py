@@ -20,7 +20,7 @@ from fastapi import Request
 from fastapi.responses import JSONResponse
 from pydantic import Field
 
-from . import handover, tasks
+from . import handover, postgres, tasks
 from .domain import Strict, require
 from .provider import strict
 from .visitors import TTL, SessionEnded, require_current
@@ -57,7 +57,11 @@ class Account:
 
 
 @contextmanager
-def database(path, *, initialize=False, write=False):
+def database(path, *, initialize=False, write=False, actor=None, link="", snapshot=False):
+    if isinstance(path, postgres.Postgres):
+        with path.transaction(write=write or initialize,actor=actor,link=link) as db:
+            yield db
+        return
     path = Path(path)
     if initialize:
         path.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
@@ -68,6 +72,8 @@ def database(path, *, initialize=False, write=False):
         db.execute("PRAGMA secure_delete=ON")
         if write or initialize:
             db.execute("BEGIN IMMEDIATE")
+        elif snapshot:
+            db.execute("BEGIN")
         if initialize:
             tasks.ensure_schema(db)
             db.execute("""CREATE TABLE IF NOT EXISTS accounts (
@@ -199,7 +205,17 @@ class OfficeCommand(Strict):
 
 def queue(db, unit, identifier=""):
     """Project shared snapshots only. Private desk JSON never reaches an office client."""
+    pg = isinstance(db, postgres.Transaction)
     rows = db.execute(
+        """
+        SELECT a.handle,d.owner,d.version,j.pos-1,(j.item->'ticket')::text
+        FROM accounts a JOIN desks d ON a.owner=d.owner
+        CROSS JOIN LATERAL jsonb_array_elements(d.items::jsonb) WITH ORDINALITY j(item,pos)
+        WHERE a.unit=? AND a.role='student' AND a.credential IS NOT NULL AND a.expires>?
+          AND d.expires>? AND j.item->'ticket'->>'unit'=?
+          AND j.item->'ticket'->>'id' IS NOT NULL AND j.item->>'stage'<>'Cancelled'
+          AND (?::text='' OR j.item->'ticket'->>'id'=?)
+        """ if pg else
         """
         SELECT a.handle, d.owner, d.version, j.key, json_extract(j.value,'$.ticket')
         FROM accounts a JOIN desks d ON a.owner=d.owner JOIN json_each(d.items) j
@@ -230,7 +246,7 @@ def queue(db, unit, identifier=""):
 
 
 def office_action(path, user, cmd):
-    with database(path, write=cmd.op != "list") as db:
+    with database(path, write=cmd.op != "list", actor=user) as db:
         if user.role != "staff" or not user.active(db):
             raise SessionEnded
         if cmd.op != "list":
@@ -306,9 +322,9 @@ def register(app, path, visitors, cookie, secure):
         if v.busy or v.account:
             return JSONResponse({"error": "Sign out before switching accounts."}, 409)
         client = request.client.host if request.client else "unknown"
-        if visitors.limited("login:" + client, limit=5):
-            return JSONResponse({"error": "Too many attempts. Wait one minute."}, 429)
         try:
+            if visitors.limited("login:" + client, limit=5):
+                return JSONResponse({"error": "Too many attempts. Wait one minute."}, 429)
             b = strict(await request.body())
             require(set(b) == {"key"})
             user = lookup(path, b["key"])
@@ -337,8 +353,7 @@ def register(app, path, visitors, cookie, secure):
             require(len(expect) == len(selected))
             require_current()
             user = request.state.visitor.account
-            with database(path) as db:
-                db.execute("BEGIN")
+            with database(path, actor=user, snapshot=True) as db:
                 if user.role != "staff" or not user.active(db):
                     raise SessionEnded
                 visible = {
@@ -395,8 +410,14 @@ def main():
     parser.add_argument("--role", choices=("student", "staff"))
     parser.add_argument("--unit")
     parser.add_argument("--days", type=int, default=7)
-    parser.add_argument("--db", type=Path, default=DEFAULT_DB)
+    storage = parser.add_mutually_exclusive_group()
+    storage.add_argument("--db", type=Path, default=DEFAULT_DB)
+    storage.add_argument("--postgres-admin", type=Path)
     args = parser.parse_args()
+    if args.postgres_admin:
+        args.db = postgres.Postgres(args.postgres_admin, operator=True)
+    elif os.getenv("MUDICHACHU_PG_FILE"):
+        parser.error("Choose the separate --postgres-admin profile for provisioning.")
     if not SLUG.fullmatch(args.handle):
         parser.error(
             "Use a pseudonym of 2–32 lowercase letters, digits, underscores or dashes."

@@ -85,7 +85,7 @@ def _offline_clock(instant):
     return app
 
 
-def run(chromium, scenario="accounts", https=False, desktop=False, reviewed_pickup=False):
+def run(chromium, scenario="accounts", https=False, desktop=False, reviewed_pickup=False, pg_test=None):
     from app.accounts import issue
 
     executable = shutil.which("playwright-cli")
@@ -94,6 +94,16 @@ def run(chromium, scenario="accounts", https=False, desktop=False, reviewed_pick
     with tempfile.TemporaryDirectory() as directory, socket.socket() as sock:
         folder = Path(directory)
         path = folder / "desk.db"
+        if pg_test:
+            import secrets
+
+            from app import postgres
+            from scripts.postgres_store import initialize
+
+            if postgres.settings(pg_test)["host"] != "127.0.0.1" or not https:
+                raise ValueError("Use a disposable loopback PostgreSQL server and --https.")
+            profile = folder / "runtime.json"
+            path = initialize(pg_test, profile, "mudtest_" + secrets.token_hex(5))
         keys = [
             issue(path, handle, role, "north")
             for handle, role in (
@@ -154,6 +164,11 @@ def run(chromium, scenario="accounts", https=False, desktop=False, reviewed_pick
             MUDICHACHU_WORKSPACE="accounts",
             MUDICHACHU_DB=str(path),
         )
+        if pg_test:
+            path.close()
+            del env["MUDICHACHU_DB"]
+            env["MUDICHACHU_PG_FILE"] = str(profile)
+            env["MUDICHACHU_PG_SCHEMA"] = path.schema
         if reviewed_pickup:
             env["MUDICHACHU_TEST_PICKUP"] = "1"
 
@@ -253,6 +268,7 @@ if __name__ == "__main__":
         help="Use an ephemeral, loopback-only TLS origin. Requires local OpenSSL.",
     )
     parser.add_argument("--desktop", action="store_true", help="Exercise the conversation at desktop width")
+    parser.add_argument("--pg-test", type=Path, help="Disposable local TLS test cluster profile only")
     parser.add_argument("--reviewed-pickup", action="store_true", help="Exercise the synthetic conversation on a reviewed counter change")
     args = parser.parse_args()
-    run(args.chromium, args.scenario, args.https, args.desktop, args.reviewed_pickup)
+    run(args.chromium, args.scenario, args.https, args.desktop, args.reviewed_pickup, args.pg_test)

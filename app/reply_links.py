@@ -16,6 +16,7 @@ from fastapi import Request
 from fastapi.responses import JSONResponse, Response
 from pydantic import Field
 
+from . import postgres
 from .domain import Strict, require
 from .provider import strict, wav
 from .visitors import require_current
@@ -92,7 +93,8 @@ def present(task, user=None):
 def drop_orphans(db, owner=None, items=()):
     # Media isn't in a task, app log, backup or desk export. Expiry also applies
     # to reads even if a cleanup sweep could not run while the server was down.
-    if not db.execute(
+    pg = isinstance(db,postgres.Transaction)
+    if not pg and not db.execute(
         "SELECT 1 FROM sqlite_master WHERE type='table' AND name='reply_audio'"
     ).fetchone():
         return
@@ -101,7 +103,8 @@ def drop_orphans(db, owner=None, items=()):
     if owner is not None:
         refs = [t.get("external", {}).get("clip_id", "") for t in items]
         db.execute(
-            "DELETE FROM reply_audio WHERE owner=? AND clip_id NOT IN (SELECT value FROM json_each(?))",
+            "DELETE FROM reply_audio WHERE owner=? AND clip_id NOT IN (SELECT jsonb_array_elements_text(?::jsonb))"
+            if pg else "DELETE FROM reply_audio WHERE owner=? AND clip_id NOT IN (SELECT value FROM json_each(?))",
             (owner, json.dumps(refs)),
         )
 
@@ -115,6 +118,8 @@ def purge_expired(path):
 
 
 def tables(db):
+    if isinstance(db,postgres.Transaction):
+        return
     db.execute("""CREATE TABLE IF NOT EXISTS reply_openings(
         link TEXT NOT NULL, permit TEXT PRIMARY KEY, expires INTEGER NOT NULL)""")
     db.execute("CREATE INDEX IF NOT EXISTS opening_link ON reply_openings(link)")
@@ -157,6 +162,16 @@ def lookup(db, token_hash):
     # Never use a recipient-supplied task identifier. Verify current authority,
     # desk lifetime and the approved version inside the same write transaction.
     row = db.execute(
+        """
+        SELECT d.owner,d.version,d.items,j.pos-1
+        FROM accounts a JOIN desks d ON a.owner=d.owner
+        CROSS JOIN LATERAL jsonb_array_elements(d.items::jsonb) WITH ORDINALITY j(item,pos)
+        WHERE a.role='student' AND a.credential IS NOT NULL AND a.expires>?
+          AND d.expires>? AND j.item->'link'->>'key_hash'=?
+          AND (j.item->'link'->>'generation')::bigint=a.generation
+          AND (j.item->'link'->>'expires')::bigint>?
+          AND j.item->>'stage' NOT IN ('Cancelled','Completed') LIMIT 1
+        """ if isinstance(db,postgres.Transaction) else
         """
         SELECT d.owner,d.version,d.items,j.key
         FROM accounts a JOIN desks d ON a.owner=d.owner JOIN json_each(d.items) j
@@ -211,6 +226,8 @@ def permit_view(db, task, key):
 
 def deliver(db, row, key, answer):
     owner, version, items, task = row
+    if isinstance(db,postgres.Transaction):
+        db.execute("SELECT set_config('mud.reply_owner',?,true)",(owner,))
     if not db.execute(
         "SELECT 1 FROM reply_openings WHERE link=? AND permit=? AND expires>?",
         (key, fingerprint(answer.permit), now()),
@@ -274,7 +291,7 @@ def register(app, path):
             else:
                 answer = Answer.model_validate(data)
                 answer.validate_fields()
-            with accounts.database(path, write=True) as db:
+            with accounts.database(path, write=True, link=identifier) as db:
                 row = lookup(db, identifier)
                 if row is None:
                     return unavailable()
@@ -297,10 +314,15 @@ def register(app, path):
         try:
             data = Recording.model_validate(strict(await request.body()))
             user = request.state.visitor.account
-            with accounts.database(path) as db:
+            with accounts.database(path,actor=user) as db:
                 require_current()
                 if user and user.role == "student" and user.active(db):
                     row = db.execute(
+                        """SELECT r.body FROM desks d
+                        CROSS JOIN LATERAL jsonb_array_elements(d.items::jsonb) WITH ORDINALITY t(item,pos)
+                        JOIN reply_audio r ON r.owner=d.owner AND r.clip_id=t.item->'external'->>'clip_id'
+                        WHERE d.owner=? AND d.version=? AND t.pos-1=? AND d.expires>? AND r.expires>?"""
+                        if isinstance(db,postgres.Transaction) else
                         """
                         SELECT r.body FROM desks d JOIN json_each(d.items) t
                         JOIN reply_audio r ON r.owner=d.owner AND r.clip_id=json_extract(t.value,'$.external.clip_id')

@@ -9,7 +9,7 @@ import time
 from dataclasses import dataclass
 from pathlib import Path
 
-from . import accounts
+from . import accounts, postgres
 from .domain import require
 from .provider import Unavailable
 from .visitors import require_current
@@ -69,16 +69,8 @@ class Allowance:
                 ).fetchone()
                 require(row is not None)
                 members.append((self.name, *row))
-            db.execute("""CREATE TABLE IF NOT EXISTS pilot_pools(
-                name TEXT PRIMARY KEY, unit TEXT NOT NULL, kind TEXT NOT NULL,
-                expires INTEGER NOT NULL, per_person INTEGER NOT NULL CHECK(per_person>0),
-                price INTEGER NOT NULL CHECK(price>0), ceiling INTEGER NOT NULL CHECK(ceiling>=price),
-                closed INTEGER NOT NULL DEFAULT 0 CHECK(closed IN (0,1))) STRICT""")
-            db.execute("""CREATE TABLE IF NOT EXISTS pilot_members(
-                pool TEXT NOT NULL, owner TEXT NOT NULL, generation INTEGER NOT NULL,
-                attempts INTEGER NOT NULL DEFAULT 0 CHECK(attempts>=0),
-                revoked INTEGER NOT NULL DEFAULT 0 CHECK(revoked IN (0,1)),
-                PRIMARY KEY(pool,owner)) STRICT""")
+            if not isinstance(db, postgres.Transaction):
+                self._sqlite_tables(db)
             db.execute(
                 "INSERT INTO pilot_pools(name,unit,kind,expires,per_person,price,ceiling) VALUES(?,?,?,?,?,?,?)",
                 (
@@ -95,6 +87,19 @@ class Allowance:
                 "INSERT INTO pilot_members(pool,owner,generation) VALUES(?,?,?)",
                 members,
             )
+
+    @staticmethod
+    def _sqlite_tables(db):
+        db.execute("""CREATE TABLE IF NOT EXISTS pilot_pools(
+                name TEXT PRIMARY KEY, unit TEXT NOT NULL, kind TEXT NOT NULL,
+                expires INTEGER NOT NULL, per_person INTEGER NOT NULL CHECK(per_person>0),
+                price INTEGER NOT NULL CHECK(price>0), ceiling INTEGER NOT NULL CHECK(ceiling>=price),
+                closed INTEGER NOT NULL DEFAULT 0 CHECK(closed IN (0,1))) STRICT""")
+        db.execute("""CREATE TABLE IF NOT EXISTS pilot_members(
+                pool TEXT NOT NULL, owner TEXT NOT NULL, generation INTEGER NOT NULL,
+                attempts INTEGER NOT NULL DEFAULT 0 CHECK(attempts>=0),
+                revoked INTEGER NOT NULL DEFAULT 0 CHECK(revoked IN (0,1)),
+                PRIMARY KEY(pool,owner)) STRICT""")
 
     def revoke(self, handle):
         """Leave the participant's desk and earlier reservations intact."""
@@ -141,7 +146,7 @@ class Allowance:
         # BEGIN IMMEDIATE serializes the limit check and single increment with
         # rotations, revocations and all other participants on this volume.
         try:
-            with accounts.database(self.path, write=spend) as db:
+            with accounts.database(self.path, write=spend, actor=actor) as db:
                 if not actor.active(db):
                     return False
                 allowed = db.execute(

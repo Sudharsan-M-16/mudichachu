@@ -2,12 +2,11 @@
 
 import re
 import sqlite3
-from pathlib import Path
 
 from fastapi import Request
 from fastapi.responses import JSONResponse
 
-from . import accounts, tasks
+from . import accounts, postgres, tasks
 from .domain import require
 from .provider import Unavailable, wav
 from .visitors import SessionEnded, require_current
@@ -19,7 +18,7 @@ def available(path, request, scope, target, revision):
     visitor = request.state.visitor
     user = visitor.account
     if scope == "staff":
-        with accounts.database(path) as db:
+        with accounts.database(path,actor=user) as db:
             ticket = next(accounts.queue(db, user.unit, target), None)
             return bool(
                 ticket
@@ -49,7 +48,7 @@ def error(message, code):
 
 
 def register(app, provider, path, clock):
-    path = Path(path)
+    path = postgres.target(path)
 
     @app.post("/api/desk/voice")
     async def transcribe(request: Request):

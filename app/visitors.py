@@ -17,10 +17,11 @@ class Visitor:
 
 
 class Visitors:
-    def __init__(self, clock, initial):
+    def __init__(self, clock, initial, persistent=None):
         self.clock, self.initial = clock, initial
         self.sessions = {}
         self.rates = {}
+        self.persistent = persistent
 
     def expire(self):
         now = self.clock()
@@ -29,6 +30,8 @@ class Visitors:
 
     def limited(self, ip, *, limit=90):
         self.expire()
+        if self.persistent is not None:
+            return self.persistent.limited(ip, limit=limit)
         if ip not in self.rates and len(self.rates) >= 2048:
             return True
         end, count = self.rates.get(ip, (self.clock() + 60, 0))

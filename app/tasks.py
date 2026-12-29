@@ -6,7 +6,7 @@ import re
 import secrets
 import sqlite3
 import time
-from contextlib import closing
+from contextlib import closing, contextmanager
 from datetime import date, timedelta
 from pathlib import Path
 from typing import Literal
@@ -15,7 +15,7 @@ from fastapi import Request
 from fastapi.responses import JSONResponse
 from pydantic import Field
 
-from . import announcements, notice_steps, reply_links, source_search
+from . import announcements, notice_steps, postgres, reply_links, source_search
 from .domain import Strict, require
 from .insights import infer
 from .provider import Unavailable, strict
@@ -67,9 +67,14 @@ def ensure_schema(db):
         db.execute(f"PRAGMA user_version = {SCHEMA_VERSION}")
 
 
-def store(path, owner, version=None, items=None, *, account=None):
-    if version is None and not path.exists():
-        return 0, []
+@contextmanager
+def desk_database(path, account, writing):
+    if isinstance(path,postgres.Postgres):
+        if not account:
+            raise SessionEnded
+        with path.transaction(write=writing,actor=account) as db:
+            yield db
+        return
     path.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
     path.touch(mode=0o600, exist_ok=True)
     with closing(sqlite3.connect(path, timeout=1)) as db, db:
@@ -77,6 +82,14 @@ def store(path, owner, version=None, items=None, *, account=None):
         ensure_schema(db)
         db.execute("DELETE FROM desks WHERE expires<=?", (time.time(),))
         reply_links.drop_orphans(db)
+        yield db
+
+
+def store(path, owner, version=None, items=None, *, account=None):
+    path=postgres.target(path)
+    if version is None and isinstance(path,Path) and not path.exists():
+        return 0, []
+    with desk_database(path,account,version is not None) as db:
         # The preceding DELETE holds the SQLite writer lock. A key cannot be
         # rotated between this final authorization check and commit.
         if account and (
@@ -86,7 +99,7 @@ def store(path, owner, version=None, items=None, *, account=None):
         ):
             raise SessionEnded
         row = db.execute(
-            "SELECT version,items FROM desks WHERE owner=?", (owner,)
+            "SELECT version,items FROM desks WHERE owner=? AND expires>?", (owner,time.time())
         ).fetchone()
         current = row[0] if row else 0
         if version is None:
@@ -103,7 +116,8 @@ def store(path, owner, version=None, items=None, *, account=None):
             return 0, []
         require(len(items) <= 40)
         db.execute(
-            "INSERT OR REPLACE INTO desks VALUES (?,?,?,?)",
+            """INSERT INTO desks VALUES (?,?,?,?) ON CONFLICT(owner) DO UPDATE
+               SET version=excluded.version,items=excluded.items,expires=excluded.expires""",
             (
                 owner,
                 current + 1,
@@ -777,7 +791,7 @@ def linked_task(request, path, link):
         )
         if not owner or owner != visitor.desk_binding:
             return None
-        version, items = store(Path(path), owner)
+        version, items = store(path, owner, account=visitor.account)
         if version == link["version"] and 0 <= link["index"] < len(items):
             return items[link["index"]]
     except (AttributeError, sqlite3.Error, OSError, ValueError, KeyError, TypeError):
@@ -790,7 +804,7 @@ def linked_current(request, path, link):
 
 
 def register(app, provider, path, clock, prepare, search_provider, *, allow_links=True):
-    path = Path(path)
+    path = postgres.target(path)
 
     @app.post("/api/tasks")
     async def tasks(request: Request):

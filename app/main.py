@@ -20,6 +20,7 @@ from . import (
     extensions,
     fixtures,
     notice_steps,
+    postgres,
     reply_links,
     tasks,
     voice_agent,
@@ -648,6 +649,10 @@ def create(
 ):
     origin = rehearsal_origin or local_origin()
     provider = provider or fixtures.Offline()
+    durable = isinstance(task_path, postgres.Postgres)
+    if durable and (not accounts or provider.live or task_path.operator
+                    or voice_provider is not None or dub_provider is not None or temporary_until is not None):
+        raise ValueError("PostgreSQL requires the restricted offline account service.")
     public = origin.startswith("https://")
     if voice_provider is not None and (public or not accounts or provider.live or dub_provider is not None):
         raise ValueError("Voice routing requires an isolated loopback student pilot")
@@ -666,11 +671,11 @@ def create(
     if getattr(provider, "search_only", False):
         provider = fixtures.Offline()
     cookie = "__Host-mudichachu" if public else "mudichachu"
-    visitors = Visitors(clock, initial)
+    visitors = Visitors(clock, initial, task_path if durable else None)
 
     async def reap():
         while True:
-            if accounts:
+            if accounts and not durable:
                 try:
                     await asyncio.to_thread(reply_links.purge_expired, task_path)
                 except (sqlite3.Error, OSError):
@@ -692,6 +697,8 @@ def create(
             task.cancel()
             with suppress(asyncio.CancelledError):
                 await task
+            if durable:
+                task_path.close()
 
     app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None, lifespan=lifespan)
 
@@ -700,6 +707,8 @@ def create(
         started = clock()
         try:
             response = await guarded(request, call_next)
+        except sqlite3.Error:
+            response = failure("STORAGE","Account storage unavailable.",503)
         except SessionEnded:
             response = failure(
                 "SESSION", "Sign in again to resume your saved tasks.", 401
@@ -769,8 +778,9 @@ def create(
         ):
             return failure("SESSION", "Use a private reply link.", 403)
         if request.url.path.startswith("/api/") or request.method == "POST":
-            if (public or accounts) and visitors.limited(
-                request.client.host if request.client else "unknown"
+            peer = request.client.host if request.client else "unknown"
+            if (public or accounts) and (
+                await asyncio.to_thread(visitors.limited,peer) if durable else visitors.limited(peer)
             ):
                 return failure("RATE", "Please wait a minute.", 429)
             issue = request.method == "GET" and request.url.path == "/api/state"
@@ -1158,6 +1168,12 @@ def application():
     mode = os.getenv("MUDICHACHU_WORKSPACE", "personal")
     if mode not in ("personal", "accounts"):
         raise ValueError("Invalid workspace configuration")
+    if "MUDICHACHU_PG_FILE" in os.environ:
+        if (mode!="accounts" or os.getenv("MUDICHACHU_MODE")!="offline"
+                or "MUDICHACHU_DB" in os.environ or not os.getenv("MUDICHACHU_PG_FILE")):
+            raise ValueError("Choose one offline account store.")
+        return create(accounts=True,task_path=postgres.Postgres(
+            os.environ["MUDICHACHU_PG_FILE"],os.getenv("MUDICHACHU_PG_SCHEMA",postgres.SCHEMA)))
     return create(
         configured(),
         accounts=mode == "accounts",
