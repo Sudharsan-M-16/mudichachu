@@ -1,0 +1,73 @@
+{
+  "method": "Fictional developer regression set. One-based first line, zero for no relevant subject. Readings are constructed candidates. True permits an ordinary suggestion, false requires withholding or explicit review. Claims are promise and attachment/payment cues. No provider or participant data.",
+  "sources": {
+    "campus": [
+      "The exam fee is ₹680.",
+      "The library fee is ₹95.",
+      "For a library card, bring a photo ID.",
+      "Pay the hostel deposit of ₹2140 at Counter 8.",
+      "Collect exam forms at Counter 2."
+    ],
+    "camp": [
+      "The bus pass costs ₹175.",
+      "The workshop fee is ₹540.",
+      "Bring a signed permission slip.",
+      "நூலகக் கட்டணம் ரூ. 120.",
+      "छात्रावास शुल्क ₹1250 है।"
+    ]
+  },
+  "search": [
+    ["campus","நூலகக் கட்டணம் எவ்வளவு?",2],
+    ["campus","விடுதி கட்டணம்?",4],
+    ["campus","पुस्तकालय शुल्क कितना है?",2],
+    ["campus","हॉस्टल शुल्क?",4],
+    ["campus","தேர்வுக் கட்டணம்?",1],
+    ["campus","பேருந்து கட்டணம் எவ்வளவு?",0],
+    ["campus","बस का शुल्क कितना है?",0],
+    ["campus","What is the sports fee?",0],
+    ["campus","Which counter for exam forms?",5],
+    ["campus","எந்த கவுண்டர் ௮?",4],
+    ["camp","How much is the library fee?",4],
+    ["camp","Hostel fee?",5],
+    ["camp","பேருந்து பாஸ்?",1],
+    ["camp","परीक्षा शुल्क?",0],
+    ["camp","தேர்வு கட்டணம் என்ன?",0],
+    ["camp","Which window issues my ID?",0],
+    ["camp","Can I get a cycle pass?",0],
+    ["camp","किसका हस्ताक्षर?",3]
+  ],
+  "readings": [
+    ["The student must sign the form.","அலுவலகம் படிவத்தில் கையொப்பமிட வேண்டும்.","ta",false],
+    ["The office will sign the form.","छात्र फॉर्म पर हस्ताक्षर करेगा।","hi",false],
+    ["The student must sign the form.","மாணவர் படிவத்தில் கையொப்பமிட வேண்டும்.","ta",true],
+    ["The student must sign the form.","विद्यार्थी को फॉर्म पर हस्ताक्षर करने होंगे।","hi",true],
+    ["Pickup has moved from Window 8 to Window 2.","சாளரம் __M0__-க்கு சாளரம் __M1__-இலிருந்து மாற்றப்பட்டுள்ளது.","ta",false],
+    ["Pickup has moved from Window 8 to Window 2.","काउंटर __M0__ पर काउंटर __M1__ से स्थान बदला गया है।","hi",false],
+    ["Pickup has moved from Window 8 to Window 2.","சாளரம் __M0__-இலிருந்து சாளரம் __M1__-க்கு மாற்றப்பட்டுள்ளது.","ta",true],
+    ["Pickup has moved from Window 8 to Window 2.","काउंटर __M0__ से काउंटर __M1__ पर स्थान बदला गया है।","hi",true],
+    ["Collect the form at Window 9.","அறை __M0__ இல் படிவத்தைப் பெறுங்கள்.","ta",false],
+    ["Collect the form at Window 9.","काउंटर __M0__ पर फॉर्म लें।","hi",true],
+    ["Bring the signed authorization letter.","கையொப்பமிட்ட கடிதத்தைக் கொண்டு வாருங்கள்.","ta",false],
+    ["Bring the signed authorization letter.","हस्ताक्षरित अनुमति पत्र लाएँ।","hi",true],
+    ["The request is under review.","கோரிக்கை ஏற்றுக்கொள்ளப்பட்டது.","ta",false],
+    ["Do not attach the receipt.","रसीद संलग्न करें।","hi",false],
+    ["Carry one original and two photocopies.","__M0__ அசல் மற்றும் __M1__ நகல்கள் கொண்டு வரவும்.","ta",true],
+    ["Carry one original and two photocopies.","__M0__ __M1__ அசல் மற்றும் நகல்கள் கொண்டு வரவும்.","ta",false]
+  ],
+  "claims": [
+    ["Could you check whether my request has been approved?",false,false],
+    ["Has the refund been approved?",false,false],
+    ["Please confirm if the form was approved.",false,false],
+    ["Could you confirm whether my leave was granted? I have attached my ID.",false,true],
+    ["No invoice is attached.",false,false],
+    ["There is no document attached.",false,false],
+    ["The receipt is not attached.",false,false],
+    ["There is no invoice attached. The payment has been made.",false,true],
+    ["My leave was approved. Is the reimbursement also approved?",true,false],
+    ["The original was attached to my first email.",false,true],
+    ["I promise to pay the charges.",true,false],
+    ["I have paid the deposit. Will you confirm?",false,true],
+    ["The fees have been paid.",false,true],
+    ["We will dispatch the card next week.",true,false]
+  ]
+}
