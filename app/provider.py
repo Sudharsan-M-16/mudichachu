@@ -151,6 +151,11 @@ def check_pilot(path, grant, label):
         and os.getenv("MUDICHACHU_MODE") == "offline"
         and os.getenv("MUDICHACHU_PILOT") == "1"
     )
+    check_base_ledger(path)
+
+
+def check_base_ledger(path):
+    """Read the original limits without enabling a pilot or reserving a call."""
     base = strict(path.read_bytes())
     require(
         base.keys() == set(CAPS) | {"blocked"} and base["blocked"] is False

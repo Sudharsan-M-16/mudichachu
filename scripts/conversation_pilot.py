@@ -9,6 +9,8 @@ import hashlib
 import io
 import json
 import os
+import re
+import stat
 import tarfile
 from pathlib import Path
 
@@ -34,6 +36,51 @@ def modules(path=ARCHIVE):
     capture = code.split(b"const code = `", 1)[1].split(b"`;", 1)[0]
     require(b"registerProcessor('capture', Capture)" in capture)
     return {"sdk.js": code, "capture.js": capture}
+
+
+def workspace_key():
+    """Read a single literal assignment in this process only. Never source a shell."""
+    folder = Path.home() / ".config" / "mudichachu"
+    try:
+        directory = os.open(folder, os.O_RDONLY | os.O_NOFOLLOW | os.O_DIRECTORY)
+        try:
+            parent = os.fstat(directory)
+            require(parent.st_uid == os.getuid() and not parent.st_mode & 0o077)
+            fd = os.open(
+                "voice-agents.env",
+                os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK,
+                dir_fd=directory,
+            )
+        finally:
+            os.close(directory)
+        try:
+            info = os.fstat(fd)
+            require(
+                stat.S_ISREG(info.st_mode)
+                and stat.S_IMODE(info.st_mode) == 0o600
+                and info.st_uid == os.getuid()
+                and info.st_nlink == 1
+                and 0 < info.st_size <= 4096
+            )
+            raw = os.read(fd, 4097)
+            require(len(raw) == info.st_size)
+        finally:
+            os.close(fd)
+        match = re.fullmatch(
+            rb"""SARVAM_API_KEY=(['"]?)([A-Za-z0-9._~+/=-]+)\1(?:\r?\n)?""", raw
+        )
+        require(match)
+        return match[2].decode("ascii")
+    except (ValueError, OSError):
+        raise ValueError("Voice Agents credential unavailable") from None
+
+
+def check_local():
+    """No approval, grant creation, authentication request or upstream traffic."""
+    require(os.getenv("MUDICHACHU_MODE") == "offline" and "SARVAM_API_KEY" not in os.environ)
+    provider.check_base_ledger(provider.LEDGER)
+    require(not os.path.lexists(provider.LEDGER.with_suffix(".voice-agent.json")))
+    workspace_key()
 
 
 def configuration():
@@ -85,7 +132,8 @@ def serve(audio):
 
     require(__version__ == "17.4")
     path, spec = configuration()
-    pilot = live_voice.Conversation(os.environ["SARVAM_API_KEY"], spec)
+    require("SARVAM_API_KEY" not in os.environ)
+    pilot = live_voice.Conversation(workspace_key(), spec)
     require(pilot.counts() == {"sign": 0, "socket": 0})
     pilot.modules = audio
     app = create(task_path=path, accounts=True, voice_provider=pilot)
@@ -104,14 +152,21 @@ def serve(audio):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("action", choices=("check-sdk", "prepare", "serve"))
+    parser.add_argument("action", choices=("check-sdk", "check-local", "prepare", "serve"))
     parser.add_argument("--index", type=int)
     parser.add_argument("--revision", type=int)
     args = parser.parse_args()
     audio = modules()
     if args.action == "check-sdk":
         print("Sarvam 0.0.42 browser audio and worklet verified offline.")
+    elif args.action == "check-local":
+        from websockets import __version__
+
+        require(__version__ == "17.4")
+        check_local()
+        print("Local SDK, dedicated key file and unused allowance checked. No remote authentication or call.")
     elif args.action == "prepare":
+        check_local()
         prepare(args.index, args.revision)
     else:
         serve(audio)
