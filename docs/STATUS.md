@@ -1,5 +1,13 @@
 # Mudichachu · 29 December 2026
 
+## Follow-up release
+
+[Open the public desk](https://sudharsan-m-16.github.io/mudichachu/) · [v1.0.1 deployment receipt](https://github.com/Sudharsan-M-16/mudichachu/releases/tag/v1.0.1) · [Release checks](ACCEPTANCE.md#follow-up-release) · [Preserved v1.0.0](https://github.com/Sudharsan-M-16/mudichachu/releases/tag/v1.0.0)
+
+The desk keeps unanswered requests and collection questions together, clears personal status when switching to staff and shows matching original lines for supported multilingual searches. The account app checks more document and timing changes and discards late draft warnings after edits. [The evaluation](../eval/report.md#follow-up-checks) preserves the first failures and the corrected replay.
+
+[Office Copilot](COWORK.md) has a time-limited discovery test separate from its data grant. V5 remains the committed voice version with a 60-second cap. The public desk uses the existing screen tour and sends no provider requests. A live voice result, a managed-agent handover, verified dubbed media and independent reader feedback each need separate evidence. Entries below are historical snapshots.
+
 ## Competition release
 
 [Open the desk](https://sudharsan-m-16.github.io/mudichachu/) · [Release receipt and revision](https://github.com/Sudharsan-M-16/mudichachu/releases/tag/v1.0.0) · [Acceptance](ACCEPTANCE.md#competition-release) · [Release checklist](COMPETITION.md#submission-checks) · [Judge’s guide](FINAL-ACCEPTANCE.md)

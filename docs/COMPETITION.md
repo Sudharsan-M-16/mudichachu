@@ -1,6 +1,10 @@
 # Mudichachu · Competition release
 
-[Open the desk](https://sudharsan-m-16.github.io/mudichachu/) · [See the user journey](https://sudharsan-m-16.github.io/mudichachu/#window-tour) · [Check all eleven integrations](FINAL-ACCEPTANCE.md) · [Test evidence](ACCEPTANCE.md#competition-release) · [Release and deployment receipt](https://github.com/Sudharsan-M-16/mudichachu/releases/tag/v1.0.0)
+[Open the desk](https://sudharsan-m-16.github.io/mudichachu/) · [See the user journey](https://sudharsan-m-16.github.io/mudichachu/#window-tour) · [Check all eleven integrations](FINAL-ACCEPTANCE.md) · [Test evidence](ACCEPTANCE.md#follow-up-release) · [Release and deployment receipt](https://github.com/Sudharsan-M-16/mudichachu/releases/tag/v1.0.1)
+
+## Follow-up release
+
+The desk can keep a report of silence and a question about another collector in the same dated draft. Switching to the office clears personal status and counts. A multilingual lookup can highlight the original amount, time or counter and withhold a result if the subject is unsupported. The local editor drops a stale advisory on edit and asks for review when a reading changes document or timing cues. [Paired results and known misses](../eval/report.md#follow-up-checks) · [v1.0.0 recovery point](https://github.com/Sudharsan-M-16/mudichachu/releases/tag/v1.0.0)
 
 ## Changes since the earlier public desk
 
@@ -29,7 +33,7 @@ For the portable version, build the site first and run `python3 scripts/private_
 | Public release | The release has 86 allowlisted files. Chromium exercised nine example reviews, nine typed cases, voice correction, notice checks and both tours. | Public accounts, real delivery and inference are unavailable. See the release receipt for signed-out deployment checks. |
 | Voice-first sample | Real browser recording and playback with synthetic input. Local speech recognizer doubles covered corrections, refusal, cancellation and late results. | Real microphones, installed recognizers and uncoached readers. The editable drafts cover defined language patterns. |
 | Local accounts | Separate requester and staff profiles exercised reviewed sharing, a revised bulletin, a held trip, a new packing check and requester completion. The local staff preview exported the selected report. | The sample inbox is a simulation. A local office decision cannot prove possession. |
-| Office Copilot | The existing managed agent is owner-confirmed. A separate TLS client exercised eight local read-only tools against fictional application records. | No reachable hosted endpoint or live managed-agent attachment. The owner chose local operation. |
+| Office Copilot | Owner-confirmed managed agent. A TLS client exercised eight local tools against fictional records. An independent HTTPS client discovered eight read-only tools via a temporary tunnel. | A successful managed-agent handover needs its own approval, agent event and comparison. No permanent hosted office. |
 | Mudichachu Live | One authorized V5 commit followed by official management readback. Tamil first, English supported, Nila, 60-second provider cap. Browser audio from SDK 0.0.42 ran against a simulated provider at phone and desktop widths. | No call, deployment, signing, provider conversation, measured live latency or billing receipt. V6 is a draft. |
 | Content Studio | Preserved the failed API creation and the distinct dashboard attempt. The manual announcement journey worked using fictional English material. | No confirmed dashboard job ID, charge reconciliation, downloadable dub or checked Tamil output. |
 | Film | A 107.40 s master, 20.80 s voice cut and 19.20 s Tamil-question cut decoded with audio. The private CapCut draft has 25 picture segments, four stems and 43 editable cues. | Desktop editor playback, publication and an approved URL. No posting or competition submission. |
@@ -47,11 +51,13 @@ The [operator CLI](../scripts/office_connector.py) runs independently of the pub
 - Inspect `tools/list` and call `prepare_handover` with empty arguments. List tools read due requests, past promises and revised instructions. Detail tools accept only an in-scope reference such as `R1`. Each request rechecks the staff account, office, selection and revisions. The grant lasts at most 15 minutes and permits up to 40 uses.
 - Revoke with `revoke --db "$DB" --token-file "$PRIVATE/grant"`. Confirm that a further read fails. Remove the obsolete token and stop the local process. No tool can send, schedule, edit or mark a student finished.
 
-A hosted [Cowork connector](https://docs.sarvam.ai/managed-agents/features/mcp-connectors) cannot access this loopback address. Keep the existing Office Copilot disconnected. A future owner-only test needs separately approved HTTPS hosting, a reviewed authentication design compatible with that workspace and any required provider review. Use one fictional selection, compare counts and references to the staff report, revoke, and confirm denial. Never provide a real staff key or expose the development server.
+A hosted [Cowork connector](https://docs.sarvam.ai/managed-agents/features/mcp-connectors) cannot access the loopback address. The [temporary HTTPS test](COWORK.md) uses an isolated discovery credential, a separate fictional selection and a verified endpoint with no access to the student app. No standing public office service is enabled.
 
 The owner reported Cowork v2 at 30/30 on fictional regression checks. The managed builder then self-graded 7/8 and 10/10 on reused substitute records. The intended attachments were missing and the Word file was not independently examined. Earlier counts changed as obligations were split. These are development results. No independent validation or live connectivity follows from the scores.
 
 ## Live boundaries
+
+[Sarvam billing](https://docs.sarvam.ai/api/platform/billing) describes one organization-wide prepaid balance including Voice Agents, no automatic top-ups and a 402 response on exhaustion. Separate workspaces draw from the same pool. Confirm the intended organization, available promotional funds, workspace key and approved microphone session before using the grant. Never publish a billing view or signed URL.
 
 The [Web SDK](https://docs.sarvam.ai/voice-agents/deploy/sdks/web) supplies browser audio. The application uses a same-origin [relay](../app/live_voice.py), so signing and the upstream socket stay server-side. The signed-in requester reviews the selected revision. A changed revision, expired grant, cancelled connection or lost account blocks use. An agent outcome never completes a task.
 

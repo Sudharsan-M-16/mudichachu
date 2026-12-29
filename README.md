@@ -2,11 +2,13 @@
 
 A certificate can be ready at the office while the student still has a bus ride, a missing document and two conflicting counter numbers to sort out. Mudichachu turns a spoken or typed request into an editable message and keeps the task open until the student confirms collection.
 
-[**Try the desk**](https://sudharsan-m-16.github.io/mudichachu/) · [Watch the screen tour](https://sudharsan-m-16.github.io/mudichachu/#window-tour) · [Judge’s guide](docs/FINAL-ACCEPTANCE.md) · [Release evidence](docs/ACCEPTANCE.md#competition-release)
+[**Try the desk**](https://sudharsan-m-16.github.io/mudichachu/) · [Watch the screen tour](https://sudharsan-m-16.github.io/mudichachu/#window-tour) · [Judge’s guide](docs/FINAL-ACCEPTANCE.md) · [Release evidence](docs/ACCEPTANCE.md#follow-up-release)
 
 [![Desktop desk with voice, typing and Tamil, Tanglish and Hindi examples](docs/screens/finish-home-1440.webp)](https://sudharsan-m-16.github.io/mudichachu/)
 
 **Try a follow-up.** Select **Follow-up** and choose தமிழ், Tanglish or हिन्दी. Or select **Use voice**, listen back and correct the text. Compare the date of the original request with the internship deadline. Edit and approve the English message, then check what the simulated office receives when you submit it.
+
+Try typing “Naan 20 August 2032 bonafide certificate ketten. Innum reply varala. En akka collect pannalama?” The draft keeps the request date, reports the missing reply and asks whether a sister may collect. The office still needs to answer.
 
 **Try a change of plan.** [Compare Window 3 with Window 5](https://sudharsan-m-16.github.io/mudichachu/#pickup). Ask whether you can leave. Check both sources and confirm which notice applies. Recheck your ID before confirming collection. For an example of a condition, [paste a notice](https://sudharsan-m-16.github.io/mudichachu/#noticeTools) with the sentence “Your sister can collect it only if she brings a signed letter.”
 
@@ -43,6 +45,10 @@ uv run --offline pytest
 node --test tests/*.test.mjs
 node eval/desk_transfer.mjs
 uv run --offline python -m eval.release_checks
+uv run --offline python -m eval.finish_checks
+uv run --offline pytest -q tests/test_office_preview.py tests/test_connector_tls.py
 ```
 
 [Eleven-product evidence and acceptance guide](docs/FINAL-ACCEPTANCE.md) · [Walkthrough](docs/SIGNATURE.md) · [Pilot results and failures](eval/integrated-pilot.md) · [Acceptance ledger](docs/ACCEPTANCE.md) · [Security and operations](docs/RUNBOOK.md)
+
+[Office Copilot setup and verification](docs/COWORK.md) covers the temporary discovery test, the separate fictional data grant and revocation. The public website has no connector credentials or access to that service.

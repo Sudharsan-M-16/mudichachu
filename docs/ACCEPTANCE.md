@@ -1,5 +1,19 @@
 # Acceptance ledger
 
+## Follow-up release
+
+29 December 2026 · [v1.0.1 deployment and CI receipt](https://github.com/Sudharsan-M-16/mudichachu/releases/tag/v1.0.1) · [Changes from the preserved baseline](https://github.com/Sudharsan-M-16/mudichachu/compare/v1.0.0...v1.0.1) · [Paired evaluation](../eval/report.md#follow-up-checks)
+
+| Scope | Observed evidence |
+| --- | --- |
+| Application `253f664` | A clean checkout with no operator environment passed 516 Python tests, one optional socket test and 168 JavaScript tests. Python app coverage including branches was 94%. One Starlette test-client deprecation warning. Dependency audit reported no known vulnerabilities or adverse statuses in 27 packages. |
+| Browser | Nine example reviews and nine typed examples, voice correction, denial, late permission, approval, staff handoff, revised instructions and persistence. [Role changes](../tests/browser-role-switch.js) hide the private task count and clear previous status. [12 source searches](../tests/browser-source-evidence.js) preserved the original lines and browser state at 1440, 390 and 320 px. Eighteen automated accessibility scans found no violations in the tested views. |
+| Local account app | Separate profiles exercised a thread, guest link, pickup, changed announcement and leave over local TLS. A simulated voice question played locally and required fresh consent. A delayed advisory was discarded on edit. Five local Chromium page loads at widths from 320 to 1440 px took 91–101 ms. These timings exclude public network latency. |
+| Initial failures | The clean conversation fixture lacked its pinned SDK archive. A Chromium network change interrupted login. A later voice-question run timed out after submitting the question. A direct loopback check passed with additional assertions for unknown pickup, clearing the answer on reload and preventing another turn. The verified SDK archive enabled desktop and mobile simulated conversations. |
+| Office connector `23c2d4d` | 29 local checks passed. The isolated [registration preview](COWORK.md) exposed only eight read-only tool definitions to a separate HTTPS client. Registration, data access and a provider-generated handover are distinct checks. |
+
+The linked release receipt is the record for the final commit, clean build, public asset comparison and signed-out interaction checks. Earlier results below retain their original scopes. No live voice, independent language assessment or competition credit follows from the simulated checks.
+
 ## Competition release
 
 29 December 2026 · [Release receipt](https://github.com/Sudharsan-M-16/mudichachu/releases/tag/v1.0.0) · [Source changes](https://github.com/Sudharsan-M-16/mudichachu/compare/e22d188...bfe5d12) · [User journey](COMPETITION.md)

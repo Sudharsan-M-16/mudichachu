@@ -2,7 +2,7 @@
 
 **Stop Procrastinating** · Solo project by Srisudharsan Mukundan
 
-[Try the desk](https://sudharsan-m-16.github.io/mudichachu/) · [Screen tour](https://sudharsan-m-16.github.io/mudichachu/#window-tour) · [Eleven product results](FINAL-ACCEPTANCE.md) · [Release notes](COMPETITION.md) · [Test evidence](ACCEPTANCE.md#competition-release)
+[Try the desk](https://sudharsan-m-16.github.io/mudichachu/) · [Screen tour](https://sudharsan-m-16.github.io/mudichachu/#window-tour) · [Eleven product results](FINAL-ACCEPTANCE.md) · [Release notes](COMPETITION.md) · [Test evidence](ACCEPTANCE.md#follow-up-release)
 
 ## Short submission description
 
@@ -11,6 +11,8 @@ Mudichachu helps students follow an administrative request from the first voice 
 The screen tour is the public demonstration. The two candidate films remain separate pending an approved URL. Window 3 or 5? uses a synthetic voice note, manual transcription and a fictional local account workflow. It does not demonstrate live conversation or dubbing.
 
 ## Public walkthrough
+
+For a follow-up with two intentions, [try the Tanglish example](../README.md). Confirm that silence remains a missing reply and collection by a sister remains a question. Show the office view before and after explicit submission. Cite the [paired evaluation](../eval/report.md#follow-up-checks) as developer tests. The independent [HTTPS tool list](COWORK.md) demonstrates discovery only.
 
 Use the [public sample](https://sudharsan-m-16.github.io/mudichachu/) or the [local preview](../README.md#try-the-redesigned-desk). Replace “tomorrow” with the intended calendar date before review.
 

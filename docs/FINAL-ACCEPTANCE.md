@@ -1,6 +1,6 @@
 # Before the second bus ride
 
-[Try the voice-first desk](https://sudharsan-m-16.github.io/mudichachu/) · [Review the release](COMPETITION.md) · [Reproduce the tests](ACCEPTANCE.md#competition-release) · [Watch the changed-counter story](https://sudharsan-m-16.github.io/mudichachu/#window-tour)
+[Try the voice-first desk](https://sudharsan-m-16.github.io/mudichachu/) · [Review the release](COMPETITION.md) · [Reproduce the tests](ACCEPTANCE.md#follow-up-release) · [Watch the changed-counter story](https://sudharsan-m-16.github.io/mudichachu/#window-tour)
 
 A fictional student has packed an ID for Window 3. A bulletin says Window 5. A useful assistant shows the conflict, helps ask a precise question and waits for the student to confirm the change. An office decision alone never proves collection.
 
@@ -19,8 +19,8 @@ The [published desk](https://sudharsan-m-16.github.io/mudichachu/) runs locally 
 | [Prism](../app/verification.py) | Two advisory claim checks agreed with local rules | No measured gain or approval authority |
 | [Token Factory](../app/source_search.py) | [Task source search](../eval/source-search.md) ranked expected evidence first on 4/4 versus 1/4 for local matching | Small frozen set. Use the complete original offline |
 | [Content Studio](../app/dubbing.py) | One local API creation attempt returned 422. A separate dashboard job remained in progress at the last owner check. The English workflow ran locally | No confirmed job ID or verified Tamil dub. Preserve both attempts |
-| [Voice Agents](../app/live_voice.py) | V5 committed and capped at 60 seconds. Local SDK audio, signed-in task context and cancellation exercised with a simulated upstream | A real conversation still requires promotional eligibility and a physical microphone check |
-| [Cowork](../app/office_mcp.py) | Owner-confirmed managed agent. A local TLS reader matched the authoritative staff handover | Self-graded builder trials and the local connector are separate. No hosted connection |
+| [Voice Agents](../app/live_voice.py) | V5 committed and capped at 60 seconds. Local SDK audio, signed-in task context and cancellation exercised with a simulated upstream | No real conversation in the release tests. Keep credentials and audio private |
+| [Cowork](COWORK.md) | Owner-confirmed managed agent. A local TLS reader matched the staff handover. An HTTPS client discovered eight tools remotely | Self-graded builder trials, connector discovery and a live managed-agent handover require separate evidence |
 
 The [organizer](https://www.sarvam.ai/year-end-hackathon) lists products and reviews updates separately. The public row on 29 December listed the eight exercised products. Individual checkpoints and any final submission require organizer confirmation. No additional credit is claimed. The public timeline says December 30 and directs builders to Discord for final submission details. Verify the cutoff and final form there.
 
@@ -43,7 +43,7 @@ Use fictional records and separate browser profiles. Never use a real institutio
 
 ## Checks for future authorized trials
 
-Only the V5 conversation has a conditional allowance. It remains paused. Resolve the existing dubbing job before considering another attempt. Keep the MCP service on loopback.
+Only the V5 conversation has a conditional voice allowance. Resolve the existing dubbing job before considering another attempt. The one-off MCP test has separate [limits and review steps](COWORK.md). It grants no authority to start a paid turn.
 
 - **Dub** — evaluate a recovered bulletin against its own source. For the 5 s fictional bulletin, check 3 → 5. Require playable Tamil, both numbers in order, correct direction, intelligible words, aligned cues, fluent check, retained original and hold until confirmation. Compare to a manual transcript. Reject changed numbers, wrong language, missing tracks, overlapping cues and expired access. An accepted job alone scores no completion.
 - **Voice** — “Can I collect my certificate today?” on a fictional task with missing hours. Require one reviewed transcript, a grounded question about hours and no ready verdict. Compare typed input. Separately test a moved counter and a complete time window with confirmed packing offline. Reject interruptions, stale revisions and extra actions.

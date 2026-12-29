@@ -10,6 +10,10 @@ The [staff view](../app/handover.py) and [scoped MCP tools](../app/office_mcp.py
 
 ## Voice, sharing and staff review
 
+The [source finder](../web/core/source-find.mjs) ranks whole lines for a question and leaves every original accessible. Currency and clock cues can narrow the match. There is no mutation or network request in the public lookup. [Local claim checks](../app/verification.py) flag promises, attachments and praise separately. The editor discards a delayed advisory after an edit. Authority stays with the server’s review of the current email.
+
+The [registration preview](COWORK.md) is an optional mode of the standalone MCP service. Tool discovery checks an expiring credential before it can touch storage. The only transition to data access is a local activation with a distinct reviewed grant. Both modes use the same tool definitions. The ordinary connector keeps its loopback host check.
+
 [Capture](../site/capture.mjs) loads before the full desk. An installed local recognizer or [short recording](../site/voice.mjs) supplies editable words. A recording requires manual entry from playback. The [draft rules](../web/core/first-draft.mjs) recognize complete clauses, normalize supported numerals for comparison and keep the original for review. Uncertain dates revert to the manual editor. A reviewed message, approval and submission remain distinct transitions. The simulated office reads its ticket copy. Changing a private calendar date cannot alter that copy.
 
 The account app uses a separate [browser voice relay](../app/live_voice.py). Its grant binds one signed-in requester and reviewed task revision to a provider version. Browser cancellation cancels connection setup. [Staff handover](../app/handover.py) and [local read-only MCP](../app/office_mcp.py) project the same authorized shared tickets. The connector rechecks each revision and account generation before returning references. Staff cannot retrieve the private recording, checklist or a completed-by-student flag. See the [operating limits](COMPETITION.md).

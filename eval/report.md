@@ -1,5 +1,23 @@
 # Evaluation and evidence index
 
+## Follow-up checks
+
+The [68 fictional cases](finish-cases.json) and [scoring code](finish_checks.py) were committed at `ae2bfdf` with the v1.0.0 application unchanged. Run `uv run --offline python -m eval.finish_checks` with Node available. The script checks the file digest, prints the mismatches and tests the safety conditions used in CI.
+
+| What was checked | v1.0.0 | First candidate `54dd0a3` | Corrected replay `d600fd8` |
+| --- | ---: | ---: | ---: |
+| Expected source ranked first | 16/22 | 21/22 | 22/22 |
+| No highlight for an unsupported query | 4/10 | 9/10 | 10/10 |
+| Matching Tamil or Hindi reading available | 9/9 | 9/9 | 9/9 |
+| Risky reading withheld from ordinary playback | 2/11 | 11/11 | 11/11 |
+| Both promise and attachment warnings classified correctly | 7/16 | 13/16 | 14/16 |
+| Cases missing a required draft warning | 5 | 1 | 0 |
+| Extra requests to review wording | 2 | 2 | 2 |
+
+The first candidate highlighted unrelated transport text, missed an inflected Tamil form reference and missed a statement that a document was included. After those repairs the rules still flag a question about approval and a denial of attachment. A warning asks the author to check the wording. It cannot establish a payment, decision or attachment.
+
+The same developer authored the cases and inspected the misses. The final column measures regression coverage. The reading inputs were supplied strings and the lookup used the local matcher. No new model accuracy, fluent-reader result, incremental Prism gain or hosted retrieval result follows from this replay. The [earlier source pilot](source-search.md), [original translation failures](integrated-pilot.md) and smaller release checks below remain separate.
+
 ## Competition release
 
 [Reproduce locally](../README.md#reproduce) · [Acceptance ledger](../docs/ACCEPTANCE.md#competition-release) · [All eleven service boundaries](../docs/FINAL-ACCEPTANCE.md)
