@@ -213,6 +213,8 @@ header #modeSwitch{border-radius:7px;text-transform:none;letter-spacing:normal}
 .workspace-id span,.office-detail .mc-meta-row span{color:var(--muted);font-size:.9rem}
 .workspace-id button{background:none;border:none;text-decoration:underline;text-underline-offset:4px}
 .with-account nav{margin-block:10px 6px}
+.temporary-desk{background:var(--mint);color:var(--ink);padding:12px 16px;border-radius:var(--radius-sm);margin:12px auto;max-width:970px;line-height:1.55}
+.temporary-desk strong{font:700 1rem var(--sans);color:var(--leaf)}
 .account-gate{max-width:970px;margin:clamp(20px,7vh,95px) auto;display:grid;align-items:center;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:7%}
 .account-gate h1{font-size:clamp(3.6rem,6.3vw,5.6rem)}
 .account-gate p{font-size:1.1rem;max-width:35ch}

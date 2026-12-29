@@ -1,0 +1,12 @@
+# Separate project. Leave undeployed pending provider review and operator approval.
+# Requires a fresh operator-only office.json secret file at runtime. TCP health only.
+services:
+  - type: web
+    name: mudichachu-office
+    runtime: docker
+    branch: main
+    region: oregon
+    plan: free
+    dockerfilePath: ./Dockerfile.office
+    dockerContext: .
+    autoDeployTrigger: "off"

@@ -643,8 +643,10 @@ def create(
     accounts=False,
     dub_provider=None,
     voice_provider=None,
+    rehearsal_origin=None,
+    temporary_until=None,
 ):
-    origin = local_origin()
+    origin = rehearsal_origin or local_origin()
     provider = provider or fixtures.Offline()
     public = origin.startswith("https://")
     if voice_provider is not None and (public or not accounts or provider.live or dub_provider is not None):
@@ -653,6 +655,11 @@ def create(
         raise ValueError("Dubbing requires an isolated loopback office pilot")
     if public and provider.live:
         raise ValueError("Hosted demo requires offline sample mode")
+    if rehearsal_origin is not None or temporary_until is not None:
+        from scripts.render_host import HOST
+
+        require(public and accounts and type(temporary_until) is int)
+        require(HOST.fullmatch(origin.removeprefix("https://")))
     # The search pilot has a separate, narrow grant. Keep every other
     # workflow on its offline adapter even when a search key is present.
     search_provider = provider
@@ -896,6 +903,11 @@ def create(
         if accounts:
             result["accounts"] = True
             result["session_seconds"] = max(0, int(visitor.expires - clock()))
+            if temporary_until is not None:
+                result["temporary_until"] = temporary_until
+                result["session_seconds"] = min(
+                    result["session_seconds"], max(0, int(temporary_until - time.time()))
+                )
             result["account"] = visitor.account.public() if visitor.account else None
             if (
                 visitor.account and visitor.account.role == "student" and voice_provider
@@ -940,13 +952,17 @@ def create(
                 voice_agent.register(app, voice_provider, task_path, clock)
         if dub_provider:
             dubbing.register(app, dub_provider, task_path)
-        reply_links.register(app, task_path)
+        if temporary_until is None:
+            reply_links.register(app, task_path)
     extensions.register(
         app, provider, public=public and not accounts, facts_fn=facts, accounts=accounts,
         search_provider=search_provider,
     )
     if not public or accounts:
-        tasks.register(app, provider, task_path, clock, prepare_task, search_provider)
+        tasks.register(
+            app, provider, task_path, clock, prepare_task, search_provider,
+            allow_links=temporary_until is None,
+        )
         desk_audio.register(app, provider, task_path, clock)
 
     @app.post("/api/{action}")

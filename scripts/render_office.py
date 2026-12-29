@@ -18,6 +18,8 @@ from tempfile import TemporaryDirectory
 from app import office_mcp as mcp
 from app import provider, tasks
 from app.domain import require
+from scripts import render_host
+from scripts.render_host import guard
 
 TTL = {"discover": 5400, "fictional": 900}
 RANDOM = re.compile(r"[A-Za-z0-9_-]{43}")
@@ -27,7 +29,7 @@ SECRET = Path("/etc/secrets/office.json")
 class RenderPreview(mcp.Preview):
     """The edge owns TLS only on the explicitly selected Render web service."""
 
-    hostname = re.compile(r"[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.onrender\.com")
+    hostname = render_host.HOST
 
     def secure_transport(self, request):
         # No general proxy trust. matches() also checks the one forwarded
@@ -111,22 +113,6 @@ def derive(settings, host, nonce):
     )
     raw = hmac.digest(settings["seed"].encode(), binding.encode(), "sha256")
     return base64.urlsafe_b64encode(raw).rstrip(b"=").decode("ascii")
-
-
-def guard(env):
-    require(env.get("RENDER") == "true" and env.get("RENDER_SERVICE_TYPE") == "web")
-    require(env.get("MUDICHACHU_MODE") == "offline")
-    require(
-        not any(
-            k.startswith(("SARVAM_", "GRANT_", "MUDICHACHU_"))
-            and k != "MUDICHACHU_MODE"
-            for k in env
-        )
-    )
-    host = env.get("RENDER_EXTERNAL_HOSTNAME", "")
-    require(RenderPreview.hostname.fullmatch(host))
-    require(env.get("RENDER_EXTERNAL_URL") == "https://" + host)
-    return host
 
 
 def rehearsal(path):
@@ -230,11 +216,8 @@ def guard_local():
 
 
 def serve():
-    import uvicorn
-
     guard(os.environ)
-    port = int(os.environ["PORT"])
-    require(1024 <= port <= 65535)
+    port = render_host.port(os.environ)
     settings = provider.strict(SECRET.read_bytes())
     with (
         TemporaryDirectory() as temp,
@@ -242,21 +225,7 @@ def serve():
     ):
         # This public challenge is useless without the operator's private seed.
         print("Office boot challenge", nonce, flush=True)
-        uvicorn.run(
-            app,
-            host="0.0.0.0",
-            port=port,
-            workers=1,
-            access_log=False,
-            log_level="warning",
-            server_header=False,
-            proxy_headers=False,
-            ws="none",
-            limit_concurrency=12,
-            timeout_keep_alive=4,
-            timeout_graceful_shutdown=4,
-            h11_max_incomplete_event_size=16384,
-        )
+        render_host.serve(app, port)
 
 
 def main():

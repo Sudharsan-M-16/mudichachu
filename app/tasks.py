@@ -789,7 +789,7 @@ def linked_current(request, path, link):
     return linked_task(request, path, link) is not None
 
 
-def register(app, provider, path, clock, prepare, search_provider):
+def register(app, provider, path, clock, prepare, search_provider, *, allow_links=True):
     path = Path(path)
 
     @app.post("/api/tasks")
@@ -801,6 +801,8 @@ def register(app, provider, path, clock, prepare, search_provider):
         diag = {}
         try:
             b = Command.model_validate(strict(await request.body()))
+            if not allow_links and b.op in ("issue_link", "revoke_link"):
+                return JSONResponse({"error": "Only the assigned office is available."}, 403)
             require((b.packing is not None) == (b.op == "packing"))
             require_current()
             previous = getattr(v, "proposal", None)

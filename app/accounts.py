@@ -81,24 +81,23 @@ def database(path, *, initialize=False, write=False):
         yield db
 
 
-def issue(path, handle, role, unit, days=7):
+def provision(db, handle, role, unit, digest, expires):
+    """Operator-only creation. Never import a role or unit from a web request."""
     require(
         SLUG.fullmatch(handle) and SLUG.fullmatch(unit) and role in ("student", "staff")
     )
+    require(re.fullmatch(r"[a-f0-9]{64}", digest) and expires > time.time())
+    db.execute(
+        "INSERT INTO accounts(owner,handle,role,unit,credential,expires) VALUES (?,?,?,?,?,?)",
+        ("account-" + secrets.token_urlsafe(24), handle, role, unit, digest, expires),
+    )
+
+
+def issue(path, handle, role, unit, days=7):
     require(type(days) is int and 1 <= days <= 30)
     key = secrets.token_urlsafe(32)
     with database(path, initialize=True) as db:
-        db.execute(
-            "INSERT INTO accounts(owner,handle,role,unit,credential,expires) VALUES (?,?,?,?,?,?)",
-            (
-                "account-" + secrets.token_urlsafe(24),
-                handle,
-                role,
-                unit,
-                tasks.identity(key),
-                time.time() + 86400 * days,
-            ),
-        )
+        provision(db, handle, role, unit, tasks.identity(key), time.time() + 86400 * days)
     return key
 
 

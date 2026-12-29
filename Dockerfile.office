@@ -13,7 +13,8 @@ COPY --from=dependencies /desk/.venv /desk/.venv
 ENV PYTHONDONTWRITEBYTECODE=1 MUDICHACHU_MODE=offline
 RUN mkdir web
 COPY app/*.py ./app/
-COPY scripts/fictional_office.py scripts/render_office.py ./scripts/
+COPY scripts/fictional_office.py scripts/render_office.py scripts/render_host.py ./scripts/
+RUN .venv/bin/python -m compileall -q .venv/lib/python3.12/site-packages app scripts && chmod -R a=rX /desk/app /desk/scripts
 USER 65532:65532
 EXPOSE 10000
 CMD [".venv/bin/python","-m","scripts.render_office","serve"]

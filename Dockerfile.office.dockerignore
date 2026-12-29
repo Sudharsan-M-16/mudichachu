@@ -4,3 +4,4 @@
 !app/*.py
 !scripts/fictional_office.py
 !scripts/render_office.py
+!scripts/render_host.py

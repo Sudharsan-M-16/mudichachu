@@ -8,12 +8,12 @@ import { mountUnifiedDesk } from './core/desk-ui.mjs'
 export function mountTasks(state, onPrepared) {
   const mode = state().mode === 'live' ? 'live' : 'local-offline'
   const runtime = createRuntime({ mode, getState: state })
-  if(state().account?.role==='student'){
+  if(state().account?.role==='student'&&!state().temporary_until){
     runtime.voiceQuestion=binding=>pilotQuestion(state(),binding)
     runtime.link=(card,t,act,scope,drafts)=>mountLink(card,t,act,scope,state,drafts)
     runtime.showLink=showLink
   }
-  runtime.note=(parent,field,binding,label)=>addNote(parent,field,binding,state(),label)
+  if(!state().temporary_until)runtime.note=(parent,field,binding,label)=>addNote(parent,field,binding,state(),label)
   return {
     runtime,
     desk: mountUnifiedDesk({ runtime, getState: state, onPrepared }),

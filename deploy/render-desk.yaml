@@ -1,0 +1,12 @@
+# Manual reference only. The initial deployment serves health checks only.
+services:
+  - type: web
+    name: mudichachu
+    runtime: docker
+    branch: main
+    region: oregon
+    plan: free
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    healthCheckPath: /health
+    autoDeployTrigger: "off"

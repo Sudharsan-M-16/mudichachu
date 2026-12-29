@@ -28,7 +28,7 @@ def restricted(name):
     return bool(
         path.name.startswith((".env", "build.md", "build (", "calls."))
         or path.name in {
-            "mudichachu-final-plan.md", "mudichachu-win-plan.md", "office.json", "shared-key"
+            "mudichachu-final-plan.md", "mudichachu-win-plan.md", "office.json", "shared-key", "render-window.txt"
         }
         or set(path.parts) & {".local", ".playwright-cli", "private", "invitations"}
         or PRIVATE_TYPES.search(path.name)

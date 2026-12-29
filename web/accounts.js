@@ -14,6 +14,14 @@ export async function accountEntry(getState) {
   const staff=user?.role==='staff'
   const destination=document.querySelector('main')
   const message=$('status')
+  const temporary=state.temporary_until
+  if(temporary){
+    const end=new Date(temporary*1000).toLocaleString(undefined,{dateStyle:'medium',timeStyle:'short'})
+    const notice=el(null,'p','',{className:'temporary-desk'})
+    el(notice,'strong','Fictional records only. ')
+    notice.append('Access ends '+end+' (your time). Sleep or restart clears the desk. Download your checklist before leaving.')
+    destination.prepend(notice)
+  }
   for(const item of [document.querySelector('nav'),document.querySelector('.mc-shortcuts'),$('reset')]) item.hidden=!user||staff
   document.body.classList.add('with-account')
   const goHome=()=>{
@@ -55,21 +63,21 @@ export async function accountEntry(getState) {
     return {video:new Blob([bytes],{type:'video/mp4'}),caption:result.caption}
   }
   if(!user){
-    $('mode').textContent='Private workspace'
+    $('mode').textContent=temporary?'Practice desk':'Private workspace'
     const gate=el(destination,'section','',{className:'account-gate'})
     const story=el(gate,'div')
     const title=el(story,'h1','Open your ')
     el(title,'em','desk.')
-    el(story,'p','Students can follow a request from the first draft to a reply. Staff see the approved copies shared with their office.')
+    el(story,'p',temporary?'Sign in on separate devices. Students choose what to submit. Staff see only the copies shared with their office. No Sarvam calls.':'Students can follow a request from the first draft to a reply. Staff see the approved copies shared with their office.')
     el(story,'a','Try the fictional workspace instead',{href:'/?mode=demo'})
     const form=el(gate,'form','',{className:'access-form',autocomplete:'off'})
     el(form,'label','Personal access key',{for:'accessKey'})
-    el(form,'small','Use the private key issued by your office. Your role is already assigned.',{id:'keyHelp'})
+    el(form,'small',temporary?'Use the student or staff invitation you received privately. Never enter a provider key.':'Use the private key issued by your office. Your role is already assigned.',{id:'keyHelp'})
     const key=el(form,'input','',{id:'accessKey',type:'password',autocomplete:'off',autocapitalize:'off',
       'aria-describedby':'keyHelp',required:true,maxlength:43,spellcheck:'false'})
     const button=el(form,'button','Sign in',{type:'submit',className:'primary'})
     const hint=el(form,'p','',{role:'alert'})
-    el(form,'small','Sign out after use. Sessions expire after 30 minutes or a server restart.')
+    el(form,'small',temporary?'Sign out after use. A session lasts up to 30 minutes.':'Sign out after use. Sessions expire after 30 minutes or a server restart.')
     form.onsubmit=async e=>{
       e.preventDefault()
       if(button.disabled)return
@@ -103,7 +111,7 @@ export async function accountEntry(getState) {
   destination.prepend(strip)
   if(!staff){
     document.querySelector('#taskDesk > summary').textContent='My Desk · Tasks and office replies'
-    document.querySelector('#deskSettings p').textContent='Your account stores saved tasks on this installation. Submitting a snapshot shares it with '+user.unit+' staff. Deleting a task withdraws it from this inbox. Export any records you need first.'
+    document.querySelector('#deskSettings p').textContent=temporary?'This temporary desk can reset at any time. Export your fictional records first. Deleting a request removes it from the staff inbox.':'Your account stores saved tasks on this installation. Submitting a snapshot shares it with '+user.unit+' staff. Deleting a task withdraws it from this inbox. Export any records you need first.'
     return false
   }
   document.title='Mudichachu · Office inbox'
@@ -170,7 +178,7 @@ export async function accountEntry(getState) {
       reply.oninput=decision.onchange=save
       templates(compose,reply,decision)
       checkWording(compose,reply,decision,t.deadline)
-      addNote(compose,reply,{purpose:'staff',target:t.id,version:t.version},getState(),'Speak a reply')
+      if(!temporary)addNote(compose,reply,{purpose:'staff',target:t.id,version:t.version},getState(),'Speak a reply')
       actionButton(compose,'Preview reply',()=>{
         if(!reply.value.trim()){reply.focus();return}
         const data={text:reply.value.trim(),decision:decision.value}

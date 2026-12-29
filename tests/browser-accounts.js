@@ -1,7 +1,9 @@
 // The local test launcher supplies fresh, short-lived keys for an isolated SQLite database.
-async (page, keys) => {
+async (page, keys, _wave, phoneStudent=false) => {
+  const practice=keys.length===2
+  const unit=practice?'sample':'north'
   const browser=page.context().browser()
-  const other=await browser.newContext({viewport:{width:390,height:844},reducedMotion:'reduce'})
+  const other=await browser.newContext({viewport:{width:phoneStudent?1440:390,height:844},reducedMotion:'reduce'})
   const staff=await other.newPage()
   let step='open'
   const problems=[]
@@ -24,14 +26,20 @@ async (page, keys) => {
       p.on('pageerror',e=>problems.push(e.name))
       p.on('console',m=>{if(m.type()==='error')problems.push('console error')})
     }
-    await page.setViewportSize({width:1440,height:980})
+    await page.setViewportSize({width:phoneStudent?320:1440,height:980})
     await staff.goto(url)
     await see(staff,'Open your desk')
+    if(practice){
+      await see(staff,'Sleep or restart clears the desk')
+      await see(page,'Never enter a provider key')
+    }
     await fit(staff,'login-mobile')
     await fit(page,'login-desktop')
     step='login'
     await enter(page,keys[0])
+    step='staff-login'
     await enter(staff,keys[1])
+    step='staff-empty'
     await see(staff,'No requests')
     step='notice'
     await page.locator('#extract').click()
@@ -61,6 +69,7 @@ async (page, keys) => {
     if(!tamilHeading)throw Error('Tamil approval heading has no bundled font or clips')
     step='save-to-desk'
     await page.locator('#track').click()
+    if(practice && await page.getByText('Get a private reply link').count())throw Error('Guest sharing enabled')
     await page.getByLabel('New task or several requests').fill('Private scholarship')
     await tap(page,'Save one task')
     await tap(page,'Review office submission')
@@ -68,8 +77,8 @@ async (page, keys) => {
     const subject=page.locator('#saved-0 h3').first()
     if(!(await page.locator('#saved-0 .desk-note').innerText()).includes(await subject.innerText()))throw Error('Missing submission subject')
     step='submit'
-    await tap(page,'Submit to north')
-    await see(page,'Shared with north')
+    await tap(page,'Submit to '+unit)
+    await see(page,'Shared with '+unit)
     await tap(staff,'Refresh inbox')
     await see(staff,'19 January 2027')
     if((await staff.locator('body').innerText()).includes('Private scholarship'))throw Error('Student-only text in office')
@@ -132,6 +141,10 @@ async (page, keys) => {
     if((await peer.locator('body').innerText()).includes('Private scholarship'))throw Error('Stale tab')
     await peer.close()
     await see(page,'Open your desk')
+    if(practice){
+      if(problems.length)throw Error(problems.join(','))
+      return 'PASS issued seats, two profiles, temporary office, document conflict, completion and sign-out'
+    }
     step='switch'
     await enter(page,keys[2])
     await page.locator('#openDesk').click()

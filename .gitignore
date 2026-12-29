@@ -27,6 +27,7 @@ dist/
 calls.*json
 office.json
 shared-key
+render-window.txt
 invitations/
 *.ndjson
 *.pem

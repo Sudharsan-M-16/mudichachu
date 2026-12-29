@@ -586,7 +586,10 @@ async function init(){
     $('extract').textContent='Share & check details →'
     $('privacy').before(Object.assign(node('p','தமிழில் பேசலாம் அல்லது எழுதலாம்.'),{lang:'ta'}))
   }
-  if(location.protocol==='https:')$('privacy').append((offline?'':' Use fictional details.')+' Your session ends after 30 minutes or a server restart.')
+  if(s.temporary_until){
+    $('mode').textContent='Practice desk'
+    $('privacy').textContent='Try a sample and check the dates. Sending a copy to the practice office requires a separate step. No Sarvam calls.'
+  }else if(location.protocol==='https:')$('privacy').append((offline?'':' Use fictional details.')+' Your session ends after 30 minutes or a server restart.')
   $('reset').disabled=$('extract').disabled=false
   $('source').value=s.sources.findLast(x=>x.kind==='typed'||x.kind==='transcript')?.text??s.captured??(offline?s.example:'')
   workspace.hidden=false

@@ -9,6 +9,7 @@
 !web/reply-space.mjs
 !web/*.css
 !web/*.svg
+!web/scenes.webp
 !web/core/*.mjs
 !web/core/tokens.css
 !web/fonts/*.woff2
@@ -16,3 +17,5 @@
 !scripts/backup_tasks.py
 !scripts/fictional_office.py
 !scripts/render_office.py
+!scripts/render_desk.py
+!scripts/render_host.py

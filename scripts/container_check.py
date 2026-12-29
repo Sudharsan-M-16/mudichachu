@@ -32,6 +32,7 @@ def check_context():
         "app/check.py",
         "scripts/backup_tasks.py",
         "web/reply-space.mjs",
+        "web/scenes.webp",
         "web/app.js",
         "web/index.html",
         "web/core/desk.mjs",
@@ -46,6 +47,7 @@ def check_context():
         "app/local-only.dummy",
         "web/.env",
         "web/core/drafts.wav",
+        "web/private.webp",
         "web/fonts/records.db",
         "web/extra/notes.js",
         "scripts/private.py",
@@ -167,6 +169,7 @@ def run():
         with installation(desks) as c:
             for name in (
                 "index.html",
+                "scenes.webp",
                 "reply.html",
                 "reply-panel.js",
                 "reply-space.mjs",

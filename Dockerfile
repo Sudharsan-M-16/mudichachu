@@ -5,9 +5,11 @@ ENV PYTHONDONTWRITEBYTECODE=1 UV_PYTHON_DOWNLOADS=never MUDICHACHU_MODE=offline 
 COPY pyproject.toml uv.lock ./
 RUN uv sync --locked --no-dev --no-install-project --no-build --no-cache
 RUN mkdir -m 0700 /data && chown 65532:65532 /data
-COPY scripts/backup_tasks.py ./scripts/
+COPY scripts/backup_tasks.py scripts/render_desk.py scripts/render_host.py ./scripts/
 COPY app/*.py ./app/
 COPY web/ ./web/
+# COPY retains the checkout's umask. Keep only the shipped code readable.
+RUN .venv/bin/python -m compileall -q .venv/lib/python3.12/site-packages app scripts && chmod -R a=rX /desk/app /desk/scripts /desk/web
 USER 65532:65532
 EXPOSE 8000
-CMD [".venv/bin/uvicorn","app.main:app","--host","0.0.0.0","--port","8000","--workers","1","--no-proxy-headers","--no-access-log"]
+CMD [".venv/bin/python","-m","scripts.render_desk","serve"]

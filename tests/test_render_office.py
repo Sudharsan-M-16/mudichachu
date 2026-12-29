@@ -108,6 +108,8 @@ def test_config_rejects_untrusted_sites_and_credentials(tmp_path):
         {"MUDICHACHU_MODE": "live"},
         {"SARVAM_API_KEY": "fake"},
         {"MUDICHACHU_DB": "outside.db"},
+        {"DESK_WINDOW": "wrong service"},
+        {"DATABASE_URL": "unrelated"},
         {"RENDER_EXTERNAL_URL": "http://" + HOST},
         {"RENDER_EXTERNAL_HOSTNAME": "evil.onrender.com.attacker.invalid"},
         {"RENDER_EXTERNAL_HOSTNAME": "host.trycloudflare.com"},
