@@ -780,7 +780,7 @@ def create(
         if request.url.path.startswith("/api/") or request.method == "POST":
             peer = request.client.host if request.client else "unknown"
             if (public or accounts) and (
-                await asyncio.to_thread(visitors.limited,peer) if durable else visitors.limited(peer)
+                await asyncio.to_thread(task_path.limited,peer) if durable else visitors.limited(peer)
             ):
                 return failure("RATE", "Please wait a minute.", 429)
             issue = request.method == "GET" and request.url.path == "/api/state"

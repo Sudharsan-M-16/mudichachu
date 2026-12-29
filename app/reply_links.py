@@ -98,8 +98,9 @@ def drop_orphans(db, owner=None, items=()):
         "SELECT 1 FROM sqlite_master WHERE type='table' AND name='reply_audio'"
     ).fetchone():
         return
-    db.execute("DELETE FROM reply_audio WHERE expires<=?", (now(),))
-    db.execute("DELETE FROM reply_openings WHERE expires<=?", (now(),))
+    if not pg:  # PostgreSQL runs a cross-desk expiry sweep on writes.
+        db.execute("DELETE FROM reply_audio WHERE expires<=?", (now(),))
+        db.execute("DELETE FROM reply_openings WHERE expires<=?", (now(),))
     if owner is not None:
         refs = [t.get("external", {}).get("clip_id", "") for t in items]
         db.execute(
@@ -238,9 +239,12 @@ def deliver(db, row, key, answer):
         require(task["link"]["voice"])
         clip = base64.b64decode(answer.voice, validate=True)
         wav(clip)
-        total, mine = db.execute(
-            "SELECT count(*),count(*) FILTER(WHERE owner=?) FROM reply_audio", (owner,)
-        ).fetchone()
+        if isinstance(db, postgres.Transaction):
+            total, mine = db.execute("SELECT total,mine FROM clip_counts()").fetchone()
+        else:
+            total, mine = db.execute(
+                "SELECT count(*),count(*) FILTER(WHERE owner=?) FROM reply_audio", (owner,)
+            ).fetchone()
         if total >= MAX_CLIPS or mine >= MAX_PER_OWNER:
             return JSONResponse(
                 {

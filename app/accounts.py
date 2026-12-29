@@ -1,4 +1,4 @@
-"""Optional operator-provisioned accounts for one trusted SQLite installation.
+"""Optional operator-provisioned accounts for one trusted installation.
 
 Only a server-side provisioning operation can choose a role or office. Access
 keys are random bearer credentials. Keep them out of URLs and request logs.
@@ -25,7 +25,7 @@ from .domain import Strict, require
 from .provider import strict
 from .visitors import TTL, SessionEnded, require_current
 
-DEFAULT_DB = Path(os.environ.get("MUDICHACHU_DB", ".local/tasks.sqlite3"))
+DEFAULT_DB = postgres.target(os.environ.get("MUDICHACHU_DB", ".local/tasks.sqlite3"))
 SLUG = re.compile(r"[a-z0-9][a-z0-9_-]{1,31}")
 
 
@@ -62,7 +62,7 @@ def database(path, *, initialize=False, write=False, actor=None, link="", snapsh
         with path.transaction(write=write or initialize,actor=actor,link=link) as db:
             yield db
         return
-    path = Path(path)
+    path = postgres.target(path)
     if initialize:
         path.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
         path.touch(mode=0o600, exist_ok=True)
@@ -156,6 +156,8 @@ def lookup(path, key):
 
 
 def active(path, account):
+    if isinstance(path, postgres.Postgres):
+        return path.active(account)
     with database(path) as db:
         return account.active(db)
 

@@ -132,6 +132,8 @@ class Allowance:
             ).fetchone()
             require(row is not None)
             calls, price, ceiling, closed = row
+            # PostgreSQL sums bigint into numeric. Keep the report JSON-safe.
+            calls = int(calls)
             return {
                 "attempts": calls,
                 "reserved": calls * price,

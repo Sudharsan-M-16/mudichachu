@@ -41,3 +41,8 @@ jobs:
       - run: uv run --offline python -m eval.finish_checks
       - run: uv sync --locked --no-build --extra voice-agent
       - run: uv run --offline --extra voice-agent pytest -q tests/optional_voice_socket.py
+      - name: Verify PostgreSQL with synthetic data on loopback
+        run: |
+          uv sync --locked --no-build --extra postgres
+          docker pull "$(python -c 'from scripts.postgres_check import IMAGE; print(IMAGE)')"
+          uv run --offline --extra postgres python -m scripts.postgres_check

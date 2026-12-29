@@ -13,6 +13,7 @@ from pathlib import Path, PurePosixPath
 credential = re.compile(
     rb"(?i)(?:-----BEGIN (?:RSA |EC |OPENSSH )?PRIVATE KEY-----|"
     rb'"seed"\s*:\s*"[a-z0-9_-]{43}"|'
+    rb"\bnpg_[a-z0-9_-]{12,}|postgres(?:ql)?://[^\s/:@]+:[^\s/@]+@|"
     rb"(?:AKIA|ASIA)[0-9A-Z]{16}|sk-[a-zA-Z0-9_-]{32,}|gh[pousr]_[a-z0-9]{30,}|github_pat_[a-z0-9_]{40,}|"
     rb"(?:sarvam_api_key|api-subscription-key|authorization|access[_-]?key)[\"']?\s*[:=]\s*[\"']?(?:bearer )?[a-z0-9_./+~-]{16,})"
 )
@@ -26,17 +27,39 @@ PUBLIC_TYPES = {".html", ".css", ".mjs", ".png", ".webp", ".svg", ".woff2", ".tx
 def restricted(name):
     path = PurePosixPath(name.lower())
     return bool(
-        path.name.startswith((".env", "build.md", "build (", "calls."))
-        or path.name in {
-            "mudichachu-final-plan.md", "mudichachu-win-plan.md", "office.json", "shared-key", "render-window.txt"
+        path.name.startswith(
+            (
+                ".env",
+                "build.md",
+                "build (",
+                "calls.",
+                "neon-admin.json",
+                "neon-runtime.json",
+            )
+        )
+        or path.name.endswith(".json.pending")
+        or path.name
+        in {
+            "mudichachu-final-plan.md",
+            "mudichachu-win-plan.md",
+            "office.json",
+            "shared-key",
+            "render-window.txt",
         }
-        or set(path.parts) & {".local", ".playwright-cli", "private", "invitations"}
+        or set(path.parts)
+        & {".local", ".neon", ".playwright-cli", "private", "invitations"}
         or PRIVATE_TYPES.search(path.name)
     )
 
 
 def check_blob(blob):
-    if credential.search(blob):
+    database_profile = (
+        b'"dbname"' in blob
+        and b'"password"' in blob
+        and re.search(rb'"password"\s*:\s*"[^"]+"', blob)
+        and re.search(rb'"dbname"\s*:\s*"[^"]+"', blob)
+    )
+    if credential.search(blob) or database_profile:
         sys.exit("Review possible credential. No contents printed.")
 
 

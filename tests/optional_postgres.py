@@ -1,5 +1,7 @@
 """Integration against a disposable TLS PostgreSQL cluster only."""
 
+import base64
+import json
 import os
 import secrets
 import sqlite3
@@ -35,8 +37,158 @@ def db(tmp_path):
         admin.close()
 
 
+def test_provider_bootstrap_generates_key_privately_and_refuses_nested_logs(db):
+    import psycopg
+
+    admin, _ = db
+    # Test the hosted login creation path with a disposable local role.
+    with psycopg.connect(**postgres.settings(admin.path)) as connection:
+        name = "mudtest_" + secrets.token_hex(5) + "_app"
+        with connection.transaction(force_rollback=True):
+            connection.execute("SET LOCAL log_statement = 'all'")
+            with pytest.raises(ValueError):
+                postgres_store.private_login(connection, name)
+        with connection.transaction(force_rollback=True):
+            key = postgres_store.private_login(connection, name)
+            assert len(key) > 32
+            assert connection.execute(
+                "SELECT rolcanlogin,rolinherit,rolsuper FROM pg_roles WHERE rolname=%s",
+                (name,),
+            ).fetchone() == (True, False, False)
+            definition = connection.execute(
+                "SELECT pg_get_functiondef('pg_temp.create_desk_role(name)'::regprocedure)"
+            ).fetchone()[0]
+            if key in definition:
+                pytest.fail("Secret appeared in executable text")
+        assert (
+            connection.execute(
+                "SELECT 1 FROM pg_roles WHERE rolname=%s", (name,)
+            ).fetchone()
+            is None
+        )
+
+
+def test_runtime_refuses_profile_substitution_and_invalid_tls(db, tmp_path):
+    import psycopg
+
+    admin, store = db
+    profile = json.loads(store.path.read_text())
+    # This fixture is a disposable, local cluster with a private CA.
+    wrong_ca = tmp_path / "invalid.crt"
+    wrong_ca.write_text("Not a certificate.")
+    store.path.write_text(json.dumps(dict(profile, sslrootcert=str(wrong_ca))))
+    with pytest.raises(psycopg.OperationalError):
+        psycopg.connect(**postgres.settings(store.path))
+    store.path.write_bytes(admin.path.read_bytes())
+    with pytest.raises(sqlite3.DatabaseError), store.transaction():
+        pytest.fail("Runtime cannot use operator credentials after profile replacement")
+
+
+def test_pool_resets_identity_and_never_caches_active_logins(db):
+    admin, store = db
+    key = accounts.issue(admin, "learner21", "student", "north")
+    person = accounts.lookup(store, key)
+    assert accounts.active(store, person)
+    with store.transaction(write=True, actor=person, link="demo") as cx:
+        cx.execute("SELECT set_config('mud.reply_owner','test',true)")
+        backend = cx.execute("SELECT pg_backend_pid()").fetchone()
+    with store.transaction() as cx:
+        assert cx.execute("SELECT pg_backend_pid()").fetchone() == backend
+        for identity in ("actor", "link", "reply_owner"):
+            assert not cx.execute(
+                "SELECT current_setting(?,true)", ("mud." + identity,)
+            ).fetchone()[0]
+    accounts.revoke(admin, "learner21")
+    assert not accounts.active(store, person)
+    assert not accounts.ready(store)
+    assert not accounts.lookup(store, key)
+
+
+def test_runtime_cannot_reset_spending_or_serialize_inexact_values(db):
+    admin, store = db
+    person = accounts.lookup(
+        store, accounts.issue(admin, "learner21", "student", "north")
+    )
+    allocate(admin, participants=["learner21"])
+    limit = Allowance(store, "trial")
+    assert debit(limit, person)
+    with (
+        pytest.raises(sqlite3.DatabaseError),
+        store.transaction(write=True, actor=person) as cx,
+    ):
+        cx.execute("UPDATE pilot_members SET attempts=0")
+    assert json.loads(json.dumps(limit.summary()))["reserved"] == 3
+    with admin.transaction(write=True) as cx:
+        cx.execute("UPDATE pilot_pools SET expires=0")
+    assert not debit(limit, person)
+    assert limit.summary()["attempts"] == 1
+
+
+def test_expired_private_records_are_removed_on_demand(db):
+    admin, store = db
+    person = accounts.lookup(
+        store, accounts.issue(admin, "learner21", "student", "north")
+    )
+    tasks.store(store, person.owner, 0, [{"title": "Expired test"}], account=person)
+    with admin.transaction(write=True) as cx:
+        cx.execute("UPDATE desks SET expires=0")
+        cx.execute("INSERT INTO reply_openings VALUES ('test','permit',0)")
+        cx.execute(
+            "INSERT INTO reply_audio VALUES ('test',?,0,?)",
+            (person.owner, b"synthetic"),
+        )
+    with store.transaction(actor=person) as cx:
+        assert cx.execute("SELECT count(*) FROM reply_audio").fetchone() == (0,)
+    assert not store.limited("peer")
+    with admin.transaction() as cx:
+        for resource in ("desks", "reply_audio", "reply_openings"):
+            assert cx.execute(f"SELECT count(*) FROM {resource}").fetchone() == (0,)
+
+
+def test_clip_delivery_cannot_read_another_desk_or_bypass_global_cap(
+    db, monkeypatch, tmp_path
+):
+    from fastapi.testclient import TestClient
+    from test_provider import audio
+    from test_reply_links import answer, grant, visit
+
+    from app.main import ORIGIN
+
+    admin, store = db
+    app = create(task_path=store, accounts=True)
+    key1, key2 = (
+        accounts.issue(admin, name, "student", "north")
+        for name in ("learner21", "learner22")
+    )
+    first, second = login(app, key1), login(app, key2)
+    client = TestClient(app, base_url=ORIGIN, headers={"origin": ORIGIN})
+    clips = {"voice": base64.b64encode(audio()).decode(), "consent": True}
+    link = grant(first, approved(first), voice=True)
+    assert answer(client, link, visit(client, link)["permit"], **clips)["received"]
+    request = {"index": 0, "version": 4}
+    assert first.post("/api/reply/audio", json=request).content == audio()
+    assert second.post("/api/reply/audio", json=request).status_code == 404
+    dest = tmp_path / "no-recordings.sqlite3"
+    postgres_store.backup(admin, dest)
+    assert audio() not in dest.read_bytes() and b"clip_id" not in dest.read_bytes()
+    monkeypatch.setattr("app.reply_links.MAX_CLIPS", 1)
+    link = grant(second, approved(second), voice=True)
+    permit = visit(client, link)["permit"]
+    answer(client, link, permit, 409, **clips)
+    with store.transaction() as cx:
+        cx.execute(
+            "SELECT set_config('mud.reply_owner',?,true)",
+            (accounts.lookup(store, key2).owner,),
+        )
+        assert cx.execute("SELECT count(*) FROM reply_audio").fetchone() == (0,)
+    assert answer(client, link, permit)["received"]
+
+
 def test_tls_roles_reopen_and_conflicts(db):
     admin, storage = db
+    postgres_store.check_runtime(storage)
+    with pytest.raises(ValueError):
+        postgres_store.check_runtime(admin)
     keys = [
         accounts.issue(admin, *a)
         for a in [
@@ -47,6 +199,7 @@ def test_tls_roles_reopen_and_conflicts(db):
         ]
     ]
     with storage.transaction() as sql:
+        assert sql.conn.pgconn.ssl_in_use
         assert sql.execute(
             "SELECT ssl FROM pg_stat_ssl WHERE pid=pg_backend_pid()"
         ).fetchone()[0]
@@ -116,6 +269,9 @@ def test_caps_and_state_are_durable(db, tmp_path):
     tasks.store(store, user.owner, 0, [{"title": "Keep this"}], account=user)
     backup = tmp_path / "backup.db"
     postgres_store.backup(admin, backup)
+    assert backup.stat().st_mode & 0o077 == 0
+    with pytest.raises(ValueError):
+        postgres_store.backup(admin, backup)
     assert accounts.lookup(backup, keys[0]) is None
     clone = postgres_store.initialize(
         admin.path, tmp_path / "second.json", "mudtest_" + secrets.token_hex(5)
