@@ -319,7 +319,7 @@
 </div></section>
 <section class="wrap block" id="evidence" tabindex="-1">
 <h1>What happens to <em>your words?</em></h1>
-<p>This sample keeps your notes on this device. It uses fictional examples and makes no Sarvam calls. The eight services below ran in separate, controlled pilots.</p>
+<p>This sample keeps your notes on this device. It uses fictional examples and makes no Sarvam calls. We tested eight services through APIs and one through the Content Studio dashboard.</p>
 <div class="rows">
 <p><strong>Saaras</strong>Transcribes spoken Tamil, Tanglish or English after consent.</p>
 <p><strong>Dictate</strong>Lets staff compare what they said with a formatted reply, check for missing details and approve the wording. <a href="#staff">Try the wording check offline →</a></p>
@@ -329,14 +329,14 @@
 <p><strong>Document AI</strong>Finds deadlines, fees and requirements in a notice image. Review the evidence before adding a step.</p>
 <p><strong>Mayura</strong>Suggests wording for English notices and replies in the local pilot. Check the original alongside it. In one Tamil result, the checker couldn’t match key document terms.</p>
 <p><strong>Prism</strong>Gives a second opinion on claims like “I have attached the receipt.” It cannot approve or send a message.</p>
+<p><strong>Content Studio</strong>Dubbed a five-second English pickup notice into Tamil. The owner listened and confirmed the move from Window 3 to Window 5. Staff can compare both recordings locally and share only the reviewed text.</p>
 </div>
 <details><summary>What’s still being tested?</summary>
 <p><strong>Voice Agents</strong> We tested the browser conversation with a simulator. This sample never starts a live call.</p>
 <p><strong>Cowork</strong> Office Copilot worked on fictional records. A separate HTTPS test found eight read-only tools. The agent has no access to your desk here.</p>
-<p><strong>Content Studio</strong> The owner started one English-to-Tamil replacement in the dashboard. It has no verified output or usage result yet.</p>
 <a href="https://github.com/Sudharsan-M-16/mudichachu/blob/main/docs/FINAL-ACCEPTANCE.md">Check all eleven product results ↗</a>
 </details>
-<div class="stats"><div><strong>8</strong>Services tried locally</div><div><strong>2/2</strong>Two-task requests split</div><div><strong>5/5</strong>Controlled fact checks</div></div>
+<div class="stats"><div><strong>9/11</strong>Products exercised</div><div><strong>2/2</strong>Two-task requests split</div><div><strong>5/5</strong>Controlled fact checks</div></div>
 <details><summary>What worked and what went wrong</summary>
 <p>Recorded Saaras v4 result from five seconds of synthetic English audio (417 ms) — “Certificate pickup has moved from window 3 to window 5.” The earlier Tamil dubbing API attempt stopped before upload. The English transcript remains available for review.</p>
 <p>One scripted request used a synthetic English voice and a fictional notice. A student account chose the notice date, checked the Tamil explanation and shared an approved copy with a separate staff account. The student completed the steps in the reply. The task survived a server restart.</p>

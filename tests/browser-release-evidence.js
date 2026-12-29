@@ -15,7 +15,9 @@ async page=>{
    const control=section.locator('summary').filter({hasText:'What’s still being tested?'})
    if(!(await section.getByText('Voice Agents',{exact:true}).isVisible()))await control.press('Enter')
    const text=await section.innerText()
-   if(names.some(name=>!text.includes(name))||!text.includes('no Sarvam calls')||!text.includes('simulator')||!text.includes('no verified output'))throw Error('wrong status')
+   if(names.some(name=>!text.includes(name))||!text.includes('no Sarvam calls')||!text.includes('simulator')||
+      !text.includes('9/11')||!text.includes('Content Studio dashboard')||!text.includes('Window 3 to Window 5')||
+      text.includes('no verified output')||await section.locator('audio,video').count())throw Error('wrong status')
    if(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth))throw Error('overflow '+width)
    if(await page.locator('iframe').count())throw Error('Unexpected embed')
    await control.press('Enter')
