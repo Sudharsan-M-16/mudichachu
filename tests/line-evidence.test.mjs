@@ -50,3 +50,10 @@ test('permission questions retain the local evidence if optional comparison fail
   assert.deepEqual(matches(text,'Is a parent allowed?'),[1])
   assert.deepEqual(matches(text,'Is a taxi allowed?'),[])
 })
+
+test('an existential word alone is not evidence and common inflected Tamil forms still match',()=>{
+  const lines=['There is no fee before review.','கையொப்பமிட்ட படிவத்தைச் சமர்ப்பிக்கவும்.']
+  assert.deepEqual(matches(lines,'Is there a cafeteria?'),[])
+  assert.deepEqual(matches(lines,'Is there a form?'),[1])
+  assert.deepEqual(matches(['விண்ணப்பத்தை அளிக்கவும்.'],'application'),[0])
+})

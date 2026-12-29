@@ -15,7 +15,7 @@ const groups=[
   'rejected returned return rejection refused திருப்பி நிராகரிப்பு अस्वीकृत लौटाया',
   'leave விடுப்பு viduppu छुट्टी अवकाश',
   'approval approved approve permission அனுமதி ஒப்புதல் கிடைத்ததா मंजूरी स्वीकृति अनुमति',
-  'form forms application apply விண்ணப்பம் விண்ணப்பப் படிவம் आवेदन फॉर्म',
+  'form forms application apply விண்ணப்பம் விண்ணப்பப் விண்ணப்பத்தை விண்ணப்பத்தைச் படிவம் படிவத்தை படிவத்தைச் आवेदन फॉर्म फ़ॉर्म',
   'deadline due apply submit கடைசி இறுதி சமர்ப்பிக்க kadaisi अंतिम जमा',
   'reply response update respond decision review answer பதில் பதிலளிப்போம் தகவல் badhil pathil jawab जवाब उत्तर',
   'where counter location room window desk எங்கே எங்கு இடம் அறை enga yenga कहाँ कमरा काउंटर கவுண்டர் கவுன்டர் சாளரம்',
@@ -35,7 +35,7 @@ function add(key,topic){
 for(const [index,group] of groups.entries())
   for(const word of group.split(' '))add(word.normalize('NFKC'),'#'+index)
 
-const stop=new Set(('a the are an this that these me my do does did i can is should will would am have has was were in of on it at to be and or need they what which for if your by from with how when why please can must venuma irukka kab hai').split(' '))
+const stop=new Set(('a the are an this that these there me my do does did i can is should will would am have has was were in of on it at to be and or need they what which for if your by from with how when why please must venuma irukka kab hai').split(' '))
 // Keep the original punctuation for units. Tokenization would lose ₹ and
 // turn "10 AM" into a bare number after removing the verb "am".
 const money=/(?:₹|\b(?:inr|rs)\.?|ரூ\.?|रु\.?)\s*\d|\d\s*(?:rupees?\b|ரூபாய்|रुपये)/u
