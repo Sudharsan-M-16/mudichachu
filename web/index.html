@@ -91,12 +91,14 @@
 <p id="shareHint">Open a draft to review and send yourself. The chosen app receives the text and recipient. They may appear in browser history.</p>
 <small id="recipientHint">Leave a field blank to choose the recipient in the other app.</small>
 <label for="emailTo">Email address (optional)</label>
-<input id="emailTo" type="text" inputmode="email" dir="ltr" autocapitalize="off" autocomplete="off" spellcheck="false" aria-describedby="recipientHint delivery">
+<input id="emailTo" type="text" inputmode="email" dir="ltr" autocapitalize="off" autocomplete="off" spellcheck="false" aria-describedby="recipientHint emailToError">
+<small class="address-error" id="emailToError" role="status"></small>
 <button id="gmail">Open in Gmail</button>
 <button id="mail">Open mail app</button>
 <label for="phoneTo">WhatsApp number (optional)</label>
 <small id="prefixHint">Include + and the country code.</small>
-<input id="phoneTo" type="tel" dir="ltr" autocomplete="off" aria-describedby="prefixHint recipientHint delivery">
+<input id="phoneTo" type="tel" dir="ltr" autocomplete="off" aria-describedby="prefixHint recipientHint phoneToError">
+<small class="address-error" id="phoneToError" role="status"></small>
 <button id="whatsapp">Open in WhatsApp</button>
 </div>
 <p id="delivery" role="status"></p>

@@ -85,8 +85,14 @@ async page=>{
       await hit('gmail')
       if(await el('emailTo').getAttribute('aria-invalid')!=='true')throw Error('bad address')
       await el('phoneTo').fill('+91abc')
+      if(!await el('emailTo').evaluate(n=>n.nextElementSibling.textContent.includes('one email')&&
+          n.getAttribute('aria-describedby').includes(n.nextElementSibling.id)))throw Error('missing inline email warning')
       await hit('whatsapp')
       if(await el('phoneTo').getAttribute('aria-invalid')!=='true')throw Error('bad phone')
+      if(!await el('phoneTo').evaluate(n=>n.nextElementSibling.textContent.includes('country code')&&
+          document.activeElement===n))throw Error('missing inline phone warning')
+      await el('phoneTo').fill('')
+      if(await el('phoneTo').evaluate(n=>n.nextElementSibling.textContent||n.hasAttribute('aria-invalid')))throw Error('warning did not clear')
       await hit('edit')
       await el('editor').waitFor()
       if(await el('finish').isVisible()||await el('emailTo').inputValue()||await el('phoneTo').inputValue())throw Error('stale destination')

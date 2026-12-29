@@ -21,10 +21,15 @@ function lock(value){
   $('desk').setAttribute('aria-busy',String(value))
   $('desk').inert=value
 }
+function clearAddressError(field){
+  field.removeAttribute('aria-invalid')
+  $(field.id+'Error').textContent=''
+  $('delivery').textContent=''
+}
 function clearRecipients(){
   for(const field of [$('emailTo'),$('phoneTo')]){
     field.value=''
-    field.removeAttribute('aria-invalid')
+    clearAddressError(field)
   }
 }
 async function act(action,data={},next=render){
@@ -631,10 +636,7 @@ init().catch(()=>{
 
 $('nudge').onclick=()=>act('nudge',{digest:s.digest})
 for(const field of [$('emailTo'),$('phoneTo')]){
-  field.oninput=()=>{
-    field.removeAttribute('aria-invalid')
-    $('delivery').textContent=''
-  }
+  field.oninput=()=>clearAddressError(field)
 }
 for(const target of ['gmail','mail','whatsapp','calendar']){
   $(target).onclick=async()=>{
@@ -644,9 +646,10 @@ for(const target of ['gmail','mail','whatsapp','calendar']){
     const field=target==='calendar'?null:$(target==='whatsapp'?'phoneTo':'emailTo')
     const recipient=field?.value
     if(field){
+      clearAddressError(field)
       try{destination(target,recipient)}
       catch(error){
-        $('delivery').textContent=error.message
+        $(field.id+'Error').textContent=error.message
         field.setAttribute('aria-invalid','true')
         field.focus()
         return

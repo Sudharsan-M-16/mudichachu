@@ -170,6 +170,8 @@ h1{font-size:clamp(2.8rem,4.45vw,4.1rem);letter-spacing:-.04em;text-wrap:balance
 #externalDraft p{margin:0 0 6px}
 #externalDraft input{margin-bottom:5px;font-size:1rem}
 #externalDraft [aria-invalid=true]{border:2px solid #8c2923}
+#externalDraft .address-error:not(:empty){display:block;color:#8c2923;margin:0 0 .6rem}
+#externalDraft .address-error:empty{display:none}
 #delivery{color:var(--teal);overflow-wrap:anywhere}
 #voice summary{min-height:64px}
 #comparison summary{background:transparent;color:var(--green);padding:10px 0;text-decoration:underline}
