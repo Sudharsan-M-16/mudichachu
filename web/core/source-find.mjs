@@ -4,12 +4,12 @@ import {sourceParts} from './thread.mjs'
 import {unverified} from './next.mjs'
 
 const groups=[
-  'identity id அடையாள அடையாளம் அட்டை அட்டையைக் पहचान कार्ड',
+  'identity identification id அடையாள அடையாளம் அட்டை அட்டையைக் पहचान कार्ड',
   'original originals அசல் அசலை ஒரிஜினல் orijinal मूल असली',
   'copy copies xerox scan photocopies photocopy நகல் நகலை ஜெராக்ஸ் कॉपी प्रति फोटोकॉपी',
   'signed sign signature signatures கையொப்பம் கையெழுத்து kaiyezhuthu हस्ताक्षर',
   'receipt receipts ரசீது ரசீதை rasithu raseed रसीद',
-  'fee fees pay payment cost charge charges amount பணம் கட்டணம் செலுத்த evlo thogai शुल्क भुगतान राशि',
+  'fee fees pay payment cost charge charges deposit price amount பணம் கட்டணம் தொகை செலுத்த evlo thogai எவ்வளவு शुल्क भुगतान राशि',
   'claim reimbursement refund reimburse repaid திருப்பி दावा प्रतिपूर्ति',
   'invoice bill bills ரசீது பில் பில்லை बिल',
   'rejected returned return rejection refused திருப்பி நிராகரிப்பு अस्वीकृत लौटाया',
@@ -18,10 +18,13 @@ const groups=[
   'form forms application apply விண்ணப்பம் விண்ணப்பப் படிவம் आवेदन फॉर्म',
   'deadline due apply submit கடைசி இறுதி சமர்ப்பிக்க kadaisi अंतिम जमा',
   'reply response update respond decision review answer பதில் பதிலளிப்போம் தகவல் badhil pathil jawab जवाब उत्तर',
-  'where counter location room window desk எங்கே எங்கு இடம் அறை enga yenga कहाँ कमरा काउंटर',
+  'where counter location room window desk எங்கே எங்கு இடம் அறை enga yenga कहाँ कमरा काउंटर கவுண்டர் கவுன்டர் சாளரம்',
+  'counter window கவுண்டர் கவுன்டர் சாளரம் काउंटर',
+  'room அறை कमरा',
+  'pass passes பாஸ் पास',
   'pickup collect collection collecting பெறவும் வாங்க பெற எடுத்துக்கொள்ள vaanga வாங்கணும் लेना प्राप्त',
-  'hours timing time opens start closes நேரம் நேரத்தில் மணி neram நேரத்துக்கு எத்தனை samay बजे समय',
-  'proxy representative behalf parent friend relative பெற்றோர் நண்பர் சார்பாக பதிலாக badhila प्रतिनिधि रिश्तेदार जगह',
+  'hours timing time open opens start starts closes நேரம் நேரத்தில் மணி neram நேரத்துக்கு எத்தனை samay बजे समय',
+  'proxy representative behalf parent parents friend friends relative relatives பெற்றோர் நண்பர் சார்பாக பதிலாக badhila प्रतिनिधि रिश्तेदार जगह',
   'certificate bonafide சான்றிதழ் சான்றிதழை प्रमाणपत्र प्रमाण',
 ]
 const aliases=new Map()
@@ -33,13 +36,19 @@ for(const [index,group] of groups.entries())
   for(const word of group.split(' '))add(word.normalize('NFKC'),'#'+index)
 
 const stop=new Set(('a the are an this that these me my do does did i can is should will would am have has was were in of on it at to be and or need they what which for if your by from with how when why please can must venuma irukka kab hai').split(' '))
-function tokens(s){
-  return (s.normalize('NFKC').toLowerCase().replace(/[०-९௦-௯]/gu,c=>String(c.codePointAt(0)%16-6))
-    .match(/[\p{L}\p{N}][\p{L}\p{M}\p{N}]*/gu)||[])
-}
+// Keep the original punctuation for units. Tokenization would lose ₹ and
+// turn "10 AM" into a bare number after removing the verb "am".
+const money=/(?:₹|\b(?:inr|rs)\.?|ரூ\.?|रु\.?)\s*\d|\d\s*(?:rupees?\b|ரூபாய்|रुपये)/u
+const clock=/(?<![\p{L}\d:.])(?:(?:0?[1-9]|1[0-2])(?::[0-5]\d)?\s*(?:[ap]\.?m\.?|noon|midnight)|(?:[01]?\d|2[0-3]):[0-5]\d)(?![\p{L}\d])/u
+const amountQuestion=/\b(?:how much|amount|price|evlo|thogai)\b|எவ்வளவு|தொகை|राशि|कितन[ाी]/u
+// Common request verbs aren't qualifications. Unrecognized subject words
+// such as "cycle" in "cycle pass" must appear on the same line as a hit.
+const fillers=new Set('who whom whose get go use give take bring show carry send ask tell much card instead requirement required needed necessary supposed allowed permitted milega kya'.split(' '))
 function features(s){
   const terms=new Set()
-  const words=tokens(s).filter(w=>!stop.has(w))
+  const text=s.normalize('NFKC').toLowerCase().replace(/[०-९௦-௯]/gu,c=>String(c.codePointAt(0)%16-6))
+  const all=text.match(/[\p{L}\p{N}][\p{L}\p{M}\p{N}]*/gu)||[]
+  const words=all.filter(w=>!stop.has(w))
   // A question word alone is a weak place cue. In a longer question
   // require the actual subject to match before showing any directions.
   const direction=new Set(['where','எங்கே','எங்கு','enga','yenga','कहाँ'])
@@ -49,24 +58,43 @@ function features(s){
     terms.add(word)
     for(const t of aliases.get(word)||[])terms.add(t)
   }
-  const phrase=' '+words.join(' ')+' '
+  const phrase=' '+all.join(' ')+' '
   const cue=word=>{for(const t of aliases.get(word))terms.add(t)}
-  if(/ (?:last date|due date|cut off) /.test(phrase))cue('deadline')
-  if(/ (?:another person|someone else|on behalf) /.test(phrase))cue('proxy')
-  if(/ (?:from|between) \d/.test(phrase)&&/ (?:\d+ ?)(?:am|pm) /.test(phrase))cue('hours')
-  return terms
+  const datePhrase=/ (?:last date|due date|cut off) /.test(phrase)
+  const proxyPhrase=/ (?:another person|someone else|on behalf) /.test(phrase)
+  if(datePhrase)cue('deadline')
+  if(proxyPhrase)cue('proxy')
+  const priced=money.test(text)
+  if(clock.test(text))cue('hours')
+  const amount=amountQuestion.test(text)&&![...aliases.get('hours')].some(t=>terms.has(t))
+  if(priced||amount)cue('fee')
+  return {terms,priced,amount,datePhrase,proxyPhrase}
 }
 
 export function matches(lines,question){
   if(typeof question!=='string'||question.length>240)return []
-  const wanted=features(question)
+  const {terms:wanted,amount,datePhrase,proxyPhrase}=features(question)
   if(!wanted.size)return []
-  return lines.map((line,i)=>{
-    const found=features(line)
+  // Restrict topic expansion. For subjects outside the small vocabulary,
+  // keep the existing literal concordance (including partial word overlap).
+  const topic=[...wanted].some(t=>t.startsWith('#'))
+  const qualifiers=[...wanted].filter(t=>{
+    if(/^\d+$/.test(t))return true
+    if(!topic||!/^[a-z]+$/.test(t)||fillers.has(t)||aliases.has(t))return false
+    if(datePhrase&&['last','date','cut','off'].includes(t))return false
+    if(proxyPhrase&&['another','person','someone','else'].includes(t))return false
+    return true
+  })
+  const hits=[]
+  for(const [i,line] of lines.entries()){
+    const {terms:found,priced}=features(line)
+    if(!qualifiers.every(t=>found.has(t)))continue
     let score=0
     for(const t of wanted)if(found.has(t))score+=t.startsWith('#')?2:3
-    return {i,score}
-  }).filter(r=>r.score).sort((a,b)=>b.score-a.score||a.i-b.i).map(r=>r.i)
+    if(score)hits.push({i,score,priced})
+  }
+  const preferred=amount&&hits.some(r=>r.priced)?hits.filter(r=>r.priced):hits
+  return preferred.sort((a,b)=>b.score-a.score||a.i-b.i).map(r=>r.i)
 }
 
 export function books(task){
