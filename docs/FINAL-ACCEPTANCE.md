@@ -1,6 +1,6 @@
 # Before the second bus ride
 
-Use the [current private rehearsal and release checklist](COMPETITION.md) for `redesign/finish-it`. The public sample remains at `e22d188`.
+[Try the voice-first desk](https://sudharsan-m-16.github.io/mudichachu/) · [Review the release](COMPETITION.md) · [Reproduce the tests](ACCEPTANCE.md#competition-release) · [Watch the changed-counter story](https://sudharsan-m-16.github.io/mudichachu/#window-tour)
 
 A fictional student has packed an ID for Window 3. A bulletin says Window 5. A useful assistant shows the conflict, helps ask a precise question and waits for the student to confirm the change. An office decision alone never proves collection.
 
@@ -22,7 +22,7 @@ The [published desk](https://sudharsan-m-16.github.io/mudichachu/) runs locally 
 | [Voice Agents](../app/live_voice.py) | V5 committed and capped at 60 seconds. Local SDK audio, signed-in task context and cancellation exercised with a simulated upstream | A real conversation still requires promotional eligibility and a physical microphone check |
 | [Cowork](../app/office_mcp.py) | Owner-confirmed managed agent. A local TLS reader matched the authoritative staff handover | Self-graded builder trials and the local connector are separate. No hosted connection |
 
-The [organizer](https://www.sarvam.ai/year-end-hackathon) lists products and reviews updates separately. Individual scoring is not independently verified. The owner reported Token Factory credit. No new product credit is claimed. The public timeline says December 30 and directs builders to Discord for final submission details. Verify the cutoff and final form there.
+The [organizer](https://www.sarvam.ai/year-end-hackathon) lists products and reviews updates separately. The public row on 29 December listed the eight exercised products. Individual checkpoints and any final submission require organizer confirmation. No additional credit is claimed. The public timeline says December 30 and directs builders to Discord for final submission details. Verify the cutoff and final form there.
 
 ## Acceptance script
 
@@ -41,9 +41,11 @@ Use fictional records and separate browser profiles. Never use a real institutio
 7. For source retrieval use the [four frozen cases](../eval/source-search.md) to compare the original lines and local ranking. Embeddings, hosted voice and dubbed audio are unavailable in the public sample. Do not run another paid job for a recording.
 8. Ask a fluent reviewer to read both versions without hints. Record old window, new window, deadline, condition and actor independently. Record any wrong direction, missing condition or false permission as a failure. Use [the field trial](FIELD-TRIAL.md) for consent, unaided completion, time, assistance, and negative feedback. Participant and physical audio results remain pending.
 
-## Fixed next checks before any live run
+## Checks for future authorized trials
 
-- **Dub** — one fictional 5 s English bulletin, 3 → 5. Require playable Tamil, both numbers in order, correct direction, intelligible words, aligned cues, fluent check, retained original and hold until confirmation. Compare to a manual transcript. Reject changed numbers, wrong language, missing tracks, overlapping cues and expired access. An accepted job alone scores no completion.
+Only the V5 conversation has a conditional allowance. It remains paused. Resolve the existing dubbing job before considering another attempt. Keep the MCP service on loopback.
+
+- **Dub** — evaluate a recovered bulletin against its own source. For the 5 s fictional bulletin, check 3 → 5. Require playable Tamil, both numbers in order, correct direction, intelligible words, aligned cues, fluent check, retained original and hold until confirmation. Compare to a manual transcript. Reject changed numbers, wrong language, missing tracks, overlapping cues and expired access. An accepted job alone scores no completion.
 - **Voice** — “Can I collect my certificate today?” on a fictional task with missing hours. Require one reviewed transcript, a grounded question about hours and no ready verdict. Compare typed input. Separately test a moved counter and a complete time window with confirmed packing offline. Reject interruptions, stale revisions and extra actions.
 - **Handover** — use [the fictional queue](../tests/recheck.test.mjs) with a past promise, conditional promise, invalid date, revised pickup and today's promise. Preserve all five sources and exact actor counts. A future agent must never expand the authorized queue or send a draft. Do not launch a Managed Agent as a proxy for Cowork.
 

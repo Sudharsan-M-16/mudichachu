@@ -2,9 +2,15 @@
 
 **Stop Procrastinating** · Solo project by Srisudharsan Mukundan
 
-The [current private cut and checklist](COMPETITION.md#submission-checks) cover a fictional voice note, a reviewed message, staff handover and changed pickup. Label the voice note as synthetic and the account demo as local. The film has no published URL. Keep the public link and branch-specific evidence distinct.
+[Try the desk](https://sudharsan-m-16.github.io/mudichachu/) · [Screen tour](https://sudharsan-m-16.github.io/mudichachu/#window-tour) · [Eleven product results](FINAL-ACCEPTANCE.md) · [Release notes](COMPETITION.md) · [Test evidence](ACCEPTANCE.md#competition-release)
 
-### Branch rehearsal
+## Short submission description
+
+Mudichachu helps students follow an administrative request from the first voice note through collection. Review the words, check dates, edit a message and choose what to share. When an office bulletin changes Window 3 to Window 5, the assistant pauses the trip, shows both sources and helps ask a precise question. The student rechecks their ID and records collection separately from the office decision. Try Tamil, Tanglish or Hindi in the fictional browser sample. Separate local accounts demonstrate the handoff.
+
+The screen tour is the public demonstration. The two candidate films remain separate pending an approved URL. Window 3 or 5? uses a synthetic voice note, manual transcription and a fictional local account workflow. It does not demonstrate live conversation or dubbing.
+
+## Public walkthrough
 
 Use the [public sample](https://sudharsan-m-16.github.io/mudichachu/) or the [local preview](../README.md#try-the-redesigned-desk). Replace “tomorrow” with the intended calendar date before review.
 

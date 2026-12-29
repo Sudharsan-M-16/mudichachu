@@ -102,6 +102,12 @@ This drill uses two disposable volumes, no externally exposed service, separate 
 - Sessions and limits assume one worker. There are at most 128 in-memory sessions. Hosted or account API traffic is limited to 90 requests per minute per observed peer, with a separate five-attempt login window. A reverse proxy can make multiple people share that limit. Forwarding headers are untrusted. Disable access logs, request-body capture, debug error pages and proxy caching.
 - A public backend would require separate owner approval and verified cost coverage. Use one host with a private persistent disk, TLS termination, an exact HTTPS origin and unchanged Host header, tested external rate limiting, authenticated access and encrypted recoverable storage. A public origin always rejects live mode. No public inference service, cloud database or paid infrastructure is deployed. The existing optional sample script is not a persistent account deployment.
 
+## Hosted pilot decision · 29 December 2026
+
+Keep inference and the connector local. The free web instance considered for the pilot [loses filesystem changes and cannot attach a persistent disk](https://render.com/docs/free). A restart there could lose the account database or consumption counters. This rules out that configuration for the current SQLite implementation. No zero-personal-cost persistent host or external connector has been approved. Do not publish a tunnel or rely on a balance displayed for an unrelated service.
+
+Before a hosted pilot, verify an explicit cost ceiling, durable private storage for the database and ledgers, restoration with replaced keys, revocation, exact HTTPS origin and secure cookies, isolated test accounts, server-only credentials and provider limits through a restart. Test login failures, denial across offices, stale writes and a complete fictional handoff on two separately authenticated devices. Keep GitHub Pages available independently.
+
 ## Publish and roll back
 
 GitHub Pages uses [.github/workflows/pages.yml](../.github/workflows/pages.yml) and the explicit [asset list](../scripts/build_pages.py). Check the separate offline CI run before advancing main. Verify the HTTPS page at the project subpath, the workspace, tour, asset bytes, and the absence of API calls. Set only the approved captioned URL in [site/config.mjs](../site/config.mjs). YouTube loads after a click.

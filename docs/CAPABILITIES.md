@@ -1,6 +1,6 @@
 # What Mudichachu can do
 
-The [28 December voice-first matrix](COMPETITION.md#what-the-evidence-supports) separates the private review, published sample, local account installation and provider results. The branch adds reviewed multilingual follow-ups and two-copy requests. Staff can export a scoped report. A local read-only connector was exercised with fictional data. Hosted Cowork connectivity and a genuine Voice Agents conversation remain unverified.
+The [release matrix](COMPETITION.md#what-the-evidence-supports) separates the signed-out sample, the local account installation, provider pilots and human checks. The public desk offers editable multilingual follow-ups, two-copy requests and notice reading in Tamil and Hindi for complete supported instructions. A local staff member can export a scoped report. Hosted Cowork connectivity and a genuine Voice Agents conversation remain unverified.
 
 [Public workspace](https://sudharsan-m-16.github.io/mudichachu/#experience) · [Pilot with timings and failures](../eval/integrated-pilot.md) · [Reproduction](../README.md#reproduce) · [Data handling](RUNBOOK.md)
 
@@ -8,9 +8,9 @@ The browser sample has **zero AI calls**. Two controlled pilots on the local ser
 
 ## Published sample
 
-Use the [local sample](SIGNATURE.md). The sample can accept a note and start local voice setup while the full workspace loads. The private account app keeps new text editable while loading the list. Saving waits until the list is ready.
+[Follow the walkthrough](SIGNATURE.md). The sample can accept a note and start local voice setup while the full workspace loads. The private account app keeps new text editable while loading the list. Saving waits until the list is ready.
 
-| User action | Available on `redesign/signature` | Boundary |
+| User action | Available in the browser sample | Boundary |
 |---|---|---|
 | Speak or type a short note | Installed speech recognition with a correction step where supported, or local recording with a level indicator and playback | The recorder alone produces no transcript. Closing the panel discards the recording. |
 | Make a draft | Local patterns for selected certificate and travel requests and follow-ups. Review the entire message against the note. | Manual text may repeat the input. Some sensitive patterns leave the message blank. No comprehensive redaction or free-form translation. |

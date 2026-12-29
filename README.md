@@ -1,18 +1,22 @@
 # Mudichachu · முடிச்சாச்சு
 
-Turn a spoken or typed college request into a message you approve, catch changed instructions before a wasted trip, and keep the task open until you actually collect your certificate.
+A certificate can be ready at the office while the student still has a bus ride, a missing document and two conflicting counter numbers to sort out. Mudichachu turns a spoken or typed request into an editable message and keeps the task open until the student confirms collection.
 
-**Private branch preview** · [Rehearsal and release checklist](docs/COMPETITION.md) · [Test results](docs/ACCEPTANCE.md#voice-first-release-checks--28-december-2026)
+[**Try the desk**](https://sudharsan-m-16.github.io/mudichachu/) · [Watch the screen tour](https://sudharsan-m-16.github.io/mudichachu/#window-tour) · [Judge’s guide](docs/FINAL-ACCEPTANCE.md) · [Release evidence](docs/ACCEPTANCE.md#competition-release)
 
-On `redesign/finish-it`, choose **Use voice** or pick **Follow-up** and try Tamil, Tanglish or Hindi. Check the request date and the internship deadline side by side with the original. Edit the English draft and approve it before choosing whether to share it. The published links below open the earlier release.
+[![Desktop desk with voice, typing and Tamil, Tanglish and Hindi examples](docs/screens/finish-home-1440.webp)](https://sudharsan-m-16.github.io/mudichachu/)
 
-[**Try the desk**](https://sudharsan-m-16.github.io/mudichachu/) · [Watch the screen tour](https://sudharsan-m-16.github.io/mudichachu/#window-tour) · [Check a pasted notice](https://sudharsan-m-16.github.io/mudichachu/#noticeTools)
+**Try a follow-up.** Select **Follow-up** and choose தமிழ், Tanglish or हिन्दी. Or select **Use voice**, listen back and correct the text. Compare the date of the original request with the internship deadline. Edit and approve the English message, then check what the simulated office receives when you submit it.
 
-[![Pickup on hold while the student checks a changed counter](docs/screens/hold.webp)](https://sudharsan-m-16.github.io/mudichachu/#pickup)
+**Try a change of plan.** [Compare Window 3 with Window 5](https://sudharsan-m-16.github.io/mudichachu/#pickup). Ask whether you can leave. Check both sources and confirm which notice applies. Recheck your ID before confirming collection. For an example of a condition, [paste a notice](https://sudharsan-m-16.github.io/mudichachu/#noticeTools) with the sentence “Your sister can collect it only if she brings a signed letter.”
 
-**Try it in a minute.** Type “I asked for my bonafide last Friday. Internship closes tomorrow. Can my sister collect it?” Choose the exact date and review the message. Or [compare Window 3 with Window 5](docs/PICKUP-UPDATES.md) and see why packing your ID alone is insufficient.
+| Review the words | Edit both dates in context | See the approved copy |
+| --- | --- | --- |
+| ![Tamil text in voice review using a simulated recognizer](docs/screens/finish-voice-390.webp) | ![Original note and editable English follow-up](docs/screens/finish-draft-390.webp) | ![Simulated staff inbox after explicit submission](docs/screens/finish-staff-390.webp) |
 
-**What’s live?** The public sample runs in your browser with fictional data, simulated staff and zero provider calls. Use fictional notes. The [local account app](docs/RUNBOOK.md) supports separate student and staff sessions. [Eight Sarvam services](docs/CAPABILITIES.md) returned results in controlled pilots. Saaras v4 preserved both window numbers in one five-second bulletin. Tamil dubbing stopped before upload.
+**Use fictional details.** The public sample has no server account or Sarvam calls. Dictation depends on an installed language pack. The screenshots use synthetic input. The [local account app](docs/RUNBOOK.md#two-local-accounts) supports separate student and staff sessions. [Eight services](docs/FINAL-ACCEPTANCE.md#what-a-judge-can-reproduce) returned results in controlled pilots. The browser Voice Agent used a simulator, Cowork has a separate local connector and there is no verified Tamil dub.
+
+[Architecture](docs/ARCHITECTURE.md) · [Release notes](docs/COMPETITION.md) · [Capabilities](docs/CAPABILITIES.md) · [Submission walkthrough](docs/SUBMISSION.md)
 
 ## Try it locally
 
@@ -38,6 +42,7 @@ MUDICHACHU_MODE=offline uv run --offline uvicorn app.main:app --host 127.0.0.1 -
 uv run --offline pytest
 node --test tests/*.test.mjs
 node eval/desk_transfer.mjs
+uv run --offline python -m eval.release_checks
 ```
 
 [Eleven-product evidence and acceptance guide](docs/FINAL-ACCEPTANCE.md) · [Walkthrough](docs/SIGNATURE.md) · [Pilot results and failures](eval/integrated-pilot.md) · [Acceptance ledger](docs/ACCEPTANCE.md) · [Security and operations](docs/RUNBOOK.md)

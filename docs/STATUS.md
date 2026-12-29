@@ -1,4 +1,12 @@
-# Mudichachu · 28 December 2026
+# Mudichachu · 29 December 2026
+
+## Competition release
+
+[Open the desk](https://sudharsan-m-16.github.io/mudichachu/) · [Release receipt and revision](https://github.com/Sudharsan-M-16/mudichachu/releases/tag/v1.0.0) · [Acceptance](ACCEPTANCE.md#competition-release) · [Release checklist](COMPETITION.md#submission-checks) · [Judge’s guide](FINAL-ACCEPTANCE.md)
+
+The accepted rehearsal at `22a2bbb` follows the previous public version `e22d188`. Application commit `d2cb37e` improves date roles, multilingual reply checks and conditional document guidance. Website commit `bfe5d12` explains each service boundary. The release uses the built-in screen tour. Historical deployment references below describe earlier builds.
+
+The public desk works locally with fictional examples. The account app and staff handover run separately. No live inference or remote MCP access is available on Pages. The single V5 conversation is paused for billing evidence and a physical microphone check. Do not repeat the V5 commit or create a new dubbing job. No independent reader sessions have been recorded.
 
 ## Voice-first rehearsal · 28 December 2026
 

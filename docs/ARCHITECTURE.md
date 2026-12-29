@@ -1,5 +1,13 @@
 # How an approved message becomes a finished task
 
+## Release boundaries
+
+The [public desk](https://sudharsan-m-16.github.io/mudichachu/) uses the same [review controls](../web/core/desk-ui.mjs) with a local simulation. The [Pages build](../scripts/build_pages.py) copies an allowlist. It contains no account database, media recordings, API credentials or service endpoints for live inference. Voice capture needs a user gesture. Installed dictation or manual transcription supplies editable text. The account application independently validates drafts and approvals on the server.
+
+The notice parser only labels a date as a certificate request or internship deadline when a complete, single-value line identifies that role. [Local labels](../web/core/model.mjs) and [server comparisons](../app/documents.py) keep a revised range available for inspection. A [fixed reading](../web/core/staff-check.mjs) requires every line to match. Machine suggestions pass separate [translation](../app/translation.py) and [reply checks](../app/reply_checks.py). Suspect text cannot approve, schedule or complete anything.
+
+The [staff view](../app/handover.py) and [scoped MCP tools](../app/office_mcp.py) read authorized records. They count requests and recognized instructions separately. Even a resolved office ticket leaves student completion and private packing choices with the requester. The [operator guide](COMPETITION.md#local-handover-and-owner-setup) describes selection, expiry, revocation and local TLS.
+
 ## Voice, sharing and staff review
 
 [Capture](../site/capture.mjs) loads before the full desk. An installed local recognizer or [short recording](../site/voice.mjs) supplies editable words. A recording requires manual entry from playback. The [draft rules](../web/core/first-draft.mjs) recognize complete clauses, normalize supported numerals for comparison and keep the original for review. Uncertain dates revert to the manual editor. A reviewed message, approval and submission remain distinct transitions. The simulated office reads its ticket copy. Changing a private calendar date cannot alter that copy.

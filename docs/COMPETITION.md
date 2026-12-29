@@ -1,6 +1,16 @@
-# Voice-first review · 28 December 2026
+# Mudichachu · Competition release
 
-**Ready for a private rehearsal.** The application is `09378f8` on `redesign/finish-it`. The [signed-out sample](https://sudharsan-m-16.github.io/mudichachu/) stays at `e22d188`. The private film, editor project, recordings, account files and provider receipts stay outside Git and Pages.
+[Open the desk](https://sudharsan-m-16.github.io/mudichachu/) · [See the user journey](https://sudharsan-m-16.github.io/mudichachu/#window-tour) · [Check all eleven integrations](FINAL-ACCEPTANCE.md) · [Test evidence](ACCEPTANCE.md#competition-release) · [Release and deployment receipt](https://github.com/Sudharsan-M-16/mudichachu/releases/tag/v1.0.0)
+
+## Changes since the earlier public desk
+
+- Turn a reviewed voice note or a typed example into an English follow-up. Request date, internship deadline and silence from the office stay distinct. A person can correct the text before saving.
+- A saved draft, an approved copy and an item in the simulated inbox are three different stages. Staff see the approved copy. Editing a personal calendar date cannot rewrite their record.
+- Check dates against complete labels. An interview date or an old and a new date in the same line remain evidence to inspect. Pending decisions prompt a staff check before resolution.
+- Compare supported English notices with fixed Tamil and Hindi wording. The complete source stays visible. Unknown additions suppress the guide. Language and count checks can withhold a suggested summary.
+- Review revised pickup instructions, check documents again and record actual collection separately. Inspect the [staff handover](../app/handover.py) against scoped fictional accounts.
+
+The website uses the built-in tour. Keep private films, recordings, credentials, grant files and editing projects outside the repository and Pages.
 
 ## From a voice note to a follow-up
 
@@ -16,7 +26,7 @@ For the portable version, build the site first and run `python3 scripts/private_
 
 | Area | Verified | Still open |
 | --- | --- | --- |
-| Public release | All 85 deployed files matched the baseline build. Signed-out Chromium exercised nine example reviews and nine typed cases across three widths. Public notices omitted office templates. | This branch has 86 site assets and has no Pages deployment. |
+| Public release | The release has 86 allowlisted files. Chromium exercised nine example reviews, nine typed cases, voice correction, notice checks and both tours. | Public accounts, real delivery and inference are unavailable. See the release receipt for signed-out deployment checks. |
 | Voice-first sample | Real browser recording and playback with synthetic input. Local speech recognizer doubles covered corrections, refusal, cancellation and late results. | Real microphones, installed recognizers and uncoached readers. The editable drafts cover defined language patterns. |
 | Local accounts | Separate requester and staff profiles exercised reviewed sharing, a revised bulletin, a held trip, a new packing check and requester completion. The local staff preview exported the selected report. | The sample inbox is a simulation. A local office decision cannot prove possession. |
 | Office Copilot | The existing managed agent is owner-confirmed. A separate TLS client exercised eight local read-only tools against fictional application records. | No reachable hosted endpoint or live managed-agent attachment. The owner chose local operation. |
@@ -47,13 +57,13 @@ The [Web SDK](https://docs.sarvam.ai/voice-agents/deploy/sdks/web) supplies brow
 
 The single V5 commit allowance was consumed. The separate conversation allowance remains unused. Before it can run, verify current promotional eligibility, sufficient balance, no personal charges or automatic top-up and the owner's physical microphone participation. The displayed credit total cannot answer those questions. The [published rate](https://docs.sarvam.ai/voice-agents/pricing) is ₹3.50 per 60-second pulse before tax on pay as you go. The limit is one signing request, one socket, 42 seconds elapsed in the app, 35 seconds of microphone audio, one pulse, no additional model calls and no retry. Stop on failure. Record first audio time, transcript, playback, interruption, exact facts, termination and actual usage separately from offline tests.
 
-The dashboard job was still in progress after four hours according to the owner. The earlier API attempt returned a local 422 with unknown upstream cause. [Progress and export status](https://docs.sarvam.ai/api-reference/creative-agents-dubbing/live-status) require a job identifier. A title cannot identify the job reliably. Keep both records and screenshots, obtain the exact identifier and billing evidence, and use only an authorized [existing-job check](../scripts/dub_status.py). Avoid another creation, upload, delete or retry.
+The dashboard job was still in progress after four hours according to the owner. The earlier API attempt returned a local 422 with unknown upstream cause. [Progress and export status](https://docs.sarvam.ai/api-reference/creative-agents-dubbing/live-status) require a job identifier. A title cannot identify the job reliably. [Export status](https://docs.sarvam.ai/creative/api/dubbing/job-lifecycle) is the source for completed downloads. Treat download URLs as sensitive and temporary. Keep both records and screenshots, obtain the exact identifier and billing evidence, and use only an authorized [existing-job check](../scripts/dub_status.py). Avoid another creation, upload, delete or retry.
 
 ## Submission checks
 
 - [x] Check a clean checkout, browser paths, local access boundaries, the public baseline and recovery package.
 - [x] Prepare the private master, vertical clips, thumbnail, captions, transcripts and upload text.
 - [ ] Verify CapCut playback, actual phones and supported speech devices. Run the [reader exercise](FIELD-TRIAL.md) with consent and record omissions separately from wrong answers.
-- [ ] Review evidence for any provider claim. Omit unverified hosted results from the pitch.
-- [ ] Obtain the owner's published video URL before changing the website and README. Verify the signed-out video and the specific release selected for submission.
+- [x] Separate provider evidence from simulations and omit unverified hosted results from the pitch.
+- [ ] The screen tour stays in place until the owner selects and supplies a published video URL. Then check playback signed out before linking it.
 - [ ] Confirm the final form and cutoff via the [organizer](https://www.sarvam.ai/year-end-hackathon). A progress update does not submit the project.

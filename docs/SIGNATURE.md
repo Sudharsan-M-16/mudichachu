@@ -1,10 +1,10 @@
 # A letter you can finish
 
-[Open the local desk](../README.md#try-the-redesigned-desk) · [Desktop](screens/signature-desktop.webp) · [Phone](screens/signature-phone.webp) · [Evidence](ACCEPTANCE.md#signature-review--28-december-utc)
+[Open My Desk](https://sudharsan-m-16.github.io/mudichachu/) · [Desktop](screens/finish-home-1440.webp) · [Phone](screens/finish-home-390.webp) · [Release evidence](ACCEPTANCE.md#competition-release)
 
 **The office says the certificate is ready. Is it worth making the trip?** The student still has to check the counter, bring the right documents and collect the certificate. Mudichachu keeps those decisions with the original request.
 
-This review applies to `redesign/signature`. Use a clean browser profile, fictional details and the locally built site. You can also use the [published sample](https://sudharsan-m-16.github.io/mudichachu/).
+Use a clean browser profile and fictional details. The [published sample](https://sudharsan-m-16.github.io/mudichachu/) and a [local build](../README.md#try-the-redesigned-desk) offer the same simulated office.
 
 ## Try it without instructions
 
@@ -56,4 +56,4 @@ A folded envelope doubles as a check mark. The paper plane travels over a campus
 - Deny microphone access. Type instead. Verify that a change in another tab blocks stale pickup review. On a short phone screen, check both the keyboard-open and keyboard-closed layout.
 - Use [two isolated accounts](RUNBOOK.md#two-local-accounts) for a real local handoff. A [private reply](RUNBOOK.md#try-a-private-reply) is scoped to a single approved message and remains unverified.
 - A fluent reviewer should check the day, hours, counters, condition and negative wording in both languages. Browser dimensions and speech doubles cannot establish comprehension, accent or physical-device reliability.
-- Keep the existing release available until owner acceptance. To compare the preceding design, open `redesign/finish-it` in a separate checkout. Use separate profiles so the samples stay independent. Follow the [release and rollback procedure](RUNBOOK.md#publish-and-roll-back) only with authorization.
+- For a before-and-after comparison, use the earlier public revision `e22d188` in a separate checkout and browser profile. The approved rehearsal was `22a2bbb`.

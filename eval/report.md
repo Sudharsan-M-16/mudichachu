@@ -1,5 +1,25 @@
 # Evaluation and evidence index
 
+## Competition release
+
+[Reproduce locally](../README.md#reproduce) · [Acceptance ledger](../docs/ACCEPTANCE.md#competition-release) · [All eleven service boundaries](../docs/FINAL-ACCEPTANCE.md)
+
+These [fictional probes](release-cases.json) were written and hashed before the corrections. They follow known failure patterns. The author saw the cases, so they are regression evidence, not independent generalization or human language tests. [Run the paired check](release_checks.py) with `uv run --offline python -m eval.release_checks`. Node reads the [same cases](release_checks.mjs). No network or model is required.
+
+| Measure | Accepted rehearsal 22a2bbb | Application d2cb37e |
+|---|---:|---:|
+| Exact suggested role on a complete office sentence | 7/12 | 12/12 |
+| Correctly withhold risky wording or show a matching reading, simulated Tamil or Hindi output | 5/10 | 10/10 |
+| First local source line correct, including expected abstentions | 3/8 | 3/8 |
+
+The five initial reading failures included false decisions, loss of uncertainty and new conditions or relative dates. Separate [negative cases](../tests/test_release_review.py) covered missing and swapped counts, an ambiguous Hindi day and a dropped restriction. A safe fallback preserves the original. It does not certify the model or prove that every condition survived.
+
+For lookup, two of five answerable questions retrieved the expected line, one found the wrong line and two returned nothing. Only one of three unrelated questions correctly returned nothing. The user still sees the surrounding text and can edit a question for the office. No hosted comparison ran on these cases. The earlier [Token Factory study](source-search.md) used **different** questions. Neither set supports a general success rate.
+
+The [pickup set](pickup_acceptance.mjs) returned the expected outcome in 22/22 cases with no unsafe ready result. The [transfer set](desk_transfer.mjs) answered 7/7 eligible questions and gave no ready result for 18 unsupported questions. The office connector used two scoped fictional requests. Reception by a staff account, a provider outcome and a student confirming physical collection are distinct events.
+
+No new participant outcomes, Sarvam model results or spending were obtained. Preserve the earlier [Tamil marker failure, missing vocabulary and Prism comparison](integrated-pilot.md), [unverified staff summary](staff-reply.md) and [provider limits](../docs/COMPETITION.md#live-boundaries).
+
 **28 December 2026** · [Voice-first regression results](../docs/ACCEPTANCE.md#voice-first-release-checks--28-december-2026) and [provider evidence](../docs/COMPETITION.md). Automated browser sessions used synthetic audio and a stand-in recognizer. The new handover check compares two authorized local clients using fictional records. Builder self-grading, human reading and live provider outcomes are tracked separately. Earlier evaluations below retain their original scopes and failures.
 
 2026-12-24 19:28 UTC / Dec 25 IST. Local staged snapshot, no commit or remote. Reproduce with README commands. Code paths in app/domain.py, app/main.py and app/review.py. Development evidence only.

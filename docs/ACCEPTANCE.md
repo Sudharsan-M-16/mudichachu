@@ -1,5 +1,21 @@
 # Acceptance ledger
 
+## Competition release
+
+29 December 2026 · [Release receipt](https://github.com/Sudharsan-M-16/mudichachu/releases/tag/v1.0.0) · [Source changes](https://github.com/Sudharsan-M-16/mudichachu/compare/e22d188...bfe5d12) · [User journey](COMPETITION.md)
+
+The clean local build at `d2cb37e` ran without the operator’s environment, accounts or ledgers. The website copy and five desktop and mobile screenshots followed at `bfe5d12`. The release receipt identifies the final revision, independent CI and deployment checks. Keep these observations separate from earlier pilots.
+
+| Check | Result |
+|---|---|
+| First clean checkout | 475 Python tests, 1 optional socket test and 158 JavaScript tests passed. 94% combined statement and branch coverage for the Python app. One Starlette test-client deprecation warning. Ruff, syntax, history scan, Pages reference checks and ten offline evaluation programs passed. |
+| Signed-out sample on loopback | [Nine example reviews and nine typed cases](../tests/browser-languages.js) at 1440, 390 and 320 px. [Reviewed voice](../tests/browser-voice-followup.js), [delayed loading](../tests/browser-voice-loading.js), [notice language changes](../tests/browser-notice-reading.js), [simulation](../tests/browser-public-request.js), [pickup](../tests/browser-update.js) and both tours passed. Speech and microphones used doubles. |
+| Accessibility | 18 axe scans across three widths reported zero violations in the selected states. Keyboard, focus, zoom, mobile reflow and cancellation were exercised in Chromium. One test wrapper returned 143 on cleanup. All nine individual browser results were present, and the browser and loopback server had stopped. |
+| Cold-load observations | 390 × 844, DPR 2, cold cache, 4× CPU slowdown, 150 ms latency and 200,000 B/s down. Three-run medians in ms were 1,612 for typing, 1,645 for voice, 1,632 for LCP and 4,772 for all tools. CLS 0.00024. A [separate run](../tests/browser-draft-timing.js) showed suggested wording at 1,653 ms median. These figures precede the copy-only website change. |
+| Server | [Disposable accounts](../scripts/browser_accounts.py) exercised separate profiles, thread, private link, leave, collection and revised announcements over local TLS. The voice question and reviewed conversation used isolated doubles. Real provider audio remains untested. |
+| Recovery | [Docker drill](../scripts/container_check.py) verified allowed files, a non-root worker, restart, restored data, rejected stale sessions and replacement keys. With networking disabled, image construction failed to retrieve an uncached wheel. The normal locked dependency build succeeded and the service ran in offline mode. |
+| Limits | [Release probes](../eval/report.md#competition-release) include five local lookup misses. No physical phone, natural speech, independent participant or hosted office result follows from scripted checks. |
+
 ## Voice-first release checks · 28 December 2026
 
 Application `09378f8249aebc231e60c4783f3941aac4bb94c6` on `redesign/finish-it`. [Scope and remaining acceptance](COMPETITION.md). These are local engineering checks unless explicitly labeled.
