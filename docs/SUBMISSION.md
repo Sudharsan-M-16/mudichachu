@@ -10,6 +10,8 @@ Mudichachu helps students follow an administrative request from the first voice 
 
 The screen tour is the public demonstration. The two candidate films remain separate pending an approved URL. Window 3 or 5? uses a synthetic voice note, manual transcription and a fictional local account workflow. It does not demonstrate live conversation or dubbing.
 
+For a staff demonstration, show the [two-request handover](COWORK.md#check-a-handover) alongside its three instructions. Keep the conditional letter separate from requirements that always apply. Office Copilot ran on fictional inputs in its builder. An independent client discovered eight tools, but Cowork registration is blocked. The managed agent has no verified connection to the application.
+
 ## Public walkthrough
 
 For a follow-up with two intentions, [try the Tanglish example](../README.md). Confirm that silence remains a missing reply and collection by a sister remains a question. Show the office view before and after explicit submission. Cite the [paired evaluation](../eval/report.md#follow-up-checks) as developer tests. The independent [HTTPS tool list](COWORK.md) demonstrates discovery only.

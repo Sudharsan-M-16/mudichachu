@@ -8,6 +8,8 @@ The notice parser only labels a date as a certificate request or internship dead
 
 The [staff view](../app/handover.py) and [scoped MCP tools](../app/office_mcp.py) read authorized records. They count requests and recognized instructions separately. Even a resolved office ticket leaves student completion and private packing choices with the requester. The [operator guide](COMPETITION.md#local-handover-and-owner-setup) describes selection, expiry, revocation and local TLS.
 
+The [optional rehearsal image](../Dockerfile.office) exposes only the MCP transport. Discovery has no database. A separately approved data boot rebuilds two fictional tickets through the local account application and checks the entire report against its reviewed digest. Each read revalidates the staff grant, office, ticket revisions, report date and request count inside a database transaction. Keys depend on a private seed, the assigned Render host, a random boot challenge, the expiry, mode and selection. Only server-defined operation names, HTTP statuses and counters enter the request log. The [blocked registration](COWORK.md) has no connection to that image.
+
 ## Voice, sharing and staff review
 
 The [source finder](../web/core/source-find.mjs) ranks whole lines for a question and leaves every original accessible. Currency and clock cues can narrow the match. There is no mutation or network request in the public lookup. [Local claim checks](../app/verification.py) flag promises, attachments and praise separately. The editor discards a delayed advisory after an edit. Authority stays with the server’s review of the current email.

@@ -16,7 +16,7 @@ Try typing “Naan 20 August 2032 bonafide certificate ketten. Innum reply varal
 | --- | --- | --- |
 | ![Tamil text in voice review using a simulated recognizer](docs/screens/finish-voice-390.webp) | ![Original note and editable English follow-up](docs/screens/finish-draft-390.webp) | ![Simulated staff inbox after explicit submission](docs/screens/finish-staff-390.webp) |
 
-**Use fictional details.** The public sample has no server account or Sarvam calls. Dictation depends on an installed language pack. The screenshots use synthetic input. The [local account app](docs/RUNBOOK.md#two-local-accounts) supports separate student and staff sessions. [Eight services](docs/FINAL-ACCEPTANCE.md#what-a-judge-can-reproduce) returned results in controlled pilots. The browser Voice Agent used a simulator, Cowork has a separate local connector and there is no verified Tamil dub.
+**Use fictional details.** The public sample has no server account or Sarvam calls. Dictation depends on an installed language pack. The screenshots use synthetic input. The [local account app](docs/RUNBOOK.md#two-local-accounts) supports separate student and staff sessions. [Eight services](docs/FINAL-ACCEPTANCE.md#what-a-judge-can-reproduce) returned results in controlled pilots. The browser Voice Agent used a simulator. The [office connector](docs/COWORK.md) passed local checks but Cowork registration is blocked. There is no verified Tamil dub.
 
 [Architecture](docs/ARCHITECTURE.md) · [Release notes](docs/COMPETITION.md) · [Capabilities](docs/CAPABILITIES.md) · [Submission walkthrough](docs/SUBMISSION.md)
 

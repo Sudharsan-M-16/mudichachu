@@ -1,6 +1,6 @@
 # What Mudichachu can do
 
-The [follow-up checks](../eval/report.md#follow-up-checks) cover requests with more than one question, source selection, Tamil and Hindi reading safeguards and draft warnings. The [connector evidence](COWORK.md) distinguishes local application records, HTTPS discovery and a managed-agent run. Only the last of these would demonstrate Office Copilot reading application data.
+The [follow-up checks](../eval/report.md#follow-up-checks) cover requests with more than one question, source selection, Tamil and Hindi reading safeguards and draft warnings. The [connector evidence](COWORK.md) covers a local handover, independent HTTPS discovery and an offline Render rehearsal. The blocked registration prevented a managed-agent run on application records.
 
 The [release matrix](COMPETITION.md#what-the-evidence-supports) separates the signed-out sample, the local account installation, provider pilots and human checks. The public desk offers editable multilingual follow-ups, two-copy requests and notice reading in Tamil and Hindi for complete supported instructions. A local staff member can export a scoped report. Hosted Cowork connectivity and a genuine Voice Agents conversation remain unverified.
 

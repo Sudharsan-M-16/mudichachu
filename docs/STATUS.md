@@ -6,7 +6,7 @@
 
 The desk keeps unanswered requests and collection questions together, clears personal status when switching to staff and shows matching original lines for supported multilingual searches. The account app checks more document and timing changes and discards late draft warnings after edits. [The evaluation](../eval/report.md#follow-up-checks) preserves the first failures and the corrected replay.
 
-[Office Copilot](COWORK.md) has a time-limited discovery test separate from its data grant. V5 remains the committed voice version with a 60-second cap. The public desk uses the existing screen tour and sends no provider requests. A live voice result, a managed-agent handover, verified dubbed media and independent reader feedback each need separate evidence. Entries below are historical snapshots.
+[Office Copilot](COWORK.md) remains disconnected. The owner saw a blocked registration. A separate HTTPS client discovered eight tools before the tunnel was retired. The Render image passed a network-isolated rehearsal. Hosting and registration changes require permission. V5 remains committed with a 60-second cap. Voice still needs the workspace credential, a verified socket destination and physical acceptance. The public desk retains the screen tour and sends no provider requests. The existing dubbing job and independent reader checks remain open. Entries below are historical snapshots.
 
 ## Competition release
 
