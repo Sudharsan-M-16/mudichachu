@@ -86,11 +86,19 @@
 <div id="finish" hidden>
 <h2 lang="ta">மின்னஞ்சல் தயார்</h2>
 <p id="officeHint" hidden></p>
-<p id="shareHint">Email approved. Choose a recipient and send it yourself. Opening a draft shares the text with that app and may leave it in browser history.</p>
 <button class="primary" id="copy">Copy email</button>
+<div id="externalDraft">
+<p id="shareHint">Open a draft to review and send yourself. The chosen app receives the text and recipient. They may appear in browser history.</p>
+<small id="recipientHint">Leave a field blank to choose the recipient in the other app.</small>
+<label for="emailTo">Email address (optional)</label>
+<input id="emailTo" type="text" inputmode="email" dir="ltr" autocapitalize="off" autocomplete="off" spellcheck="false" aria-describedby="recipientHint delivery">
 <button id="gmail">Open in Gmail</button>
 <button id="mail">Open mail app</button>
-<button id="whatsapp">Share on WhatsApp</button>
+<label for="phoneTo">WhatsApp number (optional)</label>
+<small id="prefixHint">Include + and the country code.</small>
+<input id="phoneTo" type="tel" dir="ltr" autocomplete="off" aria-describedby="prefixHint recipientHint delivery">
+<button id="whatsapp">Open in WhatsApp</button>
+</div>
 <p id="delivery" role="status"></p>
 <details><summary>Remind me</summary>
 <label for="when">Follow-up date</label><input type="date" id="when" required>

@@ -2,6 +2,7 @@ import {accountEntry} from './accounts.js'
 import {translation,noticeTools} from './assist.js'
 import {mountTasks} from './tasks.js'
 import {recorder} from './recorder.js'
+import {compose,destination} from './core/handoff.mjs'
 import {createRuntime,detectMode} from './core/runtime.mjs'
 import {renderAdvisory,renderCapabilities,renderNoticeAnalysis,renderWorkflowCatalog} from './core/desk-ui.mjs'
 const $=id=>document.getElementById(id)
@@ -19,6 +20,12 @@ function lock(value){
   $('status').classList.toggle('busy',value)
   $('desk').setAttribute('aria-busy',String(value))
   $('desk').inert=value
+}
+function clearRecipients(){
+  for(const field of [$('emailTo'),$('phoneTo')]){
+    field.value=''
+    field.removeAttribute('aria-invalid')
+  }
 }
 async function act(action,data={},next=render){
   if(busy && action!=='reset')return
@@ -57,6 +64,17 @@ async function act(action,data={},next=render){
       $('repairHint').textContent=result.error.message
       $('role').focus()
       return
+    }
+    if(!response.ok&&s.approved&&(response.status===409||result.error?.code==='SESSION')){
+      s.approved=false
+      delete s.copy
+      clearRecipients()
+      $('fallback').value=''
+      $('reviewed').checked=$('ack').checked=false
+      for(const id of ['finish','copy','fallback','consent'])show(id,false)
+      $('workspaceHeading').textContent='Draft needs review'
+      document.title='Mudichachu · Draft needs review'
+      throw Error('This draft is out of date. Reload to review the latest version before sharing.')
     }
     if(!response.ok)throw Error(result.error?.message||'Reload and try again.')
     if(action!=='reset' && (result.nonce!==s.nonce||result.revision<s.revision||
@@ -120,6 +138,7 @@ function localSoundCheck(){
   return s.mode==='offline'&&location.protocol==='http:'&&['127.0.0.1','localhost','[::1]'].includes(location.hostname)
 }
 function render(){
+  clearRecipients()
   show("desk",true)
   clearAudio()
   $('readback').querySelector('audio')?.pause()
@@ -611,11 +630,29 @@ init().catch(()=>{
 }).finally(()=>{workspace.hidden=false})
 
 $('nudge').onclick=()=>act('nudge',{digest:s.digest})
+for(const field of [$('emailTo'),$('phoneTo')]){
+  field.oninput=()=>{
+    field.removeAttribute('aria-invalid')
+    $('delivery').textContent=''
+  }
+}
 for(const target of ['gmail','mail','whatsapp','calendar']){
   $(target).onclick=async()=>{
     if(busy||!s.approved||$('finish').hidden)return
     const day=$('when').value
     if(target==='calendar'&&(!$('when').reportValidity()||!/^\d{4}-\d{2}-\d{2}$/.test(day)))return
+    const field=target==='calendar'?null:$(target==='whatsapp'?'phoneTo':'emailTo')
+    const recipient=field?.value
+    if(field){
+      try{destination(target,recipient)}
+      catch(error){
+        $('delivery').textContent=error.message
+        field.setAttribute('aria-invalid','true')
+        field.focus()
+        return
+      }
+    }
+    const approved=s
     const popup=['gmail','whatsapp'].includes(target)
     const tab=popup?window.open('about:blank','_blank'):null
     if(popup&&!tab){
@@ -625,7 +662,11 @@ for(const target of ['gmail','mail','whatsapp','calendar']){
     if(tab)tab.opener=null
     let opened=false
     await act('copy',{digest:s.digest},()=>{
-      if(!s.approved||s.copy!=='Subject: '+s.subject+'\n\n'+s.body)return
+      if($('finish').hidden||!s.approved||s.subject!==approved.subject||s.body!==approved.body||
+         s.copy!=='Subject: '+s.subject+'\n\n'+s.body||recipient!==field?.value){
+        $('delivery').textContent='The draft or recipient changed. Check it and try again.'
+        return
+      }
       if(target==='calendar'){
         const stamp=new Date().toISOString().replace(/[-:]/g,'').split('.')[0]+'Z'
         const ics=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Mudichachu//Follow up//EN',
@@ -639,14 +680,17 @@ for(const target of ['gmail','mail','whatsapp','calendar']){
         $('delivery').textContent='Import the downloaded file into your calendar.'
         return
       }
-      const enc=encodeURIComponent
-      const query=enc(s.subject)+'&body='+enc(s.body)
-      if(target==='mail')location.assign('mailto:?subject='+query)
+      const url=compose(target,s,recipient)
+      if(target==='mail')location.assign(url)
       else{
-        tab.location.replace(target==='gmail'?'https://mail.google.com/mail/?view=cm&fs=1&su='+query:'https://wa.me/?text='+enc(s.copy))
+        if(tab.closed){
+          $('delivery').textContent='The other tab closed. Copy the email or open a new draft.'
+          return
+        }
+        tab.location.replace(url)
         opened=true
       }
-      $('delivery').textContent='Draft requested. Check the text in the other app before sending.'
+      $('delivery').textContent='Draft requested. Check the recipient and full message before sending. If anything is missing, use Copy email.'
     })
     if(tab&&!opened)tab.close()
   }
