@@ -1,5 +1,11 @@
 # Mudichachu · 29 December 2026
 
+## Isolated account rehearsal
+
+[Render configuration](RENDER.md) · [Test results](ACCEPTANCE.md#isolated-service-rehearsal) · [Current integration evidence](FINAL-ACCEPTANCE.md). Local container checks passed for a closed desk, a two-account exercise and an independent read-only MCP service. The owner controls deployment. The public sample needs no backend. No third-party connector change or real user data is authorized.
+
+Support confirmed the dashboard dub never started, no output and zero credits consumed. The separate API failure remains recorded. New processing requires fresh evidence and authorization. The V5 socket origin and exact path remain unconfirmed. Cowork remains blocked. The entries below describe earlier releases.
+
 ## Returning to the desk
 
 [Open the welcome screen](https://sudharsan-m-16.github.io/mudichachu/) · [Resume saved tasks](https://sudharsan-m-16.github.io/mudichachu/#experience) · [v1.0.2 release receipt](https://github.com/Sudharsan-M-16/mudichachu/releases/tag/v1.0.2) · [Acceptance](ACCEPTANCE.md#returning-to-the-desk)

@@ -2,7 +2,7 @@
 
 A certificate can be ready at the office while the student still has a bus ride, a missing document and two conflicting counter numbers to sort out. Mudichachu turns a spoken or typed request into an editable message and keeps the task open until the student confirms collection.
 
-[**Try the desk**](https://sudharsan-m-16.github.io/mudichachu/) · [Watch the screen tour](https://sudharsan-m-16.github.io/mudichachu/#window-tour) · [Judge’s guide](docs/FINAL-ACCEPTANCE.md) · [Release evidence](docs/ACCEPTANCE.md#returning-to-the-desk)
+[**Try the desk**](https://sudharsan-m-16.github.io/mudichachu/) · [Watch the screen tour](https://sudharsan-m-16.github.io/mudichachu/#window-tour) · [Judge’s guide](docs/FINAL-ACCEPTANCE.md) · [Release evidence](docs/ACCEPTANCE.md#isolated-service-rehearsal)
 
 [![Desktop desk with voice, typing and Tamil, Tanglish and Hindi examples](docs/screens/finish-home-1440.webp)](https://sudharsan-m-16.github.io/mudichachu/)
 
@@ -21,6 +21,8 @@ Try typing “Naan 20 August 2032 bonafide certificate ketten. Innum reply varal
 **Use fictional details.** The public sample has no server account or Sarvam calls. Dictation depends on an installed language pack. The screenshots use synthetic input. The [local account app](docs/RUNBOOK.md#two-local-accounts) supports separate student and staff sessions. [Eight services](docs/FINAL-ACCEPTANCE.md#what-a-judge-can-reproduce) returned results in controlled pilots. The browser Voice Agent used a simulator. The [office connector](docs/COWORK.md) passed local checks but Cowork registration is blocked. There is no verified Tamil dub.
 
 [Architecture](docs/ARCHITECTURE.md) · [Release notes](docs/COMPETITION.md) · [Capabilities](docs/CAPABILITIES.md) · [Submission walkthrough](docs/SUBMISSION.md)
+
+**Two devices.** The [Render Free rehearsal](docs/RENDER.md) starts locked. An approved temporary session can connect a fictional student and office on the same HTTPS service. The [local container check](docs/ACCEPTANCE.md#isolated-service-rehearsal) exercised two isolated browser profiles. Free hosting cannot preserve these records across restarts. Keep real requests on a private installation.
 
 ## Try it locally
 

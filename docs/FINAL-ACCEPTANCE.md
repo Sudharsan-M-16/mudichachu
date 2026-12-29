@@ -6,6 +6,8 @@ A fictional student has packed an ID for Window 3. A bulletin says Window 5. A u
 
 ## What a judge can reproduce
 
+[Local account and connector evidence](ACCEPTANCE.md#isolated-service-rehearsal) · [Deployment guide](RENDER.md). The project owner reports competition credit for all eleven products. The technical evidence below is independent of that count.
+
 The [published desk](https://sudharsan-m-16.github.io/mudichachu/) runs locally in the browser. Every provider operation below is private. Public examples, on-device speech and local rules use **zero** Sarvam calls. “Returned” means a controlled run produced a response, without implying a successful human trial or organizer credit. The first eight have offline contracts and live evidence of varying scope. See [contracts, model names and failures](CAPABILITIES.md) and [integrated evaluation](../eval/integrated-pilot.md).
 
 | Service and code | Role and strongest evidence | Limitation or recovery |
@@ -18,7 +20,7 @@ The [published desk](https://sudharsan-m-16.github.io/mudichachu/) runs locally 
 | [Dictate](../app/dictation.py) | [Staff composition](../eval/staff-reply.md) separated three instructions from one synthetic clip | One English trial. Compare before sharing |
 | [Prism](../app/verification.py) | Two advisory claim checks agreed with local rules | No measured gain or approval authority |
 | [Token Factory](../app/source_search.py) | [Task source search](../eval/source-search.md) ranked expected evidence first on 4/4 versus 1/4 for local matching | Small frozen set. Use the complete original offline |
-| [Content Studio](../app/dubbing.py) | One local API creation attempt returned 422. A separate dashboard job remained in progress at the last owner check. The English workflow ran locally | No confirmed job ID or verified Tamil dub. Preserve both attempts |
+| [Content Studio](PICKUP-UPDATES.md#dashboard-reconciliation) | One API creation stopped at a local 422. Support confirmed the dashboard job never started, with zero credits consumed. The English workflow ran locally | No Tamil output or new job. API eligibility and separate authorization pending |
 | [Voice Agents](../app/live_voice.py) | V5 committed and capped at 60 seconds. SDK audio, signed-in task context, revised Window 5 and cancellation rehearsed against a simulated provider | [Endpoint confirmation](PILOT.md#one-browser-conversation) outstanding. No live conversation or billing result |
 | [Cowork](COWORK.md) | Owner-confirmed managed agent. A local TLS reader matched the staff handover. An independent HTTPS client discovered eight tools. The Render image ran offline | Registration blocked. The agent has never been observed reading application records. Builder scores were self-graded |
 
@@ -45,7 +47,7 @@ Use fictional records and separate browser profiles. Never use a real institutio
 
 ## Checks for future authorized trials
 
-Only the V5 conversation has a conditional voice allowance. Resolve the existing dubbing job before considering another attempt. The one-off MCP test has separate [limits and review steps](COWORK.md). It grants no authority to start a paid turn.
+Only the V5 conversation has a conditional voice allowance. A new dubbing job requires separate eligibility evidence and authorization. The one-off MCP test has separate [limits and review steps](COWORK.md). It grants no authority to start a paid turn.
 
 - **Dub** — evaluate a recovered bulletin against its own source. For the 5 s fictional bulletin, check 3 → 5. Require playable Tamil, both numbers in order, correct direction, intelligible words, aligned cues, fluent check, retained original and hold until confirmation. Compare to a manual transcript. Reject changed numbers, wrong language, missing tracks, overlapping cues and expired access. An accepted job alone scores no completion.
 - **Voice** — For the single gated conversation, use the reviewed counter change. Ask “என் அக்கா collect பண்ணலாமா? எந்த counter?” Check that the answer keeps the conditional signed letter, original ID and Window 5, and seeks clarification about any unconfirmed permission. Record interruption and Stop behavior. Test missing hours and stale revisions separately offline. No conversation may mark a task complete.

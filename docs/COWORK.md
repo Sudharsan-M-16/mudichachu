@@ -1,5 +1,7 @@
 # Connecting the existing Office Copilot
 
+See the [two-service configuration](RENDER.md) for the image, port and rehearsal limits. The operator is preparing the closed account service only. It has no MCP endpoint. Keep the office container separate.
+
 **The existing connector is blocked.** Leave it in place. Do not retry Add and Test, create another connector or attach it to an agent. Ask Sarvam for the review reason, the case ID and the supported process for reviewing a stable HTTPS origin. The owner has authorized offline preparation only for Render. There is no active public connector URL or data grant.
 
 The managed agent, the test client and Mudichachu have different roles. Mudichachu is the authority for task state. The read-only connector returns a selected staff view. An independent HTTPS client can check that interface. Only an observed tool event from **Mudichachu Office Copilot**, matched to the staff view, would demonstrate a connected handover.

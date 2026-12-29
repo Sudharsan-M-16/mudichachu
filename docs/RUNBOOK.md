@@ -1,5 +1,7 @@
 # Running and recovering Mudichachu
 
+**Render Free.** Use the [locked service instructions](RENDER.md). The Docker image detects the Render web environment. The persistent volume and recovery steps below apply to a separately managed installation. Leave the connector paused for review.
+
 [Public experience](https://sudharsan-m-16.github.io/mudichachu/) · [Architecture and threat boundaries](ARCHITECTURE.md) · [Live controls](PILOT.md)
 
 The public release is a static, keyless browser application. The backend runs separately. Do not point a public proxy at the local live pilot. These commands use fictional records and offline mode.

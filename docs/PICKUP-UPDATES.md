@@ -1,5 +1,11 @@
 # The office moved the counter
 
+## Dashboard reconciliation
+
+29 December 2026. According to the support response supplied by the owner, the English-to-Tamil dashboard project never started processing, produced no output and consumed zero credits. The earlier display of In Progress for four hours is preserved as a failed attempt. The project reference stays private. The local API rejection below is a separate attempt whose upstream cause and billing were not established.
+
+Support recommended a fresh project. No new job is authorized. A five-second fictional English source has been checked locally. It tests only the change from Window 3 to Window 5. [API pricing](https://docs.sarvam.ai/creative/api/dubbing/faq) at ₹40 per source minute for one language with the editor off implies about ₹3.34 before tax. A dashboard countdown cannot establish account-specific API eligibility. No provider approval, playback, fluent review or successful dub is claimed.
+
 ## Recorded pilot · 28 December 2026
 
 A five-second fictional English bulletin returned “Certificate pickup has moved from window 3 to window 5.” Saaras v4 took 417 ms in this one test. The separate Tamil dubbing pilot stopped at job creation. The local gateway returned 422. The upstream reason and billing are unknown. One creation attempt, zero uploads, starts, polls, exports or downloads. No retry and no Tamil output.

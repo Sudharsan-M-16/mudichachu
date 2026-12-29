@@ -2,6 +2,8 @@
 
 ## Release boundaries
 
+The [Render launcher](../scripts/render_desk.py) starts with a health check and a closed access window. An approved temporary exercise uses the same account, approval and task code as the local server. It creates two preassigned fictional accounts from hashes in a fresh temporary directory. The browser and API share one origin. A [different process and image](../Dockerfile.office) can expose a reviewed fictional staff projection through authenticated MCP. Neither service has a provider budget or access to the other database. [Deployment, data lifetime and operator controls](RENDER.md).
+
 The [homepage](../site/app.mjs) separates navigation from storage. The root and `#top` show the illustrated capture screen, including when the browser already holds tasks. `#experience` leads to the task desk. Role changes clear personal status from the office view. These are presentation choices within the public simulation. Separate accounts require the authenticated server.
 
 The [draft editor](../web/core/desk-ui.mjs) resolves a relative day in the subject or message one occurrence at a time. The [local adapter](../web/core/demo-adapter.mjs) checks both fields during review and approval, then binds the exact wording to the original note and revision. Approval alone does not submit the message. The office receives the approved wording when the requester submits it.

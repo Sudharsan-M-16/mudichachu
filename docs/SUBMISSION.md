@@ -1,5 +1,7 @@
 # Demonstrating Mudichachu
 
+Use the [public walkthrough](FINAL-ACCEPTANCE.md) independently of cloud setup. The [separate account images](RENDER.md) were tested on loopback. A temporary server is unsuitable for real student files. No connected Cowork turn, Tamil dub or live browser voice result is claimed.
+
 **Stop Procrastinating** · Solo project by Srisudharsan Mukundan
 
 [Try the desk](https://sudharsan-m-16.github.io/mudichachu/) · [Screen tour](https://sudharsan-m-16.github.io/mudichachu/#window-tour) · [Eleven product results](FINAL-ACCEPTANCE.md) · [Release notes](COMPETITION.md) · [Test evidence](ACCEPTANCE.md#returning-to-the-desk)

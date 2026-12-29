@@ -1,5 +1,9 @@
 # Mudichachu · Competition release
 
+## Temporary account rehearsal
+
+A [Render configuration](RENDER.md) and a separate MCP image are available for operator review. Two local browser profiles exercised real account submission, staff response and student completion in both phone and desktop layouts. No claim of remote hosting, physical phone acceptance or new live provider execution follows. [Check the evidence](ACCEPTANCE.md#isolated-service-rehearsal).
+
 [Open the desk](https://sudharsan-m-16.github.io/mudichachu/) · [See the user journey](https://sudharsan-m-16.github.io/mudichachu/#window-tour) · [Check all eleven integrations](FINAL-ACCEPTANCE.md) · [Test evidence](ACCEPTANCE.md#returning-to-the-desk) · [Release and deployment receipt](https://github.com/Sudharsan-M-16/mudichachu/releases/tag/v1.0.2)
 
 ## Returning to the desk
@@ -39,7 +43,7 @@ For the portable version, build the site first and run `python3 scripts/private_
 | Local accounts | Separate requester and staff profiles exercised reviewed sharing, a revised bulletin, a held trip, a new packing check and requester completion. The local staff preview exported the selected report. | The sample inbox is a simulation. A local office decision cannot prove possession. |
 | Office Copilot | Owner-confirmed managed agent. A TLS client exercised eight local tools against fictional records. An independent HTTPS client discovered eight read-only tools via a temporary tunnel. | The registration is blocked. No managed-agent handover from Mudichachu records. The Render rehearsal ran locally. |
 | Mudichachu Live | One authorized V5 commit followed by official management readback. Tamil first, English supported, Nila, 60-second provider cap. Browser audio from SDK 0.0.42 ran against a simulated provider at phone and desktop widths. | No call, deployment, signing, provider conversation, measured live latency or billing receipt. V6 is a draft. |
-| Content Studio | Preserved the failed API creation and the distinct dashboard attempt. The manual announcement journey worked using fictional English material. | No confirmed dashboard job ID, charge reconciliation, downloadable dub or checked Tamil output. |
+| Content Studio | Support confirmed the dashboard job never started and used zero credits. The separate API creation stopped at a local 422. The English announcement workflow passed locally. | No Tamil output. A replacement requires new permission and confirmed API coverage. |
 | Film | A 107.40 s master, 20.80 s voice cut and 19.20 s Tamil-question cut decoded with audio. The private CapCut draft has 25 picture segments, four stems and 43 editable cues. | Desktop editor playback, publication and an approved URL. No posting or competition submission. |
 
 The film starts with a synthetic microphone and words typed from playback. A separate two-account session then uses the same fictional request and **10 January** application deadline. The language button exercise above uses **15 January**. The staff sequence uses local application data. The question in Tamil is a preset in the task view. The voiceover is English.
@@ -69,7 +73,7 @@ V5 is committed. The separate conversation allowance remains unused. The owner c
 
 The [published rate](https://docs.sarvam.ai/voice-agents/pricing) is ₹3.50 per 60-second pulse before tax on pay as you go. The limit is one signing request, one socket, 42 seconds elapsed in the app, 35 seconds of microphone audio, one pulse, no additional model calls and no retry. Stop on failure. Record first audio time, transcript, playback, interruption, exact facts, termination and actual usage separately from offline tests.
 
-The dashboard job was still in progress after four hours according to the owner. The earlier API attempt returned a local 422 with unknown upstream cause. [Progress and export status](https://docs.sarvam.ai/api-reference/creative-agents-dubbing/live-status) require a job identifier. A title cannot identify the job reliably. [Export status](https://docs.sarvam.ai/creative/api/dubbing/job-lifecycle) is the source for completed downloads. Treat download URLs as sensitive and temporary. Keep both records and screenshots, obtain the exact identifier and billing evidence, and use only an authorized [existing-job check](../scripts/dub_status.py). Avoid another creation, upload, delete or retry.
+[Support reconciled the original dashboard project](PICKUP-UPDATES.md#dashboard-reconciliation). Preserve both historical attempts. No replacement authorization follows from the support recommendation.
 
 ## Submission checks
 

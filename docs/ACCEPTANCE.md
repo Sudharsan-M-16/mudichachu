@@ -1,5 +1,18 @@
 # Acceptance ledger
 
+## Isolated service rehearsal
+
+29 December 2026 · [Implementation 56cfe80](https://github.com/Sudharsan-M-16/mudichachu/commit/56cfe80) · [Reproduction](RENDER.md#reproduce-locally) · [Prior release](https://github.com/Sudharsan-M-16/mudichachu/releases/tag/v1.0.2)
+
+| Local check | Observation |
+| --- | --- |
+| Docker, one worker at 0.1 CPU, 512 MiB, read-only root and non-root UID | Closed 40.4 MiB peak. Two browser runs reached 44.7 and 45.0 MiB. The local service responded after 7.73 and 8.10 seconds. Local startup excludes cloud scheduling and build time. |
+| Student and staff | Independent Chromium profiles at 1440 and 390 px, then 320 and 1440 px. Checked conflict, approved submission, private note isolation, staff keyboard focus, reply, review, checklist export, completion and sign-out. Temporary HTTPS terminated on loopback. |
+| Separate connector | Local discovery and fictional grant reached 41.3 and 43.6 MiB. Eight read-only tools, anonymous denial and exact equality with the two-ticket report. No remote Cowork invocation. |
+| Security and recovery | Closed boot, exact origin, no CORS, login limits, API concurrency, role checks, stale edits, expiry, revocation and protected cookies. Separate local persistent volume restored saved work with replacement keys and denied prior keys. |
+| Public desk | At 320, 390 and 1440 px the returning illustration, exact stored records, editable examples, date selection and approved copy passed. Eighteen automated accessibility scans reported no violations in the tested views. |
+| Failures retained | Copied code initially inherited owner-only file modes. The image omitted the scene artwork. Two simultaneous logins could exhaust the connection limit while loading modules. Fixed code permissions, included the exact image, separated request slots and allowed short private caching of static assets. No cloud result or participant evidence inferred. |
+
 ## Returning to the desk
 
 29 December 2026 · [v1.0.2 release and deployment evidence](https://github.com/Sudharsan-M-16/mudichachu/releases/tag/v1.0.2) · [Changes since v1.0.1](https://github.com/Sudharsan-M-16/mudichachu/compare/v1.0.1...v1.0.2) · [Local evaluations](../eval/report.md#returning-to-the-desk)
