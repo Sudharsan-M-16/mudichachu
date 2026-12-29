@@ -10,6 +10,7 @@ import time
 import wave
 from collections import deque
 from pathlib import Path
+from urllib.parse import parse_qsl, unquote
 
 import httpx
 
@@ -46,6 +47,34 @@ def strict(raw):
     require(type(obj) == dict)
     json.dumps(obj, ensure_ascii=False, allow_nan=False).encode()
     return obj
+
+
+def signed_fields(url, destination, *, credential=None):
+    """Inspect a provider-issued query without re-encoding or logging the URL."""
+    prefix = destination + "?"
+    require(type(url) is str and url.startswith(prefix) and len(url) <= 4096)
+    query = url[len(prefix) :]
+    require(re.fullmatch(r"[-A-Za-z0-9_.~%=&+:,/]+", query))
+    require(not re.search(r"%(?![0-9a-fA-F]{2})", query))
+    pairs = parse_qsl(
+        query, strict_parsing=True, keep_blank_values=True, max_num_fields=24,
+        errors="strict",
+    )
+    # An application credential belongs only in the signing request header.
+    if credential:
+        require(credential not in unquote(query, errors="strict"))
+    fields = set()
+    for name, value in pairs:
+        field = name.lower().replace("-", "_")
+        require(
+            re.fullmatch("[a-z0-9_]{1,100}", field)
+            and field not in fields
+            and field not in {"api_key", "apikey", "x_api_key", "api_subscription_key"}
+            and value.strip() and value.isprintable()
+        )
+        fields.add(field)
+    require(fields)
+    return fields
 
 
 def wav(raw, upload=True):

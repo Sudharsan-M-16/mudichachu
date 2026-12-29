@@ -18,7 +18,7 @@ import time
 from contextlib import asynccontextmanager
 from dataclasses import dataclass
 from pathlib import Path
-from urllib.parse import parse_qsl, urlencode
+from urllib.parse import urlencode
 
 import httpx
 from fastapi import Request
@@ -55,42 +55,16 @@ class Deployment:
         return f"{ROOT}/orgs/{self.org}/workspaces/{self.workspace}/apps/{self.app}/url"
 
 
-def connect_url(spec, url, *, streaming=False):
+def connect_url(spec, url, *, streaming=False, credential=None):
     # A signed query is a bearer credential. No redirects, user-supplied
     # destinations, account IDs, API keys, or persistent caller identifiers.
+    fields = provider.signed_fields(url, spec.endpoint, credential=credential)
     require(
-        type(url) is str and len(url) <= 4096 and url.isascii() and url.isprintable()
-    )
-    prefix = spec.endpoint + "?"
-    require(
-        url.startswith(prefix) and "#" not in url and "\\" not in url and " " not in url
-    )
-    args = parse_qsl(
-        url[len(prefix) :],
-        strict_parsing=True,
-        keep_blank_values=True,
-        max_num_fields=24,
-        errors="strict",
-    )
-    require(args and len({k.lower() for k, _ in args}) == len(args))
-    require(
-        all(
-            ID.fullmatch(k)
-            and v
-            and v.isprintable()
-            and k.lower()
-            not in {
-                "user_identifier",
-                "user_identifier_type",
-                "sample_rate",
-                "input_sample_rate",
-                "output_sample_rate",
-                "interaction_type",
-                "version",
-                "api_key",
-            }
-            for k, v in args
-        )
+        fields.isdisjoint({
+            "user_identifier", "user_identifier_type", "user_id", "sample_rate",
+            "input_sample_rate", "output_sample_rate", "interaction_type",
+            "version", "org_id", "organization_id", "workspace_id", "app_id", "agent_id",
+        })
     )
     return (
         url
@@ -352,7 +326,9 @@ class Pilot:
                 require(len(data) + len(chunk) <= 8192)
                 data.extend(chunk)
             result = provider.strict(bytes(data))
-        url = connect_url(self.spec, result["url"], streaming=self.streaming)
+        url = connect_url(
+            self.spec, result["url"], streaming=self.streaming, credential=self._key
+        )
         require(ID.fullmatch(result["reference_id"]))
         current()
         self.reserve("socket", handle, digest)

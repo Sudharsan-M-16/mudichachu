@@ -1,6 +1,8 @@
 """No remote access. A fake transport exercises the four-stage Content Studio contract."""
 
 import json
+import time
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 import httpx
@@ -22,14 +24,17 @@ def track(kind):
     return box(b"trak", box(b"mdia", box(b"hdlr", bytes(8) + kind)))
 
 
-MP4 = (box(b"ftyp", b"isom") + box(b"moov", track(b"soun") + track(b"vide"))
-       + box(b"mdat", b"sample"))
+MP4 = (
+    box(b"ftyp", b"isom")
+    + box(b"moov", track(b"soun") + track(b"vide"))
+    + box(b"mdat", b"sample")
+)
 SRT = "1\n00:00:00,000 --> 00:00:04,900\n" + TA + "\n"
 ROOT = "https://api.sarvam.ai/dubbing/"
 JOB = "dub_fictional"
 
 
-def setup(tmp_path, monkeypatch, flaw=None):
+def setup(tmp_path, monkeypatch, flaw=None, *, replacement=False, reply=SOURCE):
     path, codes = seed(tmp_path)
     ledger = tmp_path / "counts.json"
     ledger.write_text(json.dumps({"stt": 0, "llm": 0, "tts": 0, "blocked": False}))
@@ -45,8 +50,8 @@ def setup(tmp_path, monkeypatch, flaw=None):
     s = approved(a)
     post(a, "submit_ticket", 2, index=0, digest=s["digest"])
     seen = staff(office, "seen", staff(office)[0])[0]
-    ticket = staff(office, "respond", seen, text=SOURCE, decision="resolved")[0]
-    post(a, "suggest", 5, index=0, text=SOURCE)
+    ticket = staff(office, "respond", seen, text=reply, decision="resolved")[0]
+    post(a, "suggest", 5, index=0, text=reply)
     post(a, "accept", 5)
     calls = []
 
@@ -77,6 +82,12 @@ def setup(tmp_path, monkeypatch, flaw=None):
                 "upload_url": url,
                 "processing_started": False,
             }
+            if flaw == "other-target":
+                data["target_langs"] = ["ta-IN", "hi-IN"]
+            if flaw == "editor":
+                data["editor_flow"] = True
+            if flaw == "partial-signature":
+                data["upload_url"] = url + "%ZZ"
         elif req.method == "PUT":
             assert req.content == MP4 and req.headers["x-ms-blob-type"] == "BlockBlob"
             return httpx.Response(201)
@@ -125,7 +136,9 @@ def setup(tmp_path, monkeypatch, flaw=None):
             )
         elif calls[-1] == "srt":
             if flaw == "overlap":
-                return httpx.Response(200, text=SRT + "\n2\n00:00:04,000 --> 00:00:04,999\n" + TA)
+                return httpx.Response(
+                    200, text=SRT + "\n2\n00:00:04,000 --> 00:00:04,999\n" + TA
+                )
             if flaw == "wrong":
                 return httpx.Response(200, text=SRT.replace(TA, MOVE))
             if flaw == "reversed":
@@ -145,8 +158,23 @@ def setup(tmp_path, monkeypatch, flaw=None):
     transport = httpx.MockTransport(respond)
     with monkeypatch.context() as ctx:
         ctx.setattr(dubbing, "probe", lambda _: 5)
-        dubbing.approve(ledger, "registrar", ticket["id"], ticket["version"], MOVE, MP4)
-    pilot = dubbing.Pilot("test-only", ledger, transport)
+        if replacement:
+            prior(ledger)
+            authorize(ctx=monkeypatch, ledger=ledger)
+            dubbing.approve(
+                ledger,
+                "registrar",
+                ticket["id"],
+                ticket["version"],
+                MOVE,
+                MP4,
+                replacement=True,
+            )
+        else:
+            dubbing.approve(
+                ledger, "registrar", ticket["id"], ticket["version"], MOVE, MP4
+            )
+    pilot = dubbing.Pilot("test-only", ledger, transport, replacement=replacement)
     monkeypatch.setattr(dubbing, "pause", fast)
     app = create(task_path=path, accounts=True, dub_provider=pilot)
     form = {
@@ -234,6 +262,9 @@ def test_staff_one_dub_with_fixed_preset_exact_file_current_authority_and_no_aut
     "flaw,count",
     [
         ("clone", 1),
+        ("editor", 1),
+        ("other-target", 1),
+        ("partial-signature", 1),
         ("host", 1),
         ("fail", 1),
         ("redirect", 1),
@@ -318,8 +349,7 @@ def test_freshness_is_required_for_all_exports():
 
 def test_caption_requires_a_positive_change_and_cannot_add_conditions():
     cases = json.loads(
-        (Path(__file__).parents[1] / "eval/office-precision.json")
-        .read_bytes()
+        (Path(__file__).parents[1] / "eval/office-precision.json").read_bytes()
     )["development"]
     for words, expected in cases["captions"]:
         srt = ("1\n00:00:00,000 --> 00:00:04,000\n" + words).encode()
@@ -328,3 +358,203 @@ def test_caption_requires_a_positive_change_and_cannot_add_conditions():
         else:
             with pytest.raises(ValueError):
                 dubbing.captions(srt, cases["move"], 5)
+
+
+def prior(ledger):
+    """Synthetic expired grant, with the first create already charged to the cap."""
+    old = ledger.with_suffix(".dubbing.json")
+    old.write_text(
+        json.dumps(
+            {
+                "binding": "a" * 64,
+                "expires": int(time.time()) - 100,
+                "duration": 5.0,
+                "attempts": {key: int(key == "create") for key in dubbing.LIMITS},
+            }
+        )
+    )
+    old.chmod(0o600)
+    return old
+
+
+def authorize(ctx, ledger):
+    plan = dubbing.replacement_plan(ledger, MOVE, MP4)
+    for key, value in {
+        "GRANT_CONFIRMED": "yes",
+        "MUDICHACHU_PILOT": "1",
+        "MUDICHACHU_MODE": "offline",
+        "MUDICHACHU_DUB_GRANT": "one-replacement-ta",
+        "MUDICHACHU_DUB_POLICY": "prior-reconciled-promo-only-no-recharge-334-paise",
+        "MUDICHACHU_DUB_APPROVAL": plan["approval"],
+    }.items():
+        ctx.setenv(key, value)
+    return plan
+
+
+def test_dub_preparation_reads_only_and_rejects_an_old_or_mismatched_grant(
+    tmp_path,
+    monkeypatch,
+    capsys,
+):
+    from app import provider
+    from scripts import dubbing_pilot
+
+    ledger = tmp_path / "calls.json"
+    ledger.write_text(json.dumps({"stt": 1, "llm": 2, "tts": 1, "blocked": False}))
+    clip = tmp_path / "one.mp4"
+    transcript = tmp_path / "words.txt"
+    clip.write_bytes(MP4)
+    transcript.write_text(MOVE)
+    monkeypatch.setattr(provider, "LEDGER", ledger)
+    monkeypatch.setattr(dubbing, "probe", lambda _: 5.0)
+    monkeypatch.setattr(
+        "sys.argv",
+        [
+            "plan",
+            "--plan-replacement",
+            "--clip",
+            str(clip),
+            "--transcript",
+            str(transcript),
+        ],
+    )
+    with pytest.raises((OSError, ValueError)):
+        dubbing.replacement_plan(ledger, MOVE, MP4)
+    old = prior(ledger)
+    original = {p: p.read_bytes() for p in tmp_path.iterdir()}
+    dubbing_pilot.main()
+    result = json.loads(capsys.readouterr().out)
+    assert result["pre_tax_paise"] == 334
+    assert result["attempt_limits"] == dubbing.LIMITS
+    assert result["cumulative_limits"]["create"] == 2
+    assert result["account_verified"] is False and result["dispatched"] == 0
+    assert {p: p.read_bytes() for p in tmp_path.iterdir()} == original
+    assert MOVE not in json.dumps(result) and "binding" not in result
+    assert result == authorize(monkeypatch, ledger)
+    for field in (
+        "MUDICHACHU_DUB_POLICY",
+        "MUDICHACHU_DUB_APPROVAL",
+        "MUDICHACHU_DUB_GRANT",
+    ):
+        with monkeypatch.context() as ctx, pytest.raises(ValueError):
+            ctx.setenv(field, "one-pickup-ta")
+            dubbing.approve(ledger, "clerk", "ticket", 5, MOVE, MP4, replacement=True)
+    with pytest.raises(ValueError):
+        dubbing.approve(
+            ledger, "clerk", "ticket", 5, MOVE, MP4 + b"x", replacement=True
+        )
+    with pytest.raises(ValueError):
+        dubbing.replacement_plan(ledger, MOVE.replace("5", "9"), MP4)
+    with monkeypatch.context() as ctx, pytest.raises(ValueError):
+        ctx.setattr(dubbing, "probe", lambda _: 5.001)
+        dubbing.replacement_plan(ledger, MOVE, MP4)
+    assert old.read_bytes() == original[old]
+    assert not ledger.with_suffix(".dubbing-replacement.json").exists()
+
+
+@pytest.mark.parametrize(
+    "change", ["new", "old", "pending", "upload", "blocked", "malformed"]
+)
+def test_no_replacement_if_previous_state_is_ambiguous(tmp_path, monkeypatch, change):
+    ledger = tmp_path / "calls.json"
+    ledger.write_text(
+        json.dumps({"stt": 1, "llm": 2, "tts": 1, "blocked": change == "blocked"})
+    )
+    monkeypatch.setattr(dubbing, "probe", lambda _: 5.0)
+    state = prior(ledger)
+    entry = json.loads(state.read_bytes())
+    if change in ("new", "old"):
+        ref = ".dub-replacement-reference" if change == "new" else ".dub-reference"
+        ledger.with_suffix(ref).write_text(JOB)
+    elif change == "pending":
+        entry["expires"] = int(time.time()) + 600
+    elif change == "malformed":
+        entry["attempts"]["create"] = True
+    elif change == "upload":
+        entry["attempts"]["upload"] = 1
+    state.write_text(json.dumps(entry))
+    with pytest.raises(ValueError):
+        dubbing.replacement_plan(ledger, MOVE, MP4)
+
+
+@pytest.mark.parametrize("flaw,expected", [(None, 7), ("fail", 1), ("revoked", 3)])
+def test_single_fresh_replacement_never_rewrites_original_or_retries(
+    tmp_path,
+    monkeypatch,
+    flaw,
+    expected,
+):
+    _, codes, ledger, app, form, calls = setup(
+        tmp_path, monkeypatch, flaw, replacement=True
+    )
+    office = login(app, codes[2])
+    old = ledger.with_suffix(".dubbing.json")
+    baseline = old.read_bytes()
+    assert submit(office, form | {"version": "22"}).status_code != 200
+    assert not calls
+    result = submit(office, form)
+    assert (result.status_code == 200) == (flaw is None)
+    assert len(calls) == expected and calls.count("jobs") == 1
+    assert submit(office, form).status_code == 403 and len(calls) == expected
+    assert old.read_bytes() == baseline
+    current = ledger.with_suffix(".dubbing-replacement.json")
+    assert sum(json.loads(current.read_bytes())["attempts"].values()) == expected
+    assert current.stat().st_mode & 0o077 == 0
+    assert not ledger.with_suffix(".dub-reference").exists()
+    if expected > 1:
+        assert ledger.with_suffix(".dub-replacement-reference").read_text() == JOB
+    with monkeypatch.context() as ctx, pytest.raises((ValueError, FileExistsError)):
+        ctx.setattr(dubbing, "probe", lambda _: 5)
+        dubbing.approve(
+            ledger,
+            "registrar",
+            form["target"],
+            int(form["version"]),
+            MOVE,
+            MP4,
+            replacement=True,
+        )
+    assert JOB not in result.text and "sig=" not in result.text
+
+
+def test_wrong_original_window_or_changed_prior_ledger_stops_before_create(
+    tmp_path,
+    monkeypatch,
+):
+    _, codes, ledger, app, form, calls = setup(
+        tmp_path,
+        monkeypatch,
+        replacement=True,
+        reply=SOURCE.replace("Window 3", "Window 6"),
+    )
+    office = login(app, codes[2])
+    assert submit(office, form).status_code in (409, 422)
+    assert not calls
+    old = ledger.with_suffix(".dubbing.json")
+    old.write_bytes(old.read_bytes() + b" ")
+    assert submit(office, form).status_code == 403
+    assert not calls
+
+
+def test_replacement_capacity_shared_by_concurrent_instances(tmp_path, monkeypatch):
+    _, _, ledger, _, _, calls = setup(tmp_path, monkeypatch, replacement=True)
+    pilots = [dubbing.Pilot("fixture", ledger, replacement=True) for _ in range(2)]
+    digest = pilots[0].grant()["binding"]
+    with monkeypatch.context() as ctx:
+        ctx.setitem(dubbing.CONFIG, "voice_id", "changed")
+        assert not pilots[0].enabled()
+    with monkeypatch.context() as ctx:
+        ctx.setenv("MUDICHACHU_DUB_POLICY", "expired")
+        assert not pilots[0].enabled()
+
+    def reserve(pilot):
+        try:
+            pilot.reserve("create", digest)
+        except ValueError:
+            return False
+        return True
+
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        assert sum(pool.map(reserve, pilots)) == 1
+    assert not any(p.enabled() for p in pilots)
+    assert pilots[1].grant()["attempts"]["create"] == 1 and not calls

@@ -44,6 +44,83 @@ CONFIG = {
     "export_options": ["video", "srt"],
     "disable_watermark": False,
 }
+REPLACEMENT_TEXT = "Certificate pickup has moved from Window 3 to Window 5."
+REPLACEMENT_POLICY = "prior-reconciled-promo-only-no-recharge-334-paise"
+REPLACEMENT_GRANT = "one-replacement-ta"
+
+
+def _side(path, replacement):
+    return path.with_suffix(
+        ".dubbing-replacement.json" if replacement else ".dubbing.json"
+    )
+
+
+def _reference(path, replacement):
+    return path.with_suffix(
+        ".dub-replacement-reference" if replacement else ".dub-reference"
+    )
+
+
+def _prior_attempt(path):
+    """Only the expired, create-only failure can precede this one replacement."""
+    provider.check_base_ledger(path)
+    original = _side(path, False)
+    require(
+        not os.path.lexists(_reference(path, False))
+        and not original.is_symlink()
+        and original.is_file()
+        and original.stat().st_size <= 4096
+    )
+    raw = original.read_bytes()
+    entry = provider.strict(raw)
+    require(
+        type(entry) is dict
+        and set(entry) == {"attempts", "binding", "duration", "expires"}
+    )
+    counts = entry["attempts"]
+    require(
+        type(counts) is dict
+        and counts.keys() == LIMITS.keys()
+        and all(type(v) is int and v == int(k == "create") for k, v in counts.items())
+        and type(entry["expires"]) is int
+        and 0 < entry["expires"] <= time.time()
+        and entry["duration"] == 5
+        and type(entry["binding"]) is str
+        and re.fullmatch("[0-9a-f]{64}", entry["binding"])
+    )
+    return hashlib.sha256(raw).hexdigest()
+
+
+def _plan_digest(path, clip):
+    require(isinstance(clip, str) and re.fullmatch("[0-9a-f]{64}", clip))
+    policy = [
+        _prior_attempt(path),
+        clip,
+        REPLACEMENT_TEXT,
+        CONFIG,
+        LIMITS,
+        REPLACEMENT_POLICY,
+    ]
+    return hashlib.sha256(json.dumps(policy, sort_keys=True).encode()).hexdigest()
+
+
+def replacement_plan(path, text, data):
+    """Read-only preparation. A plan fingerprint is not permission to run it."""
+    require(text == REPLACEMENT_TEXT and not os.path.lexists(_side(path, True)))
+    require(not os.path.lexists(_reference(path, True)))
+    seconds = probe(data)
+    require(seconds == 5)
+    # Current single-target, editor-off Pay As You Go estimate, rounded up.
+    return {
+        "approval": _plan_digest(path, hashlib.sha256(data).hexdigest()),
+        "seconds": seconds,
+        "configuration": CONFIG.copy(),
+        "pre_tax_paise": math.ceil(seconds * 4000 / 60),
+        "attempt_limits": LIMITS.copy(),
+        "cumulative_limits": LIMITS | {"create": 2},
+        "account_verified": False,
+        "dispatched": 0,
+    }
 
 
 def probe(data):
@@ -83,34 +160,53 @@ def binding(handle, target, version, text, data):
     return hashlib.sha256(header + b"\0" + data).hexdigest()
 
 
-def authorized(path):
-    provider.check_pilot(path,"MUDICHACHU_DUB_GRANT","one-pickup-ta")
+def authorized(path, *, replacement=False):
+    label = REPLACEMENT_GRANT if replacement else "one-pickup-ta"
+    provider.check_pilot(path, "MUDICHACHU_DUB_GRANT", label)
+    if replacement:
+        require(os.getenv("MUDICHACHU_DUB_POLICY") == REPLACEMENT_POLICY)
+    else:
+        require(
+            not os.path.lexists(_side(path, True))
+            and not os.path.lexists(_reference(path, True))
+        )
 
 
-def approve(path, handle, target, version, text, data):
+def approve(path, handle, target, version, text, data, *, replacement=False):
     """Explicit local operator step after approval. Refuse existing or partial ledgers."""
-    authorized(path)
+    authorized(path, replacement=replacement)
     require(0 < len(text) <= 480 and not tasks.RESTRICTED_REPLY.search(text))
-    seconds = probe(data)
+    require(not os.path.lexists(_reference(path, replacement)))
+    extra = {}
+    if replacement:
+        plan = replacement_plan(path, text, data)
+        require(os.getenv("MUDICHACHU_DUB_APPROVAL") == plan["approval"])
+        extra = {"clip": hashlib.sha256(data).hexdigest(), "approval": plan["approval"]}
+        seconds = plan["seconds"]
+    else:
+        seconds = probe(data)
     entry = {
         "binding": binding(handle, target, version, text, data),
         "duration": seconds,
         "expires": int(time.time()) + 900,
         "attempts": dict.fromkeys(LIMITS, 0),
+        **extra,
     }
-    with path.with_suffix(".dubbing.json").open("x") as f:
-        os.fchmod(f.fileno(), 0o600)
+    with open(
+        _side(path, replacement),
+        "x",
+        opener=lambda name, flags: os.open(name, flags, 0o600),
+    ) as f:
         json.dump(entry, f)
         f.flush()
         os.fsync(f.fileno())
 
 
-def signed(url, path):
+def signed(url, path, *, credential=None):
     # Accept only the documented host, exact job, target and export. No
     # redirects, userinfo, fragments, arbitrary storage hosts or signed URL logs.
-    prefix = ROOT + path + "?"
-    require(isinstance(url, str) and url.startswith(prefix) and 0 < len(url) <= 4096)
-    require(re.fullmatch(r"[-A-Za-z0-9_.~%=&+:,/]+", url[len(prefix) :]))
+    fields = provider.signed_fields(url, ROOT + path, credential=credential)
+    require("sig" in fields)
     parsed = httpx.URL(url)
     require(len(parsed.params.get_list("sig")) == 1 and parsed.params["sig"])
     return parsed
@@ -130,9 +226,12 @@ def boxes(data):
         if offset == len(data):
             return
         require(len(data) - offset >= 8)
-        size = int.from_bytes(data[offset:offset + 4], "big")
+        size = int.from_bytes(data[offset : offset + 4], "big")
         require(8 <= size <= len(data) - offset)
-        yield data[offset + 4:offset + 8], memoryview(data)[offset + 8:offset + size]
+        yield (
+            data[offset + 4 : offset + 8],
+            memoryview(data)[offset + 8 : offset + size],
+        )
         offset += size
     raise ValueError("Too many boxes")
 
@@ -141,13 +240,13 @@ def check_export(video):
     require(32 <= len(video) <= 2_000_000 and video[4:8] == b"ftyp")
     top = list(boxes(video))
     require(any(tag == b"mdat" and payload for tag, payload in top))
-    movie, = [payload for tag, payload in top if tag == b"moov"]
+    (movie,) = [payload for tag, payload in top if tag == b"moov"]
     handlers = []
     for tag, track in boxes(movie):
         if tag != b"trak":
             continue
-        media, = [payload for key, payload in boxes(track) if key == b"mdia"]
-        handler, = [payload for key, payload in boxes(media) if key == b"hdlr"]
+        (media,) = [payload for key, payload in boxes(track) if key == b"mdia"]
+        (handler,) = [payload for key, payload in boxes(media) if key == b"hdlr"]
         handlers.append(bytes(handler[8:12]))
     require(sorted(handlers) == [b"soun", b"vide"])
 
@@ -173,22 +272,20 @@ def captions(data, original, duration):
     return result
 
 
-def exports(data, job):
+def exports(data, job, *, credential=None):
     values = data["exports"]
     require(isinstance(values, list) and len(values) <= 2)
     urls = {}
     for row in values:
         ext = row["export_type"]
         require(ext in CONFIG["export_options"] and ext not in urls)
-        require(
-            row["target_language"] == "ta-IN" and row.get("is_stale") is False
-        )
+        require(row["target_language"] == "ta-IN" and row.get("is_stale") is False)
         require(
             row["status"]
             in ("queued", "pending", "in_progress", "processing", "completed")
         )
         urls[ext] = (
-            signed(row["download_url"], f"/exports/{job}/ta-IN/{ext}")
+            signed(row["download_url"], f"/exports/{job}/ta-IN/{ext}", credential=credential)
             if row["status"] == "completed"
             else None
         )
@@ -196,14 +293,23 @@ def exports(data, job):
 
 
 class Pilot:
-    def __init__(self, key, path=provider.LEDGER, transport=None):
+    def __init__(self, key, path=provider.LEDGER, transport=None, *, replacement=False):
         require(key and key.strip())
         self._key, self.path, self._transport = key, Path(path), transport
-        self.side = self.path.with_suffix(".dubbing.json")
+        self.replacement = replacement
+        self.side = _side(self.path, replacement)
+        self.reference = _reference(self.path, replacement)
 
     def grant(self):
-        authorized(self.path)
+        authorized(self.path, replacement=self.replacement)
+        require(not self.side.is_symlink())
         entry = provider.strict(self.side.read_bytes())
+        if self.replacement:
+            require(
+                entry["duration"] == 5
+                and entry["approval"] == os.getenv("MUDICHACHU_DUB_APPROVAL")
+                and entry["approval"] == _plan_digest(self.path, entry["clip"])
+            )
         counts = entry["attempts"]
         require(entry["expires"] > time.time() and 1 <= entry["duration"] <= 8)
         require(counts.keys() == LIMITS.keys())
@@ -217,7 +323,7 @@ class Pilot:
 
     def enabled(self):
         try:
-            return not self.path.with_suffix(".dub-reference").exists() and not any(
+            return not os.path.lexists(self.reference) and not any(
                 self.grant()["attempts"].values()
             )
         except (
@@ -238,8 +344,7 @@ class Pilot:
             require(entry["binding"] == digest and counts[step] < LIMITS[step])
             if step == "create":
                 require(
-                    not any(counts.values())
-                    and not self.path.with_suffix(".dub-reference").exists()
+                    not any(counts.values()) and not os.path.lexists(self.reference)
                 )
             counts[step] += 1
             provider._write_counter(self.side, entry)
@@ -253,7 +358,7 @@ class Pilot:
             entry = provider.strict(self.side.read_bytes())
             require(entry["binding"] == digest and entry["attempts"]["create"] == 1)
             with open(
-                self.path.with_suffix(".dub-reference"),
+                self.reference,
                 "x",
                 opener=lambda path, flags: os.open(path, flags, 0o600),
             ) as fp:
@@ -262,6 +367,11 @@ class Pilot:
                 os.fsync(fp.fileno())
 
     async def render(self, digest, source, current, text):
+        if self.replacement:
+            require(
+                text == REPLACEMENT_TEXT
+                and self.grant()["clip"] == hashlib.sha256(source).hexdigest()
+            )
         async with httpx.AsyncClient(
             transport=self._transport,
             timeout=12,
@@ -306,7 +416,16 @@ class Pilot:
             require(
                 meta["voice_cloning"] is False and meta["processing_started"] is False
             )
-            url = signed(meta["upload_url"], "/uploads/" + job)
+            # Some responses echo more settings. Do not upload on a conflicting
+            # target, preset, export, watermark or billing mode.
+            require(
+                all(
+                    type(meta[key]) is type(value) and meta[key] == value
+                    for key, value in CONFIG.items()
+                    if key in meta
+                )
+            )
+            url = signed(meta["upload_url"], "/uploads/" + job, credential=self._key)
             await exchange("upload", "PUT", url, content=source)
             first = await exchange("start", "POST", f"/jobs/{job}/start")
             require(
@@ -327,13 +446,14 @@ class Pilot:
                 if attempt:
                     await pause(10)
                 data = await exchange("exports", "GET", f"/jobs/{job}/export-status")
-                urls = exports(data, job)
+                urls = exports(data, job, credential=self._key)
                 if urls:
                     video = await exchange("video", "GET", urls["video"], 2_000_000)
                     check_export(video)
                     words = captions(
                         await exchange("srt", "GET", urls["srt"], 8_192),
-                        text, self.grant()["duration"],
+                        text,
+                        self.grant()["duration"],
                     )
                     current()
                     return {"video": b64encode(video).decode("ascii"), "caption": words}
@@ -398,14 +518,32 @@ def register(app, pilot, path):
                         )
                     ):
                         raise tasks.Conflict()
+                    if pilot.replacement:
+                        # Match the staff-visible resolution. A private student
+                        # note must never authorize an upload or enter the job.
+                        event = ticket["events"][-1]
+                        lines = [
+                            m
+                            for line in event["text"].splitlines()
+                            if (m := announcements.SLOT.fullmatch(line))
+                        ]
+                        if (
+                            event["status"] != "resolved"
+                            or len(lines) != 1
+                            or announcements.pickup_details(lines[0])["window"] != 3
+                        ):
+                            raise tasks.Conflict()
 
             current()
             async with asyncio.timeout(100):
                 return await pilot.render(digest, source, current, text)
         except UpstreamFailure as failure:
             return JSONResponse(
-                {"error": "Dubbing stopped. Keep the English original.",
-                 "step": failure.step, "upstream_status": failure.status},
+                {
+                    "error": "Dubbing stopped. Keep the English original.",
+                    "step": failure.step,
+                    "upstream_status": failure.status,
+                },
                 422,
             )
         except tasks.Conflict:

@@ -106,7 +106,7 @@ def test_untrusted_pasted_reply_is_ineligible(seats):
         live.snapshot(path, actor, 0, 3)
 
 
-def setup(seats, failure=None):
+def setup(seats, failure=None, *, signed_query="?sig=private"):
     path, codes, _, _, actor, _, ledger = seats
     snapshot = live.snapshot(path, actor, 0, 2)
     live.approve(ledger, SPEC, actor, snapshot)
@@ -121,7 +121,7 @@ def setup(seats, failure=None):
             and request.headers["X-API-Key"] == "fictional-key"
         )
         return httpx.Response(
-            200, json={"reference_id": "ref", "url": SPEC.endpoint + "?sig=private"}
+            200, json={"reference_id": "ref", "url": SPEC.endpoint + signed_query}
         )
 
     @asynccontextmanager
@@ -203,6 +203,28 @@ def request(client):
         "nonce": client.headers["x-nonce"],
         "review": preview.json()["review"],
     }
+
+
+@pytest.mark.parametrize("query", [
+    "?sig=x&api-key=credential",
+    "?sig=x&OrG_ID=another",
+    "?signed_url=%ZZ",
+    "?token=fictional%2Dkey",
+    "?sig=x&%75ser_identifier_type=other",
+    "?sig=x;user_identifier=a",
+])
+def test_rejects_unsafe_signed_result_before_reserving_a_socket(seats, query):
+    c, _, pilot, calls, _ = setup(seats, signed_query=query)
+    before = post(c, "list")
+    start = request(c)
+    with c.websocket_connect(WS) as ws:
+        ws.send_json(start)
+        with pytest.raises(WebSocketDisconnect):
+            ws.receive_json()
+    assert calls == ["sign"]
+    assert pilot.counts() == {"sign": 1, "socket": 0}
+    assert post(c, "list") == before
+    assert "voice_question" not in c.get("/api/state").json()
 
 
 def test_live_exchange_isolated_interruption_no_completion(seats):
