@@ -200,7 +200,7 @@ def local_tls(folder, address):
             thread.join(timeout=3)
 
 
-def browser(folder, address, keys, chromium, phone):
+def browser(folder, address, keys, chromium, phone, *, persistent=False):
     with local_tls(folder, address) as (port, pin):
         options = {
             "executablePath": str(chromium.resolve(strict=True)),
@@ -226,6 +226,8 @@ def browser(folder, address, keys, chromium, phone):
             + json.dumps([keys["student"], keys["staff"]])
             + ",null,"
             + json.dumps(phone)
+            + ","
+            + json.dumps(persistent)
             + ")"
         )
 

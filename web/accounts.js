@@ -19,7 +19,9 @@ export async function accountEntry(getState) {
     const end=new Date(temporary*1000).toLocaleString(undefined,{dateStyle:'medium',timeStyle:'short'})
     const notice=el(null,'p','',{className:'temporary-desk'})
     el(notice,'strong','Fictional records only. ')
-    notice.append('Access ends '+end+' (your time). Sleep or restart clears the desk. Download your checklist before leaving.')
+    notice.append('Access ends '+end+' (your time). '+(state.persistent_desk
+      ?'Saved tasks survive a restart. Sign in again to resume before the test ends.'
+      :'Sleep or restart clears the desk. Download your checklist before leaving.'))
     destination.prepend(notice)
   }
   for(const item of [document.querySelector('nav'),document.querySelector('.mc-shortcuts'),$('reset')]) item.hidden=!user||staff
@@ -117,7 +119,9 @@ export async function accountEntry(getState) {
     $('copy').classList.remove('primary')
     $('shareHint').textContent='Email and WhatsApp are separate from the office inbox. Opening a draft shares its text and recipient with the chosen app and may leave them in browser history. You decide whether to send.'
     document.querySelector('#taskDesk > summary').textContent='My Desk · Tasks and office replies'
-    document.querySelector('#deskSettings p').textContent=temporary?'This temporary desk can reset at any time. Export your fictional records first. Deleting a request removes it from the staff inbox.':'Your account stores saved tasks on this installation. Submitting a snapshot shares it with '+user.unit+' staff. Deleting a task withdraws it from this inbox. Export any records you need first.'
+    document.querySelector('#deskSettings p').textContent=state.persistent_desk
+      ?'These fictional tasks are stored for this exercise and removed during cleanup. Deleting a request withdraws it from the office inbox.'
+      :temporary?'This temporary desk can reset at any time. Export your fictional records first. Deleting a request removes it from the staff inbox.':'Your account stores saved tasks on this installation. Submitting a snapshot shares it with '+user.unit+' staff. Deleting a task withdraws it from this inbox. Export any records you need first.'
     return false
   }
   document.title='Mudichachu · Office inbox'

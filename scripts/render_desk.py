@@ -15,7 +15,7 @@ from fastapi.responses import JSONResponse, PlainTextResponse
 
 from app import accounts, provider, tasks
 from app.domain import require
-from scripts import render_host
+from scripts import render_host, render_neon
 from scripts.render_host import port
 
 WINDOW = 90 * 60
@@ -82,7 +82,14 @@ def response(status, **body):
 
 def application(env, folder):
     host = render_host.guard(env, desk=True)
-    config = settings_for(env.get("DESK_WINDOW"))
+    grant = render_neon.read(env, host)
+    persistent = grant is not None
+    config = (
+        {"expires": grant["expires"]}
+        if persistent
+        else settings_for(env.get("DESK_WINDOW"))
+    )
+    revision = env.get("RENDER_GIT_COMMIT", "")
     origin = "https://" + host
     if config is None:
         # Health-only boot lets an operator check Render before issuing any access.
@@ -92,11 +99,14 @@ def application(env, folder):
 
         until = config["expires"]
         end = time.monotonic() + (until - time.time())
-        path = folder / "desk.db"
-        require(not path.exists() and not path.is_symlink())
-        with accounts.database(path, initialize=True) as db:
-            for role, name in SEATS.items():
-                accounts.provision(db, name, role, "sample", config[role], until)
+        if grant:
+            path = render_neon.connect(folder, grant)
+        else:
+            path = folder / "desk.db"
+            require(not path.exists() and not path.is_symlink())
+            with accounts.database(path, initialize=True) as db:
+                for role, name in SEATS.items():
+                    accounts.provision(db, name, role, "sample", config[role], until)
         app = create(
             task_path=path,
             accounts=True,
@@ -127,9 +137,15 @@ def application(env, folder):
             and path == "/health"
             and not request.scope["query_string"]
         ):
-            return response(
+            health = response(
                 200, ok=True, mode="offline", window="open" if opened() else "closed"
             )
+            if render_neon.REVISION.fullmatch(revision):
+                health.headers["X-Desk-Revision"] = revision
+            health.headers["X-Desk-Storage"] = (
+                "none" if not opened() else "postgres" if persistent else "temporary"
+            )
+            return health
         if not opened():
             if path == "/ready":
                 return response(503, ok=False)
@@ -147,7 +163,13 @@ def application(env, folder):
             or path.startswith("/api/reply/")
         ):
             return response(403, error="Use the assigned HTTPS desk.")
-        if path.startswith("/api/") or request.method == "POST":
+        if persistent:
+            # Render's private proxies can change across restarts. Use a shared
+            # persistent bucket, never a client-supplied IP or role.
+            request.scope["client"] = ("render-desk", 0)
+            if request.scope["query_string"] and path.startswith("/api/"):
+                return response(400, error="No API query parameters.")
+        if path.startswith("/api/") or request.method == "POST" or path == "/ready":
             if requests.locked():
                 return response(429, error="The practice desk is busy. Wait a moment.")
             async with requests:
@@ -190,7 +212,7 @@ def main():
         with TemporaryDirectory() as folder:
             try:
                 app = application(env, Path(folder))
-            except (ValueError, TypeError, RecursionError):
+            except (ValueError, TypeError, RecursionError, OSError):
                 raise SystemExit(
                     "Check the isolated offline Render settings."
                 ) from None

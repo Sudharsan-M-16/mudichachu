@@ -3,9 +3,9 @@ COPY --from=ghcr.io/astral-sh/uv:0.13.17@sha256:8378047194bd6f361220fb1a9af9cebb
 WORKDIR /desk
 ENV PYTHONDONTWRITEBYTECODE=1 UV_PYTHON_DOWNLOADS=never MUDICHACHU_MODE=offline MUDICHACHU_DB=/data/tasks.sqlite3
 COPY pyproject.toml uv.lock ./
-RUN uv sync --locked --no-dev --no-install-project --no-build --no-cache
+RUN uv sync --locked --extra postgres --no-dev --no-install-project --no-build --no-cache
 RUN mkdir -m 0700 /data && chown 65532:65532 /data
-COPY scripts/backup_tasks.py scripts/render_desk.py scripts/render_host.py ./scripts/
+COPY scripts/backup_tasks.py scripts/render_desk.py scripts/render_host.py scripts/render_neon.py ./scripts/
 COPY app/*.py ./app/
 COPY web/ ./web/
 # COPY retains the checkout's umask. Keep only the shipped code readable.

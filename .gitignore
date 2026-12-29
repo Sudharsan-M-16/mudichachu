@@ -4,6 +4,8 @@
 .neon/
 neon-admin.json*
 neon-runtime.json*
+desk-access.json*
+retire.json*
 *.json.pending
 !.env.example
 __pycache__/

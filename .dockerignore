@@ -18,4 +18,5 @@
 !scripts/fictional_office.py
 !scripts/render_office.py
 !scripts/render_desk.py
+!scripts/render_neon.py
 !scripts/render_host.py

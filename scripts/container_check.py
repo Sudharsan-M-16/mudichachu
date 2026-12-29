@@ -43,6 +43,9 @@ def check_context():
         "uv.lock",
     }
     private = {
+        "desk-access.json",
+        "neon-runtime.json",
+        "neon-admin.json",
         ".env",
         "app/local-only.dummy",
         "web/.env",

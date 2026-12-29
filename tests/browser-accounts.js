@@ -1,5 +1,5 @@
-// The local test launcher supplies fresh, short-lived keys for an isolated SQLite database.
-async (page, keys, _wave, phoneStudent=false) => {
+// The local test launcher supplies fresh keys for a disposable database.
+async (page, keys, _wave, phoneStudent=false, persistent=false) => {
   const practice=keys.length===2
   const unit=practice?'sample':'north'
   const browser=page.context().browser()
@@ -30,7 +30,7 @@ async (page, keys, _wave, phoneStudent=false) => {
     await staff.goto(url)
     await see(staff,'Open your desk')
     if(practice){
-      await see(staff,'Sleep or restart clears the desk')
+      await see(staff,persistent?'Saved tasks survive a restart':'Sleep or restart clears the desk')
       await see(page,'Never enter a provider key')
     }
     await fit(staff,'login-mobile')

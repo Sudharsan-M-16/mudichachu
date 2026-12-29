@@ -152,7 +152,15 @@ def lookup(path, key):
             "SELECT owner,handle,role,unit,generation FROM accounts WHERE credential=? AND expires>?",
             (tasks.identity(key), time.time()),
         ).fetchone()
-        return Account(*row) if row else None
+        user = Account(*row) if row else None
+        if (
+            user
+            and isinstance(path, postgres.Postgres)
+            and path.hosted_until is not None
+            and not path.permitted(user)
+        ):
+            return None
+        return user
 
 
 def active(path, account):

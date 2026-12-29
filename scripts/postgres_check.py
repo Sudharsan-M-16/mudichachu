@@ -40,7 +40,7 @@ def cluster(folder, name):
         "-subj",
         "/CN=localhost",
         "-addext",
-        "subjectAltName=IP:127.0.0.1",
+        "subjectAltName=IP:127.0.0.1,DNS:ep-sample.us-west-2.aws.neon.tech",
         "-keyout",
         key,
         "-out",

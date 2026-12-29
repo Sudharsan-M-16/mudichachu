@@ -35,6 +35,8 @@ def restricted(name):
                 "calls.",
                 "neon-admin.json",
                 "neon-runtime.json",
+                "desk-access.json",
+                "retire.json",
             )
         )
         or path.name.endswith(".json.pending")

@@ -68,6 +68,112 @@ def test_provider_bootstrap_generates_key_privately_and_refuses_nested_logs(db):
         )
 
 
+def test_supervised_window_keeps_credentials_and_credit_controls_local(
+    db, tmp_path, monkeypatch
+):
+    from test_render_desk import ENV, HOST, client
+
+    from scripts import hosted_access, render_desk, render_neon
+
+    admin, _ = db
+    folder = tmp_path / "private"
+    revision = "f" * 40
+    project = "example-test-12345"
+    monkeypatch.setattr(hosted_access, "verified_project", lambda *args: project)
+    hosted_access.prepare(admin, folder, HOST, revision, project)
+    mount = folder / "desk-access.json"
+    grant = json.loads(postgres.private_read(mount))
+    assert grant["profile"]["user"].startswith("mudhost_")
+    # Test only. Emulate Neon's project marker in the disposable database.
+    from psycopg import sql
+
+    with admin.transaction(write=True) as cx:
+        cx.conn.execute(
+            sql.SQL("ALTER ROLE {} SET neon.project_id TO {}").format(
+                sql.Identifier(grant["profile"]["user"]), sql.Literal(project)
+            )
+        )
+    with pytest.raises(ValueError):
+        hosted_access.prepare(admin, tmp_path / "duplicate", HOST, revision, project)
+    keys = [
+        postgres.private_read(folder / (r + ".key")).strip()
+        for r in ("student", "staff")
+    ]
+    assert all(key not in mount.read_text() for key in keys)
+    # Only the test harness substitutes a local CA, schema and endpoint.
+    monkeypatch.setattr(render_neon, "read", lambda *args: grant)
+    real = render_neon.WindowStore
+    stores = []
+
+    def local_store(path, grant):
+        store = real(path, grant, admin.schema)
+        stores.append(store)
+        return store
+
+    monkeypatch.setattr(render_neon, "WindowStore", local_store)
+
+    def boot(n):
+        path = tmp_path / str(n)
+        path.mkdir(mode=0o700)
+        return render_desk.application(ENV | {"RENDER_GIT_COMMIT": revision}, path)
+
+    app = boot(1)
+    learner, clerk = [client(app, key) for key in keys]
+    assert learner.get("/health").headers["x-desk-storage"] == "postgres"
+    assert learner.get("/api/state").json()["persistent_desk"]
+    assert learner.get("/ready").status_code == 200
+    assert clerk.get("/api/state?test=true").status_code == 400
+    assert clerk.get("/reply.html").status_code == 403
+    post(clerk, "list", status=403)
+    staff(learner, code=403)
+    for statement in [
+        "SELECT * FROM pilot_pools",
+        "UPDATE pilot_members SET attempts=0",
+        "DELETE FROM accounts",
+        "CREATE TABLE forbidden (id text)",
+    ]:
+        with (
+            pytest.raises(sqlite3.DatabaseError),
+            stores[0].transaction(write=True) as cx,
+        ):
+            cx.execute(statement)
+    snapshot = approved(learner)
+    post(learner, "add", 2, text="Private scholarship")
+    assert not staff(clerk)
+    post(learner, "submit_ticket", 3, index=0, digest=snapshot["digest"])
+    (t,) = staff(clerk)
+    assert "Private scholarship" not in str(t)
+    (seen,) = staff(clerk, "seen", t)
+    staff(clerk, "seen", t, code=409)
+    staff(clerk, "respond", seen, decision="resolved", text="Bring your ID.")
+    assert not stores[0].limited("durable-test", limit=1)
+    stores[0].close()
+    fresh = boot(2)
+    prior = client(fresh)
+    prior.cookies.update(learner.cookies)
+    assert prior.get("/api/state").json()["account"] is None
+    resumed = client(fresh, keys[0])
+    item = post(resumed, "list")["items"][0]
+    assert (
+        item["ticket"]["pending"] == "Bring your ID."
+        and item["stage"] not in tasks.CLOSED
+    )
+    assert stores[1].limited("durable-test", limit=1)
+    with pytest.raises(ValueError):
+        hosted_access.close(admin, folder, "different-project")
+    assert accounts.lookup(stores[1], keys[0]) is not None
+    hosted_access.close(admin, folder, project)
+    assert not mount.exists() and not (folder / "student.key").exists()
+    assert resumed.get("/api/state").status_code in (401, 503)
+    stores[1].close()
+    with admin.transaction() as cx:
+        assert cx.execute("SELECT count(*) FROM accounts").fetchone() == (0,)
+        assert cx.execute("SELECT count(*) FROM desks").fetchone() == (0,)
+        assert not cx.execute(
+            "SELECT 1 FROM pg_roles WHERE rolname=?", (grant["profile"]["user"],)
+        ).fetchone()
+
+
 def test_runtime_refuses_profile_substitution_and_invalid_tls(db, tmp_path):
     import psycopg
 

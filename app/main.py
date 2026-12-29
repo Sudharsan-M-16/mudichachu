@@ -650,8 +650,15 @@ def create(
     origin = rehearsal_origin or local_origin()
     provider = provider or fixtures.Offline()
     durable = isinstance(task_path, postgres.Postgres)
-    if durable and (not accounts or provider.live or task_path.operator
-                    or voice_provider is not None or dub_provider is not None or temporary_until is not None):
+    if durable and (
+        not accounts
+        or provider.live
+        or task_path.operator
+        or voice_provider is not None
+        or dub_provider is not None
+        or temporary_until != task_path.hosted_until
+        or rehearsal_origin != task_path.hosted_origin
+    ):
         raise ValueError("PostgreSQL requires the restricted offline account service.")
     public = origin.startswith("https://")
     if voice_provider is not None and (public or not accounts or provider.live or dub_provider is not None):
@@ -915,6 +922,8 @@ def create(
             result["session_seconds"] = max(0, int(visitor.expires - clock()))
             if temporary_until is not None:
                 result["temporary_until"] = temporary_until
+                if durable:
+                    result["persistent_desk"] = True
                 result["session_seconds"] = min(
                     result["session_seconds"], max(0, int(temporary_until - time.time()))
                 )

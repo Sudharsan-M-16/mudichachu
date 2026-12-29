@@ -124,13 +124,20 @@ class Transaction:
 class Postgres:
     """A small bounded pool per process. The app never holds a migration login."""
 
+    hosted_until = None
+    hosted_origin = None
+
+    @property
+    def login_role(self):
+        return self.schema + "_app"
+
     def __init__(self, path, schema=SCHEMA, *, operator=False):
         if not NAME.fullmatch(schema):
             raise ValueError("Invalid storage namespace.")
         self.path = Path(path)
         self.schema = schema
         self.operator = operator
-        if not operator and settings(self.path)["user"] != schema + "_app":
+        if not operator and settings(self.path)["user"] != self.login_role:
             raise ValueError("Use the restricted application role.")
         self._pool = None
         self._lock = threading.Lock()
@@ -157,7 +164,7 @@ class Postgres:
                    AND NOT pg_catalog.has_table_privilege(current_user,%s,'INSERT,UPDATE,DELETE,TRUNCATE')
                    FROM pg_catalog.pg_roles WHERE rolname=current_user""",
             (
-                self.schema + "_app",
+                self.login_role,
                 self.schema + ".desks",
                 self.schema + ".reply_audio",
                 self.schema,
@@ -189,7 +196,7 @@ class Postgres:
                     raise sqlite3.DatabaseError(
                         "Unavailable storage profile."
                     ) from None
-                if not self.operator and conf["user"] != self.schema + "_app":
+                if not self.operator and conf["user"] != self.login_role:
                     raise sqlite3.DatabaseError("Restricted profile required.")
                 self._pool = ConnectionPool(
                     kwargs=dict(conf, autocommit=True),
