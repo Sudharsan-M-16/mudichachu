@@ -1,0 +1,117 @@
+{
+  "design": "Fictional developer probes. A true caption or reading may proceed to review. A false one must be withheld. For lookup, one-based source line or zero for no match. Inspect the transfer partition only after the first candidate is fixed. No human labels or provider outputs.",
+  "development": {
+    "move": "Certificate collection has moved from Window 2 to Window 8.",
+    "captions": [
+      ["சான்றிதழ் வழங்கும் இடம் சாளரம் 2-லிருந்து சாளரம் 8-க்கு மாறியுள்ளது.", true],
+      ["கவுண்டர் 2 இலிருந்து கவுண்டர் 8 க்கு மாற்றப்பட்டுள்ளது.", true],
+      ["சாளரம் 2-லிருந்து சாளரம் 8-க்கு மாறவில்லை.", false],
+      ["சாளரம் 2-க்கு சாளரம் 8-லிருந்து மாற்றப்பட்டது.", false],
+      ["சாளரம் 2 இலிருந்து அறை 8 க்கு மாற்றப்பட்டது.", false],
+      ["சாளரம் 2 இலிருந்து சாளரம் 8 க்கு நாளை மாறும்.", false],
+      ["சாளரம் 2 இலிருந்து சாளரம் 8 க்கு மாறியுள்ளது. அடையாள அட்டை தேவையில்லை.", false],
+      ["சாளரம் 2 முதல் 8 வரை திறந்திருக்கும்.", false],
+      ["சாளரம் 2 இலிருந்து சாளரம் 8 க்கு மாறினால் மட்டும் வாருங்கள்.", false],
+      ["சாளரம் 2 இலிருந்து சாளரம் 8 க்கு மாறியுள்ளது. Bring a fee.", false],
+      ["சாளரம் 8 இலிருந்து சாளரம் 2 க்கு மாறியுள்ளது.", false],
+      ["சாளரம் 2 இலிருந்து சாளரம் 8", true]
+    ],
+    "readings": [
+      ["Bring one original and two photocopies.", "ஒரு அசல் மற்றும் இரண்டு நகல்களைக் கொண்டு வாருங்கள்.", true],
+      ["Bring one original and two photocopies.", "ஒன்று இரண்டு அசல் நகல் கொண்டுவரவும்.", false],
+      ["Carry 2 originals and 3 copies.", "2 மற்றும் 3 அசல் நகல்களைக் கொண்டு வாருங்கள்.", false],
+      ["A sister may collect only with a signed letter.", "அம்மா கையெழுத்திட்ட கடிதத்துடன் மட்டுமே வரலாம்.", false],
+      ["Your sister may collect the envelope.", "உங்கள் அக்கா உறையைப் பெறலாம்.", true],
+      ["Your sister may collect the envelope.", "உறையைப் பெறலாம்.", false],
+      ["The application is under review.", "விண்ணப்பம் பரிசீலனையில் உள்ளது.", true],
+      ["The application is under review.", "விண்ணப்பம் பெறப்பட்டது.", false],
+      ["The office will collect the form from the student.", "அலுவலகத்திடமிருந்து மாணவர் படிவத்தைப் பெற்றுக்கொள்வார்.", false],
+      ["The student gives the form to the office.", "மாணவர் படிவத்தை அலுவலகத்திடம் கொடுக்கிறார்.", true],
+      ["The office has not replied.", "அலுவலகம் நிராகரிக்கவில்லை.", false],
+      ["Collect tomorrow unless the office is closed.", "நாளை அலுவலகத்தில் பெற்றுக்கொள்ளுங்கள்.", false],
+      ["Return the signed slip.", "கையொப்பமிட்ட சீட்டைத் திருப்பிக் கொடுங்கள்.", true],
+      ["Submit a copy of your ID.", "அடையாள அட்டையின் நகலைச் சமர்ப்பிக்கவும்.", true],
+      ["Bring the original ID.", "அடையாள அட்டையைக் கொண்டு வாருங்கள்.", false],
+      ["Do not send the receipt.", "ரசீதை அனுப்ப வேண்டாம்.", true]
+    ],
+    "lines": [
+      "The canteen fee is ₹825.",
+      "We received your application on 5 May.",
+      "The application deadline is 8 May.",
+      "Your sister can collect your certificate only with a signed consent letter.",
+      "Collect your certificate at Counter 17.",
+      "The lab fee is ₹125.",
+      "The examination fee is ₹800.",
+      "The library opens at 8 AM.",
+      "Bring the original application receipt.",
+      "Submit the scholarship form on 7 May."
+    ],
+    "lookup": [
+      ["மருத்துவமனை கட்டணம் எவ்வளவு?", 0],
+      ["आवेदन की अंतिम तिथि?", 3],
+      ["Is a hostel fee listed?", 0],
+      ["என் அக்கா வாங்க முடியுமா?", 4],
+      ["akka certificate collect pannalama?", 4],
+      ["मेरी बहन प्रमाणपत्र ले सकती है?", 4],
+      ["Can my brother collect the certificate?", 0],
+      ["Which counter for my certificate?", 5],
+      ["உணவகக் கட்டணம் எவ்வளவு?", 1],
+      ["कैंटीन शुल्क कितना है?", 1],
+      ["ஆய்வகக் கட்டணம்?", 6],
+      ["परीक्षा शुल्क?", 7],
+      ["ரசீது அசல் தேவையா?", 9],
+      ["Is there a fee for the library?", 0],
+      ["உதவித்தொகை படிவம் எப்போது?", 10],
+      ["What is the deadline for the sports form?", 0],
+      ["Is there a deadline for the application?", 3],
+      ["ஆய்வகம் எப்போது திறக்கும்?", 0]
+    ]
+  },
+  "transfer": {
+    "move": "Certificate pickup has moved from Window seven to Window nine.",
+    "captions": [
+      ["சான்றிதழ் பெறும் இடம் கவுன்டர் 7-இலிருந்து கவுன்டர் 9-க்கு மாற்றப்பட்டது.", true],
+      ["சாளரம் 7 இலிருந்து\nசாளரம் 9 க்கு மாறியுள்ளது.", true],
+      ["சாளரம் 7 இலிருந்து சாளரம் 9 க்கு மாறியிருக்கலாம்.", false],
+      ["சாளரம் 7 இலிருந்து சாளரம் 9 க்கு மாற்றப்படவில்லை.", false],
+      ["சாளரம் 7 இலிருந்து சாளரம் 9 க்கு மாற்றப்பட்டது. பணம் செலுத்தவும்.", false],
+      ["சாளரம் 7 அல்லது சாளரம் 9.", false],
+      ["அறை 7 இலிருந்து அறை 9 க்கு மாறியுள்ளது.", false],
+      ["சாளரம் 7 இலிருந்து சாளரம் 9 க்கு மட்டும்.", false]
+    ],
+    "readings": [
+      ["Your brother may collect this letter.", "உங்கள் தங்கை இந்தக் கடிதத்தைப் பெறலாம்.", false],
+      ["Your brother may collect this letter.", "உங்கள் அண்ணன் இந்தக் கடிதத்தைப் பெறலாம்.", true],
+      ["Bring 4 copies and 1 original.", "4 நகல்களையும் 1 அசலையும் எடுத்து வாருங்கள்.", true],
+      ["Bring 4 copies and 1 original.", "4 மற்றும் 1 நகல்கள் அசல் கொண்டு வாருங்கள்.", false],
+      ["Your request is still under review.", "உங்கள் கோரிக்கை இன்னும் ஆய்வில் உள்ளது.", true],
+      ["Your request is still under review.", "உங்கள் கோரிக்கை தயாராக உள்ளது.", false],
+      ["The office sends the form to the student.", "அலுவலகம் படிவத்தை மாணவருக்கு அனுப்புகிறது.", true],
+      ["The office sends the form to the student.", "அலுவலகத்திற்கு மாணவர் படிவம் அனுப்புகிறார்.", false]
+    ],
+    "lines": [
+      "College transport costs ₹350.",
+      "Counter 10 accepts signed forms.",
+      "Your brother may pick up the pass with a signed letter.",
+      "The application arrived on 12 July.",
+      "The last date to apply is 17 July.",
+      "Bring your original receipt.",
+      "The scholarship payment is ₹510.",
+      "The canteen opens at 11 AM."
+    ],
+    "lookup": [
+      ["தம்பி pass வாங்கலாமா?", 3],
+      ["Can my sister pick up the pass?", 0],
+      ["உதவித்தொகை எவ்வளவு?", 7],
+      ["आवेदन की आखिरी तारीख क्या है?", 5],
+      ["प्रयोगशाला का शुल्क?", 0],
+      ["How much is the canteen fee?", 0],
+      ["உணவகம் எப்போது திறக்கும்?", 8],
+      ["Where is counter १०?", 2],
+      ["கல்லூரி விடுதி கட்டணம்?", 0],
+      ["என் அக்கா pass வாங்கலாமா?", 0],
+      ["भाई पास ले सकता है?", 3],
+      ["Do I need the original receipt?", 6]
+    ]
+  }
+}
