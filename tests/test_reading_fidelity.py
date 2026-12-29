@@ -165,3 +165,15 @@ def test_scholarship_and_hostel_are_distinct_from_the_actor():
     ]:
         assert not review_terms(request, literal, "hi-IN")
         assert "Student or office" in review_terms(request, changed, "hi-IN")
+
+
+def test_signature_does_not_move_from_letter_to_receipt_when_join_changes():
+    from app.translation import review_terms
+
+    source = "Bring the receipt and the signed letter."
+    assert not review_terms(source, "रसीद व हस्ताक्षरित पत्र लाएँ।", "hi-IN")
+    for changed in (
+        "हस्ताक्षरित रसीद व पत्र लाएँ।",
+        "हस्ताक्षरित रसीद के साथ पत्र लाएँ।",
+    ):
+        assert review_terms(source, changed, "hi-IN")

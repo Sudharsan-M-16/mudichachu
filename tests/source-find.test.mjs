@@ -3,6 +3,18 @@ import {readFileSync} from 'node:fs'
 import assert from 'node:assert/strict'
 import {books,matches} from '../web/core/source-find.mjs'
 
+test('replay both frozen desk sets, including questions that must have no highlight',()=>{
+  const fixtures=JSON.parse(readFileSync(new URL('../eval/desk-language.json',import.meta.url)))
+  for(const split of ['development','transfer']){
+    const {sources,search}=fixtures[split]
+    for(const [name,question,expected] of search){
+      const found=matches(sources[name],question)
+      if(expected===0)assert.deepEqual(found,[],question)
+      else assert.equal(found[0],expected-1,question)
+    }
+  }
+})
+
 test('match the requested person, service and date role or abstain',()=>{
   const {development}=JSON.parse(readFileSync(new URL('../eval/office-precision.json',import.meta.url)))
   for(const [q,expected] of development.lookup)

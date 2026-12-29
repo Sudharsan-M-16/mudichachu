@@ -113,7 +113,10 @@ _PAPER = re.compile(
     r"|(?P<invoice>\b(?:bills?|invoices?)\b|விலைப்பட்டிய|பில்|बिल|चालान)",
     re.IGNORECASE,
 )
-_JOIN = re.compile(r"\s+(?:and|or|और|या|மற்றும்|அல்லது)\s+|(?<=யும்)\s+|[,;&\n]", re.IGNORECASE)
+_JOIN = re.compile(
+    r"\s+(?:and|or|और|व|या|மற்றும்|அல்லது)\s+|(?<=யும்)\s+|[,;&\n]",
+    re.IGNORECASE,
+)
 
 
 def _sequence(pattern, text):
@@ -138,9 +141,12 @@ def role_review(source, reading):
         issues.append("Service or fee type")
     papers = _sequence(_PAPER, source)
     reading_papers = _sequence(_PAPER, reading)
+    # Complete omissions already get a separate warning per missing term.
     if len(papers) > 1 and document_cues(source) and reading_papers:
         left, right = _requirements(source), _requirements(reading)
-        if papers != reading_papers or (left and right and left != right):
+        # If a clear list becomes ambiguous, matching document names alone
+        # cannot show which one must be signed. Ask for a manual comparison.
+        if papers != reading_papers or left != right:
             issues.append("Which document needs an original, copy or signature")
     if _participants(source) != _participants(reading):
         issues.append("Student or office")
