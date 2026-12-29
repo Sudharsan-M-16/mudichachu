@@ -8,7 +8,7 @@ const groups=[
   'original originals அசல் அசலை ஒரிஜினல் orijinal मूल असली',
   'copy copies xerox scan photocopies photocopy நகல் நகலை ஜெராக்ஸ் कॉपी प्रति फोटोकॉपी',
   'signed sign signature signatures கையொப்பம் கையெழுத்து kaiyezhuthu हस्ताक्षर',
-  'receipt receipts ரசீது ரசீதை rasithu raseed रसीद',
+  'receipt receipts ரசீது ரசீதை ரசீதின் rasithu raseed रसीद',
   'fee fees pay payment cost charge charges deposit price amount பணம் கட்டணம் தொகை செலுத்த evlo thogai எவ்வளவு शुल्क भुगतान राशि',
   'claim reimbursement refund reimburse repaid திருப்பி दावा प्रतिपूर्ति',
   'invoice bill bills ரசீது பில் பில்லை बिल',
@@ -24,8 +24,8 @@ const groups=[
   'pass passes பாஸ் पास',
   'pickup collect collection collecting பெறவும் வாங்க பெற வாங்கலாமா எடுத்துக்கொள்ள vaanga வாங்கணும் लेना प्राप्त',
   'hours timing time open opens start starts closes நேரம் நேரத்தில் மணி neram நேரத்துக்கு எத்தனை திறக்கும் மூடும் samay बजे समय',
-  'proxy representative behalf parent parents friend friends relative relatives பெற்றோர் நண்பர் சார்பாக பதிலாக badhila प्रतिनिधि रिश्तेदार जगह',
-  'certificate bonafide சான்றிதழ் சான்றிதழை प्रमाणपत्र प्रमाण',
+  'proxy representative nominee nominees behalf parent parents friend friends relative relatives பெற்றோர் நண்பர் சார்பாக பதிலாக badhila प्रतिनिधि रिश्तेदार जगह',
+  'certificate certificates bonafide சான்றிதழ் சான்றிதழை சான்றிதழின் प्रमाणपत्र प्रमाण',
 ]
 const aliases=new Map()
 // A fee for one service is not evidence of the price of another service.
@@ -57,6 +57,11 @@ for(const [index,group] of scopes.entries())
   for(const word of group.split(' '))add(word.normalize('NFKC'),'#scope'+index)
 for(const [index,group] of relatives.entries())
   for(const word of group.split(' '))add(word.normalize('NFKC'),'#relative'+index)
+// Expanding a phrase such as "screenshot" must never replace a named
+// document with a different one. A deposit is narrower than a payment.
+const documentTopics=new Set(['id','form','certificate','pass','invoice','receipt'].flatMap(
+  word=>[...aliases.get(word)]))
+const deposit=/ (?:deposits?|வைப்புத்தொகை|डिपॉज़िट|डिपॉजिट) /u
 
 const stop=new Set(('a the are an this that these there me my do does did i can is should will would am have has was were in of on it at to be and or need they what which for if your by from with how when why please must venuma irukka kab hai').split(' '))
 // Keep the original punctuation for units. Tokenization would lose ₹ and
@@ -68,8 +73,50 @@ const clock=/(?<![\p{L}\d:.])(?:(?:0?[1-9]|1[0-2])(?::[0-5]\d)?\s*(?:[ap]\.?m\.?
 const amountQuestion=/\b(?:how much|amount|price|evlo|thogai)\b|எவ்வளவு|(?<![\p{L}\p{M}])தொகை|राशि|कितन[ाी]/u
 // Common request verbs aren't qualifications. Unrecognized subject words
 // such as "cycle" in "cycle pass" must appear on the same line as a hit.
-const fillers=new Set('who whom whose get go use give take bring show carry send ask tell much card instead requirement required needed necessary supposed allowed permitted milega kya pannalama mudiyuma'.split(' '))
+const fillers=new Set('who whom whose may could get go use give take bring show carry send ask tell much card instead requirement required needed necessary supposed allowed permitted milega kya pannalama mudiyuma'.split(' '))
 const feeFillers=new Set('என் என்ன எவ்வளவு எத்தனை எது எங்கே எப்படி ஆகும் இருக்கா இருக்கிறது வேண்டும் ஏது கட்டணமா कितना कितनी कैसे क्या कितने है हैं का की के में मुझे देना होगा'.split(' '))
+
+// A paraphrase may share no words with the evidence. Require the whole
+// concept, not just "phone", "finance", "days" or a family relationship.
+const delegate=/ (?:another person|someone else|on behalf|on my behalf|authori[sz]ed representative|nominees?|nominated (?:person|persons|representative)|stand in|in my place|act for me|வேறு நபர்|மற்றொருவர்|பதிலாக|சார்பாக|प्रतिनिधि|किसी और|कोई और|मेरी जगह) /u
+const mobile=/ (?:phone|smartphone|mobile|செல்போன்|மொபைல்|फ[़]?ोन|मोबाइल) /u
+const picture=/ (?:photo(?:graph)?s?|images?|pictures?|புகைப்படம்|போட்டோ|फ़?ोटो|तस्वीर) /u
+const digital=/ (?:screenshots?|screen shots?|(?:digital|electronic|soft) (?:images?|copies|copy|photos?|scans?)|स्क्रीनशॉट|डिजिटल कॉपी|திரைப்பிடிப்பு) /u
+const reimbursement=/ (?:refunds?|refunded|reimbursement|reimburse|money back|ரீஃபண்ட்|रिफंड|धनवापसी) /u
+const repayment=/ (?:credit(?:ed)?|repay|repaid|pay back) /u
+const timing=/ (?:when|how long|how soon|days?|weeks?|within|eppo|எப்போ|எப்போது|எத்தனை நாள்|காலம்|காலக்கெடு|कब|कितने दिन) /u
+const rejection=/ (?:returned|return|declined|refused|rejected|(?:sent|send|sending) (?:it |the \w+ )?back|திருப்பி அனுப்ப\S*|वापस भेज\S*) /u
+const refusal=/ (?:can not|cannot|could not|unable to|did not|couldn t) (?:be )?(?:process|processed|accept|accepted|approve|approved) /u
+const reason=/ (?:because|due to|missing|incomplete|unsigned|as it|without|காரணமாக|இல்லாததால்|क्योंकि|अधूरा) /u
+const why=/ (?:why|reason|ஏன்|காரணம்|क्यों|कारण) /u
+const intentWords={
+  proxy:'stand in place act pick up another person someone else',
+  payout:'refunds refunded reimbursement reimburse money back soon long days weeks within coming arrive eppo varum thirumba panam paisa',
+  reason:'finance accounts office team paperwork reason sent returned return sending back declined form',
+  image:'phone smartphone mobile on digital electronic soft photo photograph image picture screenshot enough la kaattalama'
+}
+const intentFillers=Object.fromEntries(Object.entries(intentWords).map(([k,v])=>[k,new Set(v.split(' '))]))
+
+function concepts(phrase){
+  const refund=reimbursement.test(phrase)||
+    (/ (?:பணம்|பணத்தை|பைசா|paisa|panam|पैसे|पैसा|रुपये) /u.test(phrase)&&/ (?:திரும்ப|திருப்பி|thirumba|वापस) /u.test(phrase))
+  const phonePicture=mobile.test(phrase)&&picture.test(phrase)&&
+    !/ (?:phone number|mobile (?:number|unit|office)|telephone number|call|address|नंबर) /u.test(phrase)
+  const delayed=timing.test(phrase)
+  const whyReturned=why.test(phrase)&&rejection.test(phrase)
+  const requester=/ (?:should|must|do|can) (?:i|we) (?:have to |need to )?(?:send|return) /.test(phrase)
+  const eligible=repayment.test(phrase)&&/ (?:expenses|costs|amount|money|balance|fees|deposit) /.test(phrase)
+  const application=/ (?:apply|submit|requests?|applications?|forms?) /.test(phrase)
+  const instruction=/ (?:you (?:must|should|need to)|please) (?:send|return) /.test(phrase)
+  const sentBack=!instruction&&(rejection.test(phrase)||refusal.test(phrase))&&reason.test(phrase)
+  return {
+    image:digital.test(phrase)||phonePicture,whyReturned,requester,asksDeposit:deposit.test(phrase),asksPayout:refund&&delayed,
+    payout:delayed&&(refund||eligible)&&(!application||repayment.test(phrase)),
+    sentBack,
+    delegated:delegate.test(phrase)||/ (?:pick up|collect|collects|collection|வாங்க|பெற|लेना) /u.test(phrase)
+  }
+}
+
 function features(s){
   const terms=new Set()
   const text=s.normalize('NFKC').toLowerCase().replace(/[०-९௦-௯]/gu,c=>String(c.codePointAt(0)%16-6))
@@ -87,7 +134,7 @@ function features(s){
   const phrase=' '+all.join(' ')+' '
   const cue=word=>{for(const t of aliases.get(word))terms.add(t)}
   const datePhrase=/ (?:last (?:day|date)|due date|closing date|cut off) /.test(phrase)
-  const proxyPhrase=/ (?:another person|someone else|on behalf|authorized representative|authorised representative|வேறு நபர்|மற்றொருவர்|प्रतिनिधि|किसी और) /u.test(phrase)
+  const proxyPhrase=delegate.test(phrase)
   if(datePhrase)cue('deadline')
   if(proxyPhrase)cue('proxy')
   const priced=money.test(text)
@@ -100,26 +147,35 @@ function features(s){
   if(priced||amount)cue('fee')
   const byDate=deadline||/ (?:apply|submit|pay|hand in|send) (?:[\p{L}\p{M}]+ ){0,5}by /u.test(phrase)
   const named=[...terms].some(t=>t.startsWith('#relative'))
-  return {terms,priced,amount,datePhrase,proxyPhrase,deadline,byDate,named}
+  return {terms,priced,amount,datePhrase,proxyPhrase,deadline,byDate,named,meaning:concepts(phrase)}
 }
 
 export function matches(lines,question){
   if(typeof question!=='string'||question.length>240)return []
-  const {terms:wanted,amount,datePhrase,proxyPhrase,deadline,named}=features(question)
+  const {terms:wanted,amount,datePhrase,proxyPhrase,deadline,named,meaning}=features(question)
   if(!wanted.size)return []
+  // A request to explain the applicant's own return obligation is outside
+  // the supported office-rejection question. Keep the full source readable.
+  if(meaning.whyReturned&&meaning.requester)return []
+  const intents=[]
+  if(proxyPhrase)intents.push('proxy')
+  if(meaning.asksPayout&&!amount)intents.push('payout')
+  if(meaning.whyReturned)intents.push('reason')
+  if(meaning.image)intents.push('image')
+  const documents=intents.length||named ? [...wanted].filter(t=>documentTopics.has(t)) : []
   // Restrict topic expansion. For subjects outside the small vocabulary,
   // keep the existing literal concordance (including partial word overlap).
-  const topic=[...wanted].some(t=>t.startsWith('#'))
+  const topic=intents.length||[...wanted].some(t=>t.startsWith('#'))
   const scoped=[...wanted].some(t=>t.startsWith('#scope'))
   const subjects=[...wanted].filter(t=>t.startsWith('#')&&!t.startsWith('#scope')&&!t.startsWith('#relative'))
-  const asksFee=[...aliases.get('fee')].some(t=>wanted.has(t))
+  const asksFee=!intents.includes('payout')&&[...aliases.get('fee')].some(t=>wanted.has(t))
   const qualifiers=[...wanted].filter(t=>{
     if(/^\d+$/.test(t)||t.startsWith('#scope')||t.startsWith('#relative'))return true
+    if(intents.some(name=>intentFillers[name].has(t)))return false
     // Unrecognized fee subjects must not silently become "any price".
     if(asksFee&&/[\u0900-\u097f\u0b80-\u0bff]/u.test(t)&&!aliases.has(t))return !feeFillers.has(t)
     if(!topic||!/^[a-z]+$/.test(t)||fillers.has(t)||aliases.has(t))return false
     if(datePhrase&&['last','date','day','cut','off','closing'].includes(t))return false
-    if(proxyPhrase&&['another','person','someone','else'].includes(t))return false
     return true
   })
   const hits=[]
@@ -128,12 +184,18 @@ export function matches(lines,question){
     const {terms:found,priced,byDate}=source
     if(deadline&&!byDate)continue
     if(asksFee&&![...aliases.get('fee')].some(t=>found.has(t)))continue
+    if(intents.includes('proxy')&&!source.proxyPhrase&&!(named&&source.named&&source.meaning.delegated))continue
+    if(intents.includes('image')&&!source.meaning.image)continue
+    if(intents.includes('payout')&&!source.meaning.payout)continue
+    if(intents.includes('reason')&&!source.meaning.sentBack)continue
+    if(!documents.every(t=>found.has(t)))continue
+    if(meaning.asksDeposit&&!source.meaning.asksDeposit)continue
     // Show a general proxy condition for inspection, below a direct match.
     // A different named relative must never satisfy the requested role.
     const generic=named&&source.proxyPhrase&&!source.named
     if(!qualifiers.every(t=>found.has(t)||(generic&&t.startsWith('#relative'))))continue
     if(scoped&&subjects.length&&!subjects.some(t=>found.has(t)))continue
-    let score=generic?1:0
+    let score=intents.length+(generic?1:0)
     for(const t of wanted)if(found.has(t))score+=t.startsWith('#')?2:3
     if(score)hits.push({i,score,priced,generic})
   }

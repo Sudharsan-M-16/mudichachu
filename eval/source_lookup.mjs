@@ -54,6 +54,7 @@ if(!process.argv.includes('--baseline')){
     live+=Number(recorded.first===row.expected)
   }
   console.log('Four frozen questions · current local and recorded pilot',{seen,live,total:sets.length})
+  assert.equal(seen,sets.length)
   assert.equal(live,4)
   assert.equal(study.reduce((v,r)=>v+r.tokens,0),290)
 }

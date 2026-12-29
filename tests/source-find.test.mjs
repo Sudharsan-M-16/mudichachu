@@ -92,3 +92,64 @@ test('a named service must match the topic as well as the service',()=>{
   assert.deepEqual(matches(rows,'விடுதி கட்டணம்'),[2])
   assert.deepEqual(matches(rows,'library'),[0])
 })
+
+test('retrieval shows relevant evidence for the historic four questions without granting an action',()=>{
+  const {sets}=JSON.parse(readFileSync(new URL('../eval/source-transfer.json',import.meta.url)))
+  for(const {lines,question,expected} of sets){
+    const original=lines.slice()
+    assert.deepEqual(matches(lines,question),[expected-1],question)
+    assert.deepEqual(matches(lines.toReversed(),question),[lines.length-expected],question)
+    assert.deepEqual(lines,original)
+  }
+})
+
+test('a timing, reason or format question needs evidence of that particular issue',()=>{
+  const lines=[
+    'Keep a photo for the record and call our phone number.',
+    'Refund forms are due in five days.',
+    'The finance office will send a message.',
+    'Please send it back by post.',
+    'Your sister may visit the office.',
+    'Your father is the appointed nominee.',
+  ]
+  for(const q of ['When do I get my money back?', 'ஏன் திருப்பி அனுப்பப்பட்டது?', 'Why did Accounts send it back?',
+    'Can I show a screenshot?', 'Can I show a picture on my phone?', 'Can my sister act for me?'])
+    assert.deepEqual(matches(lines,q),[],q)
+  const different=['Only a brother can collect on behalf of the applicant.', 'The bus pass refund is due in 12 days.']
+  for(const q of ['என் தங்கை எனக்கு பதிலாக வரலாமா?', 'Hostel refund kab milega?', 'Can I use a phone photo of my exam form?'])
+    assert.deepEqual(matches(different,q),[],q)
+})
+
+test('show all conditions and refusals from the same source, not a guessed verdict',()=>{
+  const rules=['We cannot accept electronic images.', 'A screenshot is accepted only with written approval.']
+  assert.deepEqual(matches(rules,'Can I show a digital photo?').sort(),[0,1])
+  assert.deepEqual(matches(['A nominee may collect only after authorization.'],'Can my dad stand in?'),[0])
+  assert.deepEqual(matches(['Only a sister may act as a nominee.'],'Can my dad stand in?'),[])
+  assert.deepEqual(matches(['Refunds will be credited in 6 days.'],'How much is the refund?'),[])
+  assert.deepEqual(matches(['Pay the activity fee at the bank.'],'When will I get a refund?'),[])
+})
+
+test('an expanded question keeps its specific document and payment subject',()=>{
+  const lines=[
+    'You can show digital images of receipts.',
+    'Only your mother can collect the original ID on your behalf.',
+    'The travel refund will take eight days.',
+    'Digital copies of lab receipts are allowed.',
+    'A photo ID is issued by the mobile unit.',
+  ]
+  for(const q of ['Can I show a screenshot of my certificate?', 'How soon will the deposit be refunded?',
+    'Can I show a picture of my bill on my mobile?', 'Can my mother pick up my pass on my behalf?',
+    'Can I use a digital copy of the lab form?', 'Can I show a screenshot of my form?',
+    'Can I show a photo of my ID on my mobile?', 'क्या फोन में प्रमाणपत्र की फोटो दिखा सकता हूँ?'])
+    assert.deepEqual(matches(lines,q),[],q)
+  assert.deepEqual(matches(lines,'Can I show a digital image of my lab receipt?'),[3])
+  assert.deepEqual(matches(lines,'Can I use a screenshot of the receipt?').sort(),[0,3])
+  assert.deepEqual(matches(['The deposit will be refunded within two weeks.'],'How soon will the deposit be refunded?'),[0])
+})
+
+test('distinguish a return reason from a request to return materials',()=>{
+  const rules=['You must return the ID because it has expired.', 'We sent it back because a page is missing.']
+  assert.deepEqual(matches(rules,'Why did they return it?'),[1])
+  assert.deepEqual(matches(rules,'Why did the library send it back?'),[])
+  assert.deepEqual(matches(rules,'Why do I have to return the ID?'),[])
+})
