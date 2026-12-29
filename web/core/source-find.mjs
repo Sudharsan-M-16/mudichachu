@@ -87,13 +87,16 @@ function features(s){
   const phrase=' '+all.join(' ')+' '
   const cue=word=>{for(const t of aliases.get(word))terms.add(t)}
   const datePhrase=/ (?:last (?:day|date)|due date|closing date|cut off) /.test(phrase)
-  const deadline=datePhrase||/ (?:deadline|due|kadaisi|கடைசி|இறுதி|अंतिम|आखिरी) /.test(phrase)
   const proxyPhrase=/ (?:another person|someone else|on behalf|authorized representative|authorised representative|வேறு நபர்|மற்றொருவர்|प्रतिनिधि|किसी और) /u.test(phrase)
   if(datePhrase)cue('deadline')
   if(proxyPhrase)cue('proxy')
   const priced=money.test(text)
   if(clock.test(text))cue('hours')
   const amount=amountQuestion.test(text)&&![...aliases.get('hours')].some(t=>terms.has(t))
+  // "How much is due?" asks for a price. Keep explicit deadline cues
+  // separate so a line that contains only a date cannot outrank the price.
+  const deadline=datePhrase||/ (?:deadline|kadaisi|கடைசி|இறுதி|अंतिम|आखिरी) /.test(phrase)||
+    (!amount&&words.includes('due'))
   if(priced||amount)cue('fee')
   const byDate=deadline||/ (?:apply|submit|pay|hand in|send) (?:[\p{L}\p{M}]+ ){0,5}by /u.test(phrase)
   const named=[...terms].some(t=>t.startsWith('#relative'))

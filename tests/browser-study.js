@@ -19,6 +19,8 @@ async page=>{
       if(position!==n)throw Error('visible rank')
       if(!await host.getByText(new RegExp('Line '+n+' of 3')).isVisible()||
         await host.locator('.study-lines li').count()!==3)throw Error('context lost')
+      if(!/Local search · No clear word match/.test(await host.locator('.study-result').innerText()))
+        throw Error('Missing current local comparison')
       if(await host.evaluate(e=>e.scrollWidth>e.clientWidth+1||document.documentElement.scrollWidth>innerWidth+1))throw Error('overflow '+width)
       if(i===1||i===3){
         await host.locator('.study-sheet').evaluate(el=>el.scrollIntoView({block:'center'}))

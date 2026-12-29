@@ -7,6 +7,7 @@ import {mountUnifiedDesk,postmark,renderCapabilities,renderNoticeAnalysis} from 
 import {noticeBuilder} from './core/staff-ui.mjs'
 import {samplePickup} from './core/pickup.mjs'
 import {mountStudy} from './search-study.mjs'
+import {matches as localMatches} from './core/source-find.mjs'
 import {voice,editorReady} from './capture.mjs'
 const $=id=>document.getElementById(id)
 function menu(open){
@@ -442,7 +443,7 @@ $('newVoice').onclick=()=>{
  $('voiceNote').querySelector('summary').focus()
  $('voiceNote').scrollIntoView({block:'center'})
 }
-mountStudy($('paperwork'),el)
+mountStudy($('paperwork'),el,localMatches)
 const staffCheck=noticeBuilder($('staff'),true)
 let pickupText
 // A sample may be read while drafting. Starting it cannot replace pending work.

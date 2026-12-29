@@ -49,7 +49,7 @@ export const study=[
     "requestMs": 72
   }
 ]
-export function mountStudy(root,el){
+export function mountStudy(root,el,localMatches){
   const examples=[
     ['Collect for me','en','A nominee still needs written consent.'],
     ['Travel refund','ta','The ten working days start after approval. This is an estimate.'],
@@ -89,7 +89,10 @@ export function mountStudy(root,el){
     note.textContent='Reading note · '+examples[current][2]
     step.setAttribute('aria-expanded','true')
     step.textContent='Hide the match'
-    status.textContent='First match · Line '+row.first+' of 3 · '+row.providerMs+' ms in the pilot'
+    const [local]=localMatches(row.lines,row.question)
+    status.replaceChildren()
+    el(status,'div','Token Factory · Line '+row.first+' of 3 · '+row.providerMs+' ms in the pilot')
+    el(status,'div','Local search · '+(local===undefined?'No clear word match':'Line '+(local+1)+' of 3'))
   }
   select(1)
 }

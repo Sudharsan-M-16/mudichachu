@@ -20,6 +20,15 @@ test('deadline lookup considers the form due date and ignores its receipt date',
   assert.deepEqual(matches(lines,'Application deadline?'),[1])
 })
 
+test('an amount due and a payment due date have different supporting lines',()=>{
+  const lines=['The lab fee is due by 6 July.', 'The lab deposit is INR 875.', 'The hostel fee is ₹90.']
+  for(const question of ['What lab amount is due?', 'How much is due for the lab?'])
+    assert.deepEqual(matches(lines,question),[1],question)
+  for(const question of ['When is the lab fee due?', 'Lab fee due date?'])
+    assert.deepEqual(matches(lines,question),[0],question)
+  assert.deepEqual(matches(lines,'How much is due for sports?'),[])
+})
+
 test('a general proxy rule is relevant but another named relative is not',()=>{
   const rules=['Your mother can collect the form.','If someone else collects it, bring a letter.','Collect the certificate at 5 PM.']
   for(const question of ['Can my father collect it?','தம்பி வாங்கலாமா?', 'मेरी बहन ले सकती है?'])

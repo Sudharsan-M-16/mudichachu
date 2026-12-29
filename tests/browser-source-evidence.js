@@ -19,7 +19,7 @@ async page=>{
   const state=()=>page.evaluate(()=>JSON.stringify({...localStorage}))
   const before=await state()
   const query=panel.getByLabel('Question or phrase')
-  const cases=[['How much do I pay?',1],['எந்த கவுண்டர்?',2],['कितने बजे?',3],['What colour is the form?',-1]]
+  const cases=[['How much do I pay?',1],['What amount is due?',1],['எந்த கவுண்டர்?',2],['कितने बजे?',3],['What colour is the form?',-1]]
   for(const width of [1440,390,320]){
     await page.setViewportSize({width,height:824})
     for(const [prompt,line] of cases){
@@ -38,5 +38,5 @@ async page=>{
     }
   }
   if(errors.length||before!==await state())throw Error('Unexpected side effect')
-  return 'PASS 12 source lookups, original wording visible, no task changes at 1440/390/320'
+  return 'PASS 15 source lookups, original wording visible, no task changes at 1440/390/320'
 }
