@@ -9,6 +9,33 @@ const ready=collectionText({place:'Room B12',day:'2032-06-11',start:'11:30',end:
 const check=(text,opts={})=>preflight(text,{...options,...opts})
 const codes=(text,opts)=>check(text,opts).issues.map(i=>i.code)
 
+test('a no-repeat payment and the receipt request stay paired in both readings',()=>{
+  const failed='Do not pay INR 650 again. Bring the receipt to the office.'
+  for(const [language,negative,receipt] of [['ta','செலுத்த வேண்டாம்','ரசீதை'],['hi','भुगतान न करें','रसीद']]){
+    for(const amount of ['INR 650','₹407','INR 3150.50']){
+      const text=failed.replace('INR 650',amount)
+      const {body,guide}=handout(text,language)
+      assert.ok(body.startsWith(text+'\n'))
+      assert.ok(guide.includes(negative)&&guide.includes(receipt))
+      assert.deepEqual(guide.match(/(?:INR |₹)\d+(?:\.\d+)?/g),[amount])
+      assert.equal(handout(text.replace('. Bring','.\nBring'),language).guide,guide)
+    }
+    for(const temp of [
+      'Do not pay INR 650 again.',
+      failed.replace('not ',''),
+      failed.replace('receipt','signed receipt'),
+      failed.replace('INR 650','INR 0650'),
+      failed.replace('INR 650','650'),
+      failed+' Unless the payment failed.',
+      failed+'\nBring your original student ID.',
+      failed.replace('INR 650','INR 4,500.00'),
+      failed.replace('INR 650','INR 20 or 30'),
+    ]){
+      assert.equal(handout(temp,language).guide,undefined,temp)
+    }
+  }
+})
+
 test('the officer can see exactly why a visit could go wrong',()=>{
   const vague='Bring your student ID.\nCollect your certificate tomorrow.'
   assert.deepEqual(new Set(codes(vague)),new Set(['version','relative','when','where','hours']))

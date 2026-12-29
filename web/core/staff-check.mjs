@@ -6,6 +6,7 @@ import {awaitingDecision,checkScope,interpret,relativeDay} from './thread.mjs'
 export const phrases=[
   ['College · missing document','Please bring the original student ID.\nPlease provide a signed copy of the application.'],
   ['College · collection','Your certificate is ready.\nBring your student ID when you collect it.'],
+  ['College · payment receipt','Do not pay INR 650 again. Bring the receipt to the office.'],
   ['HR · leave dates','Please confirm your first and last day of leave.\nPlease provide the name of your handover contact.'],
   ['HR · signed form','Please send the signed leave form.\nIf your dates have changed, please attach the updated schedule.'],
   ['Claims · returned form','Your claim was returned because the receipt is missing.\nPlease attach the original receipt.\nPlease sign and resubmit the claim form.'],
@@ -108,7 +109,13 @@ export function handout(text,language){
   const pos=['ta','hi'].indexOf(language)
   const original={body:blocked?'':text,adapted:0,untouched:rows.length}
   if(blocked||pos<0)return original
-  const translated=rows.map(({line})=>fixed(line,pos))
+  // Keep the negative and the positive instruction together. Match the whole
+  // message, never an isolated line inside a longer notice or exception.
+  const payment=/^Do not pay ((?:INR |₹)[1-9]\d{0,6}(?:\.\d\d)?) again\.(?: |\r?\n)Bring the receipt to the office\.$/.exec(text.trim())
+  const translated=payment?[pos===0?
+    payment[1]+' தொகையை மீண்டும் செலுத்த வேண்டாம். ரசீதை அலுவலகத்திற்குக் கொண்டு வாருங்கள்.':
+    payment[1]+' का दोबारा भुगतान न करें। रसीद कार्यालय में साथ लाएँ।'
+  ]:rows.map(({line})=>fixed(line,pos))
   if(!translated.every(Boolean))return original
   const guide=translated.join('\n')
   const header=pos===0?'தமிழ்':'हिन्दी'
