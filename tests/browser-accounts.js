@@ -67,13 +67,34 @@ async (page, keys, _wave, phoneStudent=false) => {
         (style.letterSpacing==='normal'||parseFloat(style.letterSpacing)>=0)
     })
     if(!tamilHeading)throw Error('Tamil approval heading has no bundled font or clips')
+    step='private-approval'
+    await fit(page,phoneStudent?'handoff-phone':'handoff-desktop')
+    if(!await page.locator('#track:focus').count() ||
+       !await page.locator('#track').evaluate(el=>el.getBoundingClientRect().bottom<=innerHeight) ||
+       !/Review office submission/.test(await page.locator('#finish').innerText()))throw Error('Unclear save step')
     step='save-to-desk'
-    await page.locator('#track').click()
+    await page.keyboard.press('Enter')
+    const reviewOffice=by(page,'Review office submission')
+    await reviewOffice.waitFor({timeout:3500})
+    if(!await reviewOffice.evaluate(el=>el===document.activeElement) ||
+       await by(page,'Submit to '+unit).isVisible())throw Error('No separate review step')
+    await tap(staff,'Refresh inbox')
+    await see(staff,'No requests')
     if(practice && await page.getByText('Get a private reply link').count())throw Error('Guest sharing enabled')
     await page.getByLabel('New task or several requests').fill('Private scholarship')
     await tap(page,'Save one task')
     await tap(page,'Review office submission')
     await see(page,'19 January 2027')
+    const panel=page.getByRole('group',{name:'Review office submission'})
+    await panel.waitFor({timeout:3500})
+    if(!await panel.evaluate(el=>el===document.activeElement) ||
+       !(await panel.innerText()).includes('2027-01-19'))throw Error('Office preview needs focus and deadline')
+    await fit(page,phoneStudent?'office-preview-phone':'office-preview-desktop')
+    await tap(panel,'Back')
+    if(!await reviewOffice.evaluate(el=>el===document.activeElement))throw Error('Lost the saved request')
+    await tap(staff,'Refresh inbox')
+    await see(staff,'No requests')
+    await reviewOffice.press('Enter')
     const subject=page.locator('#saved-0 h3').first()
     if(!(await page.locator('#saved-0 .desk-note').innerText()).includes(await subject.innerText()))throw Error('Missing submission subject')
     step='submit'

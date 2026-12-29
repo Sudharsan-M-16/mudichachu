@@ -277,7 +277,14 @@ function render(){
     const first=!!s.linked?.first
     const saved=!!s.linked?.saved && (first || s.linked.saved===s.digest)
     $('track').disabled=saved
-    $('track').textContent=saved?'Saved to My Desk':first?'Save approval to this task':s.linked?'Save response to this task':'Save approved snapshot to My Desk'
+    const student=s.account?.role==='student'
+    $('track').textContent=saved?'Saved to My Desk':first?'Save approval to this task':s.linked?'Save response to this task':student?'Save to My Desk':'Save approved snapshot to My Desk'
+    show('officeHint',student)
+    if(student){
+      $('officeHint').textContent=saved?'This copy is on My Desk. Check the task for its sharing status.':
+        s.linked&&!first?'Save your response privately. You can review sharing options on the task.':
+        'Approved. Save privately, then choose “Review office submission” to check what staff will see.'
+    }
     show('nudge',!s.nudge&&!first)
     show('nudgeHelp',!s.nudge&&!first)
     $('delivery').textContent=''
@@ -293,7 +300,10 @@ function render(){
   focus.focus({preventScroll:true})
   const focusTop=focus.getBoundingClientRect().top
   if(focusTop<0||focusTop>innerHeight-44)focus.scrollIntoView({block:'start'})
-  if(final&&s.approved)$('copy').focus()
+  if(final&&s.approved){
+    const save=s.account?.role==='student'&&!$('track').hidden&&!$('track').disabled
+    $(save?'track':'copy').focus()
+  }
   if(pending)$('accept').focus()
   if(s.question)$('source').focus()
   if(recovery)$('basicRequest').focus()

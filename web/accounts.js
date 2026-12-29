@@ -110,6 +110,12 @@ export async function accountEntry(getState) {
   })
   destination.prepend(strip)
   if(!staff){
+    document.querySelector('#request .actions small').textContent='Review and approve first. You choose when to submit.'
+    $('officeHint').after($('track'))
+    $('track').classList.add('primary')
+    $('track').setAttribute('aria-describedby','officeHint')
+    $('copy').classList.remove('primary')
+    $('shareHint').textContent='Email and WhatsApp are separate from the office inbox. Opening a draft shares the text with that app and may leave it in browser history.'
     document.querySelector('#taskDesk > summary').textContent='My Desk · Tasks and office replies'
     document.querySelector('#deskSettings p').textContent=temporary?'This temporary desk can reset at any time. Export your fictional records first. Deleting a request removes it from the staff inbox.':'Your account stores saved tasks on this installation. Submitting a snapshot shares it with '+user.unit+' staff. Deleting a task withdraws it from this inbox. Export any records you need first.'
     return false

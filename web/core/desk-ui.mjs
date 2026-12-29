@@ -700,10 +700,11 @@ export function mountUnifiedDesk({ runtime, getState, onPrepared, onLayout }) {
       // A busy (inert) desk cannot receive keyboard focus until it is unlocked.
       if (savedCard) {
         const subject=startDraft && savedCard.querySelector('.mc-compose input')
-        const target=subject||savedCard.querySelector('.mc-office-next')||savedCard
+        const review=op==='save'&&savedCard.querySelector('.mc-review-office')
+        const target=subject||review||savedCard.querySelector('.mc-office-next')||savedCard
         target.focus({preventScroll:true})
         savedCard.scrollIntoView({block:'start'})
-        if(target.classList.contains('mc-office-next'))target.scrollIntoView({block:'nearest'})
+        if(review||target.classList.contains('mc-office-next'))target.scrollIntoView({block:'nearest'})
       }
     }
   }
@@ -918,12 +919,19 @@ export function mountUnifiedDesk({ runtime, getState, onPrepared, onLayout }) {
     }
     if(firstRequest)actionButton(a,'Write first request',()=>openEditor('begin'),'primary')
     function share(label, op, snapshot) {
-      const panel=el(a,'div','',{className:'desk-note',hidden:true})
+      const panel=el(a,'div','',{className:'desk-note',hidden:true,tabindex:-1,role:'group','aria-label':label})
       el(panel,'strong',snapshot.subject||snapshot.text)
       el(panel,'blockquote',snapshot.body)
-      el(panel,'small','Staff at '+account.unit+' will see your account name, this message and the request deadline. Private tasks and source quotes stay with you.')
-      const submit=actionButton(panel,'Submit to '+account.unit,()=>act(op,{digest:snapshot.digest}),'primary')
-      const open=actionButton(a,label,()=>{panel.hidden=false;open.hidden=true;submit.focus()})
+      const deadline=op==='submit_ticket'?t.facts?.find(f=>f.role==='application_deadline')?.value:t.ticket?.deadline
+      el(panel,'small','Staff at '+account.unit+' will see your account name and this message.'+
+        (deadline?' Application deadline · '+deadline+'.':'')+' Private tasks and source quotes stay with you.')
+      actionButton(panel,'Submit to '+account.unit,()=>act(op,{digest:snapshot.digest}),'primary')
+      const open=actionButton(a,label,()=>{
+        panel.hidden=false
+        open.hidden=true
+        panel.focus({preventScroll:true})
+        panel.scrollIntoView({block:'start'})
+      },'mc-review-office')
       actionButton(panel,'Back',()=>{panel.hidden=true;open.hidden=false;open.focus()},'light')
     }
     const blocked=needsVerification(t)
@@ -1247,6 +1255,7 @@ export function mountUnifiedDesk({ runtime, getState, onPrepared, onLayout }) {
       if (getState().approved && digest === getState().digest && await call('save', { digest })) {
         track.disabled = true
         track.textContent = 'Saved to My Desk'
+        if(account && get('officeHint'))get('officeHint').textContent='This copy is on My Desk. Check the task for its sharing status.'
         statusEl.textContent = 'Saved to My Desk. No message sent.'
       }
       desk.scrollIntoView({block:'nearest'})
