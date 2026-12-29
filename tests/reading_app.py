@@ -54,6 +54,9 @@ class ReadingFixture:
                 "usage": {"prompt_tokens": 42, "total_tokens": 42},
             }
         assert path == "/translate" and kind == "translate"
+        if payload["input"] == "Take your ID to the front desk.":
+            assert payload["target_language_code"] == "ta-IN"
+            return {"translated_text": "அடையாள அட்டை மற்றும் ரசீதை கொண்டு வாருங்கள்."}
         assert payload["input"] == "Bring the original ID and signed form to __M0__."
         return {
             "translated_text": {

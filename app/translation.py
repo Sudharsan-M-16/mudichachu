@@ -6,7 +6,18 @@ from typing import Any
 
 from .domain import VALUE, explicit_value, frames, require
 from .qualifiers import NEGATIONS, document_cues, time_cues
-from .reply_checks import APPROVAL, CONDITION, MAY_DATE, REJECTION, UNCERTAIN
+from .reply_checks import (
+    AFTER,
+    APPROVAL,
+    BEFORE,
+    CONDITION,
+    MAY_DATE,
+    REJECTION,
+    RESTRICTION,
+    UNCERTAIN,
+    named_months,
+    wording_values,
+)
 
 SUPPORTED_LANGS = (
     "ta-IN",
@@ -87,8 +98,23 @@ def check_meaning(masked, output, language):
     """Compare visible prose only. Kept names and locked dates are not status evidence."""
     if language not in NEGATIONS:
         return
-    require(not RELATIVE_DAY.search(output), "date", "translated_text")
-    require(not CONDITION.search(output), "condition", "translated_text")
+    require(
+        not RELATIVE_DAY.search(output)
+        and named_months(masked) == named_months(output),
+        "date",
+        "translated_text",
+    )
+    require(
+        not CONDITION.search(output) and not RESTRICTION.search(output),
+        "condition",
+        "translated_text",
+    )
+    for cue in (BEFORE, AFTER):
+        require(
+            bool(cue.search(masked)) == bool(cue.search(output)),
+            "time",
+            "translated_text",
+        )
     for cue in (APPROVAL, REJECTION, IN_REVIEW, UNCERTAIN):
         require(
             bool(cue.search(MAY_DATE.sub("", masked))) == bool(cue.search(output)),
@@ -204,17 +230,42 @@ def locked_sentence(line):
 
 # These cues are for the reader. Presence of vocabulary is never proof of meaning.
 REVIEW_WORDS = (
-    (r"originals?", r"அசல்|ஒரிஜினல்|மூல", r"असली|मूल|ओरिजिनल"),
-    (r"(?:photo)?cop(?:y|ies)", r"நகல|ஜெராக்ஸ்", r"कॉपी|प्रतिलिपि|छायाप्रति|प्रति"),
+    ("Original", r"originals?", r"அசல்|ஒரிஜினல்|மூலப்", r"असली|मूल(?!्य)|ओरिजिनल"),
     (
+        "Copy",
+        r"(?:photo)?cop(?:y|ies)|xerox",
+        r"நகல|ஜெராக்ஸ்",
+        r"कॉपी|प्रतिलिपि|छायाप्रति|प्रति(?=\s|।|[.,]|$)",
+    ),
+    (
+        "ID",
         r"(?:student )?(?:ID|identity)(?: card)?",
         r"அடையாள|ஐடி|ஐ\.டி|\bID\b",
         r"पहचान|आईडी|आइडी|\bID\b",
     ),
-    (r"sign(?:ed|ature)?", r"கையெழுத்|கையொப்ப|சைன்", r"हस्ताक्षर|साइन|दस्तख"),
-    (r"forms?", r"படிவ|விண்ணப்ப|ஃபார்ம்", r"फॉर्म|फ़ॉर्म|फार्म|प्रपत्र"),
-    (r"receipts?", r"ரசீ|இரசீ", r"रसीद"),
-    (r"certificates?", r"சான்றி|சர்டி", r"प्रमाण|सर्टिफि"),
+    (
+        "Signature",
+        r"sign(?:ed|ing|atures?)?",
+        r"கையெழுத்|கையொப்ப|சைன்",
+        r"हस्ताक्षर|साइन|दस्तख",
+    ),
+    (
+        "Form",
+        r"forms?|applications?(?!\s+forms?\b)",
+        r"படிவ|விண்ணப்ப|ஃபார்ம்",
+        r"फॉर्म|फ़ॉर्म|फार्म|प्रपत्र|आवेदन",
+    ),
+    ("Receipt", r"receipts?", r"ரசீ|இரசீ", r"रसीद"),
+    ("Certificate", r"certificates?", r"சான்றி|சர்டி", r"प्रमाण|सर्टिफि"),
+    ("Letter", r"letters?", r"கடித", r"(?<!\S)पत्र(?:ों)?(?=\s|।|[.,]|$)"),
+    ("Photo", r"photo(?:graph)?s?", r"புகைப்பட|போட்டோ", r"फ़?ोटो(?!\s*कॉपी)|तस्वीर"),
+    ("Invoice", r"invoices?|bills?", r"விலைப்பட்டிய|பில்|இன்வாய்ஸ்", r"बिल|चालान|इनवॉइस"),
+    (
+        "Payment",
+        r"fees?|payments?|pay|paid|charges?",
+        r"கட்டண|செலுத்த|பணம்",
+        r"शुल्क|भुगतान|फ़?ीस",
+    ),
 )
 
 
@@ -222,14 +273,29 @@ def review_terms(source, translated, target):
     if target not in ("hi-IN", "ta-IN"):
         return []
     fields = []
-    for term, tamil, hindi in REVIEW_WORDS:
-        found = re.search(r"\b" + term + r"\b", source, re.IGNORECASE)
-        if found and not re.search(
-            tamil if target == "ta-IN" else hindi, translated, re.IGNORECASE
-        ):
+    # In these compounds, पत्र is part of the document name, not an
+    # additional letter. Leave the actual candidate unchanged for comparison.
+    wording = re.sub(r"(पहचान|प्रमाण|आवेदन)[\s-]+पत्र", r"\1पत्र", translated)
+    for label, term, tamil, hindi in REVIEW_WORDS:
+        english = re.compile(r"\b(?:" + term + r")\b", re.IGNORECASE)
+        found = english.search(source)
+        localized = re.search(
+            tamil if target == "ta-IN" else hindi, wording, re.IGNORECASE
+        )
+        if found and not localized:
             fields.append(found[0])
+        elif not found and (localized or english.search(wording)):
+            fields.append(label)
     if not fields and document_cues(source) != document_cues(translated):
         fields.append("Original, copy or signature")
+    if not fields and len(TOKEN_PATTERN.findall(source)) > 1:
+        # Intact marker order alone cannot protect "one original, two copies"
+        # when both numbers have been moved before the first document.
+        def groups(value):
+            return [document_cues(part) for part in TOKEN_PATTERN.split(value)[::2]]
+
+        if groups(source) != groups(translated):
+            fields.append("Numbers and documents")
     if time_cues(source) != time_cues(translated):
         fields.append("Time of day")
     return fields
@@ -331,6 +397,7 @@ def unmask_and_verify(translated: str, values: list[str], target_lang: str) -> s
         and not re.search(r"\d|₹|\b(?:INR|Rs)\b|__\s*m", residual, re.IGNORECASE)
         and not re.search(COUNT_PATTERN, residual, re.IGNORECASE)
         and not any(c.isnumeric() for c in residual)
+        and not any(kind == "quantity" for kind, _ in wording_values(residual))
         and not COUNT_WORDS.get(target_lang, set()).intersection(
             re.split(r"[\s,;:!?।.()]+", residual)
         ),

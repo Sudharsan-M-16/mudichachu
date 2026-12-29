@@ -1,0 +1,87 @@
+"""Fictional provider outputs through the actual translation route. No live transport."""
+
+import httpx
+import pytest
+
+from test_services import live_fixture
+from test_translation_review import translate
+
+
+def read_once(tmp_path, monkeypatch, source, candidate, language):
+    attempts = []
+
+    def stub(req):
+        attempts.append(req.url.path)
+        return httpx.Response(200, json={"translated_text": candidate})
+
+    client, _, _ = live_fixture(tmp_path, monkeypatch, stub)
+    response = translate(client, source, target=language + "-IN")
+    assert attempts == ["/translate"]
+    return response
+
+
+@pytest.mark.parametrize(
+    "source,candidate,language",
+    [
+        ("Bring your badge.", "உங்கள் அட்டையை மட்டும் எடுத்து வரவும்.", "ta"),
+        ("Send a message.", "सिर्फ संदेश भेजें।", "hi"),
+        ("Keep the receipt.", "ஒரு ரசீதை வைத்திருங்கள்.", "ta"),
+        ("Show the bill.", "एक बिल दिखाएँ।", "hi"),
+        ("Bring your forms.", "இரு படிவங்களைக் கொண்டு வரவும்.", "ta"),
+        ("Wait here.", "मार्च में यहाँ प्रतीक्षा करें।", "hi"),
+        ("Leave after signing.", "கையொப்பமிடும் முன் செல்லவும்.", "ta"),
+    ],
+)
+def test_unmarked_quantities_restrictions_and_timing_are_withheld(
+    tmp_path, monkeypatch, source, candidate, language
+):
+    response = read_once(tmp_path, monkeypatch, source, candidate, language)
+    assert response.status_code == 422
+    assert candidate not in response.text
+
+
+@pytest.mark.parametrize(
+    "source,candidate,language",
+    [
+        ("Bring your certificate.", "சான்றிதழ் மற்றும் அடையாள அட்டை கொண்டு வாருங்கள்.", "ta"),
+        ("Keep the form.", "फ़ॉर्म और रसीद रखें।", "hi"),
+        ("Show your ID.", "पहचान पत्र और आवेदन दिखाएँ।", "hi"),
+        ("Wait at reception.", "வரவேற்பறையில் கட்டணம் செலுத்தவும்.", "ta"),
+        ("Sign the letter.", "கையொப்பமிடவும்.", "ta"),
+        ("Collect the receipt.", "रसीद और पत्र प्राप्त करें।", "hi"),
+        ("Keep the notice.", "अधिसूचना और फ़ोटो रखें।", "hi"),
+        ("Show the invoice.", "காட்டவும்.", "ta"),
+        ("Check the pass.", "பாஸ் மற்றும் certificate சரிபார்க்கவும்.", "ta"),
+        ("Bring one original and two copies.", "__M0__ __M1__ அசல் நகல்கள்.", "ta"),
+    ],
+)
+def test_changed_obligations_need_explicit_comparison(
+    tmp_path, monkeypatch, source, candidate, language
+):
+    response = read_once(tmp_path, monkeypatch, source, candidate, language)
+    assert response.status_code == 200
+    assert response.json()["review_words"]
+
+
+@pytest.mark.parametrize(
+    "source,candidate,language",
+    [
+        ("Carry the ID.", "पहचान पत्र साथ रखें।", "hi"),
+        ("Your application is pending.", "உங்கள் விண்ணப்பம் நிலுவையில் உள்ளது.", "ta"),
+        ("Take the certificate.", "प्रमाण पत्र लें।", "hi"),
+        ("Pay the fee.", "கட்டணத்தைச் செலுத்தவும்.", "ta"),
+        (
+            "Bring one original and two copies.",
+            "__M0__ அசல் மற்றும் __M1__ நகல்கள் கொண்டு வரவும்.",
+            "ta",
+        ),
+        ("Show the letter.", "पत्र दिखाएँ।", "hi"),
+        ("Show a signed application form.", "हस्ताक्षरित आवेदन पत्र दिखाएँ।", "hi"),
+    ],
+)
+def test_matching_documents_and_bound_counts_remain_readable(
+    tmp_path, monkeypatch, source, candidate, language
+):
+    response = read_once(tmp_path, monkeypatch, source, candidate, language)
+    assert response.status_code == 200
+    assert not response.json()["review_words"]

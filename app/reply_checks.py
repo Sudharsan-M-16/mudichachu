@@ -84,7 +84,7 @@ _DAYS = {
     "நேற்று": -1,
     "कल": None,
 }
-_RESTRICTED = re.compile(
+RESTRICTION = re.compile(
     r"\bonly\b|மட்டும்|மட்டுமே|மாத்திரம்|தான்|केवल|सिर्फ|तभी|(?:^|\s)ही(?=\s|।|$)",
     re.IGNORECASE,
 )
@@ -204,7 +204,7 @@ def verify_summary(source, tamil):
         ("negation", NEGATIVE),
         ("currency", CURRENCY),
         ("condition", CONDITION),
-        ("restriction", _RESTRICTED),
+        ("restriction", RESTRICTION),
         ("approval", APPROVAL),
         ("rejection", REJECTION),
         ("before", BEFORE),

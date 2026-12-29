@@ -49,5 +49,20 @@ async page=>{
   await share.click()
   await output.getByText(/exact names/).waitFor()
   if(await output.locator('[lang=te]').count()||errors.length||calls!==4)throw Error('Unexpected retry or stale text')
-  return 'PASS offline fixture, explicit consent, masked name, term mismatch review, Hindi locked time, unverified Telugu, error recovery, keyboard, 320 and 1440'
+  for(const width of [1440,390,320]){
+    await page.setViewportSize({width,height:820})
+    await at('#noticeDocText').fill('Take your ID to the front desk.')
+    await at('#analyzeNoticeBtn').click()
+    await group.locator('summary').first().click()
+    await lang.selectOption('ta')
+    await share.click()
+    await output.getByText('Receipt',{exact:true}).waitFor()
+    if(await output.locator('[lang=ta]').isVisible()||await output.locator('button').count())throw Error('Unexpected receipt or playback')
+    await output.getByText('Take your ID to the front desk.',{exact:true}).waitFor()
+    await inspect.press('Enter')
+    await output.locator('[lang=ta]').waitFor()
+    if(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth))throw Error('Reading overflow')
+  }
+  if(calls!==7||errors.length)throw Error('Unexpected requests or errors')
+  return 'PASS offline fixture, consent, masked name, extra and missing documents, locked time, unverified Telugu, error recovery, keyboard, 320/390/1440'
 }
