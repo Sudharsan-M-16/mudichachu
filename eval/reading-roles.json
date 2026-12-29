@@ -1,0 +1,26 @@
+{
+  "development": [
+    ["Bring a letter or receipt.", "கடிதம் மற்றும் ரசீது கொண்டு வாருங்கள்.", "ta", false],
+    ["Carry the form and the receipt.", "फॉर्म या रसीद साथ लाएँ।", "hi", false],
+    ["Show the certificate or the ID.", "प्रमाण पत्र या पहचान पत्र दिखाएँ।", "hi", true],
+    ["Keep the receipt and the invoice.", "ரசீதையும் விலைப்பட்டியலையும் வைத்திருங்கள்.", "ta", true],
+    ["Send the letter to the office.", "அலுவலகத்திலிருந்து கடிதத்தை அனுப்பவும்.", "ta", false],
+    ["Get a receipt from the office.", "कार्यालय को रसीद दें।", "hi", false],
+    ["Collect the form from the student.", "மாணவரிடமிருந்து படிவத்தைப் பெறவும்.", "ta", true],
+    ["Give the invoice to the student.", "छात्र को बिल दें।", "hi", true]
+  ],
+  "transfer": [
+    ["Retain the original certificate or the signed form.", "मूल प्रमाण पत्र और हस्ताक्षरित फॉर्म रखें।", "hi", false],
+    ["Show your ID and your letter.", "அடையாள அட்டை அல்லது கடிதத்தைக் காட்டவும்.", "ta", false],
+    ["Attach a receipt or an invoice.", "ரசீது அல்லது விலைப்பட்டியலை இணைக்கவும்.", "ta", true],
+    ["Take a letter and a form.", "पत्र व फॉर्म लें।", "hi", true],
+    ["Give the certificate to the student.", "மாணவரிடமிருந்து சான்றிதழைப் பெறவும்.", "ta", false],
+    ["Obtain a letter from the student.", "छात्र को पत्र दें।", "hi", false],
+    ["Forward the bill to the office.", "அலுவலகத்திற்கு விலைப்பட்டியலை அனுப்பவும்.", "ta", true],
+    ["Request the certificate from the office.", "कार्यालय से प्रमाण पत्र माँगें।", "hi", true],
+    ["The student must show the original ID.", "छात्र को मूल पहचान पत्र दिखाना होगा।", "hi", true],
+    ["Ask the office for the receipt.", "அலுவலகத்தில் ரசீதைக் கேட்கவும்.", "ta", true],
+    ["Bring your ID and a signed letter or a receipt.", "पहचान पत्र या हस्ताक्षरित पत्र और रसीद लाएँ।", "hi", false],
+    ["Bring either the receipt or the certificate.", "ரசீது, சான்றிதழ் கொண்டு வரவும்.", "ta", false]
+  ]
+}
