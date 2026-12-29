@@ -12,6 +12,23 @@ A five-second fictional English bulletin returned “Certificate pickup has move
 
 A student saved Window 3. A later bulletin says Window 5. The useful answer is a pause, both sources and one question to resolve before travelling.
 
+## Replacement preflight
+
+Use the original private installation containing the spent creation ledger. The [planner](../scripts/dubbing_pilot.py) reads only local files. Leave all API credentials out of the process. Run it on the reviewed fictional MP4 and the exact English transcript. The operator keeps its output private.
+
+```sh
+uv run --offline python -m scripts.dubbing_pilot --plan-replacement \
+  --clip "$CLIP" --transcript "$TRANSCRIPT"
+```
+
+It requires the expired five-second API attempt, one creation and no later operations, no saved provider reference and no replacement ledger. It binds the original failure record, proposed clip, reviewed text, preset and ceilings together. A preflight neither reserves a new allowance nor contacts Sarvam. It explicitly reports that account eligibility remains unchecked.
+
+1. Reconcile the separate API rejection and verify promotional API coverage, taxes, no automatic recharge and zero personal cost with the provider. The dashboard project's zero charge applies only to that project. Recheck [current API billing](https://docs.sarvam.ai/creative/api/dubbing/faq).
+2. Obtain a new owner decision covering exactly the reviewed clip, one target and the operations below. The estimate is 334 paise before tax rounded up for five seconds. No automatic retries. Across both API attempts this would allow at most two creations, one upload and one start.
+3. Only after that decision, use the dedicated replacement path. Pass `--bind-replacement`, both files and the exact staff handle, ticket and revision from the resolved fictional pickup. Keep the operator attestations and plan fingerprint outside Git. [The server](../app/dubbing.py) checks the separate replacement grant, policy and fingerprint against the same original ledger. It rejects changed inputs and retired grants. The operator must verify the billing facts behind those attestations.
+4. Review both tracks, rendered Tamil, SRT timing and direction with a fluent reader. Ask what changed and what remains unknown. The clip makes no statement about dates, ID, authorization, fees or collection hours. An extra condition is a reason to stop. This clip cannot measure preservation of instructions it never contained.
+5. Only a staff reviewer can release the reviewed text into the fictional thread. Double-check that both sources survive, that readiness pauses and that the student reconfirms the correct counter and repacks. Keep any failure, job reference and usage reconciliation private.
+
 ## Try it without a key
 
 1. Open the [certificate example](https://sudharsan-m-16.github.io/mudichachu/#pickup). Choose **Check what to bring**. Review the three lines and choose **Confirm and save**.
@@ -34,7 +51,7 @@ For a repeatable local HTTPS exercise with disposable accounts and a pinned cert
 - A pending change blocks packing, waiting and completion. Store at most eight updates on one request. Each one needs its own decision. A student who has verified an update is unrelated can explicitly set it aside. The paper trail survives both decisions.
 - The English matcher accepts a complete sentence such as “Certificate pickup has moved from Window 3 to Window 5.” Window numbers in this sentence may be digits or the English words one through twelve. Comparison uses numbers and retains the original words. It checks a single dated pickup line with the same starting window. Conditions, negation, multiple locations, missing context and a different starting window require clarification. No free-form location inference or machine validation of document validity is claimed.
 - A correction changes the displayed window for that source only. Original lines and history survive. A changed action reopens, and the old bag check expires. Conflicting sources, dates outside the request, closed hours and outstanding documents can still prevent a ready result.
-- The caption check converts these spoken window labels to numbers for comparison, checks digit groups in order and rejects hidden formatting or restricted codes. The operator must report a fluent review before sharing a Tamil caption. That declaration is a human responsibility. The software cannot establish meaning or pronunciation. Device speech uses only a matching installed voice.
+- The [caption check](../app/announcements.py) requires a supported affirmative move in the same direction. Reversed roles, negation, added conditions, other destinations and unsupported phrasing can stop review even when the digits match. The operator must report a fluent review before sharing a Tamil caption. The software cannot establish meaning or pronunciation. Device speech uses only a matching installed voice.
 
 ## Content Studio pilot
 
@@ -42,7 +59,7 @@ For a repeatable local HTTPS exercise with disposable accounts and a pinned cert
 
 The operator checks the permission and the full clip before binding it. A local ffprobe check requires one audio and one video track, each 1–8 seconds, and at most 1,000,000 bytes. The app checks the exact file digest at upload. A mismatched file or changed revision cannot start a job. The operator must have a separate promotional-only approval, no automatic recharge and an existing unblocked base ledger. No general live mode is needed. Leave it off unless authorized.
 
-With that authorization, use an isolated private installation and the operator's protected environment. Set `MUDICHACHU_MODE=offline`, `MUDICHACHU_WORKSPACE=accounts`, `MUDICHACHU_PILOT=1`, `GRANT_CONFIRMED=yes`, `MUDICHACHU_DUB_GRANT=one-pickup-ta` and the private `MUDICHACHU_DB`. Use `uv run --offline python -m scripts.dubbing_pilot --help` for the local file, transcript and ticket arguments. The internal ID and revision are in the signed-in officer's own ticket response. Do not publish these. Initialization exclusively creates a separate 15-minute ledger. Only the isolated server process needs the provider key. Run `uv run --offline uvicorn scripts.dubbing_pilot:application --factory --host 127.0.0.1 --port 8000 --no-access-log` on the configured loopback origin. Do not expose it through a tunnel or enable HTTP debug logging. Stop the process when the check is over. Do not reset or recreate consumed ledgers.
+The initial authorization has been consumed. The [replacement preflight](#replacement-preflight) uses a different 15-minute ledger. For a future approved exercise the isolated operator must use offline mode, the accounts workspace, the original counters and a private test database. The binding process has no API key. Only the isolated loopback server receives a key. Do not expose it through a tunnel, enable HTTP debug logging or recreate consumed ledgers.
 
 | Limit per approval | Bound |
 |---|---|
@@ -50,7 +67,7 @@ With that authorization, use an isolated private installation and the operator's
 | Upload and [start](https://docs.sarvam.ai/api-reference/creative-agents-dubbing/start-dub) | One signed PUT for that job, one start POST. Abort before upload if the response fails to confirm cloning is off |
 | Processing and [exports](https://docs.sarvam.ai/api-reference/creative-agents-dubbing/export-status) | Up to four progress reads and two export reads. Require complete, current Tamil video and SRT. No retry after errors |
 | Downloads | One video up to 2 MB and one subtitle file up to 8,192 bytes. Only the documented same-host signed paths, no redirects, no API key on signed requests. An unfamiliar storage host stops the pilot |
-| Grant | Up to 11 individual requests. Count each attempt before dispatch. [API pricing](https://docs.sarvam.ai/creative/api/dubbing/faq) at ₹40 per source minute per language puts eight seconds below ₹5.34 before tax. Verify actual credits and pricing before authorizing |
+| Grant | Up to 11 individual requests. Count each attempt before dispatch. The proposed replacement is limited to the reviewed five seconds. Verify actual credits and pricing before authorizing |
 
 A provider may retain or bill for a job that has already started even if the local session ends or a later check fails. Closing the UI cannot revoke processing already submitted. No live storage or deletion guarantee is assumed. If the job stops, use the reviewed English or manually review a permitted existing dub. Do not repeat the request. Only fictional materials belong in this pilot.
 

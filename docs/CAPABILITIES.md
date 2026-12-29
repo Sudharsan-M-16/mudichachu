@@ -1,5 +1,7 @@
 # What Mudichachu can do
 
+**Checking an instruction.** The [receipt guide](https://sudharsan-m-16.github.io/mudichachu/#staff) keeps a second payment prohibition, the amount and the receipt instruction together. [Notice review](ARCHITECTURE.md#source-comparison-and-pickup) preserves separate instructions about one item. The revised Tamil caption check accepts only supported moves in the original direction. [74 fictional cases](../eval/report.md#office-instructions) exercise local checks. No live or human result is inferred from them.
+
 The [temporary account service](RENDER.md) supports a fictional student and staff exchange through separate sign-ins. The two images passed local tests under Render-like resource limits. Public hosting, physical cross-device acceptance and managed-agent connectivity remain unverified. [Support reconciled the stalled dashboard project](PICKUP-UPDATES.md#dashboard-reconciliation). It produced no Tamil output.
 
 The [follow-up checks](../eval/report.md#follow-up-checks) cover requests with more than one question, source selection, Tamil and Hindi reading safeguards and draft warnings. The [connector evidence](COWORK.md) covers a local handover, independent HTTPS discovery and an offline Render rehearsal. The blocked registration prevented a managed-agent run on application records.
@@ -10,7 +12,7 @@ The [release matrix](COMPETITION.md#what-the-evidence-supports) separates the si
 
 **Returning to the desk.** The [illustrated homepage](https://sudharsan-m-16.github.io/mudichachu/) keeps saved tasks accessible from **My tasks**. The editor can preserve one original and multiple photocopies in supported certificate requests. It asks for exact dates for recognized relative days in English, Tamil, Tanglish and Hindi. Check the suggested wording, particularly when the note includes multiple requests. An unfamiliar construction can need manual editing.
 
-The [latest checks](../eval/report.md#returning-to-the-desk) cover six named services in source lookup and additional comparisons for changes of actor, authorization, room and counter direction. They exercise local rules on fictional inputs. Keep the full source for review.
+The [earlier checks](../eval/report.md#returning-to-the-desk) cover six named services in source lookup and additional comparisons for changes of actor, authorization, room and counter direction. Keep the full source for review.
 
 The browser sample has **zero AI calls**. Two controlled pilots on the local server exercised seven Sarvam services on 26 December. A [four-question comparison](../eval/source-search.md) exercised Token Factory on 27 December, bringing the total to eight. [The staff comparison](../eval/staff-reply.md) used the same synthetic clip on both speech services. This page distinguishes provider access, a usable result and human validation. For service availability in a specific session, see `/api/capabilities` on the local installation. A provider label does not guarantee available credit.
 

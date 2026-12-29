@@ -1,5 +1,27 @@
 # Evaluation and evidence index
 
+## Office instructions
+
+The [74 fictional checks](office-precision.json) were committed in `f2e1b9e` before the [first rule change](https://github.com/Sudharsan-M-16/mudichachu/commit/35d6afd). Each row has an expected decision or first line, with zero meaning abstain. [The scorer](office_precision.py) verifies the input digest. The same developer wrote the cases and the code. The 28 transfer results were first inspected after the initial fix. These sets are now regression tests. They measure local behavior, with no speech, provider evaluation or independent readers.
+
+| Decision | Development before | After | Transfer before | After |
+| --- | ---: | ---: | ---: | ---: |
+| Tamil caption preserves a single pickup move | 4/12 | 12/12 | 2/8 | 8/8 |
+| Reply retains quantities, relationships and state | 10/16 | 16/16 | 4/8 | 8/8 |
+| Relevant source first or no suggestion | 14/18 | 18/18 | 7/12 | 12/12 |
+| Total correct | 28/46 | 46/46 | 13/28 | 28/28 |
+
+The original rules accepted 31 unsafe candidates or wrong lines and missed two expected matches. The revised checks matched all labels and the browser agreed with the server on the 20 caption decisions. These are narrow rules. A fluent reader still needs to check language, applicability and omissions. The [four historical paraphrases](source-search.md#current-replay) show the cost of narrower matching.
+
+One clean replay of the earlier 68 cases failed. “What amount is due?” was treated as a deadline. The [regression](../tests/source-find.test.mjs) contrasts a payment date, a deposit and a different fee. Both the 68-case and 48-case suites pass after separating price and date intent. The earlier Tamil payment failure remains in the provider evidence. The reviewed receipt guide uses local wording.
+
+```sh
+uv run --offline python -m eval.office_precision development
+uv run --offline python -m eval.office_precision transfer
+uv run --offline python -m eval.finish_checks
+node eval/source_lookup.mjs
+```
+
 ## Returning to the desk
 
 The [48 additional fictional examples](continuation-cases.json) were fixed in `292b1c6` before the [rule changes](https://github.com/Sudharsan-M-16/mudichachu/commit/0513075). Run `uv run --offline python -m eval.finish_checks` to check both fixture digests and see any mismatches. The first run used the earlier rules. The same author examined the errors and corrected the rules.

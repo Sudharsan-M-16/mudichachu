@@ -6,6 +6,8 @@ A fictional student has packed an ID for Window 3. A bulletin says Window 5. A u
 
 ## What a judge can reproduce
 
+Try [the receipt example](https://sudharsan-m-16.github.io/mudichachu/#staff) in both languages. Compare the exact amount and who must bring what. Add an exception and check that the earlier reading disappears. The [74-case replay](../eval/report.md#office-instructions) covers narrow local checks. The earlier provider failure and the need for fluent-reader testing remain.
+
 [Local account and connector evidence](ACCEPTANCE.md#isolated-service-rehearsal) · [Deployment guide](RENDER.md). The project owner reports competition credit for all eleven products. The technical evidence below is independent of that count.
 
 The [published desk](https://sudharsan-m-16.github.io/mudichachu/) runs locally in the browser. Every provider operation below is private. Public examples, on-device speech and local rules use **zero** Sarvam calls. “Returned” means a controlled run produced a response, without implying a successful human trial or organizer credit. The first eight have offline contracts and live evidence of varying scope. See [contracts, model names and failures](CAPABILITIES.md) and [integrated evaluation](../eval/integrated-pilot.md).
@@ -19,12 +21,12 @@ The [published desk](https://sudharsan-m-16.github.io/mudichachu/) runs locally 
 | [Mayura](../app/translation.py) | Hindi notice and reply passed structural checks | Tamil preservation failure. Original stays available |
 | [Dictate](../app/dictation.py) | [Staff composition](../eval/staff-reply.md) separated three instructions from one synthetic clip | One English trial. Compare before sharing |
 | [Prism](../app/verification.py) | Two advisory claim checks agreed with local rules | No measured gain or approval authority |
-| [Token Factory](../app/source_search.py) | [Task source search](../eval/source-search.md) ranked expected evidence first on 4/4 versus 1/4 for local matching | Small frozen set. Use the complete original offline |
+| [Token Factory](../app/source_search.py) | [Task source search](../eval/source-search.md) ranked expected evidence first on 4/4. Original local matching found 1/4 | [Current replay](../eval/source-search.md#current-replay) abstains on all four. Keep the full original |
 | [Content Studio](PICKUP-UPDATES.md#dashboard-reconciliation) | One API creation stopped at a local 422. Support confirmed the dashboard job never started, with zero credits consumed. The English workflow ran locally | No Tamil output or new job. API eligibility and separate authorization pending |
 | [Voice Agents](../app/live_voice.py) | V5 committed and capped at 60 seconds. SDK audio, signed-in task context, revised Window 5 and cancellation rehearsed against a simulated provider | [Endpoint confirmation](PILOT.md#one-browser-conversation) outstanding. No live conversation or billing result |
 | [Cowork](COWORK.md) | Owner-confirmed managed agent. A local TLS reader matched the staff handover. An independent HTTPS client discovered eight tools. The Render image ran offline | Registration blocked. The agent has never been observed reading application records. Builder scores were self-graded |
 
-The [organizer](https://www.sarvam.ai/year-end-hackathon) lists products and reviews updates separately. The public row on 29 December listed the eight exercised products. Individual checkpoints and any final submission require organizer confirmation. No additional credit is claimed. The public timeline says December 30 and directs builders to Discord for final submission details. Verify the cutoff and final form there.
+An earlier [organizer](https://www.sarvam.ai/year-end-hackathon) snapshot showed eight products. The owner subsequently reported credit for all eleven. The recorded calls across eight products remain the technical basis for the demonstration. Submission forms, receipts and timing are handled separately by the owner.
 
 ## Acceptance script
 

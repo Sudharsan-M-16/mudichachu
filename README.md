@@ -2,13 +2,15 @@
 
 A certificate can be ready at the office while the student still has a bus ride, a missing document and two conflicting counter numbers to sort out. Mudichachu turns a spoken or typed request into an editable message and keeps the task open until the student confirms collection.
 
-[**Try the desk**](https://sudharsan-m-16.github.io/mudichachu/) · [Watch the screen tour](https://sudharsan-m-16.github.io/mudichachu/#window-tour) · [Judge’s guide](docs/FINAL-ACCEPTANCE.md) · [Release evidence](docs/ACCEPTANCE.md#isolated-service-rehearsal)
+[**Try the desk**](https://sudharsan-m-16.github.io/mudichachu/) · [Watch the screen tour](https://sudharsan-m-16.github.io/mudichachu/#window-tour) · [Judge’s guide](docs/FINAL-ACCEPTANCE.md) · [Release evidence](docs/ACCEPTANCE.md#reviewing-office-instructions)
 
 [![Desktop desk with voice, typing and Tamil, Tanglish and Hindi examples](docs/screens/finish-home-1440.webp)](https://sudharsan-m-16.github.io/mudichachu/)
 
 **Try a follow-up.** Select **Follow-up** and choose தமிழ், Tanglish or हिन्दी. Or select **Use voice**, listen back and correct the text. Compare the date of the original request with the internship deadline. Edit and approve the English message, then check what the simulated office receives when you submit it.
 
 Try typing “Naan 20 August 2032 bonafide certificate ketten. Innum reply varala. En akka collect pannalama?” The draft keeps the request date, reports the missing reply and asks whether a sister may collect. The office still needs to answer.
+
+**Check before paying again.** Open the [fictional office](https://sudharsan-m-16.github.io/mudichachu/#staff), choose **Start from a reply template** and **College · payment receipt**. Select Tamil or Hindi and review the notice. Check the amount, the instruction to avoid a second payment and where to bring the receipt. Change a condition and the fixed reading disappears. [Compare a recorded search with local matching](https://sudharsan-m-16.github.io/mudichachu/#paperwork) to see when you need to read the original yourself.
 
 **Return to a saved task.** Open the homepage again to see the illustrated welcome. Choose [My tasks](https://sudharsan-m-16.github.io/mudichachu/#experience) to resume. If your message uses “कल” twice, choose a date for each occurrence before approving. The original note stays available for comparison.
 
@@ -50,6 +52,9 @@ node --test tests/*.test.mjs
 node eval/desk_transfer.mjs
 uv run --offline python -m eval.release_checks
 uv run --offline python -m eval.finish_checks
+uv run --offline python -m eval.office_precision development
+uv run --offline python -m eval.office_precision transfer
+node eval/source_lookup.mjs
 uv run --offline pytest -q tests/test_office_preview.py tests/test_connector_tls.py
 ```
 

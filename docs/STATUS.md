@@ -1,5 +1,16 @@
 # Mudichachu · 29 December 2026
 
+## Reviewing office instructions
+
+[Release receipt](https://github.com/Sudharsan-M-16/mudichachu/releases/tag/v1.0.4) · [Checks](ACCEPTANCE.md#reviewing-office-instructions) · [Evaluation](../eval/report.md#office-instructions) · [Eleven product statuses](FINAL-ACCEPTANCE.md) · [Prior release](https://github.com/Sudharsan-M-16/mudichachu/releases/tag/v1.0.3)
+
+- **Browser sample** — Repeated mentions of a document retain separate instructions. The receipt example preserves the amount and the warning against paying twice in Tamil and Hindi. Compare [saved provider results](https://sudharsan-m-16.github.io/mudichachu/#paperwork) with today's local matching. No API key is needed.
+- **Operator checks** — Both [temporary services](RENDER.md) passed local constrained container checks. The account service starts closed. Deployment is owner-operated. Keep the read-only office connector isolated and the blocked registration unchanged. Neither service hosts inference.
+- **Provider limits** — V5 remains unused pending a confirmed unsigned socket destination, billing eligibility and participation. [Support reconciliation](PICKUP-UPDATES.md#dashboard-reconciliation) covers the dashboard job. The separate API failure needs its own accounting. The local replacement plan has no grant. All historical counters remain in place.
+- **Acceptance** — The owner passed Windows Chrome recording, playback and discard on v1.0.1. Android, two physical devices and [independent readers](FIELD-TRIAL.md) remain open. Keep the screen tour until an approved public video is available.
+
+Entries below retain their original dates and verification limits.
+
 ## Isolated account rehearsal
 
 [Render configuration](RENDER.md) · [Test results](ACCEPTANCE.md#isolated-service-rehearsal) · [Current integration evidence](FINAL-ACCEPTANCE.md). Local container checks passed for a closed desk, a two-account exercise and an independent read-only MCP service. The owner controls deployment. The public sample needs no backend. No third-party connector change or real user data is authorized.

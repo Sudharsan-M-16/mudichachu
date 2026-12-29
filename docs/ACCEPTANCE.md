@@ -1,5 +1,23 @@
 # Acceptance ledger
 
+## Reviewing office instructions
+
+29 December 2026 · [Application revision](https://github.com/Sudharsan-M-16/mudichachu/commit/a517814) · [Public release checks](https://github.com/Sudharsan-M-16/mudichachu/releases/tag/v1.0.4) · [Operator guide](RENDER.md)
+
+| Check | Result |
+| --- | --- |
+| Clean clone with locked offline dependencies | 603 Python tests, one additional optional WebSocket test, 181 JavaScript tests, 11 offline evaluation programs, lint and syntax checks passed. Combined statement and branch coverage of the Python application was 94%. One Starlette TestClient deprecation warning. The locked dependency audit found no known vulnerabilities among 27 packages. |
+| [Preservation checks](../eval/report.md#office-instructions) | 28/46 to 46/46 development and 13/28 to 28/28 transfer on developer-authored cases. A separate earlier check failed on an amount due, then passed after separating price and date cues. The [old four-question set](../eval/source-search.md#current-replay) fell from one local match to zero. |
+| [Notice review](../tests/browser-notice-tasks.js) | Reproduced a hidden prohibition, a clipped exception and an ignored conflict beyond the eighth date. Verified both receipt instructions, an explicit incomplete-preview warning and a blocked shortcut. Mock page responses with missing usage, inconsistent counts or hidden separators left the draft unchanged. |
+| [Office receipt](../tests/browser-staff-check.js) and [search comparison](../tests/browser-study.js) | Verified at 320, 390, 768 and 1440 px. Editing removes the previous reading and approval. Replay compares all four historical rankings with current search and never sends a question. |
+| [Browser profiles](../scripts/browser_accounts.py) | Passed account separation, threads, reply links, leave, pickup, revised announcement, single voice question and two conversation layouts. Voice transport was simulated. A separate local five-second English video echo at 390 and 1440 px exercised text-only staff review, changed instructions and repacking. No dubbed audio was produced. |
+| Accessibility | 18 general public, 15 targeted receipt, search and reading, and 9 sign-in and account axe scans returned no violations. An extra combined script stopped on a draft replacement prompt and later expected a translation with the language still on English. The individual flows select a language and run the checks in context. Automated scans cannot establish human usability. |
+| [Cold loads](../tests/browser-performance.js) | Three local, uncompressed 390 px loads at 4× CPU slowdown, 150 ms latency and 200,000 bytes/s. Median text 1.61 s, voice 1.64 s, largest paint 1.63 s and full desk 4.87 s. Single-trial extra preload options saved little initial time and delayed the full desk. The loading order stayed unchanged. See the release receipt for signed-out host timings. |
+| Isolated Docker checks | At 0.1 CPU and 512 MiB the closed desk, two account layouts, separate connector discovery and fictional reader took 7.04–8.71 s to start locally and peaked at 45.2 MiB. An additional sign-in accessibility run reached 45.5 MiB. These timings exclude Render scheduling and builds. |
+| Privacy and recovery | The five existing account ledgers were unchanged. The dedicated key check used only the isolated local pilot process. No signing request, grant creation, paid inference, external connector or hosting change. The [portable review](../tests/browser-private-preview.js) opened offline with 12 tour screens, zoom, approval, simulated office, saved task recovery and phone layout. |
+
+The [previous release](https://github.com/Sudharsan-M-16/mudichachu/releases/tag/v1.0.3) records the first closed deployment rehearsal. The sections below preserve the earlier results.
+
 ## Isolated service rehearsal
 
 29 December 2026 · [Implementation 56cfe80](https://github.com/Sudharsan-M-16/mudichachu/commit/56cfe80) · [Reproduction](RENDER.md#reproduce-locally) · [Prior release](https://github.com/Sudharsan-M-16/mudichachu/releases/tag/v1.0.2)

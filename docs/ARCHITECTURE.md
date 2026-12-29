@@ -99,6 +99,12 @@ The task store is schema version 1. Task, ticket and reply data are bounded, inc
 
 ## Source comparison and pickup
 
+[Notice extraction](../app/documents.py) and the [browser reader](../web/core/model.mjs) preserve a complete source line for each distinct document instruction. A later exception for the same item remains visible. When the display exceeds eight dates, eight amounts or twelve document mentions, a warning replaces the shortcut to a task list. The [server](../app/extensions.py) checks labelled assertions across the full text for conflicting facts, even after the preview fills. It withholds one-click comparisons for incomplete previews. Attaching steps still requires reviewing the bounded source, choosing roles and confirming each conflict.
+
+[Document AI results](https://docs.sarvam.ai/doc-ai/extract/response-format) enter through a [single-page check](../app/pages.py). The desk requires a completed extraction, one total and one processed page, valid field types, page-one sources and positive confidence. Success or failure subtotals, when present, must agree. Keep the original page available for human inspection. An annotated transcript can still be incorrect.
+
+The [payment guide](../web/core/staff-check.mjs) recognizes a small set of complete sentences. It copies the currency and amount into fixed Tamil or Hindi text and withholds a partial match. It has no translation API, payment or messaging authority. The [recorded search replay](../site/search-study.mjs) runs the active matcher against the same fictional lines alongside a historical provider position.
+
 The [translation adapter](../app/translation.py) separates protected lines and user-marked names from English content before dispatch. The reader shows the original with the result. Marker, language and negative-instruction checks can withhold a suggestion. Unmatched document terms require a separate inspection. Word matches cannot certify meaning. Translation never authorizes a draft or writes a checklist.
 
 [Calendar suggestions](../web/core/next.mjs) inspect an open source step, including selected Tamil and Devanagari digit forms. A proposed date leaves storage untouched until the user saves it. Cancellations and completed steps suppress obsolete suggestions. The [counter card](../web/core/visit.mjs) computes vocabulary from the remaining steps. The original wording travels with the export.

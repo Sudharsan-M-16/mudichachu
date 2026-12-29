@@ -6,6 +6,10 @@ The existing [V5 conversation](COMPETITION.md#live-boundaries) is paused. Its on
 
 ## One browser conversation
 
+The [billing guide](https://docs.sarvam.ai/api/platform/billing) describes one prepaid balance across workspaces. A balance alone cannot show which promotional conditions apply to a particular attempt. Keep automatic recharge off and confirm zero personal charges before binding a test. The phone-free grant covers one signing request, one socket, 42 seconds in the app, at most 35 seconds of microphone input and a single ₹3.50 pre-tax minute. No retries, separate model calls or telephony. A separate [dub plan](PICKUP-UPDATES.md#replacement-preflight) has no spending authority.
+
+Both pilot transports check their expected destinations and [validate the signed query](../app/provider.py) without logging or re-encoding it. Unexpected hosts, ambiguous field names, malformed escapes, control characters and echoes of the application credential stop the connection. Never request a signature to discover a hostname.
+
 The existing Mudichachu Live V5 starts in Tamil and supports English. Management readback confirmed Nila, interruption support and a 60-second maximum. V6 is a draft. Keep V5 unchanged. The owner checked local playback in Windows Chrome. The actual conversation remains paused.
 
 The [Web SDK](https://docs.sarvam.ai/voice-agents/deploy/sdks/web) obtains a signed connection when starting. The [published SDK package](https://www.npmjs.com/package/@sarvam/voice-agents-sdk/v/0.0.42) reads the address from the signing response. Its `dist/modules/socket-manager.js` supplies no fixed browser destination. The [server](../app/voice_agent.py) requires the exact unsigned WSS host and path before reserving the attempt. Ask Sarvam which host and path apply to browser voice sessions in this workspace. A signed URL grants access. Keep it out of chat, tickets, source and logs.

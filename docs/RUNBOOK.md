@@ -1,5 +1,7 @@
 # Running and recovering Mudichachu
 
+**Provider isolation.** Use the [voice preflight](PILOT.md#one-browser-conversation) and [read-only replacement plan](PICKUP-UPDATES.md#replacement-preflight) in the original private operator installation. Never move provider credentials, approval fingerprints, source recordings, references or ledgers into a preview or a Render service. Restore application code independently of spending counters. If a ledger is missing after a restore, stop and reconcile it before any dispatch.
+
 **Render Free.** Use the [locked service instructions](RENDER.md). The Docker image detects the Render web environment. The persistent volume and recovery steps below apply to a separately managed installation. Leave the connector paused for review.
 
 [Public experience](https://sudharsan-m-16.github.io/mudichachu/) · [Architecture and threat boundaries](ARCHITECTURE.md) · [Live controls](PILOT.md)

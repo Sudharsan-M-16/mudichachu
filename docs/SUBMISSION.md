@@ -1,5 +1,7 @@
 # Demonstrating Mudichachu
 
+For a short second example, [check the receipt notice](https://sudharsan-m-16.github.io/mudichachu/#staff) in the fictional office. Ask the viewer what to bring and whether to pay. The Tamil and Hindi examples use fixed wording. Show the [search replay](https://sudharsan-m-16.github.io/mudichachu/#paperwork) for a comparison with recorded provider results. The [evidence index](FINAL-ACCEPTANCE.md) includes the cases that still need testing.
+
 Use the [public walkthrough](FINAL-ACCEPTANCE.md) independently of cloud setup. The [separate account images](RENDER.md) were tested on loopback. A temporary server is unsuitable for real student files. No connected Cowork turn, Tamil dub or live browser voice result is claimed.
 
 **Stop Procrastinating** · Solo project by Srisudharsan Mukundan

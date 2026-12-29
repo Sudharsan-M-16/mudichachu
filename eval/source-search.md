@@ -33,6 +33,12 @@ The [server](../app/source_search.py) received each question through the real Fa
 
 ## How to inspect it without spending credits
 
+### Current replay
+
+On 29 December the [running local matcher](../web/core/source-find.mjs) recovered 17/17 relevant lines and withheld all four unrelated development questions. It returned **no suggestion on each of the four frozen paraphrases** above, down from one correct first line. Requiring the named person or an explicit general proxy condition removed the earlier incidental match. We kept those four cases unchanged. The saved provider ranking remains 4/4. No new embedding calls were made.
+
+[Reveal a recorded match](https://sudharsan-m-16.github.io/mudichachu/#paperwork) to run local matching on the same three lines. All three remain readable. A blank result says nothing about whether the office allows a collection or owes money. [Additional checks](report.md#office-instructions) cover responsibility, service and deadline scope.
+
 ```sh
 node eval/source_lookup.mjs
 node --test tests/source-find.test.mjs

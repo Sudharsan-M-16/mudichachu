@@ -1,5 +1,9 @@
 # Mudichachu · Competition release
 
+## Review the evidence before acting
+
+Open [the office example](https://sudharsan-m-16.github.io/mudichachu/#staff) and review the payment receipt in Tamil or Hindi. Add a condition and inspect what the desk withholds. Then [compare four recorded matches](https://sudharsan-m-16.github.io/mudichachu/#paperwork) with the current offline reader. Both examples run without an account. The [release checks](ACCEPTANCE.md#reviewing-office-instructions) include an unsuccessful earlier replay and the [latest evaluation](../eval/report.md#office-instructions) separates software tests from reader evidence.
+
 ## Temporary account rehearsal
 
 A [Render configuration](RENDER.md) and a separate MCP image are available for operator review. Two local browser profiles exercised real account submission, staff response and student completion in both phone and desktop layouts. No claim of remote hosting, physical phone acceptance or new live provider execution follows. [Check the evidence](ACCEPTANCE.md#isolated-service-rehearsal).

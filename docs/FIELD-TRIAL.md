@@ -4,6 +4,8 @@
 
 ## Before starting
 
+For an optional reading check, prepare one fictional [receipt notice](https://sudharsan-m-16.github.io/mudichachu/#staff) in the participant's chosen language. Close the template picker. Ask only “What would you do next?” Record their first answer verbatim without identifiers. Score separately whether they would pay again, how much was mentioned, what they would bring and where. Record requests for help and incorrect or omitted details. Keep this exercise separate from listening to real provider audio.
+
 Invite at least three independent adult students, one at a time. Use a clean browser profile on a phone or laptop. Check that you see the [fictional workspace](https://sudharsan-m-16.github.io/mudichachu/#experience). Give the participant control. No email, access key, personal example, real ID, mic, recording or screen capture is needed. A separate staff reviewer can assess the office view, outside the student totals.
 
 Read this invitation aloud.
