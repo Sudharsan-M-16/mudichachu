@@ -78,3 +78,18 @@ def test_previously_reported_model_probabilities_remain_advisory():
         )
         assert result["requires_ack"] is flagged
         assert result["overrides_deterministic_checks"] is False
+
+
+def test_payment_and_enclosure_questions_do_not_cover_an_added_claim():
+    for plain in (
+        "Has the deposit been paid?",
+        "Please confirm whether my proof is enclosed.",
+        "I did not attach the invoice.",
+        "I have not enclosed the file.",
+    ):
+        assert not deterministic_advisory("Request", plain)["requires_ack"]
+        for actual in ("The deposit has been paid.", "We have attached the file."):
+            body = plain + " " + actual
+            assert deterministic_advisory("Request", body)["requires_ack"]
+            assert claim_risk("Request", body)
+    assert claim_risk("Query", "Please confirm whether my proof is enclosed.")

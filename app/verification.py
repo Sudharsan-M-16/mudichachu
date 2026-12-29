@@ -80,9 +80,16 @@ _QUESTION = re.compile(
     re.IGNORECASE,
 )
 _NO_FILE = re.compile(
-    r"(?:(?:there is )?no (?:receipt|proof|invoice|document|file|copy) (?:is )?"
+    r"(?:(?:(?:there is )?no (?:receipt|proof|invoice|document|file|copy) (?:is )?"
     r"|(?:the|my) (?:receipt|proof|invoice|document|file|copy) is not )"
-    r"(?:attached|enclosed)\.?",
+    r"(?:attached|enclosed)|(?:I|we) (?:did not (?:attach|enclose)|"
+    r"have not (?:attached|enclosed)) (?:the|my|a|an) (?:receipt|proof|invoice|document|file|form|copy))\.?",
+    re.IGNORECASE,
+)
+_CHECK_EVIDENCE = re.compile(
+    r"(?:has (?:the|my) (?:fee|deposit|invoice|bill) been paid\?|"
+    r"(?:please|(?:can|could|would) you) (?:check|confirm) (?:whether|if) "
+    r"(?:the|my) (?:receipt|proof|invoice|document|file|form|copy) is (?:attached|enclosed)[?.])",
     re.IGNORECASE,
 )
 
@@ -91,8 +98,9 @@ def _claims(text):
     # Only omit complete, explicit questions and denials from the advisory.
     # The send/copy gate and generated drafts always see the original text.
     sentences = re.split(r"(?<=[.!?])\s+", " ".join(text.split()))
+    neutral = (_QUESTION, _NO_FILE, _CHECK_EVIDENCE)
     return " ".join(
-        s for s in sentences if not (_QUESTION.fullmatch(s) or _NO_FILE.fullmatch(s))
+        s for s in sentences if not any(pattern.fullmatch(s) for pattern in neutral)
     )
 
 

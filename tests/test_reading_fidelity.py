@@ -26,6 +26,7 @@ def read_once(tmp_path, monkeypatch, source, candidate, language):
         ("Send a message.", "सिर्फ संदेश भेजें।", "hi"),
         ("Keep the receipt.", "ஒரு ரசீதை வைத்திருங்கள்.", "ta"),
         ("Show the bill.", "एक बिल दिखाएँ।", "hi"),
+        ("Bring the receipt.", "ரசீது தேவையில்லை.", "ta"),
         ("Bring your forms.", "இரு படிவங்களைக் கொண்டு வரவும்.", "ta"),
         ("Wait here.", "मार्च में यहाँ प्रतीक्षा करें।", "hi"),
         ("Leave after signing.", "கையொப்பமிடும் முன் செல்லவும்.", "ta"),
@@ -84,3 +85,71 @@ def test_matching_documents_and_bound_counts_remain_readable(
     response = read_once(tmp_path, monkeypatch, source, candidate, language)
     assert response.status_code == 200
     assert not response.json()["review_words"]
+
+
+@pytest.mark.parametrize(
+    "source,ok,bad,language",
+    [
+        (
+            "Show the signed receipt and the original ID.",
+            "கையொப்பமிட்ட ரசீதையும் அசல் அடையாள அட்டையையும் காட்டவும்.",
+            "கையொப்பமிட்ட அடையாள அட்டையையும் அசல் ரசீதையும் காட்டவும்.",
+            "ta",
+        ),
+        (
+            "Show the receipt and signed letter.",
+            "रसीद और हस्ताक्षरित पत्र दिखाएँ।",
+            "हस्ताक्षरित रसीद और पत्र दिखाएँ।",
+            "hi",
+        ),
+        (
+            "Take the hostel fee receipt.",
+            "விடுதிக் கட்டண ரசீதை எடுத்து வாருங்கள்.",
+            "ஆய்வகக் கட்டண ரசீதை எடுத்து வாருங்கள்.",
+            "ta",
+        ),
+        ("Carry the exam form.", "परीक्षा फॉर्म लाएँ।", "पुस्तकालय फॉर्म लाएँ।", "hi"),
+    ],
+)
+def test_document_and_service_scope_are_preserved(source, ok, bad, language):
+    from app.translation import review_terms
+
+    assert review_terms(source, bad, language + "-IN")
+    assert not review_terms(source, ok, language + "-IN")
+
+
+def test_not_yet_is_not_a_second_instruction(tmp_path, monkeypatch):
+    def stub(req):
+        return httpx.Response(
+            200, json={"translated_text": "அலுவலகம் இன்னும் பதிலளிக்கவில்லை."}
+        )
+
+    c, _, _ = live_fixture(tmp_path, monkeypatch, stub)
+    read = translate(c, "The office has not yet replied.")
+    assert read.status_code == 200 and not read.json()["review_words"]
+    for phrase in (
+        "Do not pay yet send the receipt.",
+        "Do not pay, yet bring the receipt.",
+        "The office has not yet replied and will call later.",
+    ):
+        assert translate(c, phrase).status_code == 422
+
+
+@pytest.mark.parametrize(
+    "wording,language,expected",
+    [
+        ("कार्यालय ने अभी तक जवाब नहीं दिया।", "hi", 200),
+        ("அலுவலகம் பதிலளிக்கவில்லை.", "ta", 422),
+        ("அலுவலகம் இன்னும் பதிலளித்தது.", "ta", 422),
+        ("कार्यालय ने जवाब नहीं दिया।", "hi", 422),
+    ],
+)
+def test_pending_response_requires_time_and_negation(
+    tmp_path, monkeypatch, wording, language, expected
+):
+    response = read_once(
+        tmp_path, monkeypatch, "The office has not yet replied.", wording, language
+    )
+    assert response.status_code == expected
+    if expected == 422:
+        assert wording not in response.text

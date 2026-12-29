@@ -455,7 +455,7 @@ _CLAIM_PATTERNS = {
     ),
     "added_attachment": re.compile(
         r"\b(?:attached|enclosed|already paid|(?:I|we) (?:have )?paid|"
-        r"(?:fees?|payments?) (?:(?:was|were|is|are|has been|have been) )?"
+        r"(?:fees?|payments?|deposits?) (?:(?:was|were|is|are|has been|have been) )?"
         r"(?:paid|completed|made|received)|"
         r"(?:file|document|copy|receipt|invoice|proof) (?:is )?included(?! in\b)|"
         r"included (?:with|in) (?:this|my|the) (?:email|message|letter))\b",

@@ -168,8 +168,11 @@ COUNT_WORDS = {
 
 
 def single_negative(text):
+    # "Not yet" can describe a pending action. A standalone conjunction
+    # ("do not pay, yet ...") still separates instructions.
+    clause = re.sub(r"\bnot yet\b", "not", text, flags=re.IGNORECASE)
     return (
-        not CLAUSE_BREAK.search(text.strip().rstrip(".!?।"))
+        not CLAUSE_BREAK.search(clause.strip().rstrip(".!?।"))
         and len(NEGATIVE_SOURCE.findall(text)) == 1
     )
 
@@ -186,6 +189,9 @@ def check_polarity(source, translation, language):
         )
         if negative:
             body = translation.strip().rstrip(".!?।")
+            pending = r"இன்னும்|இதுவரை" if language == "ta-IN" else r"अभी तक|अब तक"
+            if re.search(r"\bnot yet\b", source, re.IGNORECASE):
+                require(re.search(pending, body), "time", "translated_text")
             require(
                 not CLAUSE_BREAK.search(body)
                 and not re.search(

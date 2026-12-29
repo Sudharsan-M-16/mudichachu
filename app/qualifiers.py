@@ -3,7 +3,7 @@
 import re
 
 NEGATIONS = {
-    "ta-IN": r"வேண்டா|இல்லை|கூடா|முடியா|மாட்ட|தேவையில்லை|ாதீ|ாமல்|க்காத|யாத",
+    "ta-IN": r"வேண்டா|இல்லை|வில்லை|கூடா|முடியா|மாட்ட|தேவையில்லை|ாதீ|ாமல்|க்காத|யாத",
     "hi-IN": r"नहीं|नही|बिना|(?:^|\s)(?:मत|न|ना)(?:\s|$)",
 }
 
@@ -90,10 +90,56 @@ _MOVE = re.compile(
 _FROM = re.compile(r"^\s*[-–]?\s*(?:இலிருந்து|லிருந்து|இருந்து|से(?=\s|$))")
 _TO = re.compile(r"^\s*[-–]?\s*(?:க்கு|ற்கு|இற்கு|(?:पर|को|में)(?=\s|।|[.,]|$))")
 
+# An otherwise plausible translation can change what a fee covers, or
+# attach a signature to the wrong document. Compare narrow, explicit terms.
+_SERVICE = re.compile(
+    r"(?P<library>\blibrary\b|நூலக|पुस्तकालय|लाइब्रेरी)"
+    r"|(?P<exam>\bexam(?:ination)?s?\b|தேர்வ|பரீட்சை|परीक्षा)"
+    r"|(?P<hostel>\bhostel\b|விடுதி|छात्रावास|हॉस्टल|होस्टल)"
+    r"|(?P<lab>\b(?:lab|laboratory)\b|ஆய்வக|प्रयोगशाला|लैब)"
+    r"|(?P<bus>\bbus\b|பேருந்த|பஸ்|(?<!\S)बस(?=$|\s|[।.,]))"
+    r"|(?P<sports>\bsports?\b|விளையாட்ட|खेल)"
+    r"|(?P<scholarship>\bscholarships?\b|உதவித்தொகை|छात्रवृत्ति)",
+    re.IGNORECASE,
+)
+_PAPER = re.compile(
+    r"(?P<form>\b(?:application )?forms?\b|\bapplications?\b|படிவ|விண்ணப்ப(?:ப்? படிவ)?|आवेदन(?: पत्र)?|फ़?ॉर्म)"
+    r"|(?P<id>\b(?:id|identity)\b|அடையாள|आईडी|पहचान(?: पत्र)?)"
+    r"|(?P<certificate>\bcertificates?\b|சான்றி|प्रमाण\s*पत्र)"
+    r"|(?P<letter>\bletters?\b|கடித|(?<!\S)पत्र)"
+    r"|(?P<receipt>\breceipts?\b|ரசீ|रसीद)"
+    r"|(?P<invoice>\b(?:bills?|invoices?)\b|விலைப்பட்டிய|பில்|बिल|चालान)",
+    re.IGNORECASE,
+)
+_JOIN = re.compile(r"\s+(?:and|or|और|या|மற்றும்|அல்லது)\s+|(?<=யும்)\s+|[,;&\n]", re.IGNORECASE)
+
+
+def _sequence(pattern, text):
+    return tuple(m.lastgroup for m in pattern.finditer(text))
+
+
+def _requirements(text):
+    """Bind modifiers within an explicit list. Copy can precede or follow its noun."""
+    parts = _JOIN.split(text)
+    named = [
+        (name[0], document_cues(part))
+        for part in parts
+        if len(name := _sequence(_PAPER, part)) == 1
+    ]
+    return named if len(named) > 1 else []
+
 
 def role_review(source, reading):
     """Visible cues only. Surviving digits alone do not preserve direction."""
     issues = []
+    if _sequence(_SERVICE, source) != _sequence(_SERVICE, reading):
+        issues.append("Service or fee type")
+    papers = _sequence(_PAPER, source)
+    reading_papers = _sequence(_PAPER, reading)
+    if len(papers) > 1 and document_cues(source) and reading_papers:
+        left, right = _requirements(source), _requirements(reading)
+        if papers != reading_papers or (left and right and left != right):
+            issues.append("Which document needs an original, copy or signature")
     if _participants(source) != _participants(reading):
         issues.append("Student or office")
     if [m.lastgroup for m in _RELATIVES.finditer(source)] != [
