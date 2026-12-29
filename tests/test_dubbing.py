@@ -452,6 +452,51 @@ def test_dub_preparation_reads_only_and_rejects_an_old_or_mismatched_grant(
     assert not ledger.with_suffix(".dubbing-replacement.json").exists()
 
 
+def test_dashboard_record_blocks_even_a_previously_planned_replacement(tmp_path, monkeypatch):
+    ledger = tmp_path / "calls.json"
+    ledger.write_text(json.dumps({"stt": 1, "llm": 2, "tts": 1, "blocked": False}))
+    old = prior(ledger)
+    monkeypatch.setattr(dubbing, "probe", lambda _: 5)
+    authorize(monkeypatch, ledger)
+    baseline = old.read_bytes()
+    marker = ledger.with_suffix(".dubbing-dashboard.json")
+    # An interrupted operator write is still a reason to stop.
+    marker.touch()
+    with pytest.raises(ValueError):
+        dubbing.replacement_plan(ledger, MOVE, MP4)
+    with pytest.raises(ValueError):
+        dubbing.approve(ledger, "clerk", "ticket", 5, MOVE, MP4, replacement=True)
+    assert not ledger.with_suffix(".dubbing-replacement.json").exists()
+    assert old.read_bytes() == baseline
+
+
+@pytest.mark.parametrize("replacement", [False, True])
+def test_dashboard_record_disables_an_existing_api_grant(tmp_path, monkeypatch, replacement):
+    _, codes, ledger, app, form, calls = setup(tmp_path, monkeypatch, replacement=replacement)
+    office = login(app, codes[2])
+    ledger.with_suffix(".dubbing-dashboard.json").write_text('{"status":"in progress"}')
+    assert submit(office, form).status_code == 403
+    assert not calls
+
+
+@pytest.mark.parametrize("after", [1, 2])
+def test_dashboard_record_stops_next_upload_or_start(tmp_path, monkeypatch, after):
+    _, codes, ledger, app, form, calls = setup(tmp_path, monkeypatch, replacement=True)
+    office = login(app, codes[2])
+    remember = dubbing.Pilot.reserve
+
+    def reserve(self, step, digest):
+        if len(calls) == after:
+            ledger.with_suffix(".dubbing-dashboard.json").symlink_to("missing")
+        remember(self, step, digest)
+
+    monkeypatch.setattr(dubbing.Pilot, "reserve", reserve)
+    assert submit(office, form).status_code != 200
+    assert len(calls) == after
+    counts = json.loads(ledger.with_suffix(".dubbing-replacement.json").read_bytes())["attempts"]
+    assert sum(counts.values()) == after
+
+
 @pytest.mark.parametrize(
     "change", ["new", "old", "pending", "upload", "blocked", "malformed"]
 )

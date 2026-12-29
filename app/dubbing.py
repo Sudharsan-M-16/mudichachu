@@ -61,6 +61,17 @@ def _reference(path, replacement):
     )
 
 
+def _require_api_route(path):
+    # This announcement has one replacement across both channels. Presence
+    # alone closes the API route, even for an incomplete file or dangling link.
+    # Permission and I/O errors must also stop the operation.
+    try:
+        path.with_suffix(".dubbing-dashboard.json").lstat()
+    except FileNotFoundError:
+        return
+    raise ValueError("The dashboard route is already recorded. API dubbing is off.")
+
+
 def _prior_attempt(path):
     """Only the expired, create-only failure can precede this one replacement."""
     provider.check_base_ledger(path)
@@ -106,6 +117,7 @@ def _plan_digest(path, clip):
 
 def replacement_plan(path, text, data):
     """Read-only preparation. A plan fingerprint is not permission to run it."""
+    _require_api_route(path)
     require(text == REPLACEMENT_TEXT and not os.path.lexists(_side(path, True)))
     require(not os.path.lexists(_reference(path, True)))
     seconds = probe(data)
@@ -161,6 +173,9 @@ def binding(handle, target, version, text, data):
 
 
 def authorized(path, *, replacement=False):
+    # Rechecked under the operator lock at each reservation, including after
+    # creation and before uploading or starting a job.
+    _require_api_route(path)
     label = REPLACEMENT_GRANT if replacement else "one-pickup-ta"
     provider.check_pilot(path, "MUDICHACHU_DUB_GRANT", label)
     if replacement:
