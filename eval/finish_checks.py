@@ -36,7 +36,9 @@ def lookup_scores(data, rows):
         "total": len(rows),
         "correct_first": sum(want == got > 0 for (_, _, want), got in paired),
         "correct_abstain": sum(want == got == 0 for (_, _, want), got in paired),
-        "unsupported_highlight": sum(not want and got > 0 for (_, _, want), got in paired),
+        "unsupported_highlight": sum(
+            not want and got > 0 for (_, _, want), got in paired
+        ),
         "missed": [
             [i, want, got]
             for i, ((_, _, want), got) in enumerate(paired, 1)
@@ -100,6 +102,12 @@ def evaluate():
         "local_advisory": advisory_scores(cases["claims"]),
     }
     print(json.dumps(scores, indent=2))
+    # Safety regressions fail CI. The conservative review of quoted questions
+    # and denials remains visible in the report even when the gate passes.
+    assert not scores["local_source"]["missed"]
+    assert not scores["translation_guard"]["missed"]
+    assert not scores["local_advisory"]["missed_review"]
+    assert set(scores["local_advisory"]["missed_or_extra_category"]) <= {5, 7}
 
 
 if __name__ == "__main__":

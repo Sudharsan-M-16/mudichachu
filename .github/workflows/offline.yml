@@ -38,5 +38,6 @@ jobs:
       - run: uv run --offline python -m eval.workflow_eval
       - run: uv run --offline python -m eval.reply_scope
       - run: uv run --offline python -m eval.release_checks
+      - run: uv run --offline python -m eval.finish_checks
       - run: uv sync --locked --no-build --extra voice-agent
       - run: uv run --offline --extra voice-agent pytest -q tests/optional_voice_socket.py
