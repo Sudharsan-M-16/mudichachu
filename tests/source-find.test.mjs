@@ -45,3 +45,13 @@ test('a returned form stays distinct from an office promise',()=>{
   assert.deepEqual(matches(list,'kab jawab milega'),[0])
   assert.deepEqual(matches(list,'signature venuma'),[1])
 })
+
+test('a named service must match the topic as well as the service',()=>{
+  const rows=['Library cards are available.','Exam fee is ₹500.','Hostel fee is ₹800.']
+  for(const q of ['Library fee?', 'நூலகக் கட்டணம்?', 'पुस्तकालय शुल्क?', 'விளையாட்டுக் கட்டணம்?']){
+    assert.deepEqual(matches(rows,q),[],q)
+  }
+  assert.deepEqual(matches(rows,'परीक्षा शुल्क?'),[1])
+  assert.deepEqual(matches(rows,'விடுதி கட்டணம்'),[2])
+  assert.deepEqual(matches(rows,'library'),[0])
+})

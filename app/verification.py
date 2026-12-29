@@ -1,5 +1,6 @@
 """Sarvam Prism (POST /v2/systemone) advisory verification contract."""
 
+import re
 from typing import Any
 
 from .domain import claim_cues, require
@@ -71,9 +72,33 @@ def validate_prism_response(raw: dict[str, Any]) -> dict[str, Any]:
     }
 
 
+_REQUEST = r"(?:my|the) (?:application|request|form|leave|payment|refund|claim)"
+_QUESTION = re.compile(
+    rf"(?:(?:please|(?:could|can|would) you) (?:check|confirm) (?:whether|if) "
+    rf"{_REQUEST} (?:is|was|has been) (?:approved|granted)[.?]|"
+    rf"(?:has {_REQUEST} been|(?:is|was) {_REQUEST}) (?:approved|granted)\?)",
+    re.IGNORECASE,
+)
+_NO_FILE = re.compile(
+    r"(?:(?:there is )?no (?:receipt|proof|invoice|document|file|copy) (?:is )?"
+    r"|(?:the|my) (?:receipt|proof|invoice|document|file|copy) is not )"
+    r"(?:attached|enclosed)\.?",
+    re.IGNORECASE,
+)
+
+
+def _claims(text):
+    # Only omit complete, explicit questions and denials from the advisory.
+    # The send/copy gate and generated drafts always see the original text.
+    sentences = re.split(r"(?<=[.!?])\s+", " ".join(text.split()))
+    return " ".join(
+        s for s in sentences if not (_QUESTION.fullmatch(s) or _NO_FILE.fullmatch(s))
+    )
+
+
 def deterministic_advisory(subject: str, body: str) -> dict[str, Any]:
     """Local advisory check when Prism is not enabled or unavailable."""
-    cues = claim_cues(subject, body)
+    cues = claim_cues(_claims(subject), _claims(body))
     flagged = any(cues.values())
     return {
         "advisory_only": True,

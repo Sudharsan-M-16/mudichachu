@@ -43,6 +43,25 @@ def test_praise_still_needs_review_without_becoming_a_promise():
     assert response["checks"]["added_attachment"]["verdict"] == "clear"
 
 
+def test_clean_questions_only_affect_the_advisory():
+    for text in (
+        "Could you check whether the application is approved?",
+        "Has my payment been approved?",
+        "There is no proof attached.",
+    ):
+        assert not deterministic_advisory("Question", text)["requires_ack"]
+        assert claim_risk("Question", text)  # The server still requires human review.
+    for text in (
+        "My request is approved, can I come in?",
+        "Is my request approved? The fees were paid.",
+        "Attached. No receipt is attached.",
+        "You approved the request. Could you confirm whether my leave was granted?",
+        "Has my leave been approved? I promise to provide proof.",
+        "I received the approved copy.",
+    ):
+        assert deterministic_advisory("Update", text)["requires_ack"]
+
+
 def test_previously_reported_model_probabilities_remain_advisory():
     # Replay the two published score pairs, without reconstructing an unseen email.
     for promise, attachment, flagged in [

@@ -78,7 +78,10 @@ def test_missing_document_cues_are_flagged_with_original_instructions(
         "Bring the original ID and signed application form by 2 PM on 21 August 2033."
     )
     first = translate(c, original).json()
-    assert set(first["review_words"]) == {"original", "ID", "signed", "form"}
+    # The substitute text also directs the reader to an office absent from the source.
+    assert set(first["review_words"]) == {
+        "original", "ID", "signed", "form", "Student or office"
+    }
     assert first["locked"] == ["by 2 PM on 21 August 2033"]
     assert not translate(c, original, target="hi-IN").json()["review_words"]
 

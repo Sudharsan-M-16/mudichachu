@@ -13,6 +13,7 @@ from eval.release_checks import Response
 
 FIXTURE = Path(__file__).with_name("finish-cases.json")
 DIGEST = "75460920fb7748371983dd804eb179e2284c12419a834fa6fc0c304fadbcac13"
+CONTINUATION = "eef2ffadb17b85c1e774d7aa0a382ef0f67b1f3111418fbe97dd72512a92b139"
 
 
 def lookup_scores(data, rows):
@@ -92,23 +93,22 @@ def advisory_scores(rows):
     }
 
 
-def evaluate():
-    data = FIXTURE.read_bytes()
-    assert hashlib.sha256(data).hexdigest() == DIGEST
+def evaluate(fixture=FIXTURE, digest=DIGEST):
+    data = fixture.read_bytes()
+    assert hashlib.sha256(data).hexdigest() == digest
     cases = json.loads(data)
     scores = {
         "local_source": lookup_scores(data, cases["search"]),
         "translation_guard": asyncio.run(reading_scores(cases["readings"])),
         "local_advisory": advisory_scores(cases["claims"]),
     }
-    print(json.dumps(scores, indent=2))
-    # Safety regressions fail CI. The conservative review of quoted questions
-    # and denials remains visible in the report even when the gate passes.
+    print(fixture.name, json.dumps(scores, indent=2))
     assert not scores["local_source"]["missed"]
     assert not scores["translation_guard"]["missed"]
     assert not scores["local_advisory"]["missed_review"]
-    assert set(scores["local_advisory"]["missed_or_extra_category"]) <= {5, 7}
+    assert not scores["local_advisory"]["missed_or_extra_category"]
 
 
 if __name__ == "__main__":
     evaluate()
+    evaluate(FIXTURE.with_name("continuation-cases.json"), CONTINUATION)

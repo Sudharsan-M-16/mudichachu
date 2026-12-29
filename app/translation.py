@@ -5,7 +5,7 @@ import unicodedata
 from typing import Any
 
 from .domain import VALUE, explicit_value, frames, require
-from .qualifiers import NEGATIONS, document_cues, time_cues
+from .qualifiers import NEGATIONS, document_cues, role_review, time_cues
 from .reply_checks import (
     AFTER,
     APPROVAL,
@@ -272,7 +272,7 @@ REVIEW_WORDS = (
 def review_terms(source, translated, target):
     if target not in ("hi-IN", "ta-IN"):
         return []
-    fields = []
+    fields = role_review(source, translated)
     # In these compounds, पत्र is part of the document name, not an
     # additional letter. Leave the actual candidate unchanged for comparison.
     wording = re.sub(r"(पहचान|प्रमाण|आवेदन)[\s-]+पत्र", r"\1पत्र", translated)

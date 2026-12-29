@@ -3,7 +3,7 @@
 import re
 
 from .domain import months, require
-from .qualifiers import NEGATIONS, document_cues, time_cues
+from .qualifiers import NEGATIONS, document_cues, role_review, time_cues
 
 NEGATIVE = re.compile(
     r"\b(?:never|not|no|cannot|without)\b|n['’]t\b|"
@@ -197,6 +197,7 @@ def verify_summary(source, tamil):
         list(wording_values(source)) == list(wording_values(tamil)), "check_word_values"
     )
     check(document_cues(source) == document_cues(tamil), "check_document")
+    check(not role_review(source, tamil), "check_actor_or_location")
     check(time_cues(source) == time_cues(tamil), "check_clock")
     check(named_months(source) == named_months(tamil), "check_month")
     # These cues have to survive in the explanation, even for a one-line reply.

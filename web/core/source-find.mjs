@@ -28,12 +28,24 @@ const groups=[
   'certificate bonafide சான்றிதழ் சான்றிதழை प्रमाणपत्र प्रमाण',
 ]
 const aliases=new Map()
+// A fee for one service is not evidence of the price of another service.
+// Require the named service even when the question and source use different scripts.
+const services=[
+  'hostel விடுதி விடுதிக் மாணவர்விடுதி छात्रावास हॉस्टल होस्टल',
+  'library நூலக நூலகக் நூலகம் நூலகத்தில் நூலகத்தின் पुस्तकालय लाइब्रेरी',
+  'exam exams examination தேர்வு தேர்வுக் தேர்வுக்கான தேர்வில் தேர்வின் परीक्षा',
+  'bus buses பேருந்து பேருந்துக் பஸ் பேருந்தில் बस',
+  'sports sport விளையாட்டு விளையாட்டுக் खेल',
+  'lab laboratory ஆய்வகம் ஆய்வக ஆய்வகக் प्रयोगशाला लैब',
+]
 function add(key,topic){
   if(!aliases.has(key))aliases.set(key,new Set())
   aliases.get(key).add(topic)
 }
 for(const [index,group] of groups.entries())
   for(const word of group.split(' '))add(word.normalize('NFKC'),'#'+index)
+for(const [index,group] of services.entries())
+  for(const word of group.split(' '))add(word.normalize('NFKC'),'#service'+index)
 
 const stop=new Set(('a the are an this that these there me my do does did i can is should will would am have has was were in of on it at to be and or need they what which for if your by from with how when why please must venuma irukka kab hai').split(' '))
 // Keep the original punctuation for units. Tokenization would lose ₹ and
@@ -78,8 +90,10 @@ export function matches(lines,question){
   // Restrict topic expansion. For subjects outside the small vocabulary,
   // keep the existing literal concordance (including partial word overlap).
   const topic=[...wanted].some(t=>t.startsWith('#'))
+  const scoped=[...wanted].some(t=>t.startsWith('#service'))
+  const subjects=[...wanted].filter(t=>t.startsWith('#')&&!t.startsWith('#service'))
   const qualifiers=[...wanted].filter(t=>{
-    if(/^\d+$/.test(t))return true
+    if(/^\d+$/.test(t)||t.startsWith('#service'))return true
     if(!topic||!/^[a-z]+$/.test(t)||fillers.has(t)||aliases.has(t))return false
     if(datePhrase&&['last','date','cut','off'].includes(t))return false
     if(proxyPhrase&&['another','person','someone','else'].includes(t))return false
@@ -89,6 +103,7 @@ export function matches(lines,question){
   for(const [i,line] of lines.entries()){
     const {terms:found,priced}=features(line)
     if(!qualifiers.every(t=>found.has(t)))continue
+    if(scoped&&subjects.length&&!subjects.some(t=>found.has(t)))continue
     let score=0
     for(const t of wanted)if(found.has(t))score+=t.startsWith('#')?2:3
     if(score)hits.push({i,score,priced})

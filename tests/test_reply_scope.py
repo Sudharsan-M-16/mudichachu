@@ -75,6 +75,22 @@ def test_different_copy_time_and_decision_cues_withhold_only_the_summary():
     verify_summary("I am here.", "நான் இங்கே இருக்கிறேன்.")
 
 
+def test_actor_and_counter_direction_must_survive_even_with_identical_numbers():
+    for source, tamil in [
+        ("The office signs the form.", "மாணவர் படிவத்தில் கையொப்பமிடுகிறார்."),
+        ("Go to Window 7.", "அறை 7 க்குச் செல்லவும்."),
+        ("Bring an authorization letter.", "கடிதத்தை எடுத்து வாருங்கள்."),
+        ("Move from Counter 4 to Counter 6.", "சாளரம் 4-க்கு சாளரம் 6-இலிருந்து செல்லவும்."),
+        ("Move from Window 4 to Window 6.", "சாளரம் 4 மற்றும் சாளரம் 6."),
+    ]:
+        with pytest.raises(Violation):
+            verify_summary(source, tamil)
+    verify_summary(
+        "Move from Counter 4 to Counter 6.",
+        "சாளரம் 4-இலிருந்து சாளரம் 6-க்கு செல்லவும்.",
+    )
+
+
 def test_unexpected_and_displaced_document_forms_also_need_comparison():
     assert review_terms(
         "Bring the original ID.", "असली पहचान पत्र की छायाप्रति लाएँ।", "hi-IN"
