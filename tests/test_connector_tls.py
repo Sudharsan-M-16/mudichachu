@@ -80,8 +80,8 @@ def test_local_tls(tmp_path, office):
         assert call(client).status_code == 401
 
 
-def test_selected_handover_from_two_application_requests(tmp_path):
-    """Two real fictional office exchanges, then an independent TLS reader."""
+def fictional_handover(tmp_path):
+    """Build the rehearsal via real account actions without issuing a grant."""
     path, codes = seed(tmp_path)
     app = create(task_path=path, accounts=True)
     first, second, desk, south = [login(app, key) for key in codes[:4]]
@@ -123,6 +123,12 @@ def test_selected_handover_from_two_application_requests(tmp_path):
     with pytest.raises(ValueError):
         mcp.issue(path, accounts.lookup(path, codes[3]), sel)
     actor = accounts.lookup(path, codes[2])
+    return path, actor, rows, sel, desk, url, request, second, need
+
+
+def test_selected_handover_from_two_application_requests(tmp_path):
+    """Two real fictional office exchanges, then an independent TLS reader."""
+    path, actor, rows, sel, desk, url, request, second, need = fictional_handover(tmp_path)
     token = mcp.issue(path, actor, sel, reviewed=rows)
     with listening(tmp_path, path, token) as client:
         init = client.post(

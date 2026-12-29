@@ -10,7 +10,7 @@ import re
 import secrets
 import sqlite3
 import time
-from collections import deque
+from collections import Counter, deque
 
 from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse, Response
@@ -236,7 +236,66 @@ def dispatch(path, digest, message):
         return response
 
 
-def application(path):
+class Preview:
+    """One temporary HTTPS hostname, one worker and two disjoint credentials.
+
+    Discovery never reaches storage. The local operator can permanently retire
+    that credential for one independently issued, revocable database grant.
+    There is no remote control route or implicit activation on a tool call.
+    """
+
+    def __init__(self, host, discovery_digest, *, clock=time.monotonic):
+        require(re.fullmatch(r"[a-z0-9][a-z0-9-]{0,61}[a-z0-9]\.trycloudflare\.com", host))
+        require(re.fullmatch(r"[0-9a-f]{64}", discovery_digest))
+        self.host = host
+        self.clock = clock
+        self.until = clock() + 5400
+        self.discovery = discovery_digest
+        self.grant = None
+        self.counts = Counter()
+        self.remaining = LIMIT
+
+    def activate(self, digest):
+        require(self.clock() < self.until and self.discovery and not self.grant)
+        require(re.fullmatch(r"[0-9a-f]{64}", digest) and digest != self.discovery)
+        self.discovery = None
+        self.until = min(self.until, self.clock() + 900)
+        self.grant = digest
+
+    def close(self):
+        self.discovery = self.grant = None
+
+    def matches(self, request):
+        # The origin also speaks TLS. Forwarding headers can only *reject*
+        # a request, never supply a hostname or upgrade an insecure request.
+        headers = request.headers
+        return (
+            request.scope.get("raw_path") == b"/mcp"
+            and headers.getlist("x-forwarded-proto") == ["https"]
+            and "forwarded" not in headers
+            and "x-forwarded-host" not in headers
+        )
+
+    def authorize(self, digest):
+        key = self.discovery or self.grant
+        return bool(key and self.clock() < self.until and secrets.compare_digest(key, digest))
+
+    def inspect(self, message):
+        # Runs on the one event loop with no suspension between check and debit.
+        if self.remaining <= 0:
+            return Response(status_code=429)
+        self.remaining -= 1
+        if message.get("method") not in (
+            "initialize", "notifications/initialized", "tools/list", "ping"
+        ):
+            self.counts["denied"] += 1
+            return Response(status_code=403)
+        response, operation = rpc(message, None)
+        self.counts[operation] += 1
+        return response
+
+
+def application(path, *, preview=None):
     app = FastAPI(
         docs_url=None, redoc_url=None, openapi_url=None, redirect_slashes=False
     )
@@ -248,12 +307,14 @@ def application(path):
         while window and window[0] <= now - 60:
             window.popleft()
         headers = request.headers
+        host = preview.host if preview else HOST
         if (
-            request.url.scheme != "https"
-            or headers.getlist("host") != [HOST]
-            or headers.getlist("origin") not in ([], ["https://" + HOST])
+            request.scope["scheme"] != "https"
+            or headers.getlist("host") != [host]
+            or headers.getlist("origin") not in ([], ["https://" + host])
             or "cookie" in headers
-            or request.url.query
+            or request.scope["query_string"]
+            or (preview and not preview.matches(request))
         ):
             response = Response(status_code=403)
         elif len(window) >= 120:
@@ -272,6 +333,9 @@ def application(path):
         h = request.headers
         auth = h.getlist("authorization")
         if len(auth) != 1 or not re.fullmatch(r"Bearer [A-Za-z0-9_-]{43}", auth[0]):
+            return Response(status_code=401)
+        digest = tasks.identity(auth[0][7:])
+        if preview and not preview.authorize(digest):
             return Response(status_code=401)
         if (
             len(h.getlist("content-type")) != 1
@@ -292,9 +356,12 @@ def application(path):
                         return Response(status_code=413)
                     raw.extend(chunk)
             message = provider.strict(raw.decode("utf-8"))
-            return await run_in_threadpool(
-                dispatch, path, tasks.identity(auth[0][7:]), message
-            )
+            if preview:
+                if not preview.authorize(digest):
+                    return Response(status_code=401)
+                if preview.discovery:
+                    return preview.inspect(message)
+            return await run_in_threadpool(dispatch, path, digest, message)
         except (ValueError, TypeError, TimeoutError, RecursionError):
             return Response(status_code=400)
         except (sqlite3.Error, OSError):
