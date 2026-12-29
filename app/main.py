@@ -864,7 +864,7 @@ def create(
                         and visitor.expires > clock()
                         and identity.active(task_path, user)
                     ):
-                        return
+                        return user
                 except (OSError, sqlite3.Error):
                     pass
                 visitor.expires = 0

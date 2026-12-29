@@ -445,6 +445,9 @@ class Sarvam:
 
     def enabled(self, kind):
         try:
+            permitted = getattr(self.budget, "enabled", None)
+            if permitted is not None and not permitted(kind):
+                return False
             if kind == "search":
                 search_count(self.path)
                 return strict(self.path.read_bytes()).get("blocked") is False
@@ -490,11 +493,14 @@ class Sarvam:
             require(0 < len(kwargs["json"]["input"]) <= 1000)
         if kind == "page":
             require(0 < len(kwargs["files"]["file"][1]) <= 1_000_000)
-        if self.budget is not None:
-            await asyncio.to_thread(self.budget.reserve, kind)
         return await self._dispatch("POST", kind, path, operation or kind, **kwargs)
 
     async def _dispatch(self, method, kind, path, operation, **kwargs):
+        # Reads such as document polling also consume an operator attempt.
+        # A single-operation allowance cannot be reused for a different endpoint.
+        if self.budget is not None:
+            require_current()
+            await asyncio.to_thread(self.budget.reserve, kind)
         require_current()
         reserve(self.path, kind, operation)
         seconds = 60 if kind == "llm" else 45

@@ -65,6 +65,8 @@ def authority(check):
 
 
 def require_current():
+    """Return the server-checked account in this request, or None outside one."""
     check = _authorize.get()
     if check is not None:
-        check()
+        return check()
+    return None

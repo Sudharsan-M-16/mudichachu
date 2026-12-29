@@ -26,6 +26,11 @@ class Budget:
 
     def reserve(self, kind):
         """Use integer credit subunits. Only an existing, unblocked global row can pay."""
+        # The visitor ceiling charges the full job at submission. The operator
+        # ledger still limits every status/result read to submitted pages.
+        document_read = kind in {"poll", "result"}
+        if document_read:
+            kind = "page"
         cost = self.maximum_cost.get(kind)
         if (
             kind not in LIMITS
@@ -34,6 +39,8 @@ class Budget:
             or not self.visitor_id
         ):
             raise Unavailable("No allowance. Use a sample.")
+        if document_read:
+            return
         visitor = hashlib.sha256(self.visitor_id.encode()).hexdigest()
         total = {
             "TableName": self.table,

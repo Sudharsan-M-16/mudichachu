@@ -44,6 +44,10 @@ def _snapshot(source, dest):
                 dst_db.execute("PRAGMA secure_delete=ON")
                 with dst_db:
                     # A restore must never revive a bearer session or a recording.
+                    if dst_db.execute(
+                        "SELECT 1 FROM sqlite_master WHERE type='table' AND name='pilot_pools'"
+                    ).fetchone():
+                        dst_db.execute("UPDATE pilot_pools SET closed=1")
                     for name in ("reply_openings", "reply_audio"):
                         if dst_db.execute(
                             "SELECT 1 FROM sqlite_master WHERE type='table' AND name=?",

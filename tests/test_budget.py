@@ -49,5 +49,28 @@ def test_reserve_before_transport_and_fail_closed(tmp_path):
             asyncio.run(provider.send("stt", "/speech-to-text"))
     assert calls == [1, 2, 3]
     assert json.loads(path.read_text())["stt"] == 3
-    with pytest.raises(Unavailable):
-        guard.reserve("tts")
+    for denied in ("tts", "poll", "result"):
+        with pytest.raises(Unavailable):
+            guard.reserve(denied)
+
+
+def test_document_reads_stay_within_the_single_visitor_page_charge(tmp_path, monkeypatch):
+    from test_services import extracted, live_fixture, png, upload
+
+    ledger = Ledger()
+    operations = []
+
+    def read_document(req):
+        operations.append((req.method, ledger.used))
+        if req.method == "POST":
+            return httpx.Response(202, json={"job_id": "abc", "status": "pending"})
+        if req.url.path.endswith("/status"):
+            return httpx.Response(200, json={"job_id": "abc", "status": "completed"})
+        return httpx.Response(200, json=extracted())
+
+    client, counts, service = live_fixture(tmp_path, monkeypatch, read_document)
+    service.budget = Budget(ledger, "test-table", "reader", {"page": 3})
+    assert upload(client, png()).status_code == 200
+    assert operations == [("POST", 3), ("GET", 3), ("GET", 3)]
+    recorded = json.loads(counts.read_text())
+    assert recorded["page"] == recorded["poll"] == recorded["result"] == 1
