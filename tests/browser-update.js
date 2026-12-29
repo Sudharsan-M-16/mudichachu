@@ -75,7 +75,7 @@ async page=>{
         input.files=data.files
         input.dispatchEvent(new Event('change',{bubbles:true}))
       })
-      await dialog.getByText(/Choose a short MP4/).waitFor()
+      await dialog.getByText(/Choose a WAV or MP4 under 2 MB/).waitFor()
       if(await field.inputValue()!==words+' Only for staff.'||await reviewed.isChecked()||!await compare.isDisabled())throw Error('lost draft or approval retained')
       await dialog.getByText('Use a clip on this device',{exact:true}).click()
     }

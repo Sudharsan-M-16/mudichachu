@@ -87,7 +87,7 @@ async(page,keys,attach,desktop,pickup)=>{
         await card.locator('.mc-step').filter({hasText:'Window 3'}).waitFor()
         step='notice'
         await button(staff,'Refresh inbox').click()
-        await button(staff,'Add a pickup video').click()
+        await button(staff,'Add a pickup update').click()
         const clip=staff.getByRole('dialog')
         await clip.getByLabel('English transcript',{exact:true}).fill('Certificate pickup has moved from Window 3 to Window 5.')
         await clip.getByLabel('I checked the full English transcript').check()

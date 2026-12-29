@@ -1,5 +1,5 @@
 // Isolated HTTPS student and staff browsers. Manual transcripts only.
-async(page,keys)=>{
+async(page,keys,attachWave)=>{
   const other=await page.context().browser().newContext({viewport:{width:1280,height:910},reducedMotion:'reduce'})
   const office=await other.newPage()
   const hit=(p,name)=>p.getByRole('button',{name,exact:true}).click()
@@ -37,6 +37,8 @@ async(page,keys)=>{
       p.on('pageerror',e=>errors.push(e.name))
       p.on('request',r=>{
         if(!r.url().startsWith('blob:')&&new URL(r.url()).origin!==new URL(page.url()).origin)errors.push('outside')
+        if(r.url().includes('/api/office/dub')||/multipart|audio|video/.test(r.headers()['content-type']||'')||
+           (r.postData()?.length||0)>16000||/\.wav|blob:|data:audio/.test(r.postData()||''))errors.push('media left browser')
       })
       await p.clock.setFixedTime(new Date('2027-01-07T11:10:00+05:30'))
       const key=p.locator('#accessKey')
@@ -85,7 +87,7 @@ async(page,keys)=>{
     if(await dialog.locator('input[type=file]').count())throw Error('service in public mode')
     step='update'
     await hit(office,'Refresh inbox')
-    await hit(office,'Add a pickup video')
+    await hit(office,'Add a pickup update')
     const clip=office.getByRole('dialog')
     await see(clip,'Sarvam dubbing is off. Check an existing dub or share English only.')
     await clip.getByLabel('English transcript',{exact:true}).fill(update)
@@ -108,9 +110,52 @@ async(page,keys)=>{
     await clip.getByText(/direction of the move/).waitFor()
     await caption.fill('')
     if(await clip.getByLabel('A fluent reviewer',{exact:false}).isVisible())throw Error('consent after removal')
+    step='local-audio'
+    const inputs=clip.locator('input[type=file]')
+    const original=inputs.first(), dub=inputs.last()
+    for(const input of [original,dub]){
+      if(!(await input.getAttribute('accept')).includes('audio/wav'))throw Error('No WAV review')
+    }
     await review.check()
+    await attachWave(original)
+    await clip.getByText(/could not play the clip/).waitFor()
+    if(await review.isChecked()||await clip.locator('audio').count())throw Error('Invalid file retained')
+    const load=async(input,n)=>{
+      await attachWave(input,2)
+      const player=clip.locator('audio').nth(n)
+      await player.waitFor()
+      await player.evaluate(async a=>{
+        await a.play()
+        if(!a.src.startsWith('blob:')||!a.controls||a.duration<1||a.duration>30)throw Error('Audio playback')
+      })
+      return player
+    }
+    const en=await load(original,0)
+    await review.check()
+    const ta=await load(dub,1)
+    if(await review.isChecked()||!await en.evaluate(a=>a.paused)||await clip.getByRole('button',{name:'Create Tamil dub'}).count())
+      throw Error('Conflicting review or upload')
+    const urls=await clip.locator('audio').evaluateAll(players=>players.map(p=>p.src))
+    if(new Set(urls).size!==2)throw Error('Same playback source')
+    await ta.evaluate(a=>a.pause())
+    step='review-text'
+    const checkedTamil='சான்றிதழ் வழங்கும் இடம் சாளரம் 3 இலிருந்து சாளரம் 5 க்கு மாறியுள்ளது.'
+    await caption.fill(checkedTamil)
+    await review.check()
+    if(!await clip.getByRole('button',{name:'Share text with student'}).isDisabled())throw Error('Tamil review missing')
+    await clip.getByLabel('A fluent reviewer',{exact:false}).check()
+    for(const width of [1280,390,320]){
+      await office.setViewportSize({width,height:820})
+      if(await clip.evaluate(n=>n.scrollWidth>n.clientWidth+1))throw Error('Clip overflow')
+      await clip.screenshot({path:'.playwright-cli/pickup-audio-'+width+'.png',animations:'disabled'})
+    }
+    await office.setViewportSize({width:1280,height:910})
     await hit(clip,'Share text with student')
-    await clip.waitFor({state:'hidden'})
+    await clip.waitFor({state:'detached'})
+    if(await office.evaluate(async values=>{
+      for(const url of values){try{await fetch(url);return true}catch{}}
+      return false
+    },urls))throw Error('Audio URL survived close')
     step='office-record'
     await see(office,update)
     step='handover'
@@ -211,6 +256,8 @@ async(page,keys)=>{
     step='hold'
     await hit(card,'Compare update')
     await see(dialog,update)
+    await see(dialog,checkedTamil)
+    if(await dialog.locator('audio,video').count())throw Error('Historical media shared')
     await see(dialog,old)
     step='exception'
     const exception=dialog.getByText('This update does not apply',{exact:true})

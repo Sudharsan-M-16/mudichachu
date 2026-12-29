@@ -116,47 +116,56 @@ function decide(trigger,t,save,ask){
   panel.showModal()
 }
 
-// A local file stays in an object URL until the dialog closes. Only a separately
-// granted, bound staff action can upload it. No player receives a remote URL.
+// Review WAV locally. Only a separately granted, bound MP4 can reach the dub action.
 function clip(parent,label,signal,onchange){
-  const file=el(el(parent,'label',label),'input','',{type:'file',accept:'video/mp4'})
+  const file=el(el(parent,'label',label),'input','',{type:'file',accept:'video/mp4,audio/wav,audio/x-wav,.wav'})
   const output=el(parent,'div')
-  let url,player
+  let url,player,revision=0
   const clear=()=>{
+    revision++
     if(player){player.pause();player.removeAttribute('src');player.load();player=null}
     if(url)URL.revokeObjectURL(url)
     url=null
     output.replaceChildren()
   }
   signal.addEventListener('abort',clear,{once:true})
-  const load=blob=>{
+  const load=async blob=>{
     clear()
     if(!blob)return
-    if(blob.type!=='video/mp4'||blob.size>2_000_000||blob.size<32){
-      el(output,'p','Choose a short MP4 under 2 MB, or enter the words below.',{role:'alert'})
+    const current=revision
+    const audio=['audio/wav','audio/x-wav','audio/wave','audio/vnd.wave'].includes(blob.type)||
+      (!blob.type&&/\.wav$/i.test(blob.name||''))
+    if((!audio&&blob.type!=='video/mp4')||blob.size>2_000_000||blob.size<32){
+      el(output,'p','Choose a WAV or MP4 under 2 MB, or enter the words below.',{role:'alert'})
       return
     }
-    url=URL.createObjectURL(blob)
-    const v=player=el(output,'video','',{controls:true,preload:'metadata',playsinline:true,'aria-label':label})
     const fail=()=>{
-      if(player!==v)return
+      if(revision!==current)return
       clear()
       onchange()
-      el(output,'p','This device could not play the clip. Type the full transcript to continue.',{role:'alert'})
+      el(output,'p','This device could not play the clip. Choose a 1–30 second WAV or MP4, or type the full transcript.',{role:'alert'})
     }
+    if(audio){
+      let header
+      try{header=await blob.slice(0,12).text()}catch{return fail()}
+      if(current!==revision||signal.aborted)return
+      if(!header.startsWith('RIFF')||!header.endsWith('WAVE'))return fail()
+    }
+    url=URL.createObjectURL(blob)
+    const v=player=el(output,audio?'audio':'video','',{controls:true,preload:'metadata',playsinline:true,'aria-label':label})
     v.onerror=fail
     v.onloadedmetadata=()=>{
       if(player!==v)return
-      if(!(v.duration>=1&&v.duration<=30&&v.videoWidth&&v.videoHeight))return fail()
-      onchange(blob,v.duration)
+      if(!(v.duration>=1&&v.duration<=30&&(audio||v.videoWidth&&v.videoHeight)))return fail()
+      if(!audio)onchange(blob,v.duration)
     }
     v.onplay=()=>{
-      for(const other of v.closest('dialog')?.querySelectorAll('video')||[])if(other!==v)other.pause()
+      for(const other of v.closest('dialog')?.querySelectorAll('audio,video')||[])if(other!==v)other.pause()
     }
     v.src=url
   }
   file.onchange=()=>{onchange();load(file.files[0])}
-  return {show:load,clear:()=>{file.value='';clear()}}
+  return {show:load,clear:()=>{file.value='';clear()},selected:()=>Boolean(file.files.length||player)}
 }
 
 export function editUpdate(trigger,{staff=false,simulated=false,example=false,save,dub,recipient}){
@@ -192,7 +201,7 @@ export function editUpdate(trigger,{staff=false,simulated=false,example=false,sa
     el(picker,'small','Only the words are saved with this task.')
   }
   let autoFilled=false
-  const local=clip(picker,'English video · optional MP4',signal,(blob,seconds)=>{
+  const local=clip(picker,'English original · WAV or MP4',signal,(blob,seconds)=>{
     video=blob
     duration=seconds
     proof.replaceChildren()
@@ -220,7 +229,8 @@ export function editUpdate(trigger,{staff=false,simulated=false,example=false,sa
   }
   if(staff){
     const side=el(form,'div')
-    voice=clip(side,'Tamil dub · optional MP4',signal,()=>{invalidate()})
+    voice=clip(side,'Tamil dub · WAV or MP4',signal,()=>{invalidate()})
+    el(side,'small','Play the two clips here. WAV files stay on this device. Only the checked text goes to the student.')
     caption=el(el(side,'label','Tamil caption · optional'),'textarea','',{lang:'ta',maxlength:640,rows:3})
     caption.oninput=invalidate
     el(side,'small','Use a Tamil caption for one confirmed counter change. For other updates, share the full English transcript.')
@@ -229,11 +239,11 @@ export function editUpdate(trigger,{staff=false,simulated=false,example=false,sa
       const grant=el(body,'div','',{className:'dub-grant'})
       el(grant,'small','One approved 1–8 second English clip. Sarvam uses a preset Tamil voice. No cloning.')
       consent=confirmBox(grant,'I have permission to share this exact video with Sarvam for a Tamil dub.')
-      consent.onchange=()=>{
-        generate.disabled=!(consent.checked&&review.checked&&video&&duration<=8&&video.size<=1_000_000)
-      }
+      const canGenerate=()=>consent.checked&&review.checked&&!voice.selected()&&
+        video?.type==='video/mp4'&&duration<=8&&video.size<=1_000_000
+      consent.onchange=()=>{generate.disabled=!canGenerate()}
       generate=actionButton(grant,'Create Tamil dub',()=>run(async()=>{
-        if(generate.disabled||!review.checked||!consent.checked||!video)return false
+        if(generate.disabled||!canGenerate())return false
         const blob=video,words=english.value.trim()
         invalidate()
         generate.hidden=consent.parentElement.hidden=true
@@ -293,7 +303,7 @@ export function editUpdate(trigger,{staff=false,simulated=false,example=false,sa
 
 export function officeUpdates(parent,ticket,options){
   if(!ticket.pending&&!ticket.awaiting_review&&hasPickup(ticket)&&ticket.version<20)
-    actionButton(parent,'Add a pickup video',e=>editUpdate(e.currentTarget,{...options,staff:true}),'light')
+    actionButton(parent,'Add a pickup update',e=>editUpdate(e.currentTarget,{...options,staff:true}),'light')
 }
 
 export function pickupUpdates(parent,t,{save,ask,simulated,attention:hold}){
