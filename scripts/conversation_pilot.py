@@ -83,26 +83,42 @@ def check_local():
     workspace_key()
 
 
+def deployment():
+    """Check operator settings locally. This cannot establish provider ownership."""
+    # V5 has native KB, language, voicemail and end-interaction features.
+    # No transfer, external action or upstream tool request is permitted.
+    require(
+        os.getenv("MUDICHACHU_AGENT_POLICY")
+        == "committed-v5-reviewed-60s-no-external-actions"
+    )
+    require(os.getenv("MUDICHACHU_AGENT_VERSION") == "5")
+    spec = voice_agent.Deployment(
+        os.getenv("MUDICHACHU_AGENT_ORG", ""),
+        os.getenv("MUDICHACHU_AGENT_WORKSPACE", ""),
+        os.getenv("MUDICHACHU_AGENT_APP", ""),
+        5,
+        os.getenv("MUDICHACHU_AGENT_ENDPOINT", ""),
+    )
+    # The published telephony and speech examples are not browser sessions.
+    require(not spec.endpoint.startswith((
+        "wss://apps.sarvam.ai/api/app-runtime/channels/smartflo/",
+        "wss://apps.sarvam.ai/api/app-runtime/channels/intalk",
+        "wss://api.sarvam.ai/text-to-speech/",
+        "wss://api.sarvam.ai/speech-to-text",
+    )))
+    return spec
+
+
 def configuration():
     provider.check_pilot(
         provider.LEDGER, "MUDICHACHU_VOICE_GRANT", live_voice.Conversation.label
     )
     require(os.getenv("MUDICHACHU_WORKSPACE") == "accounts")
     require(
-        os.getenv("MUDICHACHU_AGENT_POLICY") == "committed-v5-reviewed-60s-no-tools"
-    )
-    require(os.getenv("MUDICHACHU_AGENT_VERSION") == "5")
-    require(
         os.getenv("MUDICHACHU_ORIGIN", "http://127.0.0.1:8000")
         == "http://127.0.0.1:8000"
     )
-    return Path(os.environ["MUDICHACHU_DB"]), voice_agent.Deployment(
-        os.environ["MUDICHACHU_AGENT_ORG"],
-        os.environ["MUDICHACHU_AGENT_WORKSPACE"],
-        os.environ["MUDICHACHU_AGENT_APP"],
-        5,
-        os.environ["MUDICHACHU_AGENT_ENDPOINT"],
-    )
+    return Path(os.environ["MUDICHACHU_DB"]), deployment()
 
 
 def prepare(index, version):
@@ -152,10 +168,19 @@ def serve(audio):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("action", choices=("check-sdk", "check-local", "prepare", "serve"))
+    parser.add_argument(
+        "action", choices=("check-sdk", "check-local", "check-target", "prepare", "serve")
+    )
     parser.add_argument("--index", type=int)
     parser.add_argument("--revision", type=int)
     args = parser.parse_args()
+    if args.action == "check-target":
+        try:
+            deployment()
+        except ValueError:
+            parser.error("Check V5 settings and the provider-confirmed unsigned browser endpoint.")
+        print("V5 target syntax checked offline. No provider verification, credential read or grant.")
+        return
     audio = modules()
     if args.action == "check-sdk":
         print("Sarvam 0.0.42 browser audio and worklet verified offline.")

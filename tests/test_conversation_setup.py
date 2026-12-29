@@ -97,3 +97,84 @@ def test_local_check_preserves_limits(setup, monkeypatch, failure):
         assert side.read_text() == "already reserved"
     else:
         assert not side.exists()
+
+
+@pytest.fixture
+def target(setup, monkeypatch):
+    _, ledger = setup
+    for key in ("SARVAM_API_KEY", "GRANT_CONFIRMED", "MUDICHACHU_VOICE_GRANT", "MUDICHACHU_PILOT"):
+        monkeypatch.delenv(key, raising=False)
+    for name, value in {
+        "ORG": "fictional-org",
+        "WORKSPACE": "fictional-workspace",
+        "APP": "fictional-agent",
+        "VERSION": "5",
+        "POLICY": "committed-v5-reviewed-60s-no-external-actions",
+        "ENDPOINT": "wss://test.sarvam.ai/fixture",
+    }.items():
+        monkeypatch.setenv("MUDICHACHU_AGENT_" + name, value)
+    monkeypatch.setattr(pilot, "workspace_key", lambda: pytest.fail("Read a key"))
+    return ledger
+
+
+def test_target_review_does_not_issue_a_grant_or_read_credentials(target, monkeypatch, capsys):
+    before = target.read_bytes()
+    monkeypatch.setattr(pilot, "modules", lambda: pytest.fail("Opened SDK archive"))
+    monkeypatch.setattr("sys.argv", ["conversation_pilot", "check-target"])
+    pilot.main()
+    report = capsys.readouterr().out
+    assert "V5" in report and "offline" in report
+    assert "test.sarvam" not in report and "fictional" not in report
+    with pytest.raises(ValueError):
+        pilot.configuration()
+    assert before == target.read_bytes()
+    assert not target.with_suffix(".voice-agent.json").exists()
+
+
+@pytest.mark.parametrize(("setting", "invalid"), [
+    ("VERSION", "6"),
+    ("POLICY", "committed-v5-reviewed-60s-no-tools"),
+    ("POLICY", ""),
+    ("WORKSPACE", "a/b"),
+    ("ENDPOINT", ""),
+    ("ENDPOINT", "wss://test.sarvam.ai/fixture?signed=value"),
+    ("ENDPOINT", "wss://apps.sarvam.ai/api/app-runtime/channels/smartflo/call"),
+    ("ENDPOINT", "wss://api.sarvam.ai/text-to-speech/ws"),
+    ("ENDPOINT", "wss://test.sarvam.ai.invalid/fixture"),
+])
+def test_wrong_target_rejected_before_approval(target, monkeypatch, setting, invalid):
+    monkeypatch.setenv("MUDICHACHU_AGENT_" + setting, invalid)
+    with pytest.raises(ValueError):
+        pilot.deployment()
+    assert not target.with_suffix(".voice-agent.json").exists()
+
+
+def test_missing_or_signed_endpoint_has_no_fallback_or_private_output(target, monkeypatch, capsys):
+    monkeypatch.setattr("sys.argv", ["conversation_pilot", "check-target"])
+    for value in (None, "wss://test.sarvam.ai/fixture?signed=private-example"):
+        if value is None:
+            monkeypatch.delenv("MUDICHACHU_AGENT_ENDPOINT")
+        else:
+            monkeypatch.setenv("MUDICHACHU_AGENT_ENDPOINT", value)
+        with pytest.raises(SystemExit) as error:
+            pilot.main()
+        assert error.value.code == 2
+        report = capsys.readouterr()
+        assert not report.out and "unsigned browser endpoint" in report.err
+        assert "private-example" not in report.err and "fictional" not in report.err
+    assert not target.with_suffix(".voice-agent.json").exists()
+
+
+def test_preparation_checks_same_target_with_separate_approval(target, monkeypatch):
+    for setting, value in {
+        "MUDICHACHU_WORKSPACE": "accounts",
+        "MUDICHACHU_DB": str(target.with_suffix(".db")),
+        "MUDICHACHU_PILOT": "1",
+        "GRANT_CONFIRMED": "yes",
+        "MUDICHACHU_VOICE_GRANT": "reviewed-conversation",
+    }.items():
+        monkeypatch.setenv(setting, value)
+    assert pilot.configuration() == (target.with_suffix(".db"), pilot.deployment())
+    monkeypatch.setenv("MUDICHACHU_AGENT_VERSION", "6")
+    with pytest.raises(ValueError):
+        pilot.configuration()
