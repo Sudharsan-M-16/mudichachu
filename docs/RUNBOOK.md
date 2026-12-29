@@ -27,7 +27,7 @@ The issuer prints a path to a mode-0600 invitation in `.local/invitations/`. Tra
 
 1. Open [the local app](http://127.0.0.1:8000) in two separate profiles. Tabs in one profile share a session. Sign in as learner and clerk respectively.
 2. In the student profile inspect the fictional certificate details. Choose **Check a notice** and paste “Internship application deadline: 19 January 2027”. Analyze, compare and choose the notice date. Check the request date independently.
-3. Confirm, review the draft, tick the review box, approve and save to My Desk. **Review office submission** shows what north will receive. Submit that copy. Add a private task as a visibility control.
+3. Confirm, review the draft and tick the review box. Choose **Approve email** and **Save to My Desk**. Add a private task as a visibility control. Refresh the office profile and verify the inbox is empty. On the request choose **Review office submission**. Compare the subject, message and deadline. **Back** leaves it private. Only **Submit to north** creates the office ticket. The email and WhatsApp controls open separate apps.
 4. In the clerk profile refresh the inbox, inspect the deadline and mark seen. Check that the private task is absent. Choose resolved and enter two lines, “Bring your student ID.” and “Collect your certificate.” Preview and explicitly share.
 5. In the learner profile refresh My Desk, review the proposed checklist and save it. Check both steps after the fictional pickup and mark complete. Restart the server with the same path, sign back in and check the saved result. The editor starts fresh.
 
@@ -84,6 +84,8 @@ The [account allowance](../app/allowance.py) is an optional server-side restrict
 Run `uv run --offline pytest -q tests/test_allowance.py tests/test_budget.py tests/test_metering.py` for the isolated checks.
 
 ## Storage and recovery
+
+Keep the original provider counters, grant records and dashboard attempt record together in the private operator directory. Back them up separately from the account database. After restoration keep all live features disabled until the latest reservations and provider usage have been reconciled. The [dashboard route](PICKUP-UPDATES.md#dashboard-reconciliation) blocks the API for this replacement even if there is no usable result. A clean checkout, restored account or missing ledger confers no new allowance. Never include these records, keys or microphone files in a portable demo.
 
 - Working sessions last 30 minutes or until a restart. Save to My Desk before leaving. Saved desks expire 30 days after the last desk write. Cleanup is opportunistic on desk operations. Account rows and operator-managed backups have separate lifetimes. In a personal workspace, losing the browser cookie loses the normal access path.
 - **Settings** exports task text and history as sensitive JSON. This is a readable copy, not a trusted database import. Deleting tasks also removes their shared ticket from this installation. It cannot retract existing handoffs, backups, clipboard text, calendar imports or provider copies. Clear sample history and the desk separately on Pages.

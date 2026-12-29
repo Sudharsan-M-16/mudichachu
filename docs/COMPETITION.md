@@ -1,5 +1,11 @@
 # Mudichachu · Competition release
 
+## Review candidate after v1.0.5
+
+[Public release](https://github.com/Sudharsan-M-16/mudichachu/releases/tag/v1.0.5) · [Branch verification](ACCEPTANCE.md#office-submission-and-reading-review) · [Remaining work](STATUS.md#office-submission-and-reading-review)
+
+The signed-in student now saves privately before reviewing the office copy. Staff see the approved subject, message, requester and applicable deadline only after submission. New checks flag a change from one document **or** another to a demand for both. The owner heard the replacement dashboard dub and verified Window 3 moving to Window 5. The local staff workflow played the original and the dub without sharing either file. A local safeguard blocks duplicate API attempts. These changes belong to the review branch. The published sample and locked Render image have separate release histories.
+
 ## Find the relevant instruction
 
 Try [Travel refund](https://sudharsan-m-16.github.io/mudichachu/#paperwork). The question is in Tamil. The English line says that the estimate starts **after approval**. Compare the recorded ranking with the result computed on this device. Both locate the source. Neither confirms that this student has been approved.
@@ -49,12 +55,12 @@ For the portable version, build the site first and run `python3 scripts/private_
 | Area | Verified | Still open |
 | --- | --- | --- |
 | Public release | The release has 86 allowlisted files. Chromium exercised nine example reviews, nine typed cases, voice correction, notice checks and both tours. | Public accounts, real delivery and inference are unavailable. See the release receipt for signed-out deployment checks. |
-| Voice-first sample | Owner-reported natural Tanglish recording, playback and discard in Windows Chrome on v1.0.1. Automated checks covered corrections, refusal, cancellation and late results. | Android microphone, real installed recognizers and uncoached readers. Editable drafts cover defined language patterns. |
+| Voice-first sample | Owner checked recording, playback and discard in Chrome on Android and Windows. Natural recordings covered Tamil, English and Tanglish. Offline browser tests exercised correction, refusal, cancellation and late results. | No new live transcription evidence. Installed recognizers and uncoached readers need separate trials. |
 | Local accounts | Separate requester and staff profiles exercised reviewed sharing, a revised bulletin, a held trip, a new packing check and requester completion. The local staff preview exported the selected report. | The sample inbox is a simulation. A local office decision cannot prove possession. |
 | Temporary hosting | The v1.0.4 Render desk returned the expected role restrictions during the approved exercise and closed responses after removal of the access window. | Full physical exchange, durable storage and hosted inference remain unverified. |
 | Office Copilot | Owner-confirmed managed agent. A TLS client exercised eight local tools against fictional records. An independent HTTPS client discovered eight read-only tools via a temporary tunnel. | The registration is blocked. No managed-agent handover from Mudichachu records. The Render rehearsal ran locally. |
 | Mudichachu Live | One authorized V5 commit followed by official management readback. Tamil first, English supported, Nila, 60-second provider cap. Browser audio from SDK 0.0.42 ran against a simulated provider at phone and desktop widths. | No call, deployment, signing, provider conversation, measured live latency or billing receipt. V6 is a draft. |
-| Content Studio | Support confirmed the dashboard job never started and used zero credits. The separate API creation stopped at a local 422. The English announcement workflow passed locally. | No Tamil output. A replacement requires new permission and confirmed API coverage. |
+| Content Studio | [Owner-verified Tamil dashboard output](PICKUP-UPDATES.md#dashboard-reconciliation) preserved Window 3 → 5. Both WAVs played through the local office review. Five seconds of allowance used, no visible credit change. Earlier unstarted dashboard project and rejected API creation retained separately. |
 | Film | A 107.40 s master, 20.80 s voice cut and 19.20 s Tamil-question cut decoded with audio. The private CapCut draft has 25 picture segments, four stems and 43 editable cues. | Desktop editor playback, publication and an approved URL. No posting or competition submission. |
 
 The film starts with a synthetic microphone and words typed from playback. A separate two-account session then uses the same fictional request and **10 January** application deadline. The language button exercise above uses **15 January**. The staff sequence uses local application data. The question in Tamil is a preset in the task view. The voiceover is English.
@@ -80,11 +86,11 @@ The owner reported Cowork v2 at 30/30 on fictional regression checks. The manage
 
 The [Web SDK](https://docs.sarvam.ai/voice-agents/deploy/sdks/web) supplies browser audio. The application uses a same-origin [relay](../app/live_voice.py), so signing and the upstream socket stay server-side. The signed-in requester reviews the selected revision. A changed revision, expired grant, cancelled connection or lost account blocks use. An agent outcome never completes a task.
 
-V5 is committed. The separate conversation allowance remains unused. The owner confirmed that the dedicated credential belongs to the selected workspace. The [isolated check](PILOT.md#one-browser-conversation) could read it locally. Remote authentication remains untested. The reviewed billing view and prepaid policy support one funded minute. Check the current balance and zero personal cost immediately before the run. Wait for a provider-confirmed browser WebSocket host and exact path without a query string. Never spend the single signing request to probe a destination.
+V5 is committed. The separate conversation allowance remains unused. The owner confirmed that the dedicated credential belongs to the selected workspace. The [isolated check](PILOT.md#one-browser-conversation) could read it locally. Remote authentication remains untested. The earlier balance and general pricing do not establish promotional eligibility. Confirm that one minute including any tax fits the eligible balance with zero personal cost immediately before the run. Wait for a provider-confirmed browser WebSocket host and exact path without a query string. Never spend the single signing request to probe a destination.
 
 The [published rate](https://docs.sarvam.ai/voice-agents/pricing) is ₹3.50 per 60-second pulse before tax on pay as you go. The limit is one signing request, one socket, 42 seconds elapsed in the app, 35 seconds of microphone audio, one pulse, no additional model calls and no retry. Stop on failure. Record first audio time, transcript, playback, interruption, exact facts, termination and actual usage separately from offline tests.
 
-[Support reconciled the original dashboard project](PICKUP-UPDATES.md#dashboard-reconciliation). Preserve both historical attempts. No replacement authorization follows from the support recommendation.
+[Dashboard reconciliation](PICKUP-UPDATES.md#dashboard-reconciliation) includes the completed replacement and the earlier failures. No new creation, upload, start or export is needed.
 
 ## Submission checks
 

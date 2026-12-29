@@ -10,7 +10,7 @@ The [billing guide](https://docs.sarvam.ai/api/platform/billing) describes one p
 
 Both pilot transports check their expected destinations and [validate the signed query](../app/provider.py) without logging or re-encoding it. Unexpected hosts, ambiguous field names, malformed escapes, control characters and echoes of the application credential stop the connection. Never request a signature to discover a hostname.
 
-The existing Mudichachu Live V5 starts in Tamil and supports English. Management readback confirmed Nila, interruption support and a 60-second maximum. V6 is a draft. Keep V5 unchanged. The owner checked local playback in Windows Chrome. The actual conversation remains paused.
+The existing Mudichachu Live V5 starts in Tamil and supports English. Management readback confirmed Nila, interruption support and a 60-second maximum. V6 is a draft. Keep V5 unchanged. The owner checked recording, playback and discard in Windows and Android Chrome. The actual conversation remains paused.
 
 The [Web SDK](https://docs.sarvam.ai/voice-agents/deploy/sdks/web) obtains a signed connection when starting. The [published SDK package](https://www.npmjs.com/package/@sarvam/voice-agents-sdk/v/0.0.42) reads the address from the signing response. Its `dist/modules/socket-manager.js` supplies no fixed browser destination. The [server](../app/voice_agent.py) requires the exact unsigned WSS host and path before reserving the attempt. Ask Sarvam which host and path apply to browser voice sessions in this workspace. A signed URL grants access. Keep it out of chat, tickets, source and logs.
 
@@ -31,6 +31,12 @@ uv run --offline --extra voice-agent python -m scripts.browser_accounts --scenar
 ```
 
 For the single live attempt, confirm the [funding and time limits](COMPETITION.md#live-boundaries) and the participant's presence first. Only then may the operator bind the exact fictional revision for 15 minutes. In **Ask my desk** review the seven fields before consenting. Ask about the new counter and whether a sister can collect. Stop if the answer invents permission or omits the original ID or conditional letter. Keep the local timing receipt, participant observations and provider usage separately. Never repeat an attempt automatically or replace an existing ledger.
+
+### What still blocks the browser test
+
+The isolated local checks found the dedicated credential and the unused allowance. They did not authenticate remotely. The browser SDK package and the public guide supply no fixed socket address. The HTTPS signer and the streaming destination serve different purposes. Do not infer one from the other or send a discovery request.
+
+Ask Sarvam for the exact unsigned browser `wss://host/path` without parameters and written confirmation that the workspace can cover one [₹3.50 pre-tax minute](https://docs.sarvam.ai/voice-agents/pricing) including applicable tax entirely with eligible promotional credit. Check the [terms for free credits](https://www.sarvam.ai/terms-of-service) and current funds before binding. No signature, token, credential or private receipt belongs in a support message. A verified destination, coverage and the operator's physical session are all required. Preserve the unused allowance on any uncertainty.
 
 ## A future evaluation
 

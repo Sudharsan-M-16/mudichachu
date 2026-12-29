@@ -1,5 +1,24 @@
 # Evaluation and evidence index
 
+## Document choices and responsibility
+
+29 December 2026 · [20 frozen examples](reading-roles.json) · [Regression checks](../tests/test_reading_fidelity.py) · Run `uv run --offline pytest -q tests/test_reading_fidelity.py`.
+
+A student who can bring either document should not be told to bring both. A person collecting a certificate may be different from the person responsible for a letter. These developer-written cases were committed in `ac4b947` before changing the rules. They compare English evidence with supplied Tamil and Hindi readings. The decision is whether to display the suggestion normally or flag it for review. This measures the local safeguard, without new translation calls.
+
+| Cases | Baseline | First change | Final replay |
+|---|---:|---:|---:|
+| Development | 4/8 | 8/8 | 8/8 |
+| Transfer | 5/12 | 11/12 | 12/12 |
+| Tamil summary comparisons, development subset | 2/4 | 4/4 | 4/4 |
+| Tamil summary comparisons, transfer subset | 3/6 | 6/6 | 6/6 |
+
+The initial transfer run missed six unsafe suggestions and held one acceptable reading. The first change caught the six unsafe cases, but the Hindi verb माँगें still triggered the parent check. The final fix treats the complete word as a verb. The 12/12 result reuses seen inputs. The summary rows overlap the other two rows. Ten additional diagnostic pairs exposed four misses and two false warnings, moving from 4/10 to 10/10 after fixes. These are regression examples, with no independent accuracy estimate.
+
+The earlier [instruction checks](office-precision.json) and [desk examples](desk-language.json) still passed 74/74 and 82/82 on replay. The four earlier paraphrases matched locally. The [retrieval comparison](source-search.md#current-replay) remains a small controlled comparison. No additional Prism benefit or live Mayura quality gain was established.
+
+For [Content Studio](../docs/PICKUP-UPDATES.md#dashboard-reconciliation), the owner heard the destination correctly. Decoding and browser playback checks establish technical usability. The file duration alone cannot establish a correct translation.
+
 ## Search and reading decisions
 
 29 December 2026 · [Cases](desk-language.json) · [Scorer](desk_language.py) · [Four earlier questions](source-search.md#current-replay) · [Release checks](../docs/ACCEPTANCE.md#release-freeze)

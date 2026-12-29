@@ -20,13 +20,19 @@ Try typing “Naan 20 August 2032 bonafide certificate ketten. Innum reply varal
 | --- | --- | --- |
 | ![Tamil text in voice review using a simulated recognizer](docs/screens/finish-voice-390.webp) | ![Original note and editable English follow-up](docs/screens/finish-draft-390.webp) | ![Simulated staff inbox after explicit submission](docs/screens/finish-staff-390.webp) |
 
-**Use fictional details.** The public sample has no server account or Sarvam calls. Dictation depends on an installed language pack. The screenshots use synthetic input. The [local account app](docs/RUNBOOK.md#two-local-accounts) supports separate student and staff sessions. [Eight services](docs/FINAL-ACCEPTANCE.md#what-a-judge-can-reproduce) returned results in controlled pilots. The browser Voice Agent used a simulator. The [office connector](docs/COWORK.md) passed local checks but Cowork registration is blocked. There is no verified Tamil dub.
+**Use fictional details.** The sample runs in your browser with no Sarvam calls. Dictation needs an installed language pack. Screenshots use synthetic input. The [account app](docs/RUNBOOK.md#two-local-accounts) has separate student and staff sessions.
+
+[**9 of 11 products exercised**](docs/FINAL-ACCEPTANCE.md#what-a-judge-can-reproduce) covers eight controlled API pilots and one [Content Studio dashboard dub](docs/PICKUP-UPDATES.md#dashboard-reconciliation). Staff played the English and Tamil files locally and shared checked text only. Voice Agents used a simulator. [Cowork registration](docs/COWORK.md) remains blocked.
 
 [Architecture](docs/ARCHITECTURE.md) · [Release notes](docs/COMPETITION.md) · [Capabilities](docs/CAPABILITIES.md) · [Submission walkthrough](docs/SUBMISSION.md)
 
 **Which line answers my question?** [Compare the two rankings](https://sudharsan-m-16.github.io/mudichachu/#paperwork). Local search now finds the intended line for all four previously missed paraphrases. The [evaluation](eval/report.md#search-and-reading-decisions) separates those known examples from questions that should receive no highlight.
 
 **Two roles.** During a [temporary hosted exercise](docs/ACCEPTANCE.md#hosted-practice-desk), the office received one approved ticket. The student's private note stayed private. Separate automated profiles verified the changed window and student completion. The owner checked the two roles on Android and Windows. The service is closed. Use the public simulation or [local accounts](docs/RUNBOOK.md#two-local-accounts).
+
+**Reviewing this branch.** [v1.0.5](https://github.com/Sudharsan-M-16/mudichachu/releases/tag/v1.0.5) is the published sample. In the account app here, approval highlights **Save to My Desk**. Saving brings **Review office submission** into focus. Staff receive the copy only after **Submit to** the named office. Email and WhatsApp use separate drafts.
+
+This branch also checks [which documents are alternatives and who must act](eval/report.md#document-choices-and-responsibility) in Tamil and Hindi suggestions. The owner confirmed private recording, playback and discard in Windows and Android Chrome. [See what each language supports](docs/CAPABILITIES.md#language-evidence).
 
 ## Try it locally
 

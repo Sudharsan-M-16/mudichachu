@@ -2,7 +2,7 @@
 
 **Checking an instruction.** The [receipt guide](https://sudharsan-m-16.github.io/mudichachu/#staff) keeps a second payment prohibition, the amount and the receipt instruction together. [Notice review](ARCHITECTURE.md#source-comparison-and-pickup) preserves separate instructions about one item. The revised Tamil caption check accepts only supported moves in the original direction. [74 fictional cases](../eval/report.md#office-instructions) exercise local checks. No live or human result is inferred from them.
 
-The [temporary account service](RENDER.md) is closed. The [hosted trial](ACCEPTANCE.md#hosted-practice-desk) exercised separate student and staff identities with fictional data and inference disabled. The owner confirmed the initial role views on Android and Windows. Two automated profiles performed the full exchange. Physical completion across devices, durable hosting and managed-agent connectivity remain open. [Support reconciled the stalled dashboard project](PICKUP-UPDATES.md#dashboard-reconciliation). It produced no Tamil output.
+The [temporary account service](RENDER.md) is closed. The [hosted trial](ACCEPTANCE.md#hosted-practice-desk) exercised separate student and staff identities with fictional data and inference disabled. The owner confirmed the initial role views on Android and Windows. Two automated profiles performed the full exchange. Physical completion across devices, durable hosting and managed-agent connectivity remain open. [Support reconciled the stalled dashboard project](PICKUP-UPDATES.md#dashboard-reconciliation). The original produced no Tamil output. One owner-started replacement produced a playable Tamil dub. The owner confirmed the move from Window 3 to Window 5. The separate API route is blocked.
 
 **Finding evidence.** Search now recognizes questions about another collector, refund timing, returned paperwork and phone photos. It checks named services, documents and family members before highlighting a line. In the [local transfer exercise](../eval/report.md#search-and-reading-decisions) it found 11 expected lines and left nine questions without a highlight. Students still need to read the conditions.
 
@@ -19,6 +19,10 @@ The [release matrix](COMPETITION.md#what-the-evidence-supports) separates the si
 The [earlier checks](../eval/report.md#returning-to-the-desk) cover six named services in source lookup and additional comparisons for changes of actor, authorization, room and counter direction. Keep the full source for review.
 
 The browser sample has **zero AI calls**. Two controlled pilots on the local server exercised seven Sarvam services on 26 December. A [four-question comparison](../eval/source-search.md) exercised Token Factory on 27 December, bringing the total to eight. [The staff comparison](../eval/staff-reply.md) used the same synthetic clip on both speech services. This page distinguishes provider access, a usable result and human validation. For service availability in a specific session, see `/api/capabilities` on the local installation. A provider label does not guarantee available credit.
+
+## Review branch
+
+For a signed-in student the approved message stays private through saving and preview. Only the separate submission transfers it into the office inbox. The [account tests](../tests/browser-accounts.js) cover the preview, deadline, cancellation, focus and staff view. The [reading tests](../eval/report.md#document-choices-and-responsibility) check for changes in alternatives, responsibility and direction using supplied translations. These are local changes after v1.0.5.
 
 ## Published sample
 
@@ -50,7 +54,7 @@ The browser sample has **zero AI calls**. Two controlled pilots on the local ser
 | Private reply link | Unavailable | One approved copy, one unverified answer. Written words and manual audio notes stay distinct. Dates need manual review | Same private installation. Guests have zero inference permissions |
 | Reading aid | Written example, counter phrases | Written fixtures and vocabulary, private mic playback on loopback | Tamil readback, selected English text to Mayura, original evidence visible |
 | Approval | Demonstrates a local state change | Server checks exact message and revision | Same server check with optional claim advice |
-| [Pickup update](PICKUP-UPDATES.md) | Sample bulletin with optional device speech or a personal transcript, local video preview, compare and repack | Staff share checked English and optional reviewed Tamil text with the student | Content Studio creation attempted once. Upload, preset Tamil dub and SRT review exercised with mock HTTP only |
+| [Pickup update](PICKUP-UPDATES.md) | Sample bulletin, local video or typed words, compare and repack | Staff play local files and share reviewed English and optional Tamil text | One real dashboard dub. A separate API creation failed. No automated export or subtitle claim. |
 | Office | One visitor simulates both roles | Personal simulation or operator-issued student and staff identities | Signed-in ticket loop tested locally |
 | Storage | Per-browser sample history | SQLite for saved tasks, memory for current editor | Same as local offline |
 
@@ -75,7 +79,13 @@ The eight exercised integrations below use `https://api.sarvam.ai`. The [gateway
 
 The planning 422 from the earlier pilot lacks the response needed to attribute it confidently to the remote model, wire contract or local checks. The current code records the operation, HTTP status when observed, finish reason, token counts when returned and validation outcome. Alignment can recover whitespace and sentence-initial ASCII case while retaining the exact source slice. Missing requirements, altered codes, missing numeric evidence and unsupported response shapes cannot be silently accepted. Splits are editable proposals. Missing or relative dates need a person.
 
+**9 of 11 products exercised.** In addition to those eight APIs, [Content Studio](PICKUP-UPDATES.md#dashboard-reconciliation) supplied a five-second Tamil WAV from the dashboard. The owner confirmed clarity and the counter change. A local two-account test played both files, paused readiness and required a new bag check. The public sample contains neither recording.
+
+[Voice Agents V5](PILOT.md#one-browser-conversation) has offline conversation tests. Live acceptance awaits destination and billing confirmation. [Cowork](COWORK.md) has standalone builder runs and a local read-only connector. The blocked registration prevents an end-to-end handover from application records.
+
 ## Language evidence
+
+Tamil, Tanglish and Hindi have working certificate and follow-up examples with editable English drafts in the offline sample. Tanglish is Tamil mixed with English. Eight other Indian languages provide localized assistance. No language has an independently validated, unrestricted speech-to-completion workflow. The owner tested recording, playback and discard in Chrome on Windows and Android, with Tamil, English and Tanglish speech samples. Those device checks did not measure recognition.
 
 | Language | Evidence from this installation | Unverified |
 |---|---|---|

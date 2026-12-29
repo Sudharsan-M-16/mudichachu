@@ -1,5 +1,19 @@
 # Mudichachu · 29 December 2026
 
+## Office submission and reading review
+
+29 December 2026 · [Review evidence](ACCEPTANCE.md#office-submission-and-reading-review) · [Eleven products](FINAL-ACCEPTANCE.md) · [Deployment boundaries](RENDER.md) · [Published v1.0.5](https://github.com/Sudharsan-M-16/mudichachu/releases/tag/v1.0.5)
+
+| Scope | Evidence | What remains |
+|---|---|---|
+| Public sample | Signed-out v1.0.5 at `f8f0182`. Its 86 files matched a clean build. The restored illustration, voice review, editable follow-ups and simulated office are available. | Keep this checkpoint distinct from the account app in this branch. |
+| Local branch | Student approval, private saving, keyboard focus and the submission preview passed in separate browser profiles. [Tamil and Hindi comparisons](../eval/report.md#document-choices-and-responsibility) used supplied text. | No new provider translation or independent reader trial. |
+| Physical checks | Owner confirmed playback and discard in Chrome on Windows and Android and signed into the correct roles on two devices. | The full 44-second hosted exchange was automated. Physical completion and installed speech recognition remain open. |
+| Hosted service | v1.0.4 is locked with inference disabled. Temporary storage disappears on restart. | [Neon Free is proposed](DATABASE.md) for a fictional pilot. Database creation, restricted hosted inference and new access require separate approval. |
+| Providers | Eight products returned API responses. [Content Studio](PICKUP-UPDATES.md#dashboard-reconciliation) produced the ninth result. The owner heard the change to Window 5. Both files played locally and only reviewed text crossed accounts. | No more dubbing operations. The [V5 destination and eligibility](PILOT.md#one-browser-conversation) still need confirmation. The one session is unused. Cowork registration remains blocked. |
+
+The following entries describe earlier checkpoints. Their failures and test counts remain part of the record.
+
 ## Release freeze
 
 [Acceptance and recovery](ACCEPTANCE.md#release-freeze) · [Evaluation](../eval/report.md#search-and-reading-decisions) · [Judge's guide](FINAL-ACCEPTANCE.md) · [Fallback v1.0.4](https://github.com/Sudharsan-M-16/mudichachu/releases/tag/v1.0.4)

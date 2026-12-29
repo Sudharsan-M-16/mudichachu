@@ -16,6 +16,12 @@ The [staff view](../app/handover.py) and [scoped MCP tools](../app/office_mcp.py
 
 The [optional rehearsal image](../Dockerfile.office) exposes only the MCP transport. Discovery has no database. A separately approved data boot rebuilds two fictional tickets through the local account application and checks the entire report against its reviewed digest. Each read revalidates the staff grant, office, ticket revisions, report date and request count inside a database transaction. Keys depend on a private seed, the assigned Render host, a random boot challenge, the expiry, mode and selection. Only server-defined operation names, HTTP statuses and counters enter the request log. The [blocked registration](COWORK.md) has no connection to that image.
 
+## Private audio review
+
+In the [pickup update](PICKUP-UPDATES.md#try-it-with-two-local-accounts), the office browser creates temporary playback URLs for local media. File changes invalidate the previous review. The checked transcript and, optionally, a human-reviewed Tamil caption cross the existing authenticated ticket boundary. The WAVs stay on the staff device. The student retains the earlier source and resolves an applicability question before packing again. A resolved office request still needs student confirmation of collection.
+
+The [proposed PostgreSQL pilot](DATABASE.md) would keep the same authority checks. Today the persistent account installation uses SQLite. The locked Render practice service and the isolated connector remain separate.
+
 ## Voice, sharing and staff review
 
 The [source finder](../web/core/source-find.mjs) ranks whole lines for a question and leaves every original accessible. Currency and clock cues can narrow the match. There is no mutation or network request in the public lookup. [Local claim checks](../app/verification.py) flag promises, attachments and praise separately. The editor discards a delayed advisory after an edit. Authority stays with the server’s review of the current email.
@@ -71,6 +77,12 @@ flowchart TB
 6. **Finish.** Pending replies, earlier obligations and unchecked steps prevent premature completion. For an assigned office the decision must be resolved or rejected first. Rejection can be acknowledged as a closed outcome without implying approval. The student chooses whether to reopen. Cancelled tasks disappear from the office queue. Deleting a task also removes its ticket from the active database.
 
 ## Office protocol
+
+### What crosses the account boundary
+
+On this branch the student approves an exact subject and body before saving. **Save to My Desk** persists the approved copy privately and moves keyboard focus to the office review control. Approval, preview, Back and opening a mail draft never create an office ticket. The [client preview](../web/core/desk-ui.mjs) uses the same first confirmed application deadline as the [ticket projection](../app/tasks.py). A request date or personal reminder is a different fact.
+
+On initial submission the server checks the signed-in user, unit, revision and approval digest. It exposes the approved subject and message, the student handle, the applicable deadline and ticket history. A subsequent **needs information** response must target the current version and carry its own approved digest. The office sees only the new message body under the existing title. The email subject of that follow-up stays with the student. The [two-profile test](../tests/browser-accounts.js) compares the preview against the delivered reply and inspects the office queue before submission.
 
 | Starting state | Authorized action | Result |
 |---|---|---|

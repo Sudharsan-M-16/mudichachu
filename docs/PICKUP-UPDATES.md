@@ -4,7 +4,13 @@
 
 29 December 2026. According to the support response supplied by the owner, the English-to-Tamil dashboard project never started processing, produced no output and consumed zero credits. The earlier display of In Progress for four hours is preserved as a failed attempt. The project reference stays private. The local API rejection below is a separate attempt whose upstream cause and billing were not established.
 
-Support recommended a fresh project. No new job is authorized. A five-second fictional English source has been checked locally. It tests only the change from Window 3 to Window 5. [API pricing](https://docs.sarvam.ai/creative/api/dubbing/faq) at ₹40 per source minute for one language with the editor off implies about ₹3.34 before tax. A dashboard countdown cannot establish account-specific API eligibility. No provider approval, playback, fluent review or successful dub is claimed.
+The owner completed one replacement, **Mudichachu Pickup Notice**, using the [dashboard](https://docs.sarvam.ai/creative-dubbing-create). The owner downloaded the English-to-Tamil result, heard clear speech and confirmed that pickup moved **from Window 3 to Window 5**. The dashboard showed five seconds less free output and no visible change in the displayed credit balance. This comparison does not establish a final invoice. No additional dubbing operation was made to check it.
+
+The source matched the retained English file byte for byte. Both originals decoded fully. The English WAV is mono at 16 kHz and the Tamil WAV is 24-bit stereo at 44.1 kHz. Both round to **5.013 seconds**. Listening to the pair confirmed the direction of the change. The owner’s project report supplies the provenance. The WAV has no independently verified provider signature. No independent reader trial, subtitle alignment, dates, identity rules, quantities of documents or conditional requirements were tested by this recording.
+
+Keep the replacement separate from both previous attempts. The private operator ledger records the dashboard route. Its presence blocks the API planner, both API grants and further attempt reservations. Missing or malformed job metadata is never permission to start another job.
+
+The two original files played to the end in the local staff view. The reviewed caption was entered for the test. It did not come from an automatic subtitle export. The student received the wording, reviewed the new source, confirmed Window 5, rechecked the bag and recorded collection separately. Private checksums, recordings and account evidence stay outside the public sample.
 
 ## Recorded pilot · 28 December 2026
 
@@ -13,6 +19,11 @@ A five-second fictional English bulletin returned “Certificate pickup has move
 A student saved Window 3. A later bulletin says Window 5. The useful answer is a pause, both sources and one question to resolve before travelling.
 
 ## Replacement preflight
+
+**Historical API proposal, superseded by the dashboard attempt.** Do not execute it or remove the dashboard ledger. The following five-second MP4 estimate belonged to a different route and cannot establish dashboard consumption.
+
+<details>
+<summary>Archived API-only plan and limits</summary>
 
 Use the original private installation containing the spent creation ledger. The [planner](../scripts/dubbing_pilot.py) reads only local files. Leave all API credentials out of the process. Run it on the reviewed fictional MP4 and the exact English transcript. The operator keeps its output private.
 
@@ -29,6 +40,8 @@ It requires the expired five-second API attempt, one creation and no later opera
 4. Review both tracks, rendered Tamil, SRT timing and direction with a fluent reader. Ask what changed and what remains unknown. The clip makes no statement about dates, ID, authorization, fees or collection hours. An extra condition is a reason to stop. This clip cannot measure preservation of instructions it never contained.
 5. Only a staff reviewer can release the reviewed text into the fictional thread. Double-check that both sources survive, that readiness pauses and that the student reconfirms the correct counter and repacks. Keep any failure, job reference and usage reconciliation private.
 
+</details>
+
 ## Try it without a key
 
 1. Open the [certificate example](https://sudharsan-m-16.github.io/mudichachu/#pickup). Choose **Check what to bring**. Review the three lines and choose **Confirm and save**.
@@ -41,9 +54,12 @@ It requires the expired five-second API attempt, one creation and no later opera
 
 The [Window change tour](https://sudharsan-m-16.github.io/mudichachu/#window-tour) shows cropped screens from the local exchange. The separate office check is part of the fictional scenario. No message is sent from the question preview.
 
-Use the [private setup](RUNBOOK.md#two-local-accounts) and fictional data. Staff mark the submitted certificate request as seen, set the decision to resolved, and insert a dated pickup instruction with an original student ID. The student reviews the reply and saves the checklist. Staff refresh the inbox and select **Add a pickup video** on that same request. Use a short, consented English MP4 or type the words. Compare an existing Tamil dub on the same screen if available. The staff member shares only the reviewed text with that student. Open or refresh the student desk to retrieve the correction. An already open view has no background subscription. Refresh before leaving.
+1. Use the [private setup](RUNBOOK.md#two-local-accounts) with fictional data. Submit an approved certificate request. Staff mark it seen, set the decision to resolved and give dated Window 3 instructions. The student reviews and saves the checklist.
+2. Staff refresh the inbox and choose **Add a pickup update** on that request. Select the original English WAV or MP4 and check the English text. Select the downloaded Tamil audio locally. Replay both. Changing the original requires a fresh comparison. A typed update also works.
+3. Enter a checked caption only if a fluent reviewer has verified it against the source. Check the applicable review boxes and choose **Share text with student**. A change to either wording requires another review. Keep audio files private.
+4. The student chooses **Refresh desk** and compares the correction with the previous instructions. Resolve any uncertainty with the office. Once the change is confirmed, choose **Use Window 5**, recheck the bag and record completion only after collection. Refresh to check the saved history.
 
-For a repeatable local HTTPS exercise with disposable accounts and a pinned certificate, run `uv run --offline python -m scripts.browser_accounts --https --scenario announcement --chromium /path/to/chrome` with Playwright CLI installed. It uses a fixed fictional date and typed words. The [script](../tests/browser-announcement.js) tries a mismatched Tamil number before continuing in English.
+For a repeatable local HTTPS exercise with disposable accounts and a pinned certificate, run `uv run --offline python -m scripts.browser_accounts --https --scenario announcement --chromium /path/to/chrome` with Playwright CLI installed. The [script](../tests/browser-announcement.js) uses a fixed fictional date and synthetic WAV data. It tries a mismatched Tamil number and checks review, playback isolation and the student’s next steps. The separate private comparison used the actual dashboard download.
 
 ## Evidence and recovery
 
@@ -55,11 +71,11 @@ For a repeatable local HTTPS exercise with disposable accounts and a pinned cert
 
 ## Content Studio pilot
 
-**Off by default. No live dub has been verified.** The [isolated operator entry](../scripts/dubbing_pilot.py) and [transport](../app/dubbing.py) are separate from normal startup. They cannot run on Pages or the HTTPS deployment. The authenticated loopback pilot accepts one short, owner-approved fictional English clip for one exact staff handle, ticket revision and human transcript. The student receives reviewed text only. No staff voice is cloned.
+**API route closed.** The successful dashboard job did not exercise this transport. The [isolated operator entry](../scripts/dubbing_pilot.py) and [transport](../app/dubbing.py) are separate from normal startup. They cannot run on Pages or the HTTPS deployment. The authenticated loopback pilot accepts one short, owner-approved fictional English clip for one exact staff handle, ticket revision and human transcript. The student receives reviewed text only. No staff voice is cloned.
 
 The operator checks the permission and the full clip before binding it. A local ffprobe check requires one audio and one video track, each 1–8 seconds, and at most 1,000,000 bytes. The app checks the exact file digest at upload. A mismatched file or changed revision cannot start a job. The operator must have a separate promotional-only approval, no automatic recharge and an existing unblocked base ledger. No general live mode is needed. Leave it off unless authorized.
 
-The initial authorization has been consumed. The [replacement preflight](#replacement-preflight) uses a different 15-minute ledger. For a future approved exercise the isolated operator must use offline mode, the accounts workspace, the original counters and a private test database. The binding process has no API key. Only the isolated loopback server receives a key. Do not expose it through a tunnel, enable HTTP debug logging or recreate consumed ledgers.
+The initial authorization has been consumed. The dashboard replacement blocks further API work. The historical limits below confer no new authority. The [replacement preflight](#replacement-preflight) uses a different 15-minute ledger. For a future approved exercise the isolated operator must use offline mode, the accounts workspace, the original counters and a private test database. The binding process has no API key. Only the isolated loopback server receives a key. Do not expose it through a tunnel, enable HTTP debug logging or recreate consumed ledgers.
 
 | Limit per approval | Bound |
 |---|---|

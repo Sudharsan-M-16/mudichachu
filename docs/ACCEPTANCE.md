@@ -1,5 +1,30 @@
 # Acceptance ledger
 
+## Office submission and reading review
+
+29 December 2026 · [Branch after v1.0.5](https://github.com/Sudharsan-M-16/mudichachu/tree/redesign/finish-it) · [Cases and misses](../eval/report.md#document-choices-and-responsibility) · [Provider evidence](FINAL-ACCEPTANCE.md)
+
+| Check | Evidence |
+|---|---|
+| Student and office | Two local profiles covered approval, **Save to My Desk**, **Review office submission**, explicit delivery, the approved title and message, a reply and pickup. Saving alone left the staff inbox empty. A private note stayed private. Separate flows covered a linked reply, follow-up edits, thread changes and a simulated conversation at two widths. |
+| Private announcement | [Original and dashboard WAVs](PICKUP-UPDATES.md#dashboard-reconciliation) both finished playing. Only reviewed text crossed profiles. The student saw the hold, confirmed Window 5, checked the bag again and confirmed collection separately. A reload retained the decision. The owner verified clarity and direction independently of browser playback events. |
+| Accessibility | Automated scans found no violations across 27 general and 15 focused sample views, 24 student views, nine follow-up views and three office audio views. The comparison fitted 320, 390 and 1280 px. Automated scans cannot measure spoken comprehension or replace assistive technology trials. |
+| Boundaries | Account, office, budget and session tests used fictional inputs. An isolated V5 preflight checked local prerequisites. No signing, provider socket, API dub or new inference. Existing recordings, dashboard evidence and credentials stay private. |
+| Deployment | A signed-out comparison matched 86 published files against a clean build of `f8f0182`. The locked v1.0.4 Render desk returned HTTP 200 offline/closed on `/health`, 503 on `/ready` and 403 at the desk and account state. No hosted exchange was repeated. The earlier [hosted result](#hosted-practice-desk) used automated profiles after the owner checked both sign-ins. |
+
+**Mobile timings.** [Browser measurements](../tests/browser-performance.js) on cold, cache-disabled Chromium at 390 px, 4× CPU slowdown, 150 ms latency and 200 kB/s download. Medians of three runs per build on the same local HTTP/1.1 server.
+
+| Build | Typing available | Voice available | Other tools available | Largest contentful paint | Layout shift |
+|---|---:|---:|---:|---:|---:|
+| Published source | 1,595 ms | 1,621 ms | 4,870 ms | 1,624 ms | 0.00024 |
+| Review branch | 1,593 ms | 1,620 ms | 4,902 ms | 1,608 ms | 0.00024 |
+
+Some earlier local runs missed the first-use controls at the observation point on both builds. Their diagnostic logs were retained. Repeating with persistent HTTP connections loaded all modules. The small timing differences do not establish an improvement. Full tools still took about five seconds under this throttle. These are lab results, separate from the owner’s Windows and Android recording, playback and discard checks. The independent reader and full physical handoff exercises remain outstanding.
+
+On the actual signed-out v1.0.5 website, a separate three-run check at the same mobile settings measured 957 ms median to typing and voice, 2,665 ms to the other tools and 1,908 ms to largest contentful paint. Different delivery and transfer sizes preclude a branch speed comparison.
+
+The following release entries are historical snapshots.
+
 ## Release freeze
 
 29 December 2026 · [Implementation 869b814](https://github.com/Sudharsan-M-16/mudichachu/commit/869b814) · [Evaluation and misses](../eval/report.md#search-and-reading-decisions) · [Previous release](https://github.com/Sudharsan-M-16/mudichachu/releases/tag/v1.0.4)
