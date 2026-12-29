@@ -412,6 +412,8 @@ export function mountUnifiedDesk({ runtime, getState, onPrepared, onLayout }) {
   const when = n => new Date(n * 1000).toLocaleString()
   function selectView(name) {
     if (!views.includes(name)) return
+    // A saved count or review prompt belongs only to the previous role.
+    if (name!==view && [name,view].includes('Office Desk')) statusEl.textContent=''
     view = name
     renderCards(lastItems)
     if (desk.open || desk.tagName !== 'DETAILS') bar.scrollIntoView({block:'nearest'})

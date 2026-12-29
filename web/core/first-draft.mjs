@@ -99,7 +99,11 @@ export function asksForSister(note){
 // An installed recognizer may return one continuous sentence. Introduce a
 // boundary only before a known second clause. Each clause must still match
 // its whole rule. Keep question marks attached to disputed facts.
-const spokenClause=/ (?:(?:my )?internship (?:application )?(?:closes|deadline)|இன்டர்ன்ஷிப் விண்ணப்பக் கடைசி தேதி|इंटर्नशिप के आवेदन की अंतिम|still no reply|innum reply varala|இன்னும் பதில் வரவில்லை|अभी तक जवाब नहीं आया|please ask the (?:college )?office for|(?:can|may|could) my sister|என் அக்கா வாங்கலாமா|en akka collect|क्या मेरी बहन इसे)/giu
+const silence=/(?:still no (?:reply|response)|no (?:response|reply) yet|i (?:have not|haven['’]t) heard back(?: yet)?|innum reply varala|இன்னும் பதில் (?:வரவில்லை|கிடைக்கவில்லை)|अभी तक जवाब नहीं (?:आया|मिला))/iu
+const silenceReport=new RegExp('^'+silence.source+'$','iu')
+const spokenClause=new RegExp(' (?:'+silence.source+'|'+
+  '(?:my )?internship (?:application )?(?:closes|deadline)|இன்டர்ன்ஷிப் விண்ணப்பக் கடைசி தேதி|इंटर्नशिप के आवेदन की अंतिम|'+
+  'any update|please ask the (?:college )?office for|(?:can|may|could) my sister|என் அக்கா வாங்கலாமா|en akka collect|क्या मेरी बहन इसे)','giu')
 
 function certificateDraft(note,question){
   const confirmReady='Could you confirm whether my certificate is ready for collection?'
@@ -155,15 +159,21 @@ function certificateDraft(note,question){
     lines.push('My '+(due?due[1].toLowerCase():'internship application')+timing+end.text+'.')
     parts.shift()
   }
+  // A final question mark belongs to the last clause. Only a complete
+  // statement about silence may precede an additional collection question.
+  if(silenceReport.test(parts[0])){
+    if(question&&parts.length===1)return
+    parts.shift()
+    lines.push('I have not received a reply yet.')
+  }
   if(parts.length>1)return
   const extra=parts[0]||''
-  if(/^(?:can|may|could) my sister (?:collect|pick up) (?:it|the certificate)(?: on my behalf)?$/i.test(extra)
+  if(/^(?:can|may|could) my sister (?:pick it up|(?:collect|pick up) (?:it|the certificate))(?: on my behalf)?$/i.test(extra)
     ||/^(?:என் அக்கா வாங்கலாமா|en akka collect pannalaa?ma|क्या मेरी बहन इसे ले सकती है)$/iu.test(extra)){
-    lines.push('Could you please let me know whether it is ready for collection and, if not, when it might be ready?',
+    // Keep the full combination within the twelve-line message limit.
+    const separator=lines.length===3?' ':'\n\n'
+    lines.push('Could you please let me know whether it is ready for collection and, if not, when it might be ready?'+separator+
       'May my sister collect it on my behalf? If so, what documents or authorization, if any, would be required?')
-  }else if(/^(?:still no reply|innum reply varala|இன்னும் பதில் வரவில்லை|अभी तक जवाब नहीं आया)$/iu.test(extra)){
-    if(question)return
-    lines.push('I have not received a reply yet.', 'Could you please let me know the status of my request?')
   }else if(!extra||/^(?:status(?: mattum)?(?: kelunga| enna| please)?|any update|நிலை என்ன|please ask the (?:college )?office for (?:an update|a status update))$/i.test(extra)){
     lines.push('Could you please let me know the status of my request?')
   }else return

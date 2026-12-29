@@ -368,14 +368,20 @@ $('siteNoticeBtn').onclick=async()=>{
  renderNoticeAnalysis($('siteNoticeOut'),await demoRuntime.analyzeNotice($('siteNoticeText').value),workspace)
 }
 
+function updateTaskCount(){
+ const desk=$('taskDesk')
+ $('taskCount').hidden=!desk.hasAttribute('data-has-tasks')||
+   desk.hasAttribute('data-office')||location.hash==='#staff'
+}
+
 // Keep saved work and review steps ahead of the starter examples on return visits.
 function arrangeDesk({home,view,count,reviewing}){
  const hasTasks=count>0
  $('taskCount').textContent=count
- $('taskCount').hidden=!hasTasks
  const desk=$('taskDesk'), entry=$('deskEntry')
  desk.toggleAttribute('data-office',view==='Office Desk')
  desk.toggleAttribute('data-has-tasks',hasTasks)
+ updateTaskCount()
  $('viewTitle').hidden=home&&!hasTasks&&!reviewing&&location.hash!=='#pickup'
  $('backToTasks').hidden=home
  $('viewTitle').textContent=home&&reviewing?'Review':view
@@ -531,6 +537,7 @@ for(const [index,source] of cases.leave.reply.split('\n').entries()){
 const sections=[...$('more').querySelectorAll(':scope > section')]
 function showView(id){
  const tool=sections.find(s=>s.id===id)
+ updateTaskCount()
  $('pickup').hidden=id!=='pickup'
  if(id==='pickup'){
    $('viewTitle').textContent='Certificate pickup'
