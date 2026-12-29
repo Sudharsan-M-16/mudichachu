@@ -37,6 +37,42 @@ _ACTORS = re.compile(
     r"|(?P<office>\boffice\b|அலுவலக|कार्यालय|दफ़्तर|दफ्तर)",
     re.IGNORECASE,
 )
+_RELATIVES = re.compile(
+    r"(?<![\u0900-\u097f\u0b80-\u0bff])(?:"
+    r"(?P<sister>\bsisters?\b|அக்கா|தங்கை|சகோதரி|बहन|बहिन)"
+    r"|(?P<brother>\bbrothers?\b|அண்ணன|தம்பி|சகோதரன்|சகோதரர்|भाई)"
+    r"|(?P<mother>\b(?:mother|mom|mum)\b|அம்மா|தாயார்|माँ|मां|माता)"
+    r"|(?P<father>\b(?:father|dad)\b|அப்பா|தந்தை|पिता))",
+    re.IGNORECASE,
+)
+_EN_ROUTE = re.compile(r"\b(from|to) (?:the |a |your )?$", re.IGNORECASE)
+_FROM_ACTOR = re.compile(r"ரிடமிருந்து|த்திடமிருந்து|த்திலிருந்து|ியிடமிருந்து|\s*से(?=\s|$)")
+_TO_ACTOR = re.compile(r"ருக்கு|த்துக்கு|த்திற்கு|ிக்கு|ரிடம்|த்திடம்|ியிடம்|\s*को(?=\s|$)")
+
+
+def _participants(text):
+    actors = list(_ACTORS.finditer(text))
+    if len({m.lastgroup for m in actors}) < 2:
+        return [m.lastgroup for m in actors]
+    # In a handoff with both parties named, word order doesn't identify the
+    # sender. Preserve explicit 'from'/'to' and the corresponding case markers.
+    roles = []
+    for actor in actors:
+        before = _EN_ROUTE.search(text[max(0, actor.start() - 18):actor.start()])
+        suffix = text[actor.end():actor.end() + 24]
+        direction = ""
+        if before:
+            direction = before[1].lower()
+        elif _FROM_ACTOR.match(suffix):
+            direction = "from"
+        elif _TO_ACTOR.match(suffix):
+            direction = "to"
+        roles.append((actor.lastgroup, direction))
+    if len(roles) == 2 and any(direction for _, direction in roles):
+        return sorted(roles)
+    return roles
+
+
 _AUTHORIZATION = re.compile(
     r"\bauthori[sz]ation\b|அனுமதி|அங்கீகார|அதிகாரமளி|अनुमति|प्राधिकरण|अधिकार पत्र",
     re.IGNORECASE,
@@ -58,10 +94,12 @@ _TO = re.compile(r"^\s*[-–]?\s*(?:க்கு|ற்கு|இற்கு|(?
 def role_review(source, reading):
     """Visible cues only. Surviving digits alone do not preserve direction."""
     issues = []
-    if [m.lastgroup for m in _ACTORS.finditer(source)] != [
-        m.lastgroup for m in _ACTORS.finditer(reading)
-    ]:
+    if _participants(source) != _participants(reading):
         issues.append("Student or office")
+    if [m.lastgroup for m in _RELATIVES.finditer(source)] != [
+        m.lastgroup for m in _RELATIVES.finditer(reading)
+    ]:
+        issues.append("Family member")
     if bool(_AUTHORIZATION.search(source)) != bool(_AUTHORIZATION.search(reading)):
         issues.append("Authorization")
 

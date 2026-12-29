@@ -46,6 +46,10 @@ def test_office_update_is_scoped_and_resets_packing_without_exposing_private_sta
     for changed in [
         {"fluent": False},
         {"caption": TA.replace("5", "8")},
+        {"caption": TA.replace("மாறியுள்ளது", "மாறவில்லை")},
+        {"caption": "சாளரம் 3-க்கு சாளரம் 5-இலிருந்து மாற்றப்பட்டது."},
+        {"caption": TA + " அடையாள அட்டை தேவையில்லை."},
+        {"text": MOVE + " Only for employees."},
         {"caption": MOVE},
         {"caption": TA + " OTP"},
         {"decision": ""},

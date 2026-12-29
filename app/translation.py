@@ -11,6 +11,7 @@ from .reply_checks import (
     APPROVAL,
     BEFORE,
     CONDITION,
+    IN_REVIEW,
     MAY_DATE,
     REJECTION,
     RESTRICTION,
@@ -85,11 +86,6 @@ RELATIVE_DAY = re.compile(
     r"\b(?:today|tomorrow|yesterday|next week|(?:mon|tues|wednes|thurs|fri|satur|sun)day)\b|"
     r"நாளை|இன்று|நேற்று|கிழமை|(?:^|\s)(?:आज|कल|परसों|सोमवार|मंगलवार|बुधवार|"
     r"गुरुवार|शुक्रवार|शनिवार|रविवार)(?=$|[।.,!?\s])",
-    re.IGNORECASE,
-)
-IN_REVIEW = re.compile(
-    r"\b(?:under review|being reviewed|awaiting review|pending)\b|பரிசீலனையில்|"
-    r"நிலுவையில்|விசாரணையில்|विचाराधीन|समीक्षाधीन|समीक्षा में|लंबित",
     re.IGNORECASE,
 )
 

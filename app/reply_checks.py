@@ -98,6 +98,22 @@ def wording_values(text):
             yield "relative day", _DAYS[token]
 
 
+def _counted_documents(text):
+    # Two quantities in order can still drift to the same noun. Compare the
+    # documents between successive quantities, including written numerals.
+    boundaries = [m.end() for m in TOKENS.finditer(text) if m[0].casefold() in _COUNT_WORDS]
+    boundaries.extend(m.end() for m in re.finditer(r"\d+", text))
+    if len(boundaries) < 2:
+        return ()
+    groups = []
+    start = 0
+    for end in sorted(boundaries):
+        groups.append(document_cues(text[start:end]))
+        start = end
+    groups.append(document_cues(text[start:]))
+    return tuple(groups)
+
+
 CURRENCY = re.compile(r"₹|\b(?:inr|rs|rupees?)\b|ரூபா|ரூ\.|रुप[यए]", re.IGNORECASE)
 APPROVAL = re.compile(
     r"\b(?:approved|accepted|granted|sanctioned)\b|அங்கீகரி|ஏற்கப்பட்|ஏற்றுக்கொள்ளப்பட்|அனுமதிக்கப்பட்|ஒப்புதல் அளி|(?<!ना)मंजूर|(?<!अ)स्वीकृत|(?<!अ)स्वीकार किया",
@@ -105,6 +121,11 @@ APPROVAL = re.compile(
 )
 REJECTION = re.compile(
     r"\b(?:rejected|denied|declined)\b|நிராகரி|மறுக்கப்பட்|अस्वीकृत|नामंजूर",
+    re.IGNORECASE,
+)
+IN_REVIEW = re.compile(
+    r"\b(?:under review|being reviewed|awaiting review|pending)\b|பரிசீலனையில்|"
+    r"நிலுவையில்|விசாரணையில்|ஆய்வில்|विचाराधीन|समीक्षाधीन|समीक्षा में|लंबित",
     re.IGNORECASE,
 )
 # A categorical decision should be an explicit statement about this request.
@@ -196,7 +217,10 @@ def verify_summary(source, tamil):
     check(
         list(wording_values(source)) == list(wording_values(tamil)), "check_word_values"
     )
-    check(document_cues(source) == document_cues(tamil), "check_document")
+    documents = document_cues(source)
+    check(documents == document_cues(tamil), "check_document")
+    if len(documents) > 1:
+        check(_counted_documents(source) == _counted_documents(tamil), "check_quantities")
     check(not role_review(source, tamil), "check_actor_or_location")
     check(time_cues(source) == time_cues(tamil), "check_clock")
     check(named_months(source) == named_months(tamil), "check_month")
@@ -208,6 +232,7 @@ def verify_summary(source, tamil):
         ("restriction", RESTRICTION),
         ("approval", APPROVAL),
         ("rejection", REJECTION),
+        ("review", IN_REVIEW),
         ("before", BEFORE),
         ("after", AFTER),
     ]:

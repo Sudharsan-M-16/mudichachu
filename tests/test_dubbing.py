@@ -1,6 +1,7 @@
 """No remote access. A fake transport exercises the four-stage Content Studio contract."""
 
 import json
+from pathlib import Path
 
 import httpx
 import pytest
@@ -313,3 +314,17 @@ def test_freshness_is_required_for_all_exports():
     }
     with pytest.raises(ValueError):
         dubbing.exports(data, JOB)
+
+
+def test_caption_requires_a_positive_change_and_cannot_add_conditions():
+    cases = json.loads(
+        (Path(__file__).parents[1] / "eval/office-precision.json")
+        .read_bytes()
+    )["development"]
+    for words, expected in cases["captions"]:
+        srt = ("1\n00:00:00,000 --> 00:00:04,000\n" + words).encode()
+        if expected:
+            assert dubbing.captions(srt, cases["move"], 5) == words
+        else:
+            with pytest.raises(ValueError):
+                dubbing.captions(srt, cases["move"], 5)

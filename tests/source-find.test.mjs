@@ -1,6 +1,34 @@
 import test from 'node:test'
+import {readFileSync} from 'node:fs'
 import assert from 'node:assert/strict'
 import {books,matches} from '../web/core/source-find.mjs'
+
+test('match the requested person, service and date role or abstain',()=>{
+  const {development}=JSON.parse(readFileSync(new URL('../eval/office-precision.json',import.meta.url)))
+  for(const [q,expected] of development.lookup)
+    assert.equal((matches(development.lines,q)[0]??-1)+1,expected,q)
+})
+
+test('an unfamiliar fee subject cannot inherit a different price',()=>{
+  const source=['The sports fee is ₹400.','The library opens at noon.']
+  for(const q of ['இசைப் பயிற்சி கட்டணம்?', 'नाटक का शुल्क?', 'Astronomy fee?', 'Library fee?'])
+    assert.deepEqual(matches(source,q),[],q)
+})
+
+test('deadline lookup considers the form due date and ignores its receipt date',()=>{
+  const lines=['We received your application on 7 May.', 'Submit the revised application by 3 June.']
+  assert.deepEqual(matches(lines,'Application deadline?'),[1])
+})
+
+test('a general proxy rule is relevant but another named relative is not',()=>{
+  const rules=['Your mother can collect the form.','If someone else collects it, bring a letter.','Collect the certificate at 5 PM.']
+  for(const question of ['Can my father collect it?','தம்பி வாங்கலாமா?', 'मेरी बहन ले सकती है?'])
+    assert.deepEqual(matches(rules,question),[1])
+  assert.deepEqual(matches(rules,'Can my mother collect it?'),[0,1])
+  assert.deepEqual(matches(['Your mother acts on behalf of the student.'],'Can my father collect it?'),[])
+  assert.deepEqual(matches(rules,'Can my sister collect an exam form?'),[])
+  assert.deepEqual(matches(rules,'How much should my mother pay?'),[])
+})
 
 test('the whole source stays intact, including negatives and unselected lines',()=>{
   const source='  Bring a scan.\r\nDo not pay ₹400.\n\nOnly after written confirmation.'

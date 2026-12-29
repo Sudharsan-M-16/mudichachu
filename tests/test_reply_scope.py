@@ -1,5 +1,8 @@
 """False confidence must not survive the service boundary."""
 
+import json
+from pathlib import Path
+
 import pytest
 from test_tasks import connect, post
 
@@ -7,6 +10,26 @@ from app.domain import Violation
 from app.insights import Meaning, evidence
 from app.reply_checks import verify_summary
 from app.translation import review_terms
+
+
+def test_readings_preserve_quantity_bindings_people_and_review_status():
+    data = json.loads((Path(__file__).parents[1] / "eval/office-precision.json").read_bytes())
+    for source, candidate, expected in data["development"]["readings"]:
+        if expected:
+            verify_summary(source, candidate)
+        else:
+            with pytest.raises(Violation):
+                verify_summary(source, candidate)
+
+
+def test_actor_direction_survives_natural_tamil_order_and_hindi_case_markers():
+    source = "The student sends the form to the office."
+    verify_summary(source, "அலுவலகத்திற்கு மாணவர் படிவத்தை அனுப்புகிறார்.")
+    with pytest.raises(Violation):
+        verify_summary(source, "மாணவருக்கு அலுவலகம் படிவத்தை அனுப்புகிறது.")
+    assert review_terms(source, "छात्र को कार्यालय फॉर्म भेजता है।", "hi-IN")
+    assert not review_terms(source, "कार्यालय को छात्र फॉर्म भेजता है।", "hi-IN")
+    assert review_terms("A brother must sign.", "बहन को हस्ताक्षर करना होगा।", "hi-IN")
 
 
 def test_receipt_or_future_review_cannot_become_a_decision(tmp_path):

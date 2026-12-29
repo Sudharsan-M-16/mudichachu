@@ -2,6 +2,7 @@
 
 import re
 import time
+import unicodedata
 from datetime import datetime
 
 from .domain import explicit_value, require
@@ -41,6 +42,32 @@ MOVE = re.compile(
     r"to (Window [1-9][0-9]{0,3})\.?",
     re.IGNORECASE | re.ASCII,
 )
+# Permit a short direction label or an affirmative move. A matching pair of
+# numbers cannot by itself distinguish a change from a denial or a range.
+_COUNTER = r"(?:சாளரம்|கவுண்டர்|கவுன்டர்|விண்டோ) ?([1-9][0-9]{0,3})"
+_TA_MOVE = re.compile(
+    r"(?:சான்றிதழ் (?:வழங்கும்|பெறும்|வாங்கும்) இடம் )?"
+    + _COUNTER
+    + r"(?: ?[-–]? ?(?:இலிருந்து|லிருந்து|இருந்து) | ?→ ?)"
+    + _COUNTER
+    + r"(?: ?[-–]? ?(?:க்கு|ற்கு|இற்கு))?"
+    r"(?: (?:மாறியுள்ளது|மாறியது|மாறிவிட்டது|மாற்றப்பட்டது|மாற்றப்பட்டுள்ளது|"
+    r"மாற்றப்பட்டிருக்கிறது|மாறியிருக்கிறது))?\.?"
+)
+
+
+def valid_caption(text, caption):
+    """Only the original can change the checklist. A fluent review is still required."""
+    if not caption or caption != caption.strip() or len(caption) > 640:
+        return False
+    move = MOVE.fullmatch(_numbered(text))
+    if not move or move[1].lower() == move[2].lower():
+        return False
+    line = re.sub(r"[ \r\n]+", " ", unicodedata.normalize("NFC", caption))
+    tamil = _TA_MOVE.fullmatch(line)
+    return bool(tamil and tamil.groups() == tuple(s.split()[1] for s in move.groups()))
+
+
 SLOT = re.compile(
     r"(?:Please )?(?:Collect|Pick up) (?:your |the )?(?:bonafide |bonafide student )?"
     r"certificate (?:at|from) (?:the )?(Window [1-9][0-9]{0,3}) on "
@@ -98,10 +125,8 @@ def record(task, command, restricted, *, staff=False):
         require(
             staff
             and command.fluent
-            and caption == caption.strip()
             and not restricted.search(caption)
-            and re.search(r"[\u0b80-\u0bff]", caption)
-            and re.findall(r"\d+", _numbered(text)) == re.findall(r"\d+", caption)
+            and valid_caption(text, caption)
         )
     changes = task.setdefault("changes", [])
     require(len(changes) < 8)

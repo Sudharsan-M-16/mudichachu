@@ -223,6 +223,7 @@ export function editUpdate(trigger,{staff=false,simulated=false,example=false,sa
     voice=clip(side,'Tamil dub · optional MP4',signal,()=>{invalidate()})
     caption=el(el(side,'label','Tamil caption · optional'),'textarea','',{lang:'ta',maxlength:640,rows:3})
     caption.oninput=invalidate
+    el(side,'small','Use a Tamil caption for one confirmed counter change. For other updates, share the full English transcript.')
     if(!dub)el(side,'small','Sarvam dubbing is off. Check an existing dub or share English only.')
     else{
       const grant=el(body,'div','',{className:'dub-grant'})
@@ -277,7 +278,7 @@ export function editUpdate(trigger,{staff=false,simulated=false,example=false,sa
     const tamil=caption?.value.trim()
     if(tamil){
       if(!fluent.checked||!validCaption(text,tamil)||preflight(tamil).blocked){
-        error.textContent='Check the Tamil and the order of every number. You can share English alone.'
+        error.textContent='Check the direction of the move and the order of every number. If the caption includes other instructions, clear it to share English alone.'
         return false
       }
       Object.assign(payload,{caption:tamil,fluent:true})

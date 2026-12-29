@@ -1,4 +1,5 @@
 import test from 'node:test'
+import {readFileSync} from 'node:fs'
 import assert from 'node:assert/strict'
 import {createDemoAdapter} from '../web/core/demo-adapter.mjs'
 import {pickup} from '../web/core/pickup.mjs'
@@ -128,4 +129,14 @@ test('reviewing Tamil against English number words still checks digit order',asy
   const move=text.replace('3','three').replace('5','five')
   for(const wrong of ['சாளரம்','சாளரம் 5 3','சாளரம் 3 8'])assert.equal(validCaption(move,wrong),false)
   assert.equal(validCaption(move,'சாளரம் 3 இலிருந்து சாளரம் 5'),true)
+})
+test('a Tamil caption must describe the same unconditional counter change',async()=>{
+  const {validCaption}=await import('../web/core/changes.mjs')
+  const {development}=JSON.parse(readFileSync(new URL('../eval/office-precision.json',import.meta.url)))
+  for(const [words,expected] of development.captions)
+    assert.equal(validCaption(development.move,words),expected,words)
+  const ta='சாளரம் 3 இலிருந்து சாளரம் 5 க்கு மாறியது.'
+  assert.equal(validCaption(text+' Only if the office is open.',ta),false)
+  assert.equal(validCaption(text,ta),true)
+  assert.equal(validCaption(text,ta+'\u202E'),false)
 })

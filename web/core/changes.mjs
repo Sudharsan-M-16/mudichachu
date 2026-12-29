@@ -36,9 +36,19 @@ export function compareMove(t,change=pendingMove(t)){
   return {line,part,source,from,to:canonical(found[2])}
 }
 
+// Mirror app.announcements. A denial, a room, a range or an extra instruction
+// can carry the right digits. Only accept a single, affirmative transfer.
+const counter='(?:சாளரம்|கவுண்டர்|கவுன்டர்|விண்டோ) ?([1-9][0-9]{0,3})'
+const tamilMove=new RegExp('^(?:சான்றிதழ் (?:வழங்கும்|பெறும்|வாங்கும்) இடம் )?'+
+  counter+'(?: ?[-–]? ?(?:இலிருந்து|லிருந்து|இருந்து) | ?→ ?)'+counter+
+  '(?: ?[-–]? ?(?:க்கு|ற்கு|இற்கு))?'+
+  '(?: (?:மாறியுள்ளது|மாறியது|மாறிவிட்டது|மாற்றப்பட்டது|மாற்றப்பட்டுள்ளது|மாற்றப்பட்டிருக்கிறது|மாறியிருக்கிறது))?\\.?$','u')
 export function validCaption(text,caption){
-  return typeof caption==='string'&&caption.trim()===caption&&caption.length<=640&&/[\u0b80-\u0bff]/u.test(caption)&&
-    String(numbered(text).match(/\p{Nd}+/gu))===String(caption.match(/\p{Nd}+/gu))
+  if(typeof text!=='string'||typeof caption!=='string'||caption.trim()!==caption||caption.length>640)return false
+  const source=move.exec(numbered(text))
+  if(!source||canonical(source[1])===canonical(source[2]))return false
+  const tamil=tamilMove.exec(caption.normalize('NFC').replace(/[ \r\n]+/gu,' '))
+  return Boolean(tamil&&tamil[1]===source[1].slice(7)&&tamil[2]===source[2].slice(7))
 }
 
 export function recordMove(t,data,office,check,now){

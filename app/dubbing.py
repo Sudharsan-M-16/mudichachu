@@ -169,8 +169,7 @@ def captions(data, original, duration):
         lines.append(text.strip())
     result = "\n".join(lines)
     require(0 < len(result) <= 640 and not tasks.RESTRICTED_REPLY.search(result))
-    require(re.search(r"[\u0b80-\u0bff]", result))
-    require(re.findall(r"\d+", announcements._numbered(original)) == re.findall(r"\d+", result))
+    require(announcements.valid_caption(original, result))
     return result
 
 
