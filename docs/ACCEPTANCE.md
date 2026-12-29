@@ -1,5 +1,23 @@
 # Acceptance ledger
 
+## Android and Windows over USB
+
+30 December 2026 IST · [Account application](https://github.com/Sudharsan-M-16/mudichachu/commit/bb8d528aa3243043376dc573559f1251dce0a1b0) · [Database checks](#neon-storage-trial)
+
+The owner tried both roles with step-by-step guidance. Android Chrome used the student login and Windows Chrome used the office login. The phone reached FastAPI on the laptop over USB. The server listened only on loopback and used the existing Neon database. Access was limited to 15 minutes with two fictional accounts. Render stayed closed and Sarvam inference was off.
+
+The owner saw an empty inbox and then one request after explicit submission. Read-only checks compared the texts without logging them.
+
+| Stage | Observed in the database |
+|---|---|
+| Submitted | One saved item and one received ticket. The office copy matched the approved message. The student task was still open. |
+| Seen | Staff marked the request seen. The student task remained open. |
+| Final state | The ticket was resolved and contained Window 5. The student had no review pending, both checklist items were checked and the task was marked completed. |
+
+At expiry the service removed the USB mapping, stopped the local server, deleted the invitation files and retired the two temporary identities and their test data. A separate TLS check found zero accounts, desks, reply permits, audio records, spending pools, participant grants or active rate buckets. The database schema and restricted runtime role remain. The original SQLite desk was outside the exercise.
+
+One owner performed the assisted exchange. The final state confirms the fictional completion was saved. Device reload and manual sign-out were not independently observed during this exercise. The automated checks below cover reload, process restart, isolation and recovery. Independent participants have yet to try the workflow.
+
 ## Neon storage trial
 
 29 December 2026 UTC · [Application code](https://github.com/Sudharsan-M-16/mudichachu/commit/bb8d528aa3243043376dc573559f1251dce0a1b0) · [Setup and recovery](DATABASE.md) · [Local database suite](../tests/optional_postgres.py)
@@ -19,7 +37,7 @@ The owner confirmed Free during setup. A read-only SQL probe matched the request
 
 **Failures retained.** Initial browser authorization expired. The owner supplied the direct profile through a hidden local prompt. The driver's default certificate directory caused a verification failure. Using the distribution CA bundle resolved it without relaxing TLS. Neon rejected a pre-hashed role password at commit. A read-only check showed both schema and role absent before the corrected setup. Earlier local tests exposed expired clip visibility, overbroad access during the quota check, a resettable counter, profile substitution, inherited connection overrides and accidental use of a database URL as a file path. The regression suite covers these cases.
 
-This was automated browser and database evidence. Physical Android-to-Windows completion, a continuously hosted account application, independent human trials and hosted inference remain open. The earlier supervised Render trial used a separate temporary store.
+This was automated browser and database evidence. The earlier supervised Render trial used a separate temporary store. A continuously hosted account application, independent human trials and hosted inference remain open.
 
 ## Office submission and reading review
 

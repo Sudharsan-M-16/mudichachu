@@ -28,7 +28,7 @@ Try typing “Naan 20 August 2032 bonafide certificate ketten. Innum reply varal
 
 **Which line answers my question?** [Compare the two rankings](https://sudharsan-m-16.github.io/mudichachu/#paperwork). Local search now finds the intended line for all four previously missed paraphrases. The [evaluation](eval/report.md#search-and-reading-decisions) separates those known examples from questions that should receive no highlight.
 
-**Two roles.** During a [temporary hosted exercise](docs/ACCEPTANCE.md#hosted-practice-desk), the office received one approved ticket. The student's private note stayed private. Separate automated profiles verified the changed window and student completion. The owner checked the two roles on Android and Windows. The service is closed. Use the public simulation or [local accounts](docs/RUNBOOK.md#two-local-accounts).
+**Two roles.** In a [guided two-device exercise](docs/ACCEPTANCE.md#android-and-windows-over-usb), the owner submitted one fictional request on Android and handled it in the Windows office inbox. The saved record showed the Window 5 reply, two checked steps and student completion. This used a private laptop server over USB. The separate [automated Render exercise](docs/ACCEPTANCE.md#hosted-practice-desk) also checked that a private note stayed private. Both sessions are closed. Use the public simulation or [local accounts](docs/RUNBOOK.md#two-local-accounts).
 
 **Reviewing this branch.** [v1.0.5](https://github.com/Sudharsan-M-16/mudichachu/releases/tag/v1.0.5) is the published sample. In the account app here, approval highlights **Save to My Desk**. Saving brings **Review office submission** into focus. Staff receive the copy only after **Submit to** the named office. Email and WhatsApp use separate drafts.
 

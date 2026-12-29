@@ -30,7 +30,7 @@ The [published desk](https://sudharsan-m-16.github.io/mudichachu/) runs locally 
 | [Dictate](../app/dictation.py) | [Staff composition](../eval/staff-reply.md) separated three instructions from one synthetic clip | One English trial. Compare before sharing |
 | [Prism](../app/verification.py) | Two advisory claim checks agreed with local rules | No measured gain or approval authority |
 | [Token Factory](../app/source_search.py) | [Recorded pilot](../eval/source-search.md) found 4/4. Local results went from 1/4 in the pilot to 0/4 in v1.0.4 and 4/4 on the [current replay](../eval/source-search.md#current-replay) | Four known examples. No fresh embedding call or proof of general accuracy |
-| [Content Studio](PICKUP-UPDATES.md#dashboard-reconciliation) | Dashboard delivery and owner listening passed. Both 5.013-second files played in local staff review. Only the checked text reached the student. Five free seconds used with no visible credit change. Earlier dashboard failure and API 422 retained. |
+| [Content Studio](PICKUP-UPDATES.md#dashboard-reconciliation) | Dashboard delivery and owner listening passed. Both 5.013-second files played in local staff review. Only the checked text reached the student. | The dashboard showed five free seconds used and no visible credit change. The sample covers the counter change only. Earlier dashboard failure and API 422 retained. |
 | [Voice Agents](../app/live_voice.py) | V5 committed and capped at 60 seconds. SDK audio, signed-in task context, revised Window 5 and cancellation rehearsed against a simulated provider | [Endpoint confirmation](PILOT.md#one-browser-conversation) outstanding. No live conversation or billing result |
 | [Cowork](COWORK.md) | Owner-confirmed managed agent. A local TLS reader matched the staff handover. An independent HTTPS client discovered eight tools. The Render image ran offline | Registration blocked. The agent has never been observed reading application records. Builder scores were self-graded |
 
@@ -42,7 +42,7 @@ An earlier [organizer](https://www.sarvam.ai/year-end-hackathon) snapshot showed
 
 ## Acceptance script
 
-The owner checked microphone capture, playback and discard in Chrome on Windows and Android. Physical recordings covered Tamil, English and Tanglish. The owner also checked Android student and Windows staff sign-in. Installed recognition, live transcription of those recordings, a full physical exchange, independent readers and live agent dialogue remain unverified.
+The owner checked microphone capture, playback and discard in Chrome on Windows and Android. Physical recordings covered Tamil, English and Tanglish. In a separate [guided exercise over USB](ACCEPTANCE.md#android-and-windows-over-usb), the Android student and Windows office exchanged one approved request. The saved record showed the Window 5 response, both checklist steps and student completion. Installed recognition, live transcription of those recordings, independent reader trials and live agent dialogue remain unverified.
 
 Use fictional records and separate browser profiles. Never use a real institution's credentials. Stop if a sample asks for external processing, a private detail appears in the wrong profile, or a change bypasses review.
 
