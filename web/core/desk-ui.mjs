@@ -1,7 +1,7 @@
 // Canonical unified Pending Desk, Capabilities, Workflows and Notice UI components.
 // Safe DOM creation only (textContent / attributes). Never interprets untrusted text as HTML.
 import {needsVerification,noticePreview,pickTask} from './notice-review.mjs'
-import {firstDraft, hasTomorrow, insertExactDate} from './first-draft.mjs'
+import {firstDraft, relativeDatePhrase, insertExactDate} from './first-draft.mjs'
 import {cases} from './demo-story.mjs'
 import {checklist,earlierSource,unverified} from './next.mjs'
 import {brief,nextFor as guidance,roles,sourceLabel,actionOwner} from './thread.mjs'
@@ -242,18 +242,20 @@ function composeLocal(card,t,index,drafts,call,edit){
   body.value=saved?.body??suggestion.body
   const retain=()=>drafts.set(key,{subject:subject.value,body:body.value})
   const dateCheck = el(panel, 'div', '', {className: 'exact-date'})
-  const prompt = el(dateCheck, 'label', 'Which date did you mean by “tomorrow”?')
+  const prompt = el(dateCheck, 'label')
+  const question = el(prompt, 'span')
   const date = el(prompt, 'input', '', {type: 'date', required: true, max: '9999-12-31'})
   const help = el(dateCheck, 'small', '')
-  const target = () => [subject, body].find(field => hasTomorrow(field.value))
+  const target = () => [subject, body].find(field => relativeDatePhrase(field.value))
   function refreshDate() {
     const field = target()
     dateCheck.hidden = !field
     date.value = ''
     date.setCustomValidity('')
-    help.textContent = field === subject
-      ? 'Apply to the first “tomorrow” in the subject, or edit it above.'
-      : 'Apply to the first “tomorrow” in the message, or edit it above.'
+    if(!field)return
+    const phrase=relativeDatePhrase(field.value)
+    question.textContent='Which date did you mean by “'+phrase+'”?'
+    help.textContent='Replace the first “'+phrase+'” in the '+(field===subject?'subject':'message')+', or edit it above.'
   }
   actionButton(dateCheck, 'Use this date', () => {
     const field = target()

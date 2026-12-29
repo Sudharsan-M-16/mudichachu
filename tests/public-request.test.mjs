@@ -91,3 +91,16 @@ test('tomorrow requires clarification before simulated review or approval',async
   assert.equal(proposal.body,corrected.body)
   assert.equal(proposal.source,'My internship closes tomorrow.')
 })
+
+test('relative Tamil, Hindi and mixed dates need review in either field and on approval',async()=>{
+  const call=desk()()
+  await call('add',{text:'Clarify pickup date.'})
+  for(const phrase of ['நாளை', 'நாளைக்கு', 'naalaikku', 'कल', 'परसों','இன்று','இன்னைக்கு','நேற்று','today','yesterday']){
+    for(const field of ['body','subject']){
+      await assert.rejects(call('review_request',{...message,[field]:'Pickup '+phrase+'?'}),/exact date/,phrase)
+      await assert.rejects(call('approve_request',{...message,[field]:phrase}),/exact date/,phrase)
+    }
+  }
+  const {proposal}=await call('review_request',{...message,body:'कला विभाग का पता क्या है?'})
+  assert.ok(proposal)
+})

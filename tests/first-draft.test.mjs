@@ -1,6 +1,39 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {firstDraft} from '../web/core/first-draft.mjs'
+import {firstDraft, insertExactDate} from '../web/core/first-draft.mjs'
+
+test('one user-selected date replaces one whole phrase without guessing what कल means',()=>{
+  const examples=[
+    ['कल आवेदन दिया। कल आऊँ?', '29 फ़रवरी 2028 आवेदन दिया। कल आऊँ?'],
+    ['நாளை மறுநாள் வரலாமா?', '29 பிப்ரவரி 2028 வரலாமா?'],
+    ['Enakku naalaiku venum', 'Enakku 29 February 2028 venum'],
+    ['Due the day after tomorrow.', 'Due on 29 February 2028.'],
+    ['நேற்று அனுப்பினேன். இன்று வரலாமா?', '29 பிப்ரவரி 2028 அனுப்பினேன். இன்று வரலாமா?'],
+  ]
+  for(const [source,expected] of examples){
+    assert.equal(insertExactDate(source,'2028-02-29'),expected)
+    assert.equal(insertExactDate(source,'2027-02-29'),null)
+  }
+  for(const line of ['நாளைய','Tomorrowland','कला कलम','naalaikum'])assert.equal(insertExactDate(line,'2031-11-27'),line)
+})
+
+test('a request for an original and photocopies keeps both quantities and document types',()=>{
+  for(const note of [
+    'I need one original and two photocopies of my bonafide certificate.',
+    'எனக்கு போனஃபைடு சான்றிதழின் ஒரு அசலும் இரண்டு நகல்களும் வேண்டும்.',
+    'Enakku bonafide certificate oru original rendu xerox venum.',
+    'मुझे बोनाफाइड प्रमाणपत्र की एक मूल प्रति और दो फोटोकॉपी चाहिए।',
+  ]){
+    const draft=firstDraft(note)
+    assert.equal(draft.kind,'certificate',note)
+    assert.match(draft.body,/one original and two photocopies of my bonafide certificate\?/)
+    assert.doesNotMatch(draft.body,/must|approved|already|I requested/i)
+    for(const uncertain of [note+' Only if selected.',note+' No originals.']){
+      assert.equal(firstDraft(uncertain).kind,'manual')
+      assert.ok(firstDraft(uncertain).body.includes(uncertain))
+    }
+  }
+})
 
 test('asks about readiness and proxy collection without presuming permission',()=>{
   const source='I asked for my bonafide last Friday. Internship closes tomorrow. Can my sister collect it?'

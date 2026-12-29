@@ -75,6 +75,17 @@ const copyRequests=[
   /^मुझे बोनाफाइड प्रमाणपत्र की ([0-9०-९]{1,2}) प्रतियाँ चाहिए$/u,
 ]
 
+// Keep the original separate from the copies. Only fully specified requests
+// qualify, never an instruction, a range or an inferred office requirement.
+const originalAndCopies=[
+  /^I need (?:one|1) original and (two|three|four|[0-9]{1,2}) photocopies of my bonafide certificate$/i,
+  /^Enakku bonafide certificate (?:oru|1) original (?:and )?(rendu|moonu|naalu|[0-9]{1,2}) (?:xerox|photocopies) venum$/i,
+  /^எனக்கு போனஃபைடு சான்றிதழின் ஒரு அசலும் (இரண்டு|மூன்று|நான்கு|[0-9௦-௯]{1,2}) நகல்களும் வேண்டும்$/u,
+  /^मुझे बोनाफाइड प्रमाणपत्र की एक मूल प्रति और (दो|तीन|चार|[0-9०-९]{1,2}) फोटोकॉपी चाहिए$/u,
+]
+const copyWords=new Map(['two rendu இரண்டு दो','three moonu மூன்று तीन','four naalu நான்கு चार']
+  .flatMap(row=>row.split(' ').map(word=>[word,row.split(' ')[0]])))
+
 // A reported "ready" is a reason to ask for confirmation. It cannot establish
 // permission, the type of certificate, or any required document.
 const familyPickup=[
@@ -107,6 +118,16 @@ const spokenClause=new RegExp(' (?:'+silence.source+'|'+
 
 function certificateDraft(note,question){
   const confirmReady='Could you confirm whether my certificate is ready for collection?'
+  for(const pattern of originalAndCopies){
+    const match=pattern.exec(note)
+    if(!match)continue
+    const count=copyWords.get(match[1].toLowerCase())||numerals(match[1])
+    if(!count||/^(?:0|1$)/.test(count)||question)return
+    return draft('certificate',false,[
+      'Could you please issue one original and '+count+' photocopies of my bonafide certificate?',
+      'Please let me know what I need to provide.'
+    ])
+  }
   for(const pattern of copyRequests){
     const match=pattern.exec(note)
     if(!match)continue
@@ -213,20 +234,21 @@ export function firstDraft(text){
   return certificateDraft(note,clauses.endsWith('?'))||travelDraft(note)||manual(text,followUp)
 }
 
-// Resolve one occurrence at a time. The source note may predate this session.
-export function hasTomorrow(text) {
-  return /\btomorrow\b/i.test(text)
+// Resolve one whole phrase at a time. Never infer a calendar day from the
+// device clock, especially for कल and परसों, which can point either way.
+const relativeDay=/(?<![\p{L}\p{M}\p{N}_])(?:(?:the )?day (?:after tomorrow|before yesterday)|today|tomorrow|yesterday|நாளை மறுநாள்|நாளைக்கு|நாளை|நேற்று|இன்று|இன்னைக்கு|naalaikku|naalaiku|nalaiku|naalai|inniku|நேத்து|कल|आज|परसों)(?![\p{L}\p{M}\p{N}_])/iu
+export function relativeDatePhrase(text) {
+  return relativeDay.exec(text)?.[0]
 }
 
 export function insertExactDate(text, iso) {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(iso)) return null
   const day = new Date(iso + 'T00:00:00Z')
   if (!Number.isFinite(day.getTime()) || day.toISOString().slice(0, 10) !== iso) return null
-  const date = day.toLocaleDateString('en-GB', {
-    day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC'
-  })
-  return text.replace(/\btomorrow\b/i, (word, offset) => {
+  return text.replace(relativeDay, (word, offset) => {
+    const language=/\p{Script=Tamil}/u.test(word)?1:/\p{Script=Devanagari}/u.test(word)?2:0
+    const date=day.getUTCDate()+' '+monthNames[language][day.getUTCMonth()]+' '+day.getUTCFullYear()
     const before = text.slice(0, offset)
-    return /\b(?:closes|ends|expires|due)\s+$/i.test(before) ? 'on ' + date : date
+    return !language&&/\b(?:closes|ends|expires|due)\s+$/i.test(before) ? 'on ' + date : date
   })
 }

@@ -1,7 +1,7 @@
 // The note and on-device voice tools can work while the rest of the desk
 // loads. Mount once, so the desk never resets a recording or a correction.
 import {mountVoice} from './voice.mjs'
-import {firstDraft,hasTomorrow} from './core/first-draft.mjs'
+import {firstDraft,relativeDatePhrase} from './core/first-draft.mjs'
 const $=id=>document.getElementById(id)
 export const voice=mountVoice($('voiceNote'),$('capture'))
 $('voiceNote').inert=false
@@ -67,7 +67,9 @@ early.onclick=()=>{
   if(draft.kind==='manual')return
   original=note.value
   copy.textContent=draft.body
-  $('earlyDate').hidden=!hasTomorrow(draft.body)
+  const phrase=relativeDatePhrase(draft.body)
+  $('earlyDate').hidden=!phrase
+  if(phrase)$('earlyDate').textContent='Choose an exact date for “'+phrase+'” when you edit.'
   preview.showModal()
 }
 preview.onclose=()=>{
