@@ -1,5 +1,9 @@
 """Fictional provider outputs through the actual translation route. No live transport."""
 
+import hashlib
+import json
+from pathlib import Path
+
 import httpx
 import pytest
 from test_services import live_fixture
@@ -167,6 +171,18 @@ def test_scholarship_and_hostel_are_distinct_from_the_actor():
         assert "Student or office" in review_terms(request, changed, "hi-IN")
 
 
+def test_hindi_asking_for_a_document_does_not_imply_a_parent():
+    from app.qualifiers import role_review
+
+    for text in ("रसीद माँगिए।", "रसीद मांगें।", "रसीद मांगी गई।"):
+        assert not role_review("Request the receipt.", text)
+        assert "Family member" in role_review("Ask your mother for the receipt.", text)
+    for name in ("माँ", "मां", "माँजी", "माता"):
+        text = f"अपनी {name} से रसीद माँगें।"
+        assert not role_review("Ask your mother for the receipt.", text)
+        assert "Family member" in role_review("Request the receipt.", text)
+
+
 def test_signature_does_not_move_from_letter_to_receipt_when_join_changes():
     from app.translation import review_terms
 
@@ -177,3 +193,29 @@ def test_signature_does_not_move_from_letter_to_receipt_when_join_changes():
         "हस्ताक्षरित रसीद के साथ पत्र लाएँ।",
     ):
         assert review_terms(source, changed, "hi-IN")
+
+
+@pytest.mark.parametrize("split", ["development", "transfer"])
+def test_preserve_document_alternatives_and_delivery_direction(split):
+    import asyncio
+
+    from app.reply_checks import verify_summary
+    from eval.finish_checks import reading_scores
+
+    fixture = (Path(__file__).parents[1] / "eval/reading-roles.json").read_bytes()
+    assert hashlib.sha256(fixture).hexdigest() == (
+        "9fd9c997e07cf3545e00fb3c8b8f20266d448db63ea69a5897f532af279513e7"
+    )
+    cases = json.loads(fixture)
+    sources = [{r[0].casefold() for r in rows} for rows in cases.values()]
+    assert sources[0].isdisjoint(sources[1])
+    result = asyncio.run(reading_scores(cases[split]))
+    assert not result["missed"], result
+    for source, candidate, language, safe in cases[split]:
+        if language != "ta":
+            continue
+        if safe:
+            verify_summary(source, candidate)
+        else:
+            with pytest.raises(ValueError):
+                verify_summary(source, candidate)

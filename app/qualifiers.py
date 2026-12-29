@@ -43,23 +43,25 @@ _RELATIVES = re.compile(
     r"(?<![\u0900-\u097f\u0b80-\u0bff])(?:"
     r"(?P<sister>\bsisters?\b|அக்கா|தங்கை|சகோதரி|बहन|बहिन)"
     r"|(?P<brother>\bbrothers?\b|அண்ணன|தம்பி|சகோதரன்|சகோதரர்|भाई)"
-    r"|(?P<mother>\b(?:mother|mom|mum)\b|அம்மா|தாயார்|माँ|मां|माता)"
+    # माँ and मां name a parent. A verb such as माँगें (ask for) does not.
+    r"|(?P<mother>\b(?:mother|mom|mum)\b|அம்மா|தாயார்|मा[ँं](?:जी)?(?![\u0900-\u0963])|माता)"
     r"|(?P<father>\b(?:father|dad)\b|அப்பா|தந்தை|पिता))",
     re.IGNORECASE,
 )
 _EN_ROUTE = re.compile(r"\b(from|to) (?:the |a |your )?$", re.IGNORECASE)
-_FROM_ACTOR = re.compile(r"ரிடமிருந்து|த்திடமிருந்து|த்திலிருந்து|ியிடமிருந்து|\s*से(?=\s|$)")
-_TO_ACTOR = re.compile(r"ருக்கு|த்துக்கு|த்திற்கு|ிக்கு|ரிடம்|த்திடம்|ியிடம்|\s*को(?=\s|$)")
+_FROM_ACTOR = re.compile(
+    r"ரிடமிருந்து|த்திடமிருந்து|த்திலிருந்து|ியிடமிருந்து|(?:ों)?\s*से(?=\s|$)"
+)
+_TO_ACTOR = re.compile(
+    r"ருக்கு|த்துக்கு|த்திற்கு|ிக்கு|ரிடம்|த்திடம்|ியிடம்|(?:ों)?\s*को(?=\s|$)"
+)
 
 
 def _participants(text):
-    actors = list(_ACTORS.finditer(text))
-    if len({m.lastgroup for m in actors}) < 2:
-        return [m.lastgroup for m in actors]
-    # In a handoff with both parties named, word order doesn't identify the
-    # sender. Preserve explicit 'from'/'to' and the corresponding case markers.
+    # Word order alone doesn't identify the sender. Preserve explicit
+    # 'from'/'to' and the corresponding case markers.
     roles = []
-    for actor in actors:
+    for actor in _ACTORS.finditer(text):
         before = _EN_ROUTE.search(text[max(0, actor.start() - 18):actor.start()])
         suffix = text[actor.end():actor.end() + 24]
         direction = ""
@@ -73,6 +75,15 @@ def _participants(text):
     if len(roles) == 2 and any(direction for _, direction in roles):
         return sorted(roles)
     return roles
+
+
+def _same_participants(source, reading):
+    original, proposed = _participants(source), _participants(reading)
+    # Hindi को can also mark the person obliged to act. For a single named
+    # party without a source direction, compare the actor alone.
+    if len(original) == len(proposed) == 1 and not original[0][1]:
+        return original[0][0] == proposed[0][0]
+    return original == proposed
 
 
 _AUTHORIZATION = re.compile(
@@ -117,6 +128,7 @@ _JOIN = re.compile(
     r"\s+(?:and|or|और|व|या|மற்றும்|அல்லது)\s+|(?<=யும்)\s+|[,;&\n]",
     re.IGNORECASE,
 )
+_ALTERNATIVE = re.compile(r"(?<!\S)(?:or|या|अथवा|அல்லது)(?=\s)", re.IGNORECASE)
 
 
 def _sequence(pattern, text):
@@ -134,6 +146,15 @@ def _requirements(text):
     return named if len(named) > 1 else []
 
 
+def _alternatives(text):
+    """Keep the document groups on each side of a choice, including mixed lists."""
+    parts = _ALTERNATIVE.split(text)
+    if len(parts) < 2:
+        return ()
+    groups = tuple(_sequence(_PAPER, part) or document_cues(part) for part in parts)
+    return groups if sum(bool(group) for group in groups) > 1 else ()
+
+
 def role_review(source, reading):
     """Visible cues only. Surviving digits alone do not preserve direction."""
     issues = []
@@ -148,7 +169,9 @@ def role_review(source, reading):
         # cannot show which one must be signed. Ask for a manual comparison.
         if papers != reading_papers or left != right:
             issues.append("Which document needs an original, copy or signature")
-    if _participants(source) != _participants(reading):
+    if _alternatives(source) != _alternatives(reading):
+        issues.append("Which documents are alternatives")
+    if not _same_participants(source, reading):
         issues.append("Student or office")
     if [m.lastgroup for m in _RELATIVES.finditer(source)] != [
         m.lastgroup for m in _RELATIVES.finditer(reading)
