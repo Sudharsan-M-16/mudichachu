@@ -920,11 +920,19 @@ export function mountUnifiedDesk({ runtime, getState, onPrepared, onLayout }) {
     if(firstRequest)actionButton(a,'Write first request',()=>openEditor('begin'),'primary')
     function share(label, op, snapshot) {
       const panel=el(a,'div','',{className:'desk-note',hidden:true,tabindex:-1,role:'group','aria-label':label})
-      el(panel,'strong',snapshot.subject||snapshot.text)
+      // A response appends just its body to the existing office thread.
+      // Its email subject stays in the student's saved copy.
+      const reply=op==='share_response'
+      if(reply)el(panel,'small','Reply to existing request')
+      el(panel,'strong',reply?t.ticket.subject:snapshot.text)
       el(panel,'blockquote',snapshot.body)
-      const deadline=op==='submit_ticket'?t.facts?.find(f=>f.role==='application_deadline')?.value:t.ticket?.deadline
-      el(panel,'small','Staff at '+account.unit+' will see your account name and this message.'+
-        (deadline?' Application deadline · '+deadline+'.':'')+' Private tasks and source quotes stay with you.')
+      if(reply){
+        el(panel,'small','Only your message will be added under your account name. The email subject stays private.')
+      }else{
+        const deadline=t.facts?.find(f=>f.role==='application_deadline')?.value
+        el(panel,'small','Staff at '+account.unit+' will see your account name and this message.'+
+          (deadline?' Application deadline · '+deadline+'.':'')+' Private tasks and source quotes stay with you.')
+      }
       actionButton(panel,'Submit to '+account.unit,()=>act(op,{digest:snapshot.digest}),'primary')
       const open=actionButton(a,label,()=>{
         panel.hidden=false

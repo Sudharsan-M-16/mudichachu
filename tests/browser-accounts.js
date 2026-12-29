@@ -196,6 +196,52 @@ async (page, keys, _wave, phoneStudent=false) => {
     await search.fill('student23')
     if(await staff.getByLabel('Office reply').inputValue()!=='Please provide the itemized bill.')throw Error('Lost pending draft')
     await fit(staff,'filtered-office')
+    step='ask-for-bill'
+    const title=await detail.locator('h2').innerText()
+    await staff.getByLabel('Decision').selectOption('needs information')
+    await tap(staff,'Preview reply')
+    await tap(staff,'Share reply with student')
+    await see(staff,'Awaiting student review')
+    await page.reload()
+    await page.locator('#openDesk').click()
+    await tap(page,'Review office checklist')
+    await tap(page,'Confirm and save')
+    step='respond'
+    // The CLI pauses on native dialogs. Only accept the prompt to replace this editor.
+    await page.evaluate(()=>{
+      const original=window.confirm
+      window.confirm=text=>{
+        window.confirm=original
+        return text==='Replace the current editor contents? Saved tasks will stay on your desk.'
+      }
+    })
+    await tap(page,'Open response draft')
+    await page.locator('#approve').waitFor({timeout:3500})
+    await page.locator('#reviewed').check({timeout:3500})
+    if(await page.locator('#ack').isVisible())await page.locator('#ack').check()
+    await tap(page,'Approve email')
+    await tap(page,'Save response to this task')
+    step='preview-response'
+    await tap(page,'Review response for office')
+    const response=page.getByRole('group',{name:'Review response for office'})
+    const body=await response.locator('blockquote').textContent({timeout:3000})
+    if(await response.locator('strong').textContent()!==title ||
+      !(await response.innerText()).includes('Only your message'))throw Error('Private subject in office preview')
+    await fit(page,phoneStudent?'response-phone':'response-desktop')
+    const inboxRefresh=staff.waitForResponse(r=>r.url().endsWith('/api/office'),{timeout:3500})
+    await tap(staff,'Refresh inbox')
+    const refresh=await inboxRefresh
+    if(!refresh.ok())throw Error('Cannot check office preview isolation')
+    const pending=(await refresh.json()).tickets.find(t=>t.subject===title)
+    if(pending?.status!=='needs information'||pending.events.some(e=>e.status==='student response'))
+      throw Error('Premature delivery')
+    step='deliver-response'
+    await tap(response,'Submit to north')
+    await see(page,'Shared with north · received')
+    await tap(staff,'Refresh inbox')
+    await detail.getByRole('heading',{name:'Student response',exact:true}).waitFor({timeout:3500})
+    if(await detail.locator('h2').innerText()!==title ||
+      await detail.locator('blockquote').last().textContent()!==body)throw Error('Different office copy')
     if(problems.length)throw Error(problems.join(','))
     return 'PASS issued seats, document conflict, separate profiles, staff reply, completion and sign-out'
   } catch(error) {
