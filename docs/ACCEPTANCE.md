@@ -1,5 +1,21 @@
 # Acceptance ledger
 
+## Returning to the desk
+
+29 December 2026 · [v1.0.2 release and deployment evidence](https://github.com/Sudharsan-M-16/mudichachu/releases/tag/v1.0.2) · [Changes since v1.0.1](https://github.com/Sudharsan-M-16/mudichachu/compare/v1.0.1...v1.0.2) · [Local evaluations](../eval/report.md#returning-to-the-desk)
+
+| Check | Evidence |
+| --- | --- |
+| Clean application revision `992a328` | 564 Python tests, one optional socket test, 172 JavaScript tests and 11 offline evaluation programs passed. Application coverage including branches was 94%. One Starlette test client deprecation warning. The dependency audit found no known vulnerabilities or adverse statuses across 27 packages. |
+| [Returning welcome](../tests/browser-welcome.js) | The earlier site hid the illustration after two saves. At 1440, 390 and 320 px the fixed homepage displayed it, retained both tasks byte for byte and preserved an unfinished Tamil note across navigation. Opening My tasks, using the keyboard and moving back and forward kept the correct view. |
+| [Cold mobile timing](../tests/browser-draft-timing.js) | Three local Chromium loads at 390 × 844 px with cache disabled, 4× CPU slowdown, 150 ms latency and 200,000 bytes/s download. First visible wording took 1,638–1,661 ms from navigation. The full desk became available at 4,769–4,812 ms. The [standalone preview](../tests/browser-private-preview.js) exercised the desk, restored a task and opened pickup in its phone view with zero external requests. |
+| [Draft and handoff](../tests/browser-local-dates.js) | Three widths, nine individual date choices and three approved submissions. The simulated office received the edited message. The original Tamil note and earlier English suggestion stayed out of its inbox. Other checks covered multilingual examples, voice denial, late permission, editing, role separation, revised pickup and persistence. Eighteen automated accessibility scans reported no violations in the views tested. |
+| Authenticated application | Separate local profiles exercised student and staff handoff, a reply link, leave, pickup and a revised bulletin over loopback TLS. A separate offline voice question and two [SDK conversation rehearsals](../tests/browser-conversation.js) used simulated services. Both phone and desktop rehearsals supplied reviewed Window 5, the original ID and the conditional letter. |
+| [Live boundaries](COMPETITION.md#live-boundaries) | Owner-reported Windows Chrome recording, clear playback and discard of natural Tanglish on v1.0.1. Dedicated credential file readable only through the private pilot check during this review. No credential authentication, signing or new provider trial. No Android or independent reader result. |
+| Failures retained | Earlier relative dates and combined quantities missed their intended behavior. An older test expected four missing-document warnings and now also needs the actor warning. An initial release scan flagged the dummy credential in a test. The test now generates the assignment from a fictional constant. The unmodified scanner passed the clean checkout. |
+
+The [release receipt](https://github.com/Sudharsan-M-16/mudichachu/releases/tag/v1.0.2) records the final revision, CI, public files and signed-out checks separately from the local results.
+
 ## Follow-up release
 
 29 December 2026 · [v1.0.1 deployment and CI receipt](https://github.com/Sudharsan-M-16/mudichachu/releases/tag/v1.0.1) · [Changes from the preserved baseline](https://github.com/Sudharsan-M-16/mudichachu/compare/v1.0.0...v1.0.1) · [Paired evaluation](../eval/report.md#follow-up-checks)

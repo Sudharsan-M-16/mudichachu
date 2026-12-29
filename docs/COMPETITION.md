@@ -1,6 +1,10 @@
 # Mudichachu · Competition release
 
-[Open the desk](https://sudharsan-m-16.github.io/mudichachu/) · [See the user journey](https://sudharsan-m-16.github.io/mudichachu/#window-tour) · [Check all eleven integrations](FINAL-ACCEPTANCE.md) · [Test evidence](ACCEPTANCE.md#follow-up-release) · [Release and deployment receipt](https://github.com/Sudharsan-M-16/mudichachu/releases/tag/v1.0.1)
+[Open the desk](https://sudharsan-m-16.github.io/mudichachu/) · [See the user journey](https://sudharsan-m-16.github.io/mudichachu/#window-tour) · [Check all eleven integrations](FINAL-ACCEPTANCE.md) · [Test evidence](ACCEPTANCE.md#returning-to-the-desk) · [Release and deployment receipt](https://github.com/Sudharsan-M-16/mudichachu/releases/tag/v1.0.2)
+
+## Returning to the desk
+
+The illustrated welcome now opens with existing tasks. **My tasks** leads to the saved list. A requester can preserve an original and multiple photocopies in a certificate message and choose each relative date separately. The original stays available for comparison. The [additional evaluation](../eval/report.md#returning-to-the-desk) checks service-specific searches, actors, counter changes and draft warnings.
 
 ## Follow-up release
 
@@ -31,7 +35,7 @@ For the portable version, build the site first and run `python3 scripts/private_
 | Area | Verified | Still open |
 | --- | --- | --- |
 | Public release | The release has 86 allowlisted files. Chromium exercised nine example reviews, nine typed cases, voice correction, notice checks and both tours. | Public accounts, real delivery and inference are unavailable. See the release receipt for signed-out deployment checks. |
-| Voice-first sample | Real browser recording and playback with synthetic input. Local speech recognizer doubles covered corrections, refusal, cancellation and late results. | Real microphones, installed recognizers and uncoached readers. The editable drafts cover defined language patterns. |
+| Voice-first sample | Owner-reported natural Tanglish recording, playback and discard in Windows Chrome on v1.0.1. Automated checks covered corrections, refusal, cancellation and late results. | Android microphone, real installed recognizers and uncoached readers. Editable drafts cover defined language patterns. |
 | Local accounts | Separate requester and staff profiles exercised reviewed sharing, a revised bulletin, a held trip, a new packing check and requester completion. The local staff preview exported the selected report. | The sample inbox is a simulation. A local office decision cannot prove possession. |
 | Office Copilot | Owner-confirmed managed agent. A TLS client exercised eight local tools against fictional records. An independent HTTPS client discovered eight read-only tools via a temporary tunnel. | The registration is blocked. No managed-agent handover from Mudichachu records. The Render rehearsal ran locally. |
 | Mudichachu Live | One authorized V5 commit followed by official management readback. Tamil first, English supported, Nila, 60-second provider cap. Browser audio from SDK 0.0.42 ran against a simulated provider at phone and desktop widths. | No call, deployment, signing, provider conversation, measured live latency or billing receipt. V6 is a draft. |
@@ -61,7 +65,7 @@ The owner reported Cowork v2 at 30/30 on fictional regression checks. The manage
 
 The [Web SDK](https://docs.sarvam.ai/voice-agents/deploy/sdks/web) supplies browser audio. The application uses a same-origin [relay](../app/live_voice.py), so signing and the upstream socket stay server-side. The signed-in requester reviews the selected revision. A changed revision, expired grant, cancelled connection or lost account blocks use. An agent outcome never completes a task.
 
-The single V5 commit allowance was consumed. The separate conversation allowance remains unused. The reviewed billing view and prepaid policy support one funded minute if the credential belongs to that same organization. Check the current balance and zero personal cost immediately before the run. The workspace credential, exact unsigned WebSocket destination and physical microphone and playback check remain pending. Never spend the single signing request to probe a destination.
+V5 is committed. The separate conversation allowance remains unused. The owner confirmed that the dedicated credential belongs to the selected workspace. The [isolated check](PILOT.md#one-browser-conversation) could read it locally. Remote authentication remains untested. The reviewed billing view and prepaid policy support one funded minute. Check the current balance and zero personal cost immediately before the run. Wait for a provider-confirmed browser WebSocket host and exact path without a query string. Never spend the single signing request to probe a destination.
 
 The [published rate](https://docs.sarvam.ai/voice-agents/pricing) is ₹3.50 per 60-second pulse before tax on pay as you go. The limit is one signing request, one socket, 42 seconds elapsed in the app, 35 seconds of microphone audio, one pulse, no additional model calls and no retry. Stop on failure. Record first audio time, transcript, playback, interruption, exact facts, termination and actual usage separately from offline tests.
 

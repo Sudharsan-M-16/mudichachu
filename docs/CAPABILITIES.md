@@ -6,6 +6,10 @@ The [release matrix](COMPETITION.md#what-the-evidence-supports) separates the si
 
 [Public workspace](https://sudharsan-m-16.github.io/mudichachu/#experience) · [Pilot with timings and failures](../eval/integrated-pilot.md) · [Reproduction](../README.md#reproduce) · [Data handling](RUNBOOK.md)
 
+**Returning to the desk.** The [illustrated homepage](https://sudharsan-m-16.github.io/mudichachu/) keeps saved tasks accessible from **My tasks**. The editor can preserve one original and multiple photocopies in supported certificate requests. It asks for exact dates for recognized relative days in English, Tamil, Tanglish and Hindi. Check the suggested wording, particularly when the note includes multiple requests. An unfamiliar construction can need manual editing.
+
+The [latest checks](../eval/report.md#returning-to-the-desk) cover six named services in source lookup and additional comparisons for changes of actor, authorization, room and counter direction. They exercise local rules on fictional inputs. Keep the full source for review.
+
 The browser sample has **zero AI calls**. Two controlled pilots on the local server exercised seven Sarvam services on 26 December. A [four-question comparison](../eval/source-search.md) exercised Token Factory on 27 December, bringing the total to eight. [The staff comparison](../eval/staff-reply.md) used the same synthetic clip on both speech services. This page distinguishes provider access, a usable result and human validation. For service availability in a specific session, see `/api/capabilities` on the local installation. A provider label does not guarantee available credit.
 
 ## Published sample

@@ -2,6 +2,10 @@
 
 ## Release boundaries
 
+The [homepage](../site/app.mjs) separates navigation from storage. The root and `#top` show the illustrated capture screen, including when the browser already holds tasks. `#experience` leads to the task desk. Role changes clear personal status from the office view. These are presentation choices within the public simulation. Separate accounts require the authenticated server.
+
+The [draft editor](../web/core/desk-ui.mjs) resolves a relative day in the subject or message one occurrence at a time. The [local adapter](../web/core/demo-adapter.mjs) checks both fields during review and approval, then binds the exact wording to the original note and revision. Approval alone does not submit the message. The office receives the approved wording when the requester submits it.
+
 The [public desk](https://sudharsan-m-16.github.io/mudichachu/) uses the same [review controls](../web/core/desk-ui.mjs) with a local simulation. The [Pages build](../scripts/build_pages.py) copies an allowlist. It contains no account database, media recordings, API credentials or service endpoints for live inference. Voice capture needs a user gesture. Installed dictation or manual transcription supplies editable text. The account application independently validates drafts and approvals on the server.
 
 The notice parser only labels a date as a certificate request or internship deadline when a complete, single-value line identifies that role. [Local labels](../web/core/model.mjs) and [server comparisons](../app/documents.py) keep a revised range available for inspection. A [fixed reading](../web/core/staff-check.mjs) requires every line to match. Machine suggestions pass separate [translation](../app/translation.py) and [reply checks](../app/reply_checks.py). Suspect text cannot approve, schedule or complete anything.

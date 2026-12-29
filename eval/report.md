@@ -1,5 +1,23 @@
 # Evaluation and evidence index
 
+## Returning to the desk
+
+The [48 additional fictional examples](continuation-cases.json) were fixed in `292b1c6` before the [rule changes](https://github.com/Sudharsan-M-16/mudichachu/commit/0513075). Run `uv run --offline python -m eval.finish_checks` to check both fixture digests and see any mismatches. The first run used the earlier rules. The same author examined the errors and corrected the rules.
+
+| Measure on the additional examples | First run | Replay |
+| --- | ---: | ---: |
+| Correct source line first | 5/11 | 11/11 |
+| No highlight for an unsupported question | 3/7 | 7/7 |
+| Matching Tamil or Hindi suggestion available | 7/7 | 7/7 |
+| Altered reading held for review | 3/9 | 9/9 |
+| Correct pair of promise and attachment warnings | 6/14 | 14/14 |
+| Needed review missed | 1 | 0 |
+| Unnecessary review | 6 | 0 |
+
+The first lookup could answer a hostel fee question with an exam fee. A counter change could retain both numbers while reversing direction. The draft adviser missed a plural payment claim and overflagged direct questions and denials. The revised local rules also classified all 16 draft cases in the earlier set correctly, including the two extra warnings recorded below. The approval check still sees the complete message.
+
+These are regression results. A hit shows a source line for a person to check. The reading candidates were supplied text. No new Mayura translation, Prism comparison, Token Factory embedding or participant response was obtained. Keep the [original failures](integrated-pilot.md) and [earlier retrieval comparison](source-search.md) separate.
+
 ## Follow-up checks
 
 The [68 fictional cases](finish-cases.json) and [scoring code](finish_checks.py) were committed at `ae2bfdf` with the v1.0.0 application unchanged. Run `uv run --offline python -m eval.finish_checks` with Node available. The script checks the file digest, prints the mismatches and tests the safety conditions used in CI.

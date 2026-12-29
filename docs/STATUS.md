@@ -1,5 +1,15 @@
 # Mudichachu · 29 December 2026
 
+## Returning to the desk
+
+[Open the welcome screen](https://sudharsan-m-16.github.io/mudichachu/) · [Resume saved tasks](https://sudharsan-m-16.github.io/mudichachu/#experience) · [v1.0.2 release receipt](https://github.com/Sudharsan-M-16/mudichachu/releases/tag/v1.0.2) · [Acceptance](ACCEPTANCE.md#returning-to-the-desk)
+
+The homepage shows the illustrated student even when tasks are saved. **My tasks** opens the list directly. The editor asks which date a relative word means each time it appears. Supported certificate drafts preserve the difference between originals and photocopies. The [48 new examples](../eval/report.md#returning-to-the-desk) exercise source selection, reading checks and draft warnings with fictional inputs.
+
+The owner passed local recording and playback in Windows Chrome on v1.0.1. The dedicated voice credential passed an isolated file check. [V5](PILOT.md#one-browser-conversation) is committed and capped at 60 seconds. The unsigned browser socket destination still needs provider confirmation. No signing request or conversation has run. [Office Copilot](COWORK.md) registration is blocked. The existing dashboard dub still needs an identifier, status and cost reconciliation. No public inference endpoint or new account connection was enabled.
+
+Keep the screen tour until an approved video link is available. Physical phone use, independent readers and a real student and staff exchange remain open. Earlier entries below describe their own checkpoints.
+
 ## Follow-up release
 
 [Open the public desk](https://sudharsan-m-16.github.io/mudichachu/) · [v1.0.1 deployment receipt](https://github.com/Sudharsan-M-16/mudichachu/releases/tag/v1.0.1) · [Release checks](ACCEPTANCE.md#follow-up-release) · [Preserved v1.0.0](https://github.com/Sudharsan-M-16/mudichachu/releases/tag/v1.0.0)

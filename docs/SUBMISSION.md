@@ -2,7 +2,7 @@
 
 **Stop Procrastinating** · Solo project by Srisudharsan Mukundan
 
-[Try the desk](https://sudharsan-m-16.github.io/mudichachu/) · [Screen tour](https://sudharsan-m-16.github.io/mudichachu/#window-tour) · [Eleven product results](FINAL-ACCEPTANCE.md) · [Release notes](COMPETITION.md) · [Test evidence](ACCEPTANCE.md#follow-up-release)
+[Try the desk](https://sudharsan-m-16.github.io/mudichachu/) · [Screen tour](https://sudharsan-m-16.github.io/mudichachu/#window-tour) · [Eleven product results](FINAL-ACCEPTANCE.md) · [Release notes](COMPETITION.md) · [Test evidence](ACCEPTANCE.md#returning-to-the-desk)
 
 ## Short submission description
 
@@ -13,6 +13,8 @@ The screen tour is the public demonstration. The two candidate films remain sepa
 For a staff demonstration, show the [two-request handover](COWORK.md#check-a-handover) alongside its three instructions. Keep the conditional letter separate from requirements that always apply. Office Copilot ran on fictional inputs in its builder. An independent client discovered eight tools, but Cowork registration is blocked. The managed agent has no verified connection to the application.
 
 ## Public walkthrough
+
+Open the root URL to see the illustrated welcome even after saving a fictional task. **My tasks** resumes the list. For a short accuracy check, type “Enakku bonafide certificate oru original rendu xerox venum” and compare both quantities with the suggested English message.
 
 For a follow-up with two intentions, [try the Tanglish example](../README.md). Confirm that silence remains a missing reply and collection by a sister remains a question. Show the office view before and after explicit submission. Cite the [paired evaluation](../eval/report.md#follow-up-checks) as developer tests. The independent [HTTPS tool list](COWORK.md) demonstrates discovery only.
 

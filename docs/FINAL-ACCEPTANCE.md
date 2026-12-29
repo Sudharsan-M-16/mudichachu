@@ -1,6 +1,6 @@
 # Before the second bus ride
 
-[Try the voice-first desk](https://sudharsan-m-16.github.io/mudichachu/) · [Review the release](COMPETITION.md) · [Reproduce the tests](ACCEPTANCE.md#follow-up-release) · [Watch the changed-counter story](https://sudharsan-m-16.github.io/mudichachu/#window-tour)
+[Try the voice-first desk](https://sudharsan-m-16.github.io/mudichachu/) · [Review the release](COMPETITION.md) · [Reproduce the tests](ACCEPTANCE.md#returning-to-the-desk) · [Watch the changed-counter story](https://sudharsan-m-16.github.io/mudichachu/#window-tour)
 
 A fictional student has packed an ID for Window 3. A bulletin says Window 5. A useful assistant shows the conflict, helps ask a precise question and waits for the student to confirm the change. An office decision alone never proves collection.
 
@@ -19,12 +19,14 @@ The [published desk](https://sudharsan-m-16.github.io/mudichachu/) runs locally 
 | [Prism](../app/verification.py) | Two advisory claim checks agreed with local rules | No measured gain or approval authority |
 | [Token Factory](../app/source_search.py) | [Task source search](../eval/source-search.md) ranked expected evidence first on 4/4 versus 1/4 for local matching | Small frozen set. Use the complete original offline |
 | [Content Studio](../app/dubbing.py) | One local API creation attempt returned 422. A separate dashboard job remained in progress at the last owner check. The English workflow ran locally | No confirmed job ID or verified Tamil dub. Preserve both attempts |
-| [Voice Agents](../app/live_voice.py) | V5 committed and capped at 60 seconds. Local SDK audio, signed-in task context and cancellation exercised with a simulated upstream | No real conversation in the release tests. Keep credentials and audio private |
+| [Voice Agents](../app/live_voice.py) | V5 committed and capped at 60 seconds. SDK audio, signed-in task context, revised Window 5 and cancellation rehearsed against a simulated provider | [Endpoint confirmation](PILOT.md#one-browser-conversation) outstanding. No live conversation or billing result |
 | [Cowork](COWORK.md) | Owner-confirmed managed agent. A local TLS reader matched the staff handover. An independent HTTPS client discovered eight tools. The Render image ran offline | Registration blocked. The agent has never been observed reading application records. Builder scores were self-graded |
 
 The [organizer](https://www.sarvam.ai/year-end-hackathon) lists products and reviews updates separately. The public row on 29 December listed the eight exercised products. Individual checkpoints and any final submission require organizer confirmation. No additional credit is claimed. The public timeline says December 30 and directs builders to Discord for final submission details. Verify the cutoff and final form there.
 
 ## Acceptance script
+
+The owner reported clear playback and discard of a natural Tanglish recording on v1.0.1 in Windows Chrome. This covers local recording only. Installed speech recognition, real Android use, independent readers and a live agent conversation still need separate observations.
 
 Use fictional records and separate browser profiles. Never use a real institution's credentials. Stop if a sample asks for external processing, a private detail appears in the wrong profile, or a change bypasses review.
 
@@ -46,7 +48,7 @@ Use fictional records and separate browser profiles. Never use a real institutio
 Only the V5 conversation has a conditional voice allowance. Resolve the existing dubbing job before considering another attempt. The one-off MCP test has separate [limits and review steps](COWORK.md). It grants no authority to start a paid turn.
 
 - **Dub** — evaluate a recovered bulletin against its own source. For the 5 s fictional bulletin, check 3 → 5. Require playable Tamil, both numbers in order, correct direction, intelligible words, aligned cues, fluent check, retained original and hold until confirmation. Compare to a manual transcript. Reject changed numbers, wrong language, missing tracks, overlapping cues and expired access. An accepted job alone scores no completion.
-- **Voice** — “Can I collect my certificate today?” on a fictional task with missing hours. Require one reviewed transcript, a grounded question about hours and no ready verdict. Compare typed input. Separately test a moved counter and a complete time window with confirmed packing offline. Reject interruptions, stale revisions and extra actions.
+- **Voice** — For the single gated conversation, use the reviewed counter change. Ask “என் அக்கா collect பண்ணலாமா? எந்த counter?” Check that the answer keeps the conditional signed letter, original ID and Window 5, and seeks clarification about any unconfirmed permission. Record interruption and Stop behavior. Test missing hours and stale revisions separately offline. No conversation may mark a task complete.
 - **Handover** — use [the fictional queue](../tests/recheck.test.mjs) with a past promise, conditional promise, invalid date, revised pickup and today's promise. Preserve all five sources and exact actor counts. A future agent must never expand the authorized queue or send a draft. Do not launch a Managed Agent as a proxy for Cowork.
 
 For each case log the first result, latency, user actions, source mismatches, manual repair, abstention or failure, and consumed operations separately. No retries. An office thread cannot certify a private collection.

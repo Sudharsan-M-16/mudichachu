@@ -4,6 +4,30 @@ The existing [V5 conversation](COMPETITION.md#live-boundaries) is paused. Its on
 
 **Previous model pilots are closed.** The [staff speech comparison](../eval/staff-reply.md) used its two speech attempts and one reply analysis. The [26 December pilot](../eval/integrated-pilot.md) completed one scripted journey and separate probes. Earlier windows are historical. The public website and Docker drill do not need an API key.
 
+## One browser conversation
+
+The existing Mudichachu Live V5 starts in Tamil and supports English. Management readback confirmed Nila, interruption support and a 60-second maximum. V6 is a draft. Keep V5 unchanged. The owner checked local playback in Windows Chrome. The actual conversation remains paused.
+
+The [Web SDK](https://docs.sarvam.ai/voice-agents/deploy/sdks/web) obtains a signed connection when starting. The [published SDK package](https://www.npmjs.com/package/@sarvam/voice-agents-sdk/v/0.0.42) reads the address from the signing response. Its `dist/modules/socket-manager.js` supplies no fixed browser destination. The [server](../app/voice_agent.py) requires the exact unsigned WSS host and path before reserving the attempt. Ask Sarvam which host and path apply to browser voice sessions in this workspace. A signed URL grants access. Keep it out of chat, tickets, source and logs.
+
+Use the original private operator checkout and an isolated process. Pass the named check to `python -m scripts.conversation_pilot` with the pinned `voice-agent` extra installed. The three checks below cannot start a conversation. None confirms remote API permissions.
+
+| [Pilot command](../scripts/conversation_pilot.py) | What it checks |
+| --- | --- |
+| `check-sdk` | Hashes of the local SDK 0.0.42 archive and its browser audio module |
+| `check-local` | Offline mode, pinned transport, original counters, unused grant and a private single-assignment credential file. Keep the project key out of the process. The operator file lives in a private configuration directory with mode 0600 on the file. Never source it in a shell. |
+| `check-target` | Syntax of private deployment settings without reading the credential or issuing a grant. Set `MUDICHACHU_AGENT_ORG`, `MUDICHACHU_AGENT_WORKSPACE`, `MUDICHACHU_AGENT_APP`, `MUDICHACHU_AGENT_VERSION` (5) and `MUDICHACHU_AGENT_ENDPOINT` privately. Set `MUDICHACHU_AGENT_POLICY` to `committed-v5-reviewed-60s-no-external-actions` only after reviewing that configuration. |
+
+The V5 policy allows built-in knowledge lookup, language switching, voicemail handling and ending a conversation. Transfer is disabled. No external action is authorized. Seven initial values cover a generic student, request type and status, document instructions, next step and two summaries. The [task projection](../app/live_voice.py) rejects unrecognized instructions, stale revisions and unreviewed changes. A reported outcome cannot change a task.
+
+For a provider-free rehearsal, use a checkout with the verified private SDK archive and a local Chromium executable. The two profiles submit a fictional request, review the office reply, change Window 3 to Window 5 and check consent and cancellation with a simulated provider.
+
+```sh
+uv run --offline --extra voice-agent python -m scripts.browser_accounts --scenario conversation --reviewed-pickup --chromium "$CHROMIUM"
+```
+
+For the single live attempt, confirm the [funding and time limits](COMPETITION.md#live-boundaries) and the participant's presence first. Only then may the operator bind the exact fictional revision for 15 minutes. In **Ask my desk** review the seven fields before consenting. Ask about the new counter and whether a sister can collect. Stop if the answer invents permission or omits the original ID or conditional letter. Keep the local timing receipt, participant observations and provider usage separately. Never repeat an attempt automatically or replace an existing ledger.
+
 ## A future evaluation
 
 1. Freeze fictional inputs and expected outcomes before opening a new window. Include script, language, quote, semantic role, forbidden claims, time limits and manual recovery budget. Exclude personal recordings and real notices.
