@@ -153,3 +153,15 @@ def test_pending_response_requires_time_and_negation(
     assert response.status_code == expected
     if expected == 422:
         assert wording not in response.text
+
+
+def test_scholarship_and_hostel_are_distinct_from_the_actor():
+    from app.translation import review_terms
+
+    for request, literal, changed in [
+        ("Keep the scholarship form.", "छात्रवृत्ति फॉर्म रखें।", "छात्र छात्रवृत्ति फॉर्म रखें।"),
+        ("Show the hostel receipt.", "छात्रावास की रसीद दिखाएँ।", "छात्रा छात्रावास की रसीद दिखाएँ।"),
+        ("Students must show the receipt.", "छात्रों को रसीद दिखानी होगी।", "रसीद दिखानी होगी।"),
+    ]:
+        assert not review_terms(request, literal, "hi-IN")
+        assert "Student or office" in review_terms(request, changed, "hi-IN")

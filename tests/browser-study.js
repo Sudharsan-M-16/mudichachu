@@ -17,11 +17,10 @@ async page=>{
       if(await marked.count()!==1)throw Error('expected one recorded match')
       const position=await marked.evaluate(el=>[...el.parentElement.children].indexOf(el)+1)
       if(position!==n)throw Error('visible rank')
-      if(!await host.getByText(new RegExp('Line '+n+' of 3')).isVisible()||
-        await host.locator('.study-lines li').count()!==3)throw Error('context lost')
+      if(await host.locator('.study-lines li').count()!==3)throw Error('context lost')
       const comparison=host.locator('.study-result')
-      await comparison.getByText('Local search · Line '+n+' of 3',{exact:true}).waitFor()
-      await comparison.getByText(new RegExp('^Token Factory · Line '+n+' of 3 · ')).waitFor()
+      await comparison.getByText('Local search · Line '+n+' of 3',{exact:true}).waitFor({state:'visible'})
+      await comparison.getByText(new RegExp('^Token Factory · Line '+n+' of 3 · ')).waitFor({state:'visible'})
       if(await host.evaluate(e=>e.scrollWidth>e.clientWidth+1||document.documentElement.scrollWidth>innerWidth+1))throw Error('overflow '+width)
       if(i===1||i===3){
         await host.locator('.study-sheet').evaluate(el=>el.scrollIntoView({block:'center'}))

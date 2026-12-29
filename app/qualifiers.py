@@ -31,9 +31,11 @@ def document_cues(text):
 
 # Compare the actors that are actually named. "Student ID" describes a
 # document and can translate to "identity card" with no actor in the line.
+# छात्रावास (hostel) and छात्रवृत्ति (scholarship) share the beginning
+# of छात्र (student). Neither adds an actor to a translated instruction.
 _ACTORS = re.compile(
     r"(?P<student>\bstudents?\b(?! (?:id|identity)\b)|மாணவ(?!ர்? அடையாள)|"
-    r"छात्र(?! पहचान)|विद्यार्थी(?! पहचान))"
+    r"छात्र(?!ावास|वृत्ति| पहचान)|विद्यार्थी(?! पहचान))"
     r"|(?P<office>\boffice\b|அலுவலக|कार्यालय|दफ़्तर|दफ्तर)",
     re.IGNORECASE,
 )
