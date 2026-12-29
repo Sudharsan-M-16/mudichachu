@@ -446,15 +446,39 @@ def safe_question(question):
     return question
 
 
+_CLAIM_PATTERNS = {
+    "added_promise": re.compile(
+        r"\b(?:approved|granted|guarantee[ds]?|promis(?:e|ed)|"
+        r"will (?:pay|receive|deliver|refund|issue|dispatch|send)|"
+        r"will be (?:paid|delivered|refunded|issued|dispatched|sent))\b",
+        re.IGNORECASE,
+    ),
+    "added_attachment": re.compile(
+        r"\b(?:attached|enclosed|already paid|(?:I|we) (?:have )?paid|"
+        r"(?:fee|payment) (?:was |is |has been )?(?:paid|completed|made|received)|"
+        r"(?:file|document|copy|receipt|invoice|proof) (?:is )?included)\b",
+        re.IGNORECASE,
+    ),
+    "praise": re.compile(
+        r"\bI (?:deeply |greatly |truly )?(?:admire|value|appreciate) your "
+        r"(?:expertise|mentorship|guidance|wisdom|leadership)\b",
+        re.IGNORECASE,
+    ),
+}
+
+
+def claim_cues(subject, body):
+    """These categories locate wording to review. They cannot establish truth."""
+    # Line breaks must not hide a cue. Do not join a subject to a different sentence.
+    parts = [" ".join(value.split()) for value in (subject, body)]
+    return {
+        name: any(pattern.search(part) for part in parts)
+        for name, pattern in _CLAIM_PATTERNS.items()
+    }
+
+
 def claim_risk(subject, body):
-    """Conservative cues only. No inference about truth or evidence."""
-    return bool(
-        re.search(
-            r"\b(?:attached|enclosed|approved|granted|guarantee[ds]?|promis(?:e|ed)|already paid|will pay|I (?:deeply |greatly |truly )?(?:admire|value|appreciate) your (?:expertise|mentorship|guidance|wisdom|leadership))\b",
-            subject + "\n" + body,
-            re.IGNORECASE,
-        )
-    )
+    return any(claim_cues(subject, body).values())
 
 
 def check(subject, body, facts):

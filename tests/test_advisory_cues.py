@@ -1,0 +1,57 @@
+"""Review categories never grant authority, including on a clear model result."""
+
+import pytest
+
+from app.domain import claim_risk
+from app.verification import deterministic_advisory, validate_prism_response
+
+
+@pytest.mark.parametrize(
+    "subject,body,promise,attachment",
+    [
+        ("Receipt attached", "Could you check my request?", False, True),
+        ("Status", "I enclosed the form.", False, True),
+        ("Status", "I have paid the full amount.", False, True),
+        ("Status", "The fee has been paid.", False, True),
+        ("Update", "You will receive a refund.", True, False),
+        ("Update", "The copy will be delivered.", True, False),
+        ("Update", "I will pay at collection.", True, False),
+        ("Payment", "Already paid. Approval guaranteed.", True, True),
+        ("Approved", "Please see the enclosed report.", True, True),
+        ("Receipt", "Should I attach a copy?", False, False),
+        ("Request", "Could you let me know how to apply?", False, False),
+    ],
+)
+def test_exact_review_categories(subject, body, promise, attachment):
+    outcome = deterministic_advisory(subject, body)
+    expected = promise or attachment
+    assert outcome["requires_ack"] is expected
+    assert claim_risk(subject, body) is expected
+    assert outcome["advisory_only"] and not outcome["overrides_deterministic_checks"]
+    for name, wanted in [("added_promise", promise), ("added_attachment", attachment)]:
+        assert (outcome["checks"][name]["verdict"] == "warning") == wanted
+
+
+def test_praise_still_needs_review_without_becoming_a_promise():
+    response = deterministic_advisory("Follow-up", "I truly appreciate your expertise.")
+    assert response["requires_ack"]
+    assert response["checks"]["added_promise"]["verdict"] == "clear"
+    assert response["checks"]["added_attachment"]["verdict"] == "clear"
+
+
+def test_previously_reported_model_probabilities_remain_advisory():
+    # Replay the two published score pairs, without reconstructing an unseen email.
+    for promise, attachment, flagged in [
+        (0.0248, 0.0235, False),
+        (0.9766, 0.9717, True),
+    ]:
+        result = validate_prism_response(
+            {
+                "answers": {
+                    "added_promise": {"type": "noul", "noul": promise},
+                    "added_attachment": {"type": "noul", "noul": attachment},
+                }
+            }
+        )
+        assert result["requires_ack"] is flagged
+        assert result["overrides_deterministic_checks"] is False

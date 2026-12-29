@@ -263,6 +263,7 @@ function render(){
     show('warning',s.warning)
     show('approve',!blocked&&!s.approved)
     show('advisoryBtn',!blocked&&runtimeMode!=='demo')
+    $('advisoryBtn').disabled=false
     $('advisoryOut').replaceChildren()
     $('translationOut').replaceChildren()
     show('prismBtn',!blocked && !s.approved && !s.advisory && !!activeRuntime?.prism)
@@ -552,11 +553,21 @@ async function init(){
       $('advisoryOut').scrollIntoView({block:'center'})
     })
     $('advisoryBtn').onclick=async()=>{
+      const button=$('advisoryBtn'),output=$('advisoryOut')
+      if(busy||button.disabled||button.hidden)return
+      const version=epoch
+      const pending=node('small','Checking this wording…')
+      const current=()=>version===epoch&&pending.parentNode===output
+      button.disabled=true
+      output.replaceChildren(pending)
       try{
         const adv=await activeRuntime.advisoryCheck(s.subject,s.body)
-        renderAdvisory($('advisoryOut'),adv)
+        if(current())renderAdvisory(output,adv)
       }catch(err){
-        $('advisoryOut').textContent=err.message
+        if(current())output.textContent=err.message
+      }finally{
+        if(pending.parentNode===output)pending.remove()
+        if(version===epoch||!output.hasChildNodes())button.disabled=false
       }
     }
   }

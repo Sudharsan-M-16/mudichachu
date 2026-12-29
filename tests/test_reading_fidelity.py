@@ -2,7 +2,6 @@
 
 import httpx
 import pytest
-
 from test_services import live_fixture
 from test_translation_review import translate
 

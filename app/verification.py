@@ -2,7 +2,7 @@
 
 from typing import Any
 
-from .domain import claim_risk, require
+from .domain import claim_cues, require
 
 ADVISORY_QUESTIONS = {
     "added_promise": {
@@ -73,7 +73,8 @@ def validate_prism_response(raw: dict[str, Any]) -> dict[str, Any]:
 
 def deterministic_advisory(subject: str, body: str) -> dict[str, Any]:
     """Local advisory check when Prism is not enabled or unavailable."""
-    flagged = claim_risk(subject, body)
+    cues = claim_cues(subject, body)
+    flagged = any(cues.values())
     return {
         "advisory_only": True,
         "overrides_deterministic_checks": False,
@@ -81,26 +82,11 @@ def deterministic_advisory(subject: str, body: str) -> dict[str, Any]:
         "overall": "warning" if flagged else "clear",
         "requires_ack": flagged,
         "checks": {
-            "added_promise": {
-                "probability": 1.0 if flagged else 0.0,
-                "verdict": "warning" if flagged else "clear",
-            },
-            "added_attachment": {
-                "probability": 1.0
-                if flagged
-                and any(
-                    w in (subject + " " + body).lower()
-                    for w in ("attach", "enclos", "already paid")
-                )
-                else 0.0,
-                "verdict": "warning"
-                if flagged
-                and any(
-                    w in (subject + " " + body).lower()
-                    for w in ("attach", "enclos", "already paid")
-                )
-                else "clear",
-            },
+            name: {
+                "probability": 1.0 if present else 0.0,
+                "verdict": "warning" if present else "clear",
+            }
+            for name, present in cues.items()
         },
         "usage": {},
     }

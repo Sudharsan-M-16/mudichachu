@@ -185,18 +185,22 @@ export function renderAdvisory(container, advisory) {
   })
   const row = el(box, 'div', '', { className: 'mc-meta-row' })
   el(row, 'strong', 'Advisory claim check')
-  badge(row, advisory.model || 'deterministic', advisory.overall === 'clear' ? '' : 'warn')
+  badge(row, advisory.model==='sarvam-prism'?'Sarvam Prism':'Local wording check', advisory.overall === 'clear' ? '' : 'warn')
   if (advisory.model==='sarvam-prism') {
     for(const [name,check] of Object.entries(advisory.checks)) {
-      el(box,'small',(name==='added_promise'?'Added promise':'Added attachment')+' · '+check.verdict+' · model score '+check.probability.toFixed(2))
+      el(box,'small',(name==='added_promise'?'Promise or decision':'Attachment or payment')+' · '+check.verdict+' · model score '+check.probability.toFixed(2))
     }
+  }else{
+    const labels={added_promise:'Promise or decision',added_attachment:'Attachment or payment',praise:'Personal praise'}
+    for(const [name,label] of Object.entries(labels))
+      if(advisory.checks?.[name]?.verdict==='warning')el(box,'small',label+' · Check this wording')
   }
   el(
     box,
     'p',
     advisory.overall === 'clear'
-      ? 'No added promises, guarantees or attachment cues detected. Review remaining wording yourself.'
-      : 'Flagged claim or attachment wording. Confirm whether you actually meant this before approving.',
+      ? 'No warning from this check. Review the full message yourself.'
+      : 'Compare the flagged wording with your request and evidence before approving.',
   )
 }
 
