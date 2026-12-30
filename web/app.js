@@ -534,6 +534,23 @@ async function init(){
     return
   }
   const response=await fetch('/api/state')
+  if(response.status===429){
+    document.title='Desk busy · Mudichachu'
+    $('mode').textContent='Busy'
+    $('reset').hidden=true
+    document.querySelector('nav[aria-label=Progress]').hidden=true
+    document.querySelector('.mc-shortcuts').hidden=true
+    const heading=$('workspaceHeading')
+    heading.hidden=false
+    heading.classList.remove('sr-only')
+    heading.textContent='The desk is busy'
+    say('This desk has reached its request limit. Wait one minute, then reload.')
+    const retry=node('button','Reload desk')
+    retry.className='primary'
+    retry.onclick=()=>location.reload()
+    $('status').after(retry)
+    return
+  }
   if(!response.ok)throw Error('Reload to begin.')
   s=await response.json()
   if(await accountEntry(()=>s))return

@@ -202,6 +202,41 @@ def test_concurrent_review_and_cancellation_are_safe(tmp_path):
     assert post(a, "reopen", 5, index=0)["items"][0]["ticket"]["body"] == t["body"]
 
 
+def test_full_rate_bucket_allows_only_verified_signout(tmp_path, monkeypatch):
+    from app import accounts
+
+    path, codes = seed(tmp_path)
+    now = [1000]
+    app = create(task_path=path, accounts=True, clock=lambda: now[0])
+    c = login(app, codes[0])
+    stale = c.cookies["mudichachu"]
+    for _ in range(90):
+        r = c.get("/api/state")
+        if r.status_code == 429:
+            break
+        assert r.status_code == 200
+    assert r.status_code == 429
+    endpoint = "/api/account/logout"
+    assert c.post(endpoint, json={}, headers={"x-nonce": "wrong"}).status_code in (403, 429)
+    assert c.post(endpoint, json={}, headers={"origin": "https://other.test"}).status_code == 403
+    assert c.post("/api/tasks", json={"op": "list", "version": 0}).status_code == 429
+    # Ending this in-memory session needs no database access or new quota.
+    with monkeypatch.context() as patch:
+        def unavailable(*args):
+            raise sqlite3.DatabaseError("storage asleep")
+
+        patch.setattr(accounts, "active", unavailable)
+        assert c.post(endpoint, json={}).status_code == 200
+    assert c.cookies["mudichachu"] != stale
+    assert c.get("/api/state").status_code == 429
+    assert c.post(endpoint, json={}).status_code == 429
+    now[0] += 61
+    replay = TestClient(app, base_url=ORIGIN)
+    replay.cookies.set("mudichachu", stale)
+    assert editor(replay)["account"] is None
+    assert editor(c)["account"] is None
+
+
 def test_credential_expiry_limits_and_role_restrictions(tmp_path):
     path, codes = seed(tmp_path)
     app = create(task_path=path, accounts=True)

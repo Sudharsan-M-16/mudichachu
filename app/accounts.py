@@ -174,6 +174,10 @@ def access(path, visitors, request, visitor, issue_session):
     """Authenticate every protected request. Never trust a role in a client command."""
     route = request.url.path
     user = visitor.account
+    # Origin, session and nonce were checked before reaching this gate.
+    # Revoking an in-memory session must also work if the database is down.
+    if route == "/api/account/logout" and request.method == "POST":
+        return None
     if user and not active(path, user):
         visitor.expires = 0
         visitor.account = None

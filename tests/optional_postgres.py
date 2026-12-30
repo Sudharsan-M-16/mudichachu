@@ -1,6 +1,7 @@
 """Integration against a disposable TLS PostgreSQL cluster only."""
 
 import base64
+import hashlib
 import json
 import os
 import secrets
@@ -159,6 +160,20 @@ def test_supervised_window_keeps_credentials_and_credit_controls_local(
         and item["stage"] not in tasks.CLOSED
     )
     assert stores[1].limited("durable-test", limit=1)
+    second_staff = client(fresh, keys[1])
+    bucket = hashlib.sha256(b"render-desk").hexdigest()
+    with admin.transaction(write=True) as cx:
+        assert cx.execute(
+            "UPDATE request_rates SET attempts=90 WHERE bucket=?", (bucket,)
+        ).rowcount == 1
+    assert second_staff.get("/api/state").status_code == 429
+    assert second_staff.post("/api/account/logout", json={}).status_code == 200
+    assert second_staff.get("/api/state").status_code == 429
+    # The ordinary user and office operations must still be charged as before.
+    with admin.transaction() as cx:
+        assert cx.execute(
+            "SELECT attempts FROM request_rates WHERE bucket=?", (bucket,)
+        ).fetchone() == (90,)
     with pytest.raises(ValueError):
         hosted_access.close(admin, folder, "different-project")
     assert accounts.lookup(stores[1], keys[0]) is not None

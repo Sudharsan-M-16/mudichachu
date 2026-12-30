@@ -44,6 +44,16 @@ async page=>{
   if(!await at('#privacy').isVisible()||!(await at('#privacy').innerText()).includes('No backend'))problems.add('Demo privacy hidden')
   if((await at('nav[aria-label=Progress]:visible').count()))problems.add('Editor progress in isolated demo')
   await fit('offline demo')
+  // A new page after signing out may share the desk's exhausted minute.
+  await page.route('**/api/state',route=>route.fulfill({status:429,json:{}}),{times:1})
+  await page.goto(new URL('/',page.url()).href)
+  await at('main:visible').waitFor()
+  if(!(await at('#status').innerText()).includes('one minute')||
+     await at('#desk, nav, .mc-shortcuts').evaluateAll(els=>els.some(n=>n.getClientRects().length))){
+    throw Error('Busy desk needs a clear recovery action without stale controls')
+  }
+  await page.getByRole('button',{name:'Reload desk'}).click()
+  await at('#copy:enabled').waitFor()
   if(problems.size)throw Error([...problems].join(', '))
   return 'PASS local offline request, focus, demo disclosure and eight widths'
 }

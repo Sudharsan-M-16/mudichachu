@@ -786,8 +786,23 @@ def create(
             return failure("SESSION", "Use a private reply link.", 403)
         if request.url.path.startswith("/api/") or request.method == "POST":
             peer = request.client.host if request.client else "unknown"
-            if (public or accounts) and (
-                await asyncio.to_thread(task_path.limited,peer) if durable else visitors.limited(peer)
+            # A shared bucket must never strand a signed-in user on a borrowed
+            # device. Only the current holder can retire their own session.
+            closing = False
+            if (
+                accounts
+                and request.method == "POST"
+                and request.url.path == "/api/account/logout"
+                and request.headers.get("origin") == origin
+            ):
+                current, _ = visitors.find(request.cookies.get(cookie), False)
+                closing = (
+                    current is not None
+                    and current.account is not None
+                    and request.headers.get("x-nonce") == current.state["nonce"]
+                )
+            if (public or accounts) and not closing and (
+                await asyncio.to_thread(task_path.limited, peer) if durable else visitors.limited(peer)
             ):
                 return failure("RATE", "Please wait a minute.", 429)
             issue = request.method == "GET" and request.url.path == "/api/state"
