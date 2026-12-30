@@ -1,6 +1,6 @@
 # PostgreSQL for a private account desk
 
-The [account application](../app/postgres.py) can use a direct Neon connection. The [verified exchange](ACCEPTANCE.md#neon-storage-trial) ran FastAPI on the operator's laptop and stored fictional data on Neon. The public sample stays in browser storage. The default installation stays on SQLite. The closed Render image and the office connector have no database credentials.
+The [account application](../app/postgres.py) can use a direct Neon connection. The [first exchange](ACCEPTANCE.md#neon-storage-trial) ran FastAPI on a laptop. The [supervised Render exercise](RENDER.md#supervised-postgresql-window) uses a distinct, time-limited login for two fictional accounts. The public sample stays in browser storage. The default installation stays on SQLite. Permanent database profiles stay on the operator's machine.
 
 ## Options checked on 29 December 2026
 

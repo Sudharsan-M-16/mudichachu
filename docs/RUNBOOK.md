@@ -2,7 +2,7 @@
 
 **Provider isolation.** Use the [voice preflight](PILOT.md#one-browser-conversation) and [read-only replacement plan](PICKUP-UPDATES.md#replacement-preflight) in the original private operator installation. Never move provider credentials, approval fingerprints, source recordings, references or ledgers into a preview or a Render service. Restore application code independently of spending counters. If a ledger is missing after a restore, stop and reconcile it before any dispatch.
 
-**Render Free.** Use the [locked service instructions](RENDER.md). The Docker image detects the Render web environment. The persistent volume and recovery steps below apply to a separately managed installation. Leave the connector paused for review.
+**Render Free.** Use the [locked service instructions](RENDER.md). The [supervised Neon exercise](RENDER.md#supervised-postgresql-window) requires its own approved grant. The persistent volume and recovery steps below apply to a separately managed installation. Leave the connector paused for review.
 
 [Public experience](https://sudharsan-m-16.github.io/mudichachu/) · [Architecture and threat boundaries](ARCHITECTURE.md) · [Live controls](PILOT.md)
 
@@ -34,6 +34,15 @@ The issuer prints a path to a mode-0600 invitation in `.local/invitations/`. Tra
 To remove access, run `uv run --offline python -m app.accounts revoke clerk` with the same database setting. After rechecking identity, `uv run --offline python -m app.accounts rotate clerk` writes a replacement key and preserves the assigned role and unit. A rotation invalidates previous access on the next guarded request. Revocation also hides an inactive student's tickets from the office until renewed. An operator with filesystem access controls provisioning.
 
 For personal mode use `MUDICHACHU_WORKSPACE=personal` and a separate database. Direct Windows-to-WSL forwarding on port 8001 needs `MUDICHACHU_ORIGIN=http://127.0.0.1:8001` and a trusted loopback forward to port 8000. The exact Host and Origin must match. Do not disable the checks.
+
+## Check an external draft without sending
+
+Use a fictional request and a device under your control. The public simulation and the authenticated office inbox have separate delivery paths. To share privately within the account app, use **Review office submission** and the named office's submit button.
+
+1. In the local application, confirm details, review the full subject and body and approve. Leave contact fields empty to choose a recipient in the destination app. If entering one, use one ordinary mailbox or a phone number starting with `+` and the country code.
+2. **Open in Gmail**, **Open mail app** and **Open in WhatsApp** disclose draft text to the selected client. They can leave entries in history or synchronized drafts. Only use fictional copy for testing. Check the subject, first and last lines, blank lines, dates, Tamil or Hindi, and signs such as `+`, `&` and `%`. Close the compose screen without sending.
+3. If no handler is installed or a browser blocks the popup, use **Copy email**. For a real task, choose the recipient and review the full pasted text yourself before sending. Editing the draft invalidates approval. A follow-up also needs a fresh review.
+4. When an external reply arrives, paste it on the right task and check its proposed actions. An app launch cannot tell Mudichachu whether the recipient received or answered a message.
 
 ## Try a private reply
 
@@ -118,10 +127,10 @@ This drill uses two disposable volumes, no externally exposed service, separate 
 
 - `GET /health` checks process mode without inference. `GET /ready` also checks for an available account store in account mode. Readiness does not exercise upstream services or prove free disk space. Monitor disk capacity, process memory, errors, response time, private volume health and actual grant balances separately.
 - A 401 or expired session needs sign-in. On 409 refresh and inspect the latest record before trying a new command. On 422 review the original input. On 429 wait for the window to clear. A failed AI operation may have consumed an attempt. Stop on a billing, authentication or allowance error. Keep the earlier work and use manual review.
-- Sessions and limits assume one worker. There are at most 128 in-memory sessions. Hosted or account API traffic is limited to 90 requests per minute per observed peer, with a separate five-attempt login window. A reverse proxy can make multiple people share that limit. Forwarding headers are untrusted. Disable access logs, request-body capture, debug error pages and proxy caching.
-- A public backend would require separate owner approval and verified cost coverage. Use one host with a private persistent disk, TLS termination, an exact HTTPS origin and unchanged Host header, tested external rate limiting, authenticated access and encrypted recoverable storage. A public origin always rejects live mode. No public inference service, cloud database or paid infrastructure is deployed. The existing optional sample script is not a persistent account deployment.
+- Sessions and limits assume one worker. There are at most 128 in-memory sessions. Hosted or account API traffic is limited to 90 requests per minute per observed peer, with a separate five-attempt login window. The supervised PostgreSQL desk deliberately shares one bucket across both profiles. The follow-up fix lets a signed-in user end their own session at the limit. If loading the new page returns 429, wait a minute before choosing **Reload desk**. Disable access logs, request-body capture, debug error pages and proxy caching.
+- An ongoing account service requires separate approval, verified cost coverage, durable storage, TLS termination, an exact HTTPS origin and unchanged Host header, tested external rate limits, authenticated access and a verified restore. Public origins always reject live mode. The [supervised exercise](ACCEPTANCE.md#render-with-neon) used an existing Neon database. Its temporary login was removed and Render is closed.
 
-## Hosted pilot decision · 29 December 2026
+## Earlier SQLite hosting decision · 29 December 2026
 
 Keep inference and the connector local. The free web instance considered for the pilot [loses filesystem changes and cannot attach a persistent disk](https://render.com/docs/free). A restart there could lose the account database or consumption counters. This rules out that configuration for the current SQLite implementation. The isolated Neon exercise covered storage. A persistent hosted web application and external connector still require separate approval. Do not publish a tunnel or rely on a balance displayed for an unrelated service.
 

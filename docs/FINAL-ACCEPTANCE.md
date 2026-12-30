@@ -34,11 +34,13 @@ The [published desk](https://sudharsan-m-16.github.io/mudichachu/) runs locally 
 | [Voice Agents](../app/live_voice.py) | V5 committed and capped at 60 seconds. SDK audio, signed-in task context, revised Window 5 and cancellation rehearsed against a simulated provider | [Endpoint confirmation](PILOT.md#one-browser-conversation) outstanding. No live conversation or billing result |
 | [Cowork](COWORK.md) | Owner-confirmed managed agent. A local TLS reader matched the staff handover. An independent HTTPS client discovered eight tools. The Render image ran offline | Registration blocked. The agent has never been observed reading application records. Builder scores were self-graded |
 
-An earlier [organizer](https://www.sarvam.ai/year-end-hackathon) snapshot showed eight products. The owner subsequently reported credit for all eleven. Technical evidence covers eight products via API and one via dashboard. Voice Agents and the connected Cowork workflow remain pending. Submission forms, receipts and timing are handled separately by the owner.
+An earlier [organizer](https://www.sarvam.ai/year-end-hackathon) snapshot showed eight products. The owner subsequently reported credit for all eleven. Technical evidence covers eight products via API and one via dashboard. The owner deferred Voice Agents and the connected Cowork workflow after submission.
 
 ### What changed in the review branch
 
-[Public v1.0.5](https://github.com/Sudharsan-M-16/mudichachu/releases/tag/v1.0.5) and the closed v1.0.4 practice service are separate from this branch. [Account checks](ACCEPTANCE.md#office-submission-and-reading-review) cover the clearer private save and submission preview. The [new reading checks](../eval/report.md#document-choices-and-responsibility) compare document choices and responsible parties. The [language table](CAPABILITIES.md#language-evidence) separates functional examples from phrase support.
+[Public v1.0.5](https://github.com/Sudharsan-M-16/mudichachu/releases/tag/v1.0.5) remains the submitted build. The later [supervised Render and Neon test](ACCEPTANCE.md#render-with-neon) on `ff303c7` verified role isolation, the revised pickup and completion after restart. All temporary access was removed. The closed service returns 403 to visitors. Use the public link above for the demonstration.
+
+[Account checks](ACCEPTANCE.md#office-submission-and-reading-review) cover the private save and submission preview. [External draft tests](ACCEPTANCE.md#external-drafts-and-sign-out) cover link contents and invalidated approvals. A separate sign-out fix on the branch passed local checks after the hosted build was selected. The [reading checks](../eval/report.md#document-choices-and-responsibility) compare document choices and responsible parties. The [language table](CAPABILITIES.md#language-evidence) separates functional examples from phrase support.
 
 ## Acceptance script
 

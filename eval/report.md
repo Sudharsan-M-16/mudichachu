@@ -1,5 +1,15 @@
 # Evaluation and evidence index
 
+## Post-submission accounts and sharing
+
+30 December 2026 · [Hosted results](../docs/ACCEPTANCE.md#render-with-neon) · [External draft results](../docs/ACCEPTANCE.md#external-drafts-and-sign-out) · [Release status](../docs/STATUS.md)
+
+The hosted trial traced one approved message and one private note through two authenticated browser profiles. Staff received one ticket with the exact approved text and saw no private note. Both cross-role list reads returned 403. The student confirmed the counter change and completed both steps. A separate PostgreSQL read found identical saved state before and after the reported restarts. This was a single automated exchange. The [earlier assisted Android and Windows exercise](../docs/ACCEPTANCE.md#android-and-windows-over-usb) used a local server.
+
+The [composer cases](../tests/handoff.test.mjs) and [browser checks](../tests/browser-delivery.js) compare decoded addresses, subjects, line breaks and multilingual text against the approved copy. Opening was blocked for an edited draft, a changed destination during validation and a stale approval from another tab. Tests intercept links before dispatch. They cannot establish external delivery. The browser review included 30 automated accessibility scans with zero reported violations. A separate regression for a full request bucket verified that an authenticated user can still sign out without resetting that bucket.
+
+These checks added no provider samples or independent participants. The hosted exercise ended with all temporary access revoked.
+
 ## Document choices and responsibility
 
 29 December 2026 · [20 frozen examples](reading-roles.json) · [Regression checks](../tests/test_reading_fidelity.py) · Run `uv run --offline pytest -q tests/test_reading_fidelity.py`.

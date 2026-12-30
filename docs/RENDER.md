@@ -33,6 +33,8 @@ Never set `/ready` as Render's check. An intentionally closed desk must be healt
 
 ## Two separate devices
 
+This older SQLite recipe is for disposable rehearsals. Skip to the [supervised PostgreSQL window](#supervised-postgresql-window) to check persistence across a restart. Never use both.
+
 The [completed hosted exercise](ACCEPTANCE.md#hosted-practice-desk) used v1.0.4 and is closed. Do not reuse its temporary invitations. On this service **Restart** retained the old configuration. The owner applied the saved setting with **Save and deploy** on the existing reviewed build. Use the same procedure to remove the variable. Check the deployment and the four signed-out responses before considering the desk locked.
 
 Proceed only after checking the locked origin and receiving explicit access approval. This step starts an absolute 90-minute window, including deployment time. Use a private Linux directory outside any checkout. Run once from the matching clean release, with no live environment loaded.
@@ -57,9 +59,9 @@ The [launcher](../scripts/render_desk.py) binds one non-root worker to `0.0.0.0:
 
 The student and staff clients run on the account host. The public GitHub Pages sample has its own browser storage. There is **no cross-origin API or CORS allowlist**, no public AI, guest reply link or voice processing for the rehearsal. Use the assigned HTTPS site directly. No API requests are needed to connect Pages. The [API guard](../app/main.py) checks sessions, role, unit, request size, origin and nonce. Only public script, font, image and style responses can cache privately for 60 seconds. Account responses and markup stay uncached.
 
-One worker handles up to 32 connections with eight application requests in flight. The existing per-peer windows limit API requests to 90 per minute and login failures to five per minute. Proxy peers may be shared. These controls cannot guarantee availability. Public logging uses operation names and statuses. Do not enable access logs or include personal data in URLs. Platform logs remain outside the app's retention controls.
+One worker handles up to 32 connections with eight application requests in flight. The PostgreSQL exercise shares a persistent limit of 90 API requests and five login attempts per minute across both seats. Forged client IP headers cannot start a new bucket. In the follow-up sign-out fix, the holder of a valid session and nonce on the correct origin can end that session even when the shared bucket is full. Other operations stay limited. The SQLite rehearsal counts requests in memory. These controls cannot guarantee availability. Public logging uses operation names and statuses. Do not enable access logs or include personal data in URLs. Platform logs remain outside the app's retention controls.
 
-[Render Free](https://render.com/docs/free) sleeps after 15 idle minutes, can take about a minute to wake and loses local files on restart. There are 750 shared instance hours per workspace per month. Two always-on services exceed that allowance. Without a payment method, exhausting included bandwidth can suspend services and build limits can disable builds. Free services cannot attach a persistent disk. Free Postgres expires after 30 days and has no managed backup. This code uses SQLite and cannot use Postgres by setting `DATABASE_URL`.
+[Render Free](https://render.com/docs/free) sleeps after 15 idle minutes, can take about a minute to wake and loses local files on restart. There are 750 shared instance hours per workspace per month. Two always-on services exceed that allowance. Without a payment method, exhausting included bandwidth can suspend services and build limits can disable builds. Free services cannot attach a persistent disk. Free Postgres expires after 30 days and has no managed backup. The default deployment uses no database while locked. The supervised mode requires a separate, restricted runtime file.
 
 Keep durable records on a [private installation](RUNBOOK.md#storage-and-recovery) with persistent storage, verified backups and access revocation. A production pilot needs approved hosting, trusted TLS termination, encrypted durable storage, persistent rate and budget controls, independent recovery tests and retention approval. Never put a provider ledger on ephemeral storage. No such host or live inference deployment is claimed.
 
@@ -69,11 +71,53 @@ Follow [Cowork review](COWORK.md). The connector uses its own Dockerfile, one wo
 
 ## Storage and the locked practice service
 
-Keep the existing service closed and leave `DESK_WINDOW` absent. The [Neon storage trial](ACCEPTANCE.md#neon-storage-trial) used a loopback application with remote PostgreSQL. The practice image still runs independently and loses its temporary SQLite data on restart. [Render Free Postgres](https://render.com/docs/free) expires after 30 days.
+With neither access mechanism present, the service serves a closed desk. `DESK_WINDOW` selects the older invitation flow with temporary SQLite storage. A single mounted `desk-access.json` selects the supervised PostgreSQL exercise below. They cannot be combined. The Render service accepts no database URL in its environment. Keep both permanent profiles on the operator's machine.
 
-A future hosted application needs separate approval, a dedicated runtime identity, restricted secret delivery, an exact HTTPS origin and verification of account isolation and restoration. Follow the [database guide](DATABASE.md) for storage, costs and recovery. Do not attach a database profile to the current practice service or to Cowork. Keep inference off.
+### Supervised PostgreSQL window
+
+The [completed exercise](ACCEPTANCE.md#render-with-neon) used a pinned build and is closed. These are reproduction steps for a separately authorized test. Use fresh access files in a new directory each time.
+
+This is a private, two-person acceptance exercise using fictional records on an existing dedicated Neon database. It is limited to one hour including deployment. An operator must confirm the free quotas, absence of automatic billing, approved revision, exact host, cleanup time and both participants before issuance. Use the [private database guide](DATABASE.md) to verify TLS and prepare a new, empty installation if needed. **Never initialize an existing database again.** An existing SQLite installation needs no change.
+
+1. Deploy the [reviewed commit](https://render.com/docs/deploys#deploying-a-specific-commit) closed on the existing Docker service. Keep auto-deploy off and the health path at `/health`. Confirm the correct full SHA in `X-Desk-Revision`, `X-Desk-Storage: none`, offline and closed JSON, 503 from `/ready` and 403 from `/api/state`. Stop on a mismatch. Changing branches, adding infrastructure and enabling inference are outside this exercise.
+2. In the exact reviewed checkout, use the commands below. Set `HOST` to the assigned Render hostname without the scheme and `PROJECT` to the confirmed Neon project ID. Choose a new directory outside all repositories. The command checks the project and dedicated tables, creates a restricted expiring login and two synthetic accounts in one transaction, and writes private files. A pending file or interrupted commit requires operator reconciliation. Do not reissue.
+
+```sh
+umask 077
+uv sync --locked --no-build --extra postgres
+ADMIN="$HOME/.config/mudichachu/neon-admin.json"
+SEATS="$HOME/mud-hosted-$(date -u +%Y%m%dT%H%M%SZ)"
+REVISION="$(git rev-parse HEAD)"
+uv run --offline --extra postgres python -m scripts.hosted_access prepare \
+  --admin "$ADMIN" --directory "$SEATS" --project "$PROJECT" \
+  --host "$HOST" --revision "$REVISION"
+```
+
+3. Add only `desk-access.json` through [Render Environment → Secret Files](https://render.com/docs/configure-environment-variables#secret-files). Keep it out of build arguments, environment variables and logs. Choose **Save and deploy** with the reviewed build. A restart retains the previous settings. Never share the database profile, account keys, metadata, clipboard history or screenshots. The two separate `.key` files each authorize one participant. Supply each through an approved private channel only.
+4. Verify `X-Desk-Storage: postgres`, the pinned SHA, an open offline window and a successful `/ready` response. Health alone does not test database readiness. Use the [two-profile steps](RUNBOOK.md#two-local-accounts) on the assigned HTTPS origin. Confirm each role, a private note, exact approved text, the office response, source changes and requester completion. Sign out, perform a single approved restart and sign back in. Verify the same task, the same single ticket and the same access boundaries.
+5. Sign out both profiles. Run the command below locally even if the clock has expired. Keep the original shell open or set `SEATS` to the exact directory used for preparation. It checks the project, account identities, role and expiry before removing the temporary login, its privileges and just those accounts and tasks. It confirms removal and unlinks the local keys and access file. Retain the private retirement record and sanitized results outside Git.
+
+```sh
+uv run --offline --extra postgres python -m scripts.hosted_access close \
+  --admin "$ADMIN" --directory "$SEATS" --project "$PROJECT"
+```
+
+6. Remove the secret file in Render, select **Save and deploy** and repeat the closed checks. For early shutdown, suspend the service if needed, revoke database access and keep it suspended until the secret is removed. A [PostgreSQL password expiry](https://www.postgresql.org/docs/current/sql-createrole.html) limits new password logins. The application also checks the wall clock and elapsed time on each request. Expiry does not remove stored data or secret files. If cleanup fails, preserve the retirement record for an operator to reconcile the exact role and rows before any new exercise.
+
+**Recovery.** For code rollback, remove the secret first and redeploy the last verified closed commit. A different commit cannot use this grant. For data recovery use the [deauthorized backup procedure](DATABASE.md) in a separate empty target. Never restore active credentials or earlier spending allowances. A successful restart tests persistence. Database recovery needs a separate restore check.
 
 ## Reproduce locally
+
+For the PostgreSQL path, install the locked optional dependencies and use the disposable PostgreSQL image from the [database reproduction steps](DATABASE.md#reproduce-without-a-cloud-account). Set `CHROMIUM` to the absolute path of the installed browser. A private synthetic certificate and a Docker host alias confine the database to the local test. This check exercises the closed boot, active sessions, a second container and teardown.
+
+```sh
+uv sync --locked --no-build --extra postgres
+docker build -t mudichachu:supervised .
+uv run --offline --extra postgres python -m scripts.hosted_check \
+  --image mudichachu:supervised --chromium "$CHROMIUM"
+```
+
+### Other local container checks
 
 Use trusted local images and the installed Chromium executable. The browser harness pins a throwaway certificate, maps the test hostname to loopback and runs the real Docker entrypoints. No cloud account or provider call is involved.
 

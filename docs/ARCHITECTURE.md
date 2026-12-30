@@ -2,7 +2,11 @@
 
 ## Release boundaries
 
-The [Render launcher](../scripts/render_desk.py) starts with a health check and a closed access window. An approved temporary exercise uses the same account, approval and task code as the local server. It creates two preassigned fictional accounts from hashes in a fresh temporary directory. The browser and API share one origin. A [different process and image](../Dockerfile.office) can expose a reviewed fictional staff projection through authenticated MCP. Neither service has a provider budget or access to the other database. [Deployment, data lifetime and operator controls](RENDER.md).
+The [Render launcher](../scripts/render_desk.py) starts closed. The original rehearsal creates two fictional accounts from hashes in temporary SQLite. The [supervised database exercise](RENDER.md#supervised-postgresql-window) uses two preassigned accounts in a dedicated PostgreSQL installation. Both run the same review and task engine on one HTTPS origin. A [separate image](../Dockerfile.office) contains the review-gated office connector. It has no access to the desk or its login.
+
+The [local operator](../scripts/hosted_access.py) checks the project and empty tables within a transaction. It generates two sign-in keys and provisions a database login that expires with the window. Only the scoped database grant goes to Render. [Startup](../scripts/render_neon.py) checks the exact hostname, deployed commit, remaining lifetime, TLS, project identity, session role, row policies, lack of spending privileges and the expected pair of accounts. A missing or expired grant leaves the service closed. A mismatched grant stops startup. The anonymous health response reports the configured mode. Readiness separately checks storage.
+
+The server keeps browser sessions in memory. Each restart requires new authentication. Saved tasks and request counters survive in PostgreSQL. Request handling checks both wall time and elapsed time. At shutdown the operator revokes the temporary role, removes its two accounts and tasks and removes the mount. A database backup is independent of any active service grant.
 
 The [homepage](../site/app.mjs) separates navigation from storage. The root and `#top` show the illustrated capture screen, including when the browser already holds tasks. `#experience` leads to the task desk. Role changes clear personal status from the office view. These are presentation choices within the public simulation. Separate accounts require the authenticated server.
 
@@ -25,6 +29,8 @@ The [PostgreSQL adapter](DATABASE.md) is optional for the offline account applic
 The trusted server mediates access. PostgreSQL row policies narrow desk access by identity and unit. The office API projects only explicitly shared ticket fields from the desk. A database login is never a student or staff credential. Protect it independently because an actor setting belongs to the server and the database stores whole desks. A guest can deliver a permitted clip. Capacity checks return counts, and playback requires the active student and current desk version.
 
 ## Voice, sharing and staff review
+
+The [external draft controls](../web/core/handoff.mjs) accept an optional email address or international phone number after approval. A fresh server check binds the handoff to the current session, draft, revision and digest. The client compares the approved subject, full body and destination again before opening a compose URL. The contact fields are outside the task record and the approval payload. Editing, starting a follow-up or receiving a stale approval response clears them. The recipient and exact draft can appear in browser history or the chosen app. No external provider sends or imports messages on the user's behalf.
 
 The [source finder](../web/core/source-find.mjs) ranks whole lines for a question and leaves every original accessible. Currency and clock cues can narrow the match. There is no mutation or network request in the public lookup. [Local claim checks](../app/verification.py) flag promises, attachments and praise separately. The editor discards a delayed advisory after an edit. Authority stays with the server’s review of the current email.
 

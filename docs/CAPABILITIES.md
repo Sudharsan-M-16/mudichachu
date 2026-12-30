@@ -1,10 +1,12 @@
 # What Mudichachu can do
 
-**Persistent account desks.** In the [Neon trial](ACCEPTANCE.md#neon-storage-trial), the local application used a restricted remote login and verified the saved result in a new process. Simulated spending limits and key invalidation survived recovery. GitHub Pages and the closed practice service stay separate from the database.
+**Persistent account desks.** The [first Neon trial](ACCEPTANCE.md#neon-storage-trial) verified a fresh server process, simulated spending limits and restoration with invalidated credentials. In the [hosted exercise](ACCEPTANCE.md#render-with-neon), Render and Neon retained the approved task through a restart sequence. Both temporary logins were retired. GitHub Pages stores fictional tasks in the browser.
+
+**External drafts.** The [account application](RUNBOOK.md#check-an-external-draft-without-sending) prepares Gmail, default mail and WhatsApp drafts with optional recipients. Tests decoded the handoff links in desktop Chromium and two Android-sized touch profiles. Native app handling and delivery remain unverified. Users send explicitly and supply replies manually. The built-in office inbox has a separate authenticated submission step.
 
 **Checking an instruction.** The [receipt guide](https://sudharsan-m-16.github.io/mudichachu/#staff) keeps a second payment prohibition, the amount and the receipt instruction together. [Notice review](ARCHITECTURE.md#source-comparison-and-pickup) preserves separate instructions about one item. The revised Tamil caption check accepts only supported moves in the original direction. [74 fictional cases](../eval/report.md#office-instructions) exercise local checks. No live or human result is inferred from them.
 
-**Two devices.** In the [private USB exercise](ACCEPTANCE.md#android-and-windows-over-usb), the owner used the student desk on Android and the office inbox on Windows. The saved request and the delivered ticket had the same approved body. The separate [Render trial](ACCEPTANCE.md#hosted-practice-desk) used two automated profiles for the full exchange. Render is closed. The persistent account app has no public endpoint.
+**Two devices.** In the [private USB exercise](ACCEPTANCE.md#android-and-windows-over-usb), the owner used the student desk on Android and the office inbox on Windows. The saved request and the delivered ticket had the same approved body. Both hosted exercises used automated browsers for the full exchange. No public account enrollment is available.
 
 **Tamil announcement.** [Support reconciled the stalled dashboard project](PICKUP-UPDATES.md#dashboard-reconciliation). The original produced no Tamil output. One owner-started replacement produced a playable Tamil dub. The owner confirmed the move from Window 3 to Window 5. The separate API route is blocked.
 

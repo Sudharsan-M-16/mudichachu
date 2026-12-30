@@ -2,7 +2,7 @@
 
 A certificate can be ready at the office while the student still has a bus ride, a missing document and two conflicting counter numbers to sort out. Mudichachu turns a spoken or typed request into an editable message and keeps the task open until the student confirms collection.
 
-[**Try the desk**](https://sudharsan-m-16.github.io/mudichachu/) · [Watch the screen tour](https://sudharsan-m-16.github.io/mudichachu/#window-tour) · [Judge’s guide](docs/FINAL-ACCEPTANCE.md) · [Release evidence](docs/ACCEPTANCE.md#reviewing-office-instructions)
+[**Try the desk**](https://sudharsan-m-16.github.io/mudichachu/) · [Watch the screen tour](https://sudharsan-m-16.github.io/mudichachu/#window-tour) · [Judge’s guide](docs/FINAL-ACCEPTANCE.md) · [Branch status](docs/STATUS.md) · [Release evidence](docs/ACCEPTANCE.md#reviewing-office-instructions)
 
 [![Desktop desk with voice, typing and Tamil, Tanglish and Hindi examples](docs/screens/finish-home-1440.webp)](https://sudharsan-m-16.github.io/mudichachu/)
 
@@ -32,9 +32,11 @@ Try typing “Naan 20 August 2032 bonafide certificate ketten. Innum reply varal
 
 **Reviewing this branch.** [v1.0.5](https://github.com/Sudharsan-M-16/mudichachu/releases/tag/v1.0.5) is the published sample. In the account app here, approval highlights **Save to My Desk**. Saving brings **Review office submission** into focus. Staff receive the copy only after **Submit to** the named office. Email and WhatsApp use separate drafts.
 
+**Sending a message yourself.** In the local account app, approve a draft and optionally supply one email address or a WhatsApp number with its country code. Open Gmail, the default mail app or WhatsApp. Compare the recipient and text before sending. If a client truncates the draft or blocks the window, use **Copy email**. The app cannot confirm external delivery or fetch replies. [Handoff checks and limitations](docs/ACCEPTANCE.md#external-drafts-and-sign-out).
+
 This branch also checks [which documents are alternatives and who must act](eval/report.md#document-choices-and-responsibility) in Tamil and Hindi suggestions. The owner confirmed private recording, playback and discard in Windows and Android Chrome. [See what each language supports](docs/CAPABILITIES.md#language-evidence).
 
-**Persistent accounts.** The [Neon storage trial](docs/ACCEPTANCE.md#neon-storage-trial) paired local FastAPI with a remote database. Two automated Chromium profiles exchanged a fictional request, kept a private note out of the office inbox and verified completion after a restart. [Run the checks locally](docs/DATABASE.md#reproduce-without-a-cloud-account) with a disposable PostgreSQL instance. The installed SQLite desk remains the default.
+**Persistent accounts.** In a [supervised Render and Neon exercise](docs/ACCEPTANCE.md#render-with-neon), two browser profiles exchanged one approved request. Staff changed the counter from Window 3 to Window 5. The student reviewed the change and completed both steps. Fresh sign-ins after the restart sequence recovered the same record. The temporary accounts were removed. [Reproduce locally](docs/RENDER.md#reproduce-locally) with disposable PostgreSQL. SQLite remains the default.
 
 ## Try it locally
 

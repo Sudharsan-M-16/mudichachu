@@ -1,5 +1,47 @@
 # Acceptance ledger
 
+## Render with Neon
+
+30 December 2026 UTC · [Hosted code](https://github.com/Sudharsan-M-16/mudichachu/commit/ff303c71d6f86c9993e0d4db5269bfab77cae247) · [CI](https://github.com/Sudharsan-M-16/mudichachu/actions/runs/52600936017) · [Operator guide](RENDER.md#supervised-postgresql-window)
+
+The owner deployed the reviewed Docker build and installed a one-hour, two-account grant on the existing Free service. No permanent database profile or inference key went to Render. The anonymous health check matched the approved revision before sign-in. A separate readiness check verified an available store.
+
+| Stage | Evidence |
+| --- | --- |
+| Hosted exchange | Two isolated Chromium profiles, 390 and 1440 px, finished in 43.106 seconds including sign-out. Both had Secure, HttpOnly, SameSite Strict session cookies. Both attempts to read the other role’s list returned 403. |
+| Approval and privacy | Staff saw an empty inbox after private approval. Explicit submission produced one ticket with the exact approved subject and body. The second, private student note stayed out of the office response. |
+| Review and completion | The office resolved its part at Window 3. The task still awaited the student. A revised Window 5 notice required comparison and confirmation. Both steps were checked before explicit student completion. Reload preserved the result. |
+| Restart | One restart was planned. The owner reported three. Fresh sign-ins and checks took 22.164 seconds after the last restart. The two lists still denied cross-role access. A separate read-only TLS check on both sides of the restart sequence found the same byte-level digest of the saved desk at version 11. Neither the intermediate restart states nor the number of restarts was independently observed. |
+| Cleanup | Both profiles signed out in both runs. At 04:40 UTC the operator verified removal of the temporary database role and both accounts and removed the private login files. A fresh read at 04:41 found zero accounts, desks, reply permits, audio rows, spending pools, participant grants or active rate buckets. |
+| Closure | The owner removed the temporary Render secret file and applied the change. At 04:42:14 UTC the [health endpoint](https://mudichachu.onrender.com/health) confirmed the pinned build, offline mode, a closed window and storage `none`. Readiness returned 503 as designed. Both the desk and `/api/state` returned 403. The probes issued no cookies. |
+
+These were automated hosted interactions with fictional records. The earlier [physical device acceptance](#android-and-windows-over-usb) used a laptop server. Storage recovery and transaction-limit tests are recorded [separately](#neon-storage-trial). No automated external delivery or hosted inference took place. Free quotas and no payment methods were owner-confirmed. No paid resources were provisioned.
+
+## External drafts and sign-out
+
+30 December 2026 IST · [Draft controls](../web/core/handoff.mjs) · [Round trips](../tests/handoff.test.mjs) · [Browser checks](../tests/browser-delivery.js) · [Session checks](../tests/test_accounts.py)
+
+The original controls opened an untargeted draft. They also kept the previous approval on screen when another tab edited the message and the server rejected the old copy. The revised browser requests a fresh server check, verifies the returned copy, then checks the destination again. An intervening edit or a new follow-up requires another review. An invalid contact now retains its own warning while the other field is edited.
+
+| Check | Observed result |
+| --- | --- |
+| Desktop and mobile | Chromium at 1440 px and Android touch emulation at 390 and 320 px preserved the subject, lines, blank line, Tamil, Hindi, emoji, literal percent, hash, ampersand and plus. The test intercepted the final handoffs. No external app received a message. |
+| Windows | Installed Chrome and Edge in headless, isolated profiles each passed three checks. Each decoded the three types of compose link and opened both the standalone desktop preview and the phone frame. The phone frame renders the same fictional sample. |
+| Recipients | The Gmail and mail app tests retained one address with a plus tag. WhatsApp used the international number and the full approved copy. Blank fields left the choice to the client. Malformed destinations, extra headers and multiple addresses were rejected. |
+| Approval | The browser blocked a changed recipient during validation, an edit in the same tab and a stale approval across tabs. A blocked popup offered copy as a fallback. |
+| Accessibility | Nine account states at 320, 390 and 1440 px produced 27 axe scans. Three more checked recovery after a busy response. No reported axe violations or horizontal overflow. These checks exclude native compose screens and screen reader usability. |
+| Sign-out | Rapid automation after a container restart reached HTTP 429 during the final login-screen check. Removing redundant status reads let both profiles complete and sign out. A separate regression reproduced 429 on logout itself. The follow-up fix permits only the authenticated, nonce-checked logout and keeps the shared request bucket full. Both SQLite and disposable PostgreSQL checks passed. |
+
+Opening a draft does not establish which client a device chooses, how it handles a long URL, whether the user sent anything or what a recipient received. There is no automatic inbox import. The prior Android microphone and USB tests cover different actions.
+
+### Local release checks
+
+The [follow-up code](https://github.com/Sudharsan-M-16/mudichachu/commit/6001fdf7716891b5122ce0ee24055acfb06bb209) passed 645 default Python tests, 191 JavaScript tests, one separate socket simulation and 12 disposable PostgreSQL tests. The application coverage report, with branches enabled, showed 92%. Starlette emitted a test-client dependency deprecation warning. The separate HTTPS browser suites exercised accounts, reply links and pickup announcements. No provider service was used for these checks.
+
+In a constrained Docker rehearsal at 0.1 CPU and 512 MiB, the closed image started in 7.41 seconds and peaked at 41.4 MiB. The PostgreSQL image started in 8.73 seconds and peaked at 53.6 MiB. Its replacement started in 9.09 seconds and recovered both tasks. The operator test removed both accounts and the generated login. These single local measurements do not predict Render latency.
+
+The [signed-out site](https://sudharsan-m-16.github.io/mudichachu/) served all 86 files from the v1.0.5 build byte for byte (5,441,575 bytes). The root request took 0.289 seconds in this run. The branch preview changes `index.html`, `core/announcement-ui.mjs` and `core/desk-ui.mjs`. The separate offline preview passed voice panel, zoom, approval, simulated office, saved-task recovery and phone pickup checks without external requests.
+
 ## Android and Windows over USB
 
 30 December 2026 IST · [Account application](https://github.com/Sudharsan-M-16/mudichachu/commit/bb8d528aa3243043376dc573559f1251dce0a1b0) · [Database checks](#neon-storage-trial)

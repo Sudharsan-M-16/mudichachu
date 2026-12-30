@@ -1,6 +1,19 @@
 # Mudichachu · 30 December 2026 IST
 
-## PostgreSQL checkpoint
+## Hosted verification and release candidate
+
+30 December 2026 · **The practice window is closed.** The [submitted release](https://github.com/Sudharsan-M-16/mudichachu/releases/tag/v1.0.5) remains the public fallback. This section supersedes earlier deployment and remaining-work notes below.
+
+| Surface | Verified state | Boundary |
+| --- | --- | --- |
+| [GitHub Pages](https://sudharsan-m-16.github.io/mudichachu/) | All 86 served assets matched v1.0.5 at `f8f0182`. The illustrated welcome, voice review and editable follow-ups are available with fictional data. | Saved tasks stay in the browser. The account desk is separate. |
+| [Render with Neon](ACCEPTANCE.md#render-with-neon) | The supervised exercise used `ff303c7`. Two automated profiles completed the office exchange. The same task and approvals were present after the owner’s restarts. Both accounts and the temporary database login were removed. | Closed and offline, with no attached storage at the final check. The [physical Android and Windows exercise](ACCEPTANCE.md#android-and-windows-over-usb) used a local server. |
+| [Branch candidate](ACCEPTANCE.md#external-drafts-and-sign-out) | Optional recipients, fresh approval checks and a later fix for sign-out under load passed local checks through `6001fdf`. The private previews opened in Windows Chrome and Edge. | The sign-out fix has not been deployed to Render. External apps, delivery and physical Android compose screens remain unverified. Replies from external apps need manual entry. |
+| [Provider evidence](FINAL-ACCEPTANCE.md) | Eight API pilots and an owner-reviewed Content Studio dashboard dub. No new inference or dubbing during account acceptance. | Voice Agents and managed Cowork access are deferred. No further hosted access or spending is authorized by this rehearsal. Independent participant trials are deferred. |
+
+For recovery, use the [database procedure](DATABASE.md), [deployment and rollback checks](RUNBOOK.md#publish-and-roll-back) and [closed service checks](RENDER.md#first-deployment). Do not restore the retired test accounts or reuse a prior access file.
+
+## PostgreSQL checkpoint (earlier)
 
 - **Physical exchange.** The owner tried the [Android student and Windows office desks over USB](ACCEPTANCE.md#android-and-windows-over-usb). The approved request arrived once. Neon recorded the Window 5 reply, two checked items and one completed student task. The private window expired and cleanup was verified.
 - **Verified on the branch.** The local account application and [Neon PostgreSQL](ACCEPTANCE.md#neon-storage-trial) completed a fictional exchange with fresh authenticated sessions, role checks, an actual server restart, rate limits, concurrent reservations and a deauthorized restore. Temporary records were removed. The existing SQLite installation remains in place.
