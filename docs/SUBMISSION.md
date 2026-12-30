@@ -12,7 +12,7 @@ The original submission is [v1.0.5](https://github.com/Sudharsan-M-16/mudichachu
 
 Mudichachu helps students follow an administrative request from the first voice note through collection. Review the words, check dates, edit a message and choose what to share. When an office bulletin changes Window 3 to Window 5, the assistant pauses the trip, shows both sources and helps ask a precise question. The student rechecks their ID and records collection separately from the office decision. Try Tamil, Tanglish or Hindi in the fictional browser sample. Separate local accounts demonstrate the handoff.
 
-The screen tour is the public demonstration. The two candidate films remain separate pending an approved URL. Window 3 or 5? uses a synthetic voice note, manual transcription and a fictional local account workflow. It does not demonstrate live conversation or dubbing.
+[Watch Window 3 or 5? on YouTube](https://youtu.be/h_VpOBst3YE). The film uses a synthetic voice note, manual transcription and a fictional local account workflow. It does not demonstrate live conversation or dubbing.
 
 For a staff demonstration, show the [two-request handover](COWORK.md#check-a-handover) alongside its three instructions. Keep the conditional letter separate from requirements that always apply. Office Copilot ran on fictional inputs in its builder. An independent client discovered eight tools, but Cowork registration is blocked. The managed agent has no verified connection to the application.
 
@@ -90,7 +90,7 @@ One transaction associates a reviewed message with the correct student's desk an
 - [Original comparison](../eval/report.md) retains the 3/6 assisted result. The [release checks](../eval/closed-loop.md) test implementation invariants.
 - [Capabilities](CAPABILITIES.md) separates fixed phrases, live translation attempts, supported inputs and human language validation. Do not count ten phrase cards as ten complete speech workflows.
 - [Participant guide](FIELD-TRIAL.md) includes consent, a device check and a private scoring form. No participant claims until observed.
-- The recorded YouTube URL is pending. The two offline screen tours work without a video host. For a short demonstration, show the pickup change in the two signed-in test profiles. The office types and checks the transcript. The student asks a fixed Tamil question and sees the hold. Check with the office separately before confirming and packing again. Once a captioned film is published, set `youtubeURL` in [site/config.mjs](../site/config.mjs) and verify the player from a signed-out browser.
+- [Watch Window 3 or 5? on YouTube](https://youtu.be/h_VpOBst3YE) or use either offline screen tour without a video host.
 - [Earlier recording notes](https://github.com/Sudharsan-M-16/mudichachu/blob/d305867f4455eab8bec045a7b6220313cbd97fb0/docs/SUBMISSION.md) describe the previous release.
 
 ## Before submitting

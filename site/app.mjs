@@ -206,7 +206,8 @@ function mountFilm(id,pause){
      document.removeEventListener('desk-navigation',dismiss)
      panel.remove()
    }
-   el(panel,'iframe','',{title:'Mudichachu narrated demonstration',allowfullscreen:true,
+   el(panel,'a','Open on YouTube',{href:'https://youtu.be/'+id,target:'_blank',rel:'noopener noreferrer'})
+   el(panel,'iframe','',{referrerpolicy:'strict-origin',title:'Mudichachu narrated demonstration',allowfullscreen:true,
      src:'https://www.youtube-nocookie.com/embed/'+id+'?cc_load_policy=1'})
    panel.showModal()
  }

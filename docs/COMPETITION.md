@@ -62,7 +62,7 @@ For the portable version, build the site first and run `python3 scripts/private_
 | Office Copilot | Owner-confirmed managed agent. A TLS client exercised eight local tools against fictional records. An independent HTTPS client discovered eight read-only tools via a temporary tunnel. | The registration is blocked. No managed-agent handover from Mudichachu records. The Render rehearsal ran locally. |
 | Mudichachu Live | One authorized V5 commit followed by official management readback. Tamil first, English supported, Nila, 60-second provider cap. Browser audio from SDK 0.0.42 ran against a simulated provider at phone and desktop widths. | No call, deployment, signing, provider conversation, measured live latency or billing receipt. V6 is a draft. |
 | Content Studio | [Owner-verified Tamil dashboard output](PICKUP-UPDATES.md#dashboard-reconciliation) preserved Window 3 → 5. Both WAVs played through the local office review. Five seconds of allowance used, no visible credit change. | This short sample does not test deadlines or conditional documents. Earlier unstarted dashboard project and rejected API creation retained separately. |
-| Film | A 107.40 s master, 20.80 s voice cut and 19.20 s Tamil-question cut decoded with audio. The private CapCut draft has 25 picture segments, four stems and 43 editable cues. | The public site keeps the screen tour until the owner supplies an approved video URL. |
+| Film | A 107.40 s master, 20.80 s voice cut and 19.20 s Tamil-question cut decoded with audio. The private CapCut draft has 25 picture segments, four stems and 43 editable cues. | [Watch Window 3 or 5? on YouTube](https://youtu.be/h_VpOBst3YE) or use the screen tour. |
 
 The film starts with a synthetic microphone and words typed from playback. A separate two-account session then uses the same fictional request and **10 January** application deadline. The language button exercise above uses **15 January**. The staff sequence uses local application data. The question in Tamil is a preset in the task view. The voiceover is English.
 
@@ -99,5 +99,5 @@ The [published rate](https://docs.sarvam.ai/voice-agents/pricing) is ₹3.50 per
 - [x] Prepare the private master, vertical clips, thumbnail, captions, transcripts and upload text.
 - [ ] Verify CapCut playback, actual phones and supported speech devices. Run the [reader exercise](FIELD-TRIAL.md) with consent and record omissions separately from wrong answers.
 - [x] Separate provider evidence from simulations and omit unverified hosted results from the pitch.
-- [ ] The screen tour stays in place until the owner selects and supplies a published video URL. Then check playback signed out before linking it.
+- [ ] Check signed-out playback of the linked film and the offline screen tour.
 - [ ] Confirm the final form and cutoff via the [organizer](https://www.sarvam.ai/year-end-hackathon). A progress update does not submit the project.

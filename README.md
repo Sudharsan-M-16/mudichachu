@@ -2,7 +2,7 @@
 
 A certificate can be ready at the office while the student still has a bus ride, a missing document and two conflicting counter numbers to sort out. Mudichachu turns a spoken or typed request into an editable message and keeps the task open until the student confirms collection.
 
-[**Try the desk**](https://sudharsan-m-16.github.io/mudichachu/) · [Watch the screen tour](https://sudharsan-m-16.github.io/mudichachu/#window-tour) · [What changed in v1.0.6](docs/RELEASE-1.0.6.md) · [Current status](docs/STATUS.md) · [Release evidence](docs/ACCEPTANCE.md)
+[**Try the desk**](https://sudharsan-m-16.github.io/mudichachu/) · [Watch Window 3 or 5? on YouTube](https://youtu.be/h_VpOBst3YE) · [Watch the screen tour](https://sudharsan-m-16.github.io/mudichachu/#window-tour) · [What changed in v1.0.6](docs/RELEASE-1.0.6.md) · [Current status](docs/STATUS.md) · [Release evidence](docs/ACCEPTANCE.md)
 
 [![Desktop desk with voice, typing and Tamil, Tanglish and Hindi examples](docs/screens/finish-home-1440.webp)](https://sudharsan-m-16.github.io/mudichachu/)
 
