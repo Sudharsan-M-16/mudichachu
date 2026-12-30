@@ -59,6 +59,8 @@ ASSETS = [
     ("web/core/model.mjs", "core/model.mjs"),
     ("web/core/runtime.mjs", "core/runtime.mjs"),
     ("web/core/demo-adapter.mjs", "core/demo-adapter.mjs"),
+    ("web/core/handoff.mjs", "core/handoff.mjs"),
+    ("web/core/public-share.mjs", "core/public-share.mjs"),
     ("web/core/live-adapter.mjs", "core/live-adapter.mjs"),
     ("web/core/first-draft.mjs", "core/first-draft.mjs"),
     ("web/core/collection-note.mjs", "core/collection-note.mjs"),

@@ -2,6 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {createDemoAdapter} from '../web/core/demo-adapter.mjs'
 import {start,step} from '../web/core/demo-story.mjs'
+import {compose} from '../web/core/handoff.mjs'
 
 function desk(){
   let saved
@@ -10,6 +11,51 @@ function desk(){
 }
 const original='Follow up on ₹2,450 by 12 April 2032.'
 const message={index:0,subject:'Travel reimbursement',body:'Hello,\nCan you check my ₹2,450 claim?\nThank you.'}
+
+test('the app picker exposes just the current approved words, with no write or ticket',async()=>{
+  let stored
+  const storage={getItem:()=>stored,setItem:(_,v)=>{stored=v}}
+  const desk=createDemoAdapter({storage})
+  const call=desk.taskCommand
+  await call('add',{text:'Private note about my trip'})
+  const {proposal,version:before}=await call('review_request',message)
+  assert.throws(()=>desk.draftForApp(0,before,proposal))
+  const {items:[t],version}=await call('approve_request',{...message,preview:proposal.preview})
+  const unchanged=stored
+  const checked=desk.draftForApp(0,version,t)
+  assert.equal(checked.subject,message.subject)
+  assert.equal(checked.body,message.body)
+  assert.equal(new URL(compose('whatsapp',checked,'')).searchParams.get('text'),
+    'Subject: '+message.subject+'\n\n'+message.body)
+  assert.doesNotMatch(checked.copy,/Private note/)
+  assert.equal(stored,unchanged)
+  assert.equal(JSON.parse(stored).items[0].ticket,undefined)
+  for(const change of [{body:'Changed'}, {simulatedSubject:'Re: changed'}, {digest:'other'}])
+    assert.throws(()=>desk.draftForApp(0,version,{...t,...change}))
+  // Even restoring the same version must not authorize a different saved body.
+  const replaced=JSON.parse(stored)
+  replaced.items[0].body='Something else'
+  stored=JSON.stringify(replaced)
+  assert.throws(()=>desk.draftForApp(0,version,t))
+  stored=unchanged
+  const other=createDemoAdapter({storage})
+  await other.taskCommand('edit_request',{index:0,digest:t.digest})
+  assert.throws(()=>desk.draftForApp(0,version,t))
+  stored=null
+  assert.throws(()=>desk.draftForApp(0,version,t))
+})
+
+test('an approved example keeps a single subject and loses external controls after submission',async()=>{
+  const desk=createDemoAdapter({storage:null})
+  const story=['inspect','confirm','approve'].reduce(step,start('certificate'))
+  const {items:[t],version}=await desk.taskCommand('snapshot',{story})
+  const draft=desk.draftForApp(0,version,t)
+  assert.equal(draft.subject,t.text)
+  assert.equal(draft.copy,t.body)
+  assert.equal(draft.copy.match(/Subject: /g).length,1)
+  const sent=await desk.taskCommand('submit_ticket',{index:0,digest:t.digest})
+  assert.throws(()=>desk.draftForApp(0,sent.version,sent.items[0]))
+})
 
 test('office deadlines come from the shared approval and never track personal calendar edits',async()=>{
   const call=desk()()

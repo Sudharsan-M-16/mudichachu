@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'none'; media-src 'self' blob:; frame-src https://www.youtube-nocookie.com; object-src 'none'; base-uri 'none'; form-action 'none'">
 <title>Mudichachu — Say it your way. Get it done.</title>
 <meta name="description" content="Turn a Tamil, Tanglish or Hindi certificate note into an English draft you can edit. Track the reply and finish the task. Try a fictional office in your browser.">
@@ -217,6 +218,7 @@
 <p class="zone">Sample hours · India time</p></div>
 <div class="slip-foot"><button id="pickupTry"><span>Check what to bring</span> <span aria-hidden="true">→</span></button></div>
 </div>
+<p class="pickup-help">To check a changed pickup window, save this checklist and choose <strong>Check an office video</strong>. Play the sample bulletin or compare your own English and Tamil clips on this device.</p>
 </div>
 </div>
 <p role="status" id="taskStatus"></p>
@@ -257,7 +259,7 @@
 <ol>
 <li><strong>Speak naturally</strong>Play back a short recording and type what you hear, or use on-device dictation if your language is installed.</li>
 <li><strong>Understand clearly</strong>Check each date against your own words. Compare your deadline with the notice. If the dates differ, you choose.</li>
-<li><strong>Review the draft</strong>Keep your original note in view while you edit the English message. Approval saves the wording. Sharing is a separate step.</li>
+<li><strong>Review the draft</strong>Compare the message with your private note. Approval saves the wording. Choose “Email or WhatsApp draft” to review what would leave the browser before opening another app.</li>
 <li><strong>Check what’s left</strong>Submit to the simulated office, review the reply and check what to bring. Only you can confirm collection.</li>
 </ol></div>
 <div class="art" aria-label="Illustrated sample letter" role="group" data-frame="0">
@@ -319,7 +321,8 @@
 </div></section>
 <section class="wrap block" id="evidence" tabindex="-1">
 <h1>What happens to <em>your words?</em></h1>
-<p>This sample keeps your notes on this device. It uses fictional examples and makes no Sarvam calls. We tested eight services through APIs and one through the Content Studio dashboard.</p>
+<p>This sample keeps your notes on this device and makes no Sarvam calls. Opening a draft in another app shares the approved wording and any recipient with that app. Use fictional details.</p>
+<p>Separately, we tested eight services through APIs and one through the Content Studio dashboard.</p>
 <div class="rows">
 <p><strong>Saaras</strong>Transcribes spoken Tamil, Tanglish or English after consent.</p>
 <p><strong>Dictate</strong>Lets staff compare what they said with a formatted reply, check for missing details and approve the wording. <a href="#staff">Try the wording check offline →</a></p>
@@ -329,7 +332,7 @@
 <p><strong>Document AI</strong>Finds deadlines, fees and requirements in a notice image. Review the evidence before adding a step.</p>
 <p><strong>Mayura</strong>Suggests wording for English notices and replies in the local pilot. Check the original alongside it. In one Tamil result, the checker couldn’t match key document terms.</p>
 <p><strong>Prism</strong>Gives a second opinion on claims like “I have attached the receipt.” It cannot approve or send a message.</p>
-<p><strong>Content Studio</strong>Dubbed a five-second English pickup notice into Tamil. The owner listened and confirmed the move from Window 3 to Window 5. Staff can compare both recordings locally and share only the reviewed text.</p>
+<p><strong>Content Studio</strong><span>Dubbed a five-second English pickup notice into Tamil. The owner listened and confirmed the move from Window 3 to Window 5. The recordings remain private. <a href="#pickup">Try announcement review with a sample or your own clips →</a></span></p>
 </div>
 <details><summary>What’s still being tested?</summary>
 <p><strong>Voice Agents</strong> We tested the browser conversation with a simulator. This sample never starts a live call.</p>
@@ -370,6 +373,7 @@
 </div>
 </div></section>
 <section class="wrap block" id="source" tabindex="-1"><h1>Run it <em>locally.</em></h1>
+<p><a href="https://github.com/Sudharsan-M-16/mudichachu/blob/main/docs/RELEASE-1.0.6.md">What changed after submission · v1.0.6 ↗</a></p>
 <details><summary>Install the offline application</summary><p>With Git, uv and Python 3.12 on Linux or WSL, run the following commands and open 127.0.0.1 on port 8000.</p>
 <pre tabindex="0">git clone https://github.com/Sudharsan-M-16/mudichachu.git
 cd mudichachu

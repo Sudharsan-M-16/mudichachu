@@ -55,7 +55,8 @@ test('a later clip pauses a ready trip across reload and requires an explicit de
 })
 test('no silent supersession for uncertain, conflicting, wrong or incomplete move reports',async()=>{
   for(const line of [text+' Only after noon.',text.replace('has moved','has not moved'),text.replace('3','8'),
-    text.replace('5','3'),'If you have paid, '+text,'Window 5.','Go to Window 5 tomorrow.']){
+    text.replace('5','3'),'If you have paid, '+text,'Window 5.','Go to Window 5 tomorrow.',
+    'Collection has moved from Window 3 to Window 5.']){
     const {command}=setup()
     const t=await command('record_update',{text:line,decision:'reviewed'})
     assert.equal(pickup(t,at).state,'conflict')

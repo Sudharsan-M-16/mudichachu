@@ -62,12 +62,17 @@ export function createDemoAdapter({ storage } = {}) {
   let damaged = false
   try { items = load() } catch { damaged = true }
 
-  function load() {
+  function readStored() {
     const raw = storage?.getItem(DEMO_KEY)
-    if (!raw) { version = 0; return [] }
+    if (!raw) return {version:0,items:[]}
     const parsed = JSON.parse(raw)
     check(Number.isSafeInteger(parsed.version) && Array.isArray(parsed.items) && parsed.items.length <= 40)
     check(parsed.items.every(t => typeof t?.text === 'string' && Array.isArray(t.history)))
+    return parsed
+  }
+
+  function load() {
+    const parsed=readStored()
     version = parsed.version
     return parsed.items
   }
@@ -122,6 +127,25 @@ export function createDemoAdapter({ storage } = {}) {
   return {
     mode: 'demo',
     live: false,
+    // Stay in the explicit browser gesture. Re-read without advancing the
+    // visible desk's version or overwriting an in-progress review.
+    draftForApp(index,expected,shown) {
+      const current=storage?readStored():{items,version}
+      const t=current.items[index]
+      check(!damaged&&!proposal&&Number.isInteger(index)&&expected===version&&
+        current.version===expected&&t?.stage==='Open'&&!t.archived&&!t.ticket&&!t.reply&&
+        !t.outstanding?.length&&!t.messages?.length&&!needsVerification(t))
+      check(t.digest&&t.digest===shown.digest&&t.body===shown.body&&
+        t.text===shown.text&&t.simulatedSubject===shown.simulatedSubject)
+      // Saved examples already contain a subject line. A personal note must
+      // never become the subject of an editable request.
+      const subject=t.simulatedSubject||t.text
+      const prefix='Subject: '+subject+'\n\n'
+      check(t.simulatedSubject||t.body.startsWith(prefix))
+      const body=t.simulatedSubject?t.body:t.body.slice(prefix.length)
+      check(!subject.includes('\n')&&!preflight(subject).blocked&&!preflight(body).blocked)
+      return {subject,body,copy:prefix+body,approved:true}
+    },
     async capabilities() {
       return {
         mode: 'demo',
@@ -132,12 +156,13 @@ export function createDemoAdapter({ storage } = {}) {
           token_factory: {status:'local-word-search',local_pilot:true,role:'Local word matching only. Semantic comparison requires an authorized backend.'},
           dictate: {status:'local-staff-only',local_pilot:true,role:'Compare spoken and formatted wording before sharing a staff reply.'},
           sarvam_105b: { status: 'simulated-demo', verified_live: true, role: 'Fixed fictional examples and manual checklist previews' },
-          bulbul: { status: 'simulated-demo', verified_live: true, role: 'Written Tamil only in Demo mode' },
+          bulbul: { status: 'simulated-demo', verified_live: true, role: 'The demo uses text and available device voices. Bulbul playback needs a live backend.' },
           document_ai: { status: 'local-text-parser', verified_live: false, local_pilot: true, local_fallback: true, role: 'Client-side fictional notice text parser' },
-          mayura: { status: 'contract-ready', verified_live: false, local_pilot: true, local_fallback: true, role: 'Written Tamil sample here. Mayura translations require the local pilot.' },
+          mayura: { status: 'fixed-guides', verified_live: false, local_pilot: true, local_fallback: true, role: 'Selected Tamil and Hindi readings here. Mayura translations require the local pilot.' },
           prism: { status: 'deterministic-cues', verified_live: false, local_pilot: true, local_fallback: true, role: 'Advisory claim cues only' },
+          content_studio: { status: 'dashboard-reviewed', role: 'Compare your own English and Tamil clips here. The sample has no dubbing service.' },
         },
-        languages: { 'en-IN': 'active', 'ta-IN': 'written-demo', 'hi-IN': 'step guidance and counter phrases' },
+        languages: { 'en-IN': 'drafts and replies', 'ta-IN': 'Tamil and Tanglish certificate examples', 'hi-IN': 'Hindi certificate examples and step guides' },
         enterprise_model: 'single-owner-demonstration',
       }
     },
@@ -242,8 +267,7 @@ export function createDemoAdapter({ storage } = {}) {
         save()
         return reply()
       }
-      // This copy never leaves the simulated desk. Keep private task text
-      // separate from the subject, and bind approval to both reviewed fields.
+      // Approval only saves. Opening another app requires a separate action.
       if(['review_request','approve_request','edit_request'].includes(op)){
         const t=items[data.index]
         check(Number.isInteger(data.index)&&t?.stage==='Open'&&!t.archived&&!t.ticket&&!t.reply&&

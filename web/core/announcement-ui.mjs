@@ -210,8 +210,19 @@ export function editUpdate(trigger,{staff=false,simulated=false,example=false,sa
     autoFilled=false
     if(english.value.trim())el(proof,'small','Draft kept. Check every word against the new clip before continuing.',{role:'status'})
   })
+  const compareLocally=simulated&&!staff
+  if(compareLocally){
+    voice=clip(picker,'Tamil dub · WAV or MP4',signal,invalidate)
+    el(picker,'small','Compare both clips here. Check the old and new windows in each. Use fictional clips of 1–30 seconds, up to 2 MB each. No files are uploaded or saved.')
+  }
   const english=el(el(left,'label','English transcript'),'textarea','',{maxlength:480,rows:3,placeholder:'Enter the full English wording.'})
-  english.oninput=()=>{autoFilled=false;reset()}
+  english.oninput=()=>{
+    autoFilled=false
+    if(compareLocally){
+      if(example)cancelReading()
+      invalidate()
+    }else reset()
+  }
   if(example){
     const sample=actionButton(play,'Play sample bulletin',()=>{
       local.clear()

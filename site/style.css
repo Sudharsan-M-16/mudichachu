@@ -423,6 +423,7 @@ main{min-height:calc(100svh - 90px)}
 }
 #pickup{width:min(100%,460px);margin-inline:auto;min-width:0;scroll-margin-top:20px}
 #pickupBack{margin-bottom:12px}
+#pickup .pickup-help{margin:20px 0 0;color:var(--muted);font:550 .94rem/1.55 var(--sans)}
 #deskEntry:has(#pickup:not([hidden])) .compose{display:none}
 /* The notice and the ticket each own a focused view, including on a returning desk. */
 #experience:has(#noticeTools:not([hidden])) #taskDesk>:not(#taskStatus),
@@ -579,6 +580,11 @@ footer.wrap a{font-size:inherit}
 .mc-original p{white-space:pre-wrap;color:var(--muted)}
 #taskDesk .mc-other-options details{margin:12px 0;padding:0;border:0}
 #taskDesk .mc-other-options summary{color:var(--green);font-weight:720}
+#taskDesk .mc-share blockquote{white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.65}
+#taskDesk .mc-share-fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,15rem),1fr));align-items:end;gap:10px 16px}
+#taskDesk .mc-share-fields label{margin:0;min-width:0}
+#taskDesk .mc-share-actions{display:flex;flex-wrap:wrap;gap:8px}
+#taskDesk .mc-share-actions button{margin:0}
 
 #taskDesk #deskTasks article,#taskDesk #proposal:not(:empty){scroll-margin-top:22px;padding:clamp(16px,3vw,30px);box-shadow:var(--shadow-card);border-radius:var(--radius-md)}
 #taskDesk #proposal h2:not(.request-title){font:600 clamp(1.68rem,4cqw,2.14rem)/1.15 var(--display);margin:14px 0}

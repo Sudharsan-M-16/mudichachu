@@ -499,6 +499,7 @@ dialog.mc-bulletin:has(.update-columns>div+div){width:min(94vw,780px)}
 .mc-bulletin .update-columns{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,262px),1fr));gap:0 18px}
 .update-columns>div{min-width:0}
 .mc-bulletin video{display:block;max-height:min(210px,24dvh);width:100%;background:#10261c;border-radius:10px}
+.mc-bulletin audio{display:block;width:100%;max-width:100%}
 .mc-bulletin textarea,.mc-bulletin input[type=file]{max-width:100%;width:100%;display:block;box-sizing:border-box;background:white;color:var(--ink);margin-top:5px;font:580 1rem/1.5 var(--sans);border:1px solid #84988d;padding:10px;border-radius:10px}
 .mc-bulletin input[type=file]{font-size:.91rem}
 .mc-bulletin summary{cursor:pointer;font-weight:680;padding:12px 0;color:var(--green)}

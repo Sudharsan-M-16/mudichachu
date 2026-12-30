@@ -10,6 +10,7 @@ import {readOnDevice,cancelReading} from './spoken.mjs'
 import {revisionPanel} from './revisions.mjs'
 import {templates,checkWording,readingGuide} from './staff-ui.mjs'
 import {officeUpdates,pickupUpdates} from './announcement-ui.mjs'
+import {publicShare} from './public-share.mjs'
 import {pendingMove,currentStep} from './changes.mjs'
 import {askDesk} from './ask-desk.mjs'
 import {pickupCard} from './pickup-ui.mjs'
@@ -42,6 +43,7 @@ export function renderCapabilities(container, data) {
     document_ai: 'Document AI',
     mayura: 'Mayura (Translate)',
     prism: 'Prism (System-1)',
+    content_studio: 'Content Studio · announcement review',
   }
   for (const [key, info] of Object.entries(products)) {
     const card = el(grid, 'div', '', { className: 'mc-cap-card' })
@@ -58,7 +60,8 @@ export function renderCapabilities(container, data) {
     el(
       card,
       'small',
-      liveVerified ? 'Tested in a separate local pilot' : 'Offline contract / fallback only',
+      info.status==='dashboard-reviewed' ? 'Tested separately in the Content Studio dashboard' :
+        liveVerified ? 'Tested in a separate local pilot' : 'Offline contract / fallback only',
     )
   }
   const langs = data.languages || {}
@@ -305,7 +308,7 @@ function requestPreview(parent,p,call){
   el(source,'p',p.source,{dir:'auto'})
   el(parent,'strong',p.subject)
   el(parent,'blockquote',p.body)
-  el(parent,'p','Approval saves this wording here. You decide when to share it with the simulated office.')
+  el(parent,'p','Approval saves this wording here. You can then submit to the simulated office or open a draft in another app.')
   actionButton(parent,'Approve message',()=>call('approve_request',{index:p.index,subject:p.subject,body:p.body,preview:p.preview}))
   actionButton(parent,'Edit message',()=>call('discard'),'light')
   return title
@@ -991,6 +994,13 @@ export function mountUnifiedDesk({ runtime, getState, onPrepared, onLayout }) {
         if(t.simulatedSubject)el(a,'strong','Approved · '+t.simulatedSubject)
         actionButton(a,'Submit to simulated office →',()=>act('submit_ticket',{digest:t.digest}))
         if(t.simulatedSubject)actionButton(a,'Edit approved message',()=>act('edit_request',{digest:t.digest}),'light mc-edit-approved')
+        if(demo && t.stage==='Open' && !t.reply && !t.outstanding?.length && !t.messages?.length){
+          const stamp=version
+          publicShare(a,()=>{
+            if(working||currentProposal||view!=='My Desk'||version!==stamp)throw Error('Refresh My tasks.')
+            return runtime.draftForApp(index,stamp,t)
+          })
+        }
       }
     }
     if(t.notices?.length){
@@ -1181,7 +1191,7 @@ export function mountUnifiedDesk({ runtime, getState, onPrepared, onLayout }) {
     // reminders, the counter card and manual replies without taking a role.
     if(demo&&t.simulatedSubject&&!t.ticket&&!t.reply&&!blocked&&!done&&!t.outstanding?.length&&
         !t.notices?.length&&!t.due&&!t.deadline&&t.stage==='Open'&&!currentProposal){
-      const edit=a.querySelector('.mc-edit-approved')
+      const edit=a.querySelector('.mc-share')||a.querySelector('.mc-edit-approved')
       if(edit){
         const extra=el(null,'details','',{className:'mc-other-options'})
         el(extra,'summary','Reminders, manual replies and completion')
