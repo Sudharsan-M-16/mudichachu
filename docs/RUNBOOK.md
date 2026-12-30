@@ -37,6 +37,8 @@ For personal mode use `MUDICHACHU_WORKSPACE=personal` and a separate database. D
 
 ## Check an external draft without sending
 
+In the [public example](https://sudharsan-m-16.github.io/mudichachu/), approve a new message and expand **Email or WhatsApp draft**. Check the subject and body. Change the destination app and confirm the optional contact field clears. Close the preview to stay on this device. For a test that opens no client, use the [intercepted browser exercise](../tests/browser-public-share.js). The [local account app](#two-local-accounts) has the additional checks below.
+
 Use a fictional request and a device under your control. The public simulation and the authenticated office inbox have separate delivery paths. To share privately within the account app, use **Review office submission** and the named office's submit button.
 
 1. In the local application, confirm details, review the full subject and body and approve. Leave contact fields empty to choose a recipient in the destination app. If entering one, use one ordinary mailbox or a phone number starting with `+` and the country code.

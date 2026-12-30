@@ -1,14 +1,14 @@
 # Mudichachu · 30 December 2026 IST
 
-## Hosted verification and release candidate
+## v1.0.6 · Post-submission release
 
-30 December 2026 · **The practice window is closed.** The [submitted release](https://github.com/Sudharsan-M-16/mudichachu/releases/tag/v1.0.5) remains the public fallback. This section supersedes earlier deployment and remaining-work notes below.
+30 December 2026 · **The practice window is closed.** The [v1.0.6 walkthrough](RELEASE-1.0.6.md) covers the public sample and the separate account application. See the [release receipt](https://github.com/Sudharsan-M-16/mudichachu/releases/tag/v1.0.6) for the exact deployed commit and checks. The [submitted v1.0.5](https://github.com/Sudharsan-M-16/mudichachu/releases/tag/v1.0.5) at `f8f0182` remains the rollback point. This table supersedes the earlier status snapshots below.
 
 | Surface | Verified state | Boundary |
 | --- | --- | --- |
-| [GitHub Pages](https://sudharsan-m-16.github.io/mudichachu/) | All 86 served assets matched v1.0.5 at `f8f0182`. The illustrated welcome, voice review and editable follow-ups are available with fictional data. | Saved tasks stay in the browser. The account desk is separate. |
+| [GitHub Pages](https://sudharsan-m-16.github.io/mudichachu/) | The illustrated welcome, editable voice follow-ups, office simulation and changed-instruction checks continue to work with fictional data. v1.0.6 adds a reviewed draft picker and local comparison of two clips. | Saved tasks stay in the browser. Choosing an external app discloses the approved draft and optional contact to that app. No automatic delivery or hosted inference. |
 | [Render with Neon](ACCEPTANCE.md#render-with-neon) | The supervised exercise used `ff303c7`. Two automated profiles completed the office exchange. The same task and approvals were present after the owner’s restarts. Both accounts and the temporary database login were removed. | Closed and offline, with no attached storage at the final check. The [physical Android and Windows exercise](ACCEPTANCE.md#android-and-windows-over-usb) used a local server. |
-| [Branch candidate](ACCEPTANCE.md#external-drafts-and-sign-out) | Optional recipients, fresh approval checks and a later fix for sign-out under load passed local checks through `6001fdf`. The private previews opened in Windows Chrome and Edge. | The sign-out fix has not been deployed to Render. External apps, delivery and physical Android compose screens remain unverified. Replies from external apps need manual entry. |
+| [Account application](ACCEPTANCE.md#external-drafts-and-sign-out) | Optional recipients, fresh approval checks and sign-out under load passed local checks. SQLite is the default and optional PostgreSQL supports offline accounts. | The sign-out fix has not been deployed to Render. Native apps, delivery and physical Android compose screens remain unverified. Replies from external apps need manual entry. |
 | [Provider evidence](FINAL-ACCEPTANCE.md) | Eight API pilots and an owner-reviewed Content Studio dashboard dub. No new inference or dubbing during account acceptance. | Voice Agents and managed Cowork access are deferred. No further hosted access or spending is authorized by this rehearsal. Independent participant trials are deferred. |
 
 For recovery, use the [database procedure](DATABASE.md), [deployment and rollback checks](RUNBOOK.md#publish-and-roll-back) and [closed service checks](RENDER.md#first-deployment). Do not restore the retired test accounts or reuse a prior access file.

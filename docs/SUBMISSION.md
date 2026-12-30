@@ -2,7 +2,7 @@
 
 For a short second example, [check the receipt notice](https://sudharsan-m-16.github.io/mudichachu/#staff) in the fictional office. Ask the viewer what to bring and whether to pay. The Tamil and Hindi examples use fixed wording. Show the [search replay](https://sudharsan-m-16.github.io/mudichachu/#paperwork) for a comparison with recorded provider results. The [evidence index](FINAL-ACCEPTANCE.md) includes the cases that still need testing.
 
-Use the [public walkthrough](FINAL-ACCEPTANCE.md) independently of cloud setup. The [separate account images](RENDER.md) were tested on loopback. A temporary server is unsuitable for real student files. No connected Cowork turn, Tamil dub or live browser voice result is claimed.
+The original submission is [v1.0.5](https://github.com/Sudharsan-M-16/mudichachu/releases/tag/v1.0.5). The [v1.0.6 walkthrough](RELEASE-1.0.6.md) includes later work. A supervised [Render and Neon test](ACCEPTANCE.md#render-with-neon) used fictional data and the temporary accounts were removed. The owner listened to the [Tamil dashboard dub](PICKUP-UPDATES.md#dashboard-reconciliation). A live browser conversation and a connected Cowork turn remain unverified.
 
 **Stop Procrastinating** · Solo project by Srisudharsan Mukundan
 

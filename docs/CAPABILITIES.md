@@ -2,7 +2,7 @@
 
 **Persistent account desks.** The [first Neon trial](ACCEPTANCE.md#neon-storage-trial) verified a fresh server process, simulated spending limits and restoration with invalidated credentials. In the [hosted exercise](ACCEPTANCE.md#render-with-neon), Render and Neon retained the approved task through a restart sequence. Both temporary logins were retired. GitHub Pages stores fictional tasks in the browser.
 
-**External drafts.** The [account application](RUNBOOK.md#check-an-external-draft-without-sending) prepares Gmail, default mail and WhatsApp drafts with optional recipients. Tests decoded the handoff links in desktop Chromium and two Android-sized touch profiles. Native app handling and delivery remain unverified. Users send explicitly and supply replies manually. The built-in office inbox has a separate authenticated submission step.
+**External drafts.** Both the [browser sample](RELEASE-1.0.6.md) and the [account application](RUNBOOK.md#check-an-external-draft-without-sending) prepare Gmail, default mail and WhatsApp drafts with optional recipients. Public browser tests decoded the links at three widths. Account tests used desktop Chromium and two Android-sized touch profiles. Native app handling and delivery remain unverified. Users send explicitly and supply replies manually. The account inbox has a separate authenticated submission step.
 
 **Checking an instruction.** The [receipt guide](https://sudharsan-m-16.github.io/mudichachu/#staff) keeps a second payment prohibition, the amount and the receipt instruction together. [Notice review](ARCHITECTURE.md#source-comparison-and-pickup) preserves separate instructions about one item. The revised Tamil caption check accepts only supported moves in the original direction. [74 fictional cases](../eval/report.md#office-instructions) exercise local checks. No live or human result is inferred from them.
 
@@ -26,9 +26,9 @@ The [earlier checks](../eval/report.md#returning-to-the-desk) cover six named se
 
 The browser sample has **zero AI calls**. Two controlled pilots on the local server exercised seven Sarvam services on 26 December. A [four-question comparison](../eval/source-search.md) exercised Token Factory on 27 December, bringing the total to eight. [The staff comparison](../eval/staff-reply.md) used the same synthetic clip on both speech services. This page distinguishes provider access, a usable result and human validation. For service availability in a specific session, see `/api/capabilities` on the local installation. A provider label does not guarantee available credit.
 
-## Review branch
+## Account workflow in v1.0.6
 
-For a signed-in student the approved message stays private through saving and preview. Only the separate submission transfers it into the office inbox. The [account tests](../tests/browser-accounts.js) cover the preview, deadline, cancellation, focus and staff view. The [reading tests](../eval/report.md#document-choices-and-responsibility) check for changes in alternatives, responsibility and direction using supplied translations. These are local changes after v1.0.5.
+For a signed-in student the approved message stays private through saving and preview. Only the separate submission transfers it into the office inbox. The [account tests](../tests/browser-accounts.js) cover the preview, deadline, cancellation, focus and staff view. The [reading tests](../eval/report.md#document-choices-and-responsibility) check for changes in alternatives, responsibility and direction using supplied translations. The [release notes](RELEASE-1.0.6.md) distinguish browser, server and hosted evidence.
 
 ## Published sample
 
@@ -60,9 +60,10 @@ For a signed-in student the approved message stays private through saving and pr
 | Private reply link | Unavailable | One approved copy, one unverified answer. Written words and manual audio notes stay distinct. Dates need manual review | Same private installation. Guests have zero inference permissions |
 | Reading aid | Written example, counter phrases | Written fixtures and vocabulary, private mic playback on loopback | Tamil readback, selected English text to Mayura, original evidence visible |
 | Approval | Demonstrates a local state change | Server checks exact message and revision | Same server check with optional claim advice |
-| [Pickup update](PICKUP-UPDATES.md) | Sample bulletin, local video or typed words, compare and repack | Staff play local files and share reviewed English and optional Tamil text | One real dashboard dub. A separate API creation failed. No automated export or subtitle claim. |
+| [Pickup update](PICKUP-UPDATES.md) | Sample bulletin or pair of local clips. Review the English, compare and repack | Staff play local files and share reviewed English and optional Tamil text | One real dashboard dub. A separate API creation failed. No automated export or subtitle claim. |
 | Office | One visitor simulates both roles | Personal simulation or operator-issued student and staff identities | Signed-in ticket loop tested locally |
-| Storage | Per-browser sample history | SQLite for saved tasks, memory for current editor | Same as local offline |
+| External drafts | Check the approved copy and choose Gmail, default mail or WhatsApp. Optional recipient. | Revalidate approval with the server. No automatic send or inbox import | Same explicit consent and recipient checks |
+| Storage | Per-browser sample history | SQLite by default. Optional PostgreSQL for offline accounts. Editor sessions stay in memory. | Local SQLite. The PostgreSQL adapter refuses live inference. |
 
 In all modes, a calendar file requires manual import. An imported copy is outside Mudichachu. Marking a message sent is a user report. Only an internal office submission commits an approved snapshot to the assigned queue. The office decision and the student's completion are separate events.
 

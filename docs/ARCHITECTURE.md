@@ -2,6 +2,15 @@
 
 ## Release boundaries
 
+| Component | Where the task lives | How a message leaves the desk |
+| --- | --- | --- |
+| GitHub Pages | Browser storage on this device | Submission copies approved text into a simulated inbox here. The separate app picker can open a draft externally. |
+| FastAPI with local accounts | SQLite by default or a separately configured PostgreSQL database in offline mode | The server checks the account, office, revision and approval before writing a ticket. A later reply leaves the existing office subject in place. |
+| External drafts | The approved copy remains with the requester | The browser builds a draft for the chosen app. The user sends it there and brings any reply back manually. |
+| Supervised Render deployment | Two temporary identities and a restricted PostgreSQL role during the exercise | An authenticated ticket travels between separate sessions. The exercise is closed. No inference endpoint is available. |
+
+The [v1.0.6 release](RELEASE-1.0.6.md) publishes the static sample and the source for the account application. Deploying Pages cannot change Render, install credentials or migrate a database.
+
 The [Render launcher](../scripts/render_desk.py) starts closed. The original rehearsal creates two fictional accounts from hashes in temporary SQLite. The [supervised database exercise](RENDER.md#supervised-postgresql-window) uses two preassigned accounts in a dedicated PostgreSQL installation. Both run the same review and task engine on one HTTPS origin. A [separate image](../Dockerfile.office) contains the review-gated office connector. It has no access to the desk or its login.
 
 The [local operator](../scripts/hosted_access.py) checks the project and empty tables within a transaction. It generates two sign-in keys and provisions a database login that expires with the window. Only the scoped database grant goes to Render. [Startup](../scripts/render_neon.py) checks the exact hostname, deployed commit, remaining lifetime, TLS, project identity, session role, row policies, lack of spending privileges and the expected pair of accounts. A missing or expired grant leaves the service closed. A mismatched grant stops startup. The anonymous health response reports the configured mode. Readiness separately checks storage.
@@ -22,6 +31,8 @@ The [optional rehearsal image](../Dockerfile.office) exposes only the MCP transp
 
 ## Private audio review
 
+The signed-out [pickup sample](https://sudharsan-m-16.github.io/mudichachu/#pickup) offers a bulletin and a pair of optional WAV or MP4 inputs. The [local players](../web/core/announcement-ui.mjs) use temporary object URLs. Replacing the original clears the associated dub. Changing a clip or the transcript clears the review. Only the checked English words enter the student's change history. Replacing the counter still needs an unambiguous match to the original slot and the student's explicit decision.
+
 In the [pickup update](PICKUP-UPDATES.md#try-it-with-two-local-accounts), the office browser creates temporary playback URLs for local media. File changes invalidate the previous review. The checked transcript and, optionally, a human-reviewed Tamil caption cross the existing authenticated ticket boundary. The WAVs stay on the staff device. The student retains the earlier source and resolves an applicability question before packing again. A resolved office request still needs student confirmation of collection.
 
 The [PostgreSQL adapter](DATABASE.md) is optional for the offline account application. SQLite remains the default. One FastAPI worker owns up to four direct connections, with no minimum. PostgreSQL checks TLS, role privileges and row security on connection. Each transaction sets local actor, credential generation and reply scope. A schema-specific transaction lock serializes writes. Repeatable reads keep handover data consistent. Request-driven cleanup removes expired desks, clips and reply permits without an idle polling job. The locked Render service and connector remain separate.
@@ -30,7 +41,9 @@ The trusted server mediates access. PostgreSQL row policies narrow desk access b
 
 ## Voice, sharing and staff review
 
-The [external draft controls](../web/core/handoff.mjs) accept an optional email address or international phone number after approval. A fresh server check binds the handoff to the current session, draft, revision and digest. The client compares the approved subject, full body and destination again before opening a compose URL. The contact fields are outside the task record and the approval payload. Editing, starting a follow-up or receiving a stale approval response clears them. The recipient and exact draft can appear in browser history or the chosen app. No external provider sends or imports messages on the user's behalf.
+On Pages, the [app picker](../web/core/public-share.mjs) reads the latest browser record at preview and again on the user's click. It checks the saved revision, task, approval, subject and message. The simulated office, clipboard and external draft are separate choices. No contact is written to the task. This guards against a stale tab in a fictional demonstration. Anyone who controls that browser profile can modify its local storage.
+
+The [shared draft formatter](../web/core/handoff.mjs) accepts an optional email address or international phone number after approval. In the account app a fresh server check binds the handoff to the current session, draft, revision and digest. The client compares the approved subject, full body and destination again before opening a compose URL. The contact fields are outside the task record and the approval payload. Editing, starting a follow-up or receiving a stale approval response clears them. The recipient and exact draft can appear in browser history or the chosen app. Mudichachu never sends or imports external messages on the user's behalf.
 
 The [source finder](../web/core/source-find.mjs) ranks whole lines for a question and leaves every original accessible. Currency and clock cues can narrow the match. There is no mutation or network request in the public lookup. [Local claim checks](../app/verification.py) flag promises, attachments and praise separately. The editor discards a delayed advisory after an edit. Authority stays with the server’s review of the current email.
 
@@ -88,7 +101,7 @@ flowchart TB
 
 ### What crosses the account boundary
 
-On this branch the student approves an exact subject and body before saving. **Save to My Desk** persists the approved copy privately and moves keyboard focus to the office review control. Approval, preview, Back and opening a mail draft never create an office ticket. The [client preview](../web/core/desk-ui.mjs) uses the same first confirmed application deadline as the [ticket projection](../app/tasks.py). A request date or personal reminder is a different fact.
+The student approves an exact subject and body before saving. **Save to My Desk** persists the approved copy privately and moves keyboard focus to the office review control. Approval, preview, Back and opening a mail draft never create an office ticket. The [client preview](../web/core/desk-ui.mjs) uses the same first confirmed application deadline as the [ticket projection](../app/tasks.py). A request date or personal reminder is a different fact.
 
 On initial submission the server checks the signed-in user, unit, revision and approval digest. It exposes the approved subject and message, the student handle, the applicable deadline and ticket history. A subsequent **needs information** response must target the current version and carry its own approved digest. The office sees only the new message body under the existing title. The email subject of that follow-up stays with the student. The [two-profile test](../tests/browser-accounts.js) compares the preview against the delivered reply and inspects the office queue before submission.
 

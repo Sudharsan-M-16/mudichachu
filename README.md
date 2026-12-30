@@ -2,7 +2,7 @@
 
 A certificate can be ready at the office while the student still has a bus ride, a missing document and two conflicting counter numbers to sort out. Mudichachu turns a spoken or typed request into an editable message and keeps the task open until the student confirms collection.
 
-[**Try the desk**](https://sudharsan-m-16.github.io/mudichachu/) · [Watch the screen tour](https://sudharsan-m-16.github.io/mudichachu/#window-tour) · [Judge’s guide](docs/FINAL-ACCEPTANCE.md) · [Branch status](docs/STATUS.md) · [Release evidence](docs/ACCEPTANCE.md#reviewing-office-instructions)
+[**Try the desk**](https://sudharsan-m-16.github.io/mudichachu/) · [Watch the screen tour](https://sudharsan-m-16.github.io/mudichachu/#window-tour) · [What changed in v1.0.6](docs/RELEASE-1.0.6.md) · [Current status](docs/STATUS.md) · [Release evidence](docs/ACCEPTANCE.md)
 
 [![Desktop desk with voice, typing and Tamil, Tanglish and Hindi examples](docs/screens/finish-home-1440.webp)](https://sudharsan-m-16.github.io/mudichachu/)
 
@@ -14,7 +14,7 @@ Try typing “Naan 20 August 2032 bonafide certificate ketten. Innum reply varal
 
 **Return to a saved task.** Open the homepage again to see the illustrated welcome. Choose [My tasks](https://sudharsan-m-16.github.io/mudichachu/#experience) to resume. If your message uses “कल” twice, choose a date for each occurrence before approving. The original note stays available for comparison.
 
-**Try a change of plan.** [Compare Window 3 with Window 5](https://sudharsan-m-16.github.io/mudichachu/#pickup). Ask whether you can leave. Check both sources and confirm which notice applies. Recheck your ID before confirming collection. For an example of a condition, [paste a notice](https://sudharsan-m-16.github.io/mudichachu/#noticeTools) with the sentence “Your sister can collect it only if she brings a signed letter.”
+**Try a change of plan.** Open [Certificate pickup](https://sudharsan-m-16.github.io/mudichachu/#pickup), select **Check what to bring** and **Confirm and save**. Choose **Check an office video** and **Play sample bulletin**. Review the transcript and compare Window 3 with Window 5. Confirm which notice applies and recheck your ID before recording collection. You can also compare two local clips. The [original English and Tamil recordings](docs/PICKUP-UPDATES.md#dashboard-reconciliation) remain private.
 
 | Review the words | Edit both dates in context | See the approved copy |
 | --- | --- | --- |
@@ -24,17 +24,17 @@ Try typing “Naan 20 August 2032 bonafide certificate ketten. Innum reply varal
 
 [**9 of 11 products exercised**](docs/FINAL-ACCEPTANCE.md#what-a-judge-can-reproduce) covers eight controlled API pilots and one [Content Studio dashboard dub](docs/PICKUP-UPDATES.md#dashboard-reconciliation). Staff played the English and Tamil files locally and shared checked text only. Voice Agents used a simulator. [Cowork registration](docs/COWORK.md) remains blocked.
 
-[Architecture](docs/ARCHITECTURE.md) · [Release notes](docs/COMPETITION.md) · [Capabilities](docs/CAPABILITIES.md) · [Submission walkthrough](docs/SUBMISSION.md)
+[Architecture](docs/ARCHITECTURE.md) · [Capabilities](docs/CAPABILITIES.md) · [Evaluation](eval/report.md) · [Competition build](docs/COMPETITION.md)
 
 **Which line answers my question?** [Compare the two rankings](https://sudharsan-m-16.github.io/mudichachu/#paperwork). Local search now finds the intended line for all four previously missed paraphrases. The [evaluation](eval/report.md#search-and-reading-decisions) separates those known examples from questions that should receive no highlight.
 
 **Two roles.** In a [guided two-device exercise](docs/ACCEPTANCE.md#android-and-windows-over-usb), the owner submitted one fictional request on Android and handled it in the Windows office inbox. The saved record showed the Window 5 reply, two checked steps and student completion. This used a private laptop server over USB. The separate [automated Render exercise](docs/ACCEPTANCE.md#hosted-practice-desk) also checked that a private note stayed private. Both sessions are closed. Use the public simulation or [local accounts](docs/RUNBOOK.md#two-local-accounts).
 
-**Reviewing this branch.** [v1.0.5](https://github.com/Sudharsan-M-16/mudichachu/releases/tag/v1.0.5) is the published sample. In the account app here, approval highlights **Save to My Desk**. Saving brings **Review office submission** into focus. Staff receive the copy only after **Submit to** the named office. Email and WhatsApp use separate drafts.
+**Sharing with the office.** In the account app, approve the exact message and select **Save to My Desk**. It stays private. Select **Review office submission** to check the wording and deadline. Staff receive the copy only when you select **Submit to** the named office. Your source note, reminders and packing choices stay private.
 
-**Sending a message yourself.** In the local account app, approve a draft and optionally supply one email address or a WhatsApp number with its country code. Open Gmail, the default mail app or WhatsApp. Compare the recipient and text before sending. If a client truncates the draft or blocks the window, use **Copy email**. The app cannot confirm external delivery or fetch replies. [Handoff checks and limitations](docs/ACCEPTANCE.md#external-drafts-and-sign-out).
+**Review before sharing.** In the public sample, approve a request, then expand **Email or WhatsApp draft**. Review the exact text and optionally enter one recipient. Stop here to keep the draft in the browser. Opening Gmail, a mail app or WhatsApp passes the text to that app. Check the recipient and wording there. Use **Copy text** if the draft is truncated. You send it yourself and paste any reply back into the task. [How this differs from office submission](docs/RUNBOOK.md#check-an-external-draft-without-sending).
 
-This branch also checks [which documents are alternatives and who must act](eval/report.md#document-choices-and-responsibility) in Tamil and Hindi suggestions. The owner confirmed private recording, playback and discard in Windows and Android Chrome. [See what each language supports](docs/CAPABILITIES.md#language-evidence).
+**Check the wording.** The account app flags some changes to [which documents are alternatives and who must act](eval/report.md#document-choices-and-responsibility) in Tamil and Hindi suggestions. The owner confirmed private recording, playback and discard in Windows and Android Chrome. [See what each language supports](docs/CAPABILITIES.md#language-evidence).
 
 **Persistent accounts.** In a [supervised Render and Neon exercise](docs/ACCEPTANCE.md#render-with-neon), two browser profiles exchanged one approved request. Staff changed the counter from Window 3 to Window 5. The student reviewed the change and completed both steps. Fresh sign-ins after the restart sequence recovered the same record. The temporary accounts were removed. [Reproduce locally](docs/RENDER.md#reproduce-locally) with disposable PostgreSQL. SQLite remains the default.
 

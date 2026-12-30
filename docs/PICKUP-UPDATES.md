@@ -1,5 +1,11 @@
 # The office moved the counter
 
+## Try it in the public sample
+
+Open [Certificate pickup](https://sudharsan-m-16.github.io/mudichachu/#pickup), choose **Check what to bring**, then **Confirm and save**. If you saved this example earlier, open it from **My tasks**. Choose **Check an office video**. Play the sample bulletin or expand **Use a clip on this device** for two local players. Use only fictional material. The player accepts 1–30 seconds of WAV or MP4, up to 2 MB per file.
+
+Check the complete English transcript. For the sample, compare “Certificate pickup has moved from Window 3 to Window 5.” with the saved instruction. Confirm the applicable notice, then check the bag again. The demonstration saves the reviewed transcript. The sample bulletin uses a visual example and optional device speech. It contains no private recording or remote dubbing operation.
+
 ## Dashboard reconciliation
 
 29 December 2026. According to the support response supplied by the owner, the English-to-Tamil dashboard project never started processing, produced no output and consumed zero credits. The earlier display of In Progress for four hours is preserved as a failed attempt. The project reference stays private. The local API rejection below is a separate attempt whose upstream cause and billing were not established.

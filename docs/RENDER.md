@@ -1,5 +1,7 @@
 # Render Free operator guide
 
+**Current deployment.** The [hosted exercise](ACCEPTANCE.md#render-with-neon) ended with the service pinned to `ff303c71d6f86c9993e0d4db5269bfab77cae247`. Both accounts and the temporary database role were retired. The secret file was removed. A normal Pages release leaves this deployment unchanged. Expect offline, closed and no storage on the [health endpoint](https://mudichachu.onrender.com/health) and its response headers. A closed service intentionally returns 503 for readiness and 403 for the desk. Leave auto-deploy off.
+
 Use the [public desk](https://sudharsan-m-16.github.io/mudichachu/) for the walkthrough. Use Render only for a supervised exercise with fictional records. The first deployment shows a closed desk and a health check. It has no invitations, provider keys or accounts. An operator must approve each later step separately.
 
 ## First deployment

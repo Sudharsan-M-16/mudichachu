@@ -1,6 +1,6 @@
 # Before the second bus ride
 
-[Try the voice-first desk](https://sudharsan-m-16.github.io/mudichachu/) · [Review the release](COMPETITION.md) · [Reproduce the tests](ACCEPTANCE.md#release-freeze) · [Watch the changed-counter story](https://sudharsan-m-16.github.io/mudichachu/#window-tour)
+[Try the voice-first desk](https://sudharsan-m-16.github.io/mudichachu/) · [Review v1.0.6](RELEASE-1.0.6.md) · [Submitted checkpoint](COMPETITION.md) · [Watch the changed-counter story](https://sudharsan-m-16.github.io/mudichachu/#window-tour)
 
 A fictional student has packed an ID for Window 3. A bulletin says Window 5. A useful assistant shows the conflict, helps ask a precise question and waits for the student to confirm the change. An office decision alone never proves collection.
 
@@ -8,7 +8,7 @@ A fictional student has packed an ID for Window 3. A bulletin says Window 5. A u
 
 The [database trial](ACCEPTANCE.md#neon-storage-trial) paired a local account server with real Neon storage. Its isolated [reproduction steps](DATABASE.md#reproduce-without-a-cloud-account) need no cloud credentials. Public visitors use the fictional browser sample.
 
-Choose **Follow-up**, then **Tanglish** and **Make a draft**. Edit the message, choose **Review message** and **Approve message**. Only **Submit to simulated office** shares the approved copy. The public example runs in one browser.
+Choose **Follow-up**, then **Tanglish** and **Make a draft**. Edit the message, choose **Review message** and **Approve message**. Expand **Email or WhatsApp draft** to check the copy without opening another app. Close the preview and choose **Submit to simulated office**. The office example runs in one browser.
 
 On [Find a line](https://sudharsan-m-16.github.io/mudichachu/#paperwork), choose **Travel refund** for the Tamil question. Reveal the recorded ranking and compare it with local search. Read all three original lines. The [separate transfer exercise](../eval/report.md#search-and-reading-decisions) checked eleven expected matches and nine questions where the desk should withhold a highlight.
 
@@ -36,11 +36,11 @@ The [published desk](https://sudharsan-m-16.github.io/mudichachu/) runs locally 
 
 An earlier [organizer](https://www.sarvam.ai/year-end-hackathon) snapshot showed eight products. The owner subsequently reported credit for all eleven. Technical evidence covers eight products via API and one via dashboard. The owner deferred Voice Agents and the connected Cowork workflow after submission.
 
-### What changed in the review branch
+### What changed after submission
 
-[Public v1.0.5](https://github.com/Sudharsan-M-16/mudichachu/releases/tag/v1.0.5) remains the submitted build. The later [supervised Render and Neon test](ACCEPTANCE.md#render-with-neon) on `ff303c7` verified role isolation, the revised pickup and completion after restart. All temporary access was removed. The closed service returns 403 to visitors. Use the public link above for the demonstration.
+[v1.0.5](https://github.com/Sudharsan-M-16/mudichachu/releases/tag/v1.0.5) remains the submitted build. [v1.0.6](RELEASE-1.0.6.md) includes later work. The [supervised Render and Neon test](ACCEPTANCE.md#render-with-neon) on `ff303c7` verified role isolation, the revised pickup and completion after restart. All temporary access was removed. The closed service returns 403 to visitors. Use the public link above for the demonstration.
 
-[Account checks](ACCEPTANCE.md#office-submission-and-reading-review) cover the private save and submission preview. [External draft tests](ACCEPTANCE.md#external-drafts-and-sign-out) cover link contents and invalidated approvals. A separate sign-out fix on the branch passed local checks after the hosted build was selected. The [reading checks](../eval/report.md#document-choices-and-responsibility) compare document choices and responsible parties. The [language table](CAPABILITIES.md#language-evidence) separates functional examples from phrase support.
+[Account checks](ACCEPTANCE.md#office-submission-and-reading-review) cover the private save and submission preview. [External draft tests](ACCEPTANCE.md#external-drafts-and-sign-out) cover link contents and invalidated approvals. A separate sign-out fix passed local checks after the hosted build was selected. The [reading checks](../eval/report.md#document-choices-and-responsibility) compare document choices and responsible parties. The [language table](CAPABILITIES.md#language-evidence) separates functional examples from phrase support.
 
 ## Acceptance script
 

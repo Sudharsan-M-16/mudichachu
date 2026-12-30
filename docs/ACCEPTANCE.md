@@ -1,5 +1,20 @@
 # Acceptance ledger
 
+## Public release checks
+
+30 December 2026 · [v1.0.6 walkthrough](RELEASE-1.0.6.md) · [Public application change](https://github.com/Sudharsan-M-16/mudichachu/commit/a1afb8f84149d4897805cab661f77728c8344765) · [Release receipt and CI](https://github.com/Sudharsan-M-16/mudichachu/releases/tag/v1.0.6)
+
+| Check | Observation |
+| --- | --- |
+| Public browser | Isolated Chromium exercised the illustrated return, keyboard navigation, microphone refusal and discard, editable follow-ups, office reply, source lookup, changed counter, packing check and completion after reload. The [layout exercise](../tests/browser-signature.js) covered nine widths from 320 to 2240 CSS pixels. |
+| Drafts | The [public composer test](../tests/browser-public-share.js) intercepted all three destinations. At 320, 390 and 1440 px the approved copy preserved Tamil, Hindi, line breaks, plus addressing and punctuation. A stale approval or edit prevented opening. No message was sent. |
+| Announcements | The first public check found only one file input. [Paired playback](../tests/browser-bulletin-review.js) then passed at three widths with synthetic silence. The initial test text omitted the service name and appropriately held the change. The complete certificate text permitted comparison. Both cases are retained. Genuine private listening is recorded [separately](PICKUP-UPDATES.md#dashboard-reconciliation). |
+| Accessibility | axe reported zero violations in 36 public scans and 39 signed-in scans. These covered 12 public states and 13 account states at three widths, including an invalid recipient, busy response and reply review. No measured horizontal overflow. Keyboard checks covered focus, edit, approval and recovery. Assistive technology and independent participant trials remain outstanding. |
+| Saved tasks | The same browser profile opened a task in v1.0.5 and the updated build. The serialized task stayed identical across version switches. A reviewed reply survived reload and the task could be completed and reopened. This checks the exercised workflow only. |
+| Exposure | The Pages allowlist grew from 86 to 88 files with the two draft modules. The public exercise accepted static requests only. Recording files, credentials, invitations, database profiles and private receipts remain outside the build. A version-specific [PyPI metadata](https://docs.pypi.org/api/json/) check found no active listed advisories for the 31 locked third-party packages at review time. This is a point-in-time check. |
+
+For the [browser sample](https://sudharsan-m-16.github.io/mudichachu/), a user can choose to open another app after checking the wording. That choice discloses the approved text and any recipient. Testing stopped before external navigation. The authenticated application has a [separate approval check](#external-drafts-and-sign-out).
+
 ## Render with Neon
 
 30 December 2026 UTC · [Hosted code](https://github.com/Sudharsan-M-16/mudichachu/commit/ff303c71d6f86c9993e0d4db5269bfab77cae247) · [CI](https://github.com/Sudharsan-M-16/mudichachu/actions/runs/52600936017) · [Operator guide](RENDER.md#supervised-postgresql-window)

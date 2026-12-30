@@ -1,5 +1,13 @@
 # Evaluation and evidence index
 
+## Public sample in v1.0.6
+
+The [signed-out workflow](../docs/RELEASE-1.0.6.md) uses local rules, example text and browser storage. In isolated Chromium at 320, 390 and 1440 CSS pixels, nine example reviews and nine typed certificate cases passed across Tamil, Tanglish and Hindi. Nine ambiguous day references required explicit choices. The source checks exercised 15 lookups across the three widths. Repeating a scenario at another width tests presentation and interaction. It adds no independent language examples.
+
+The [draft exercise](../tests/browser-public-share.js) intercepted Gmail, mailto and WhatsApp before navigation. Decoded recipients, subjects, line breaks, Tamil and Hindi matched the reviewed values. A malformed address, an edit and a stale approval blocked opening. The [paired player exercise](../tests/browser-bulletin-review.js) used two synthetic WAV files. It verified replacement, exclusive playback, review invalidation and transcript-only storage. “Collection has moved” lacked the service name and produced no applicable counter change. This strict case remains in [the negative tests](../tests/announcement.test.mjs). A complete certificate collection announcement placed the trip on hold for a decision.
+
+The provider evidence remains eight controlled API pilots plus one [owner-reviewed dashboard output](../docs/PICKUP-UPDATES.md#dashboard-reconciliation). External delivery, native mail clients, automated transcription of the new clips and independent reader comprehension were outside these checks. See the [acceptance ledger](../docs/ACCEPTANCE.md#public-release-checks) for scope and limitations.
+
 ## Post-submission accounts and sharing
 
 30 December 2026 · [Hosted results](../docs/ACCEPTANCE.md#render-with-neon) · [External draft results](../docs/ACCEPTANCE.md#external-drafts-and-sign-out) · [Release status](../docs/STATUS.md)

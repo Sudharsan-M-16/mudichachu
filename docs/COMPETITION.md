@@ -1,10 +1,10 @@
 # Mudichachu · Competition release
 
-## Review candidate after v1.0.5
+## Submission and subsequent work
 
-[Public release](https://github.com/Sudharsan-M-16/mudichachu/releases/tag/v1.0.5) · [Branch verification](ACCEPTANCE.md#office-submission-and-reading-review) · [PostgreSQL evidence](ACCEPTANCE.md#neon-storage-trial) · [Remaining work](STATUS.md#postgresql-checkpoint)
+[Submitted v1.0.5](https://github.com/Sudharsan-M-16/mudichachu/releases/tag/v1.0.5) · [Subsequent v1.0.6 changes](RELEASE-1.0.6.md) · [Hosted evidence](ACCEPTANCE.md#render-with-neon) · [Current status](STATUS.md)
 
-The signed-in student now saves privately before reviewing the office copy. Staff see the approved subject, message, requester and applicable deadline only after submission. New checks flag a change from one document **or** another to a demand for both. The owner heard the replacement dashboard dub and verified Window 3 moving to Window 5. The local staff workflow played the original and the dub without sharing either file. A local safeguard blocks duplicate API attempts. These changes belong to the review branch. The published sample and locked Render image have separate release histories.
+The competition checkpoint remains available at v1.0.5. The account submission preview, additional reading checks, reviewed dashboard dub and supervised Render–Neon exercise were completed after submission. The evidence below preserves the earlier results. Use the [acceptance ledger](ACCEPTANCE.md) for later tests.
 
 ## Find the relevant instruction
 
@@ -54,15 +54,15 @@ For the portable version, build the site first and run `python3 scripts/private_
 
 | Area | Verified | Still open |
 | --- | --- | --- |
-| Public release | The release has 86 allowlisted files. Chromium exercised nine example reviews, nine typed cases, voice correction, notice checks and both tours. | Public accounts, real delivery and inference are unavailable. See the release receipt for signed-out deployment checks. |
+| Public release | The submitted v1.0.5 has 86 allowlisted files. [v1.0.6](RELEASE-1.0.6.md) has 88. Chromium exercised nine example reviews, nine typed cases, voice correction, notice checks, local draft handoffs and the changed-window tour. | Public accounts, automatic delivery and hosted inference are unavailable. External compose links require a deliberate click. |
 | Voice-first sample | Owner checked recording, playback and discard in Chrome on Android and Windows. Natural recordings covered Tamil, English and Tanglish. Offline browser tests exercised correction, refusal, cancellation and late results. | No new live transcription evidence. Installed recognizers and uncoached readers need separate trials. |
 | Local accounts | Separate requester and staff profiles exercised reviewed sharing, a revised bulletin, a held trip, a new packing check and requester completion. The local staff preview exported the selected report. | The sample inbox is a simulation. A local office decision cannot prove possession. |
 | Private physical exchange | One owner used [Android and Windows over USB](ACCEPTANCE.md#android-and-windows-over-usb). A local server saved the approved ticket, Window 5 reply, both checked steps and completion in Neon. Temporary data was removed. | Independent users and a permanently hosted account service remain untested. |
-| Temporary hosting | The v1.0.4 Render desk returned the expected role restrictions during the approved exercise and closed responses after removal of the access window. | The full Render exchange used automation. Render has no durable application storage or hosted inference. |
+| Temporary hosting | The original v1.0.4 exercise used temporary disk storage. In the later [Render and Neon exercise](ACCEPTANCE.md#render-with-neon) the same task survived the restart sequence. | Both hosted exchanges used automation. The service is locked, with no attached database or hosted inference. |
 | Office Copilot | Owner-confirmed managed agent. A TLS client exercised eight local tools against fictional records. An independent HTTPS client discovered eight read-only tools via a temporary tunnel. | The registration is blocked. No managed-agent handover from Mudichachu records. The Render rehearsal ran locally. |
 | Mudichachu Live | One authorized V5 commit followed by official management readback. Tamil first, English supported, Nila, 60-second provider cap. Browser audio from SDK 0.0.42 ran against a simulated provider at phone and desktop widths. | No call, deployment, signing, provider conversation, measured live latency or billing receipt. V6 is a draft. |
 | Content Studio | [Owner-verified Tamil dashboard output](PICKUP-UPDATES.md#dashboard-reconciliation) preserved Window 3 → 5. Both WAVs played through the local office review. Five seconds of allowance used, no visible credit change. | This short sample does not test deadlines or conditional documents. Earlier unstarted dashboard project and rejected API creation retained separately. |
-| Film | A 107.40 s master, 20.80 s voice cut and 19.20 s Tamil-question cut decoded with audio. The private CapCut draft has 25 picture segments, four stems and 43 editable cues. | Desktop editor playback, publication and an approved URL. No posting or competition submission. |
+| Film | A 107.40 s master, 20.80 s voice cut and 19.20 s Tamil-question cut decoded with audio. The private CapCut draft has 25 picture segments, four stems and 43 editable cues. | The public site keeps the screen tour until the owner supplies an approved video URL. |
 
 The film starts with a synthetic microphone and words typed from playback. A separate two-account session then uses the same fictional request and **10 January** application deadline. The language button exercise above uses **15 January**. The staff sequence uses local application data. The question in Tamil is a preset in the task view. The voiceover is English.
 
